@@ -283,10 +283,393 @@ def fuda_skins():
     B.belly_skin('jutsu/kudagitsune_hara', plates=2, d=.05, lit=.72)
 
 
+# ================================================================ 眠り猫: 彩色のはげた木彫りの三毛
+KI_JI = (0x4A2E18, 0x96683C, 0xD2A66C)
+GOFUN = (0x8C8272, 0xDCD2BC, 0xFFF8E8)
+BENI_TUTI = (0x5A2412, 0xB05A28, 0xE09A58)
+NIKAWA = (0x1C1A1E, 0x3A363C, 0x6E6870)
+
+
+@layer
+def saishiki(c, seed=0, mike=True, r=GOFUN, tone=.66, hage=.70):
+    """胡粉を塗った木彫り。三毛の斑、鑿の跡、はげて覗く木地と、縁に残る膠の線"""
+    c.base(r, tone)
+    c.tone += .15 * c.WN[..., 1] - .05 * np.abs(c.WN[..., 0])
+    if mike:
+        n = c.n3(.135, seed + 1, 1)
+        m = c.n3(.120, seed + 9, 1)
+        c.fill(BENI_TUTI, n > .60)
+        c.fill(NIKAWA, (m > .62) & (n <= .64))
+        c.tone += np.where((np.abs(n - .60) < .02) | ((np.abs(m - .62) < .02) & (n <= .64)), -.10, 0)
+    # 鑿: 短く反った削り目
+    k = np.sin(c.P[..., 0] * 2.1 + c.P[..., 2] * 1.3 + 2.2 * c.n3(.3, seed + 3, 1)) * np.sin(c.P[..., 1] * 1.9 - c.P[..., 2] * .8)
+    c.tone += np.where(k > .62, .07, np.where(k < -.70, -.08, 0))
+    # はげ: 木地の色と、流れる木目
+    h = c.n3(.50, seed + 5, 3) + .10 * c.n3(1.6, seed + 6, 1)
+    w = h > hage
+    c.fill(KI_JI, w, np.clip(.52 + .16 * np.sin((c.P[..., 1] * 2.2 + c.P[..., 0] * .6 + 1.6 * c.n3(.2, seed + 7, 2)) * 3.0) + .10 * c.WN[..., 1], 0, 1))
+    c.tone += np.where((h > hage - .02) & ~w, -.16, 0)
+
+
+def nemurineko():
+    """欄間から抜け出たような木彫りの三毛猫。雲形の板の上で丸くなる。原点は板の下の中心、顔は -Z。幅 22px、猫の高さ 9px。傍らに牡丹"""
+    m = Model('jutsu/nemurineko', density=4, seed=61, max_size=1024)
+    dai = m.bone('dai', None, (0, 0, 0))
+    ita = wood(KI_JI, axis='x', tone=.46, seed=4) + dirt(height=.8)
+    # 雲形の台
+    for x, z, r, h in ((0, 0, 8.6, 1.7), (-7.2, 1.4, 5.0, 1.4), (7.4, .8, 5.2, 1.5), (-3.6, -4.4, 4.6, 1.25), (4.6, -4.2, 4.8, 1.3)):
+        dai.lathe([(r * .9, h), (r, h * .6), (r * .92, 0)], ita, center=(x, 0, z), segs=14, caps=(True, True), name='kumo')
+    for x, z, r in ((-7.6, 1.6, 2.7), (7.8, 1.0, 2.8)):
+        dai.torus((x, 1.55, z), r, .34, saishiki(5, False, (0x2A4A44, 0x5E8A7C, 0xA8C8B4), .5, .64), segs=12, axis='y', arc=(20, 330), name='uzu')
+    k = m.bone('karada', 'dai', (0, 1.5, 0))
+    ke = saishiki(1)
+    # 胴: 丸めた背
+    loft(k, [(-5.4, 4.2, 2.6, 2.4, 2.4, .05, -.4), (-4.0, 4.6, 4.3, 3.6, 3.1, .05, -.3), (-1.0, 5.0, 5.7, 4.6, 3.5, .06, 0), (2.4, 4.9, 6.1, 4.7, 3.4, .06, .3), (5.2, 4.3, 5.0, 3.8, 2.8, .04, .3), (7.0, 3.6, 2.6, 2.0, 1.8, 0, .2)], ke, segs=14, density=4, name='dou')
+    # 腿と後ろ足
+    for sx in (-1, 1):
+        k.tube([(sx * 4.4, 2.4, 4.6), (sx * 5.9, 3.6, 2.4), (sx * 5.6, 2.6, -.2)], [2.4, 2.9, 1.5], ke, segs=9, n=5, name='momo')
+        k.tube([(sx * 5.5, 1.9, .6), (sx * 5.2, 1.55, -2.0), (sx * 4.8, 1.5, -3.4)], [1.05, 1.0, .75], ke, segs=7, n=3, name='ato')
+    # 前足: 揃えて重ねる
+    mae = saishiki(12, hage=.66)
+    k.tube([(-3.4, 3.2, -3.6), (-3.0, 1.7, -6.0), (.6, 1.35, -7.2)], [1.7, 1.25, 1.05], mae, segs=8, n=5, name='mae')
+    k.tube([(3.3, 3.2, -3.6), (3.4, 1.8, -5.8), (.4, 1.75, -8.1)], [1.7, 1.25, 1.10], mae, segs=8, n=5, name='mae')
+    # 尾は腹の前へ巻く
+    P = [V(.6, 3.0, 7.0), V(5.6, 2.6, 7.4), V(8.6, 2.2, 3.4), V(8.0, 2.0, -1.4), V(5.4, 2.0, -5.2)]
+    ch = m.chain('o', 'karada', P)
+    for i, b in enumerate(ch):
+        b.tube([P[i] - (P[i + 1] - P[i]) * .12 * (i > 0), (P[i] + P[i + 1]) / 2 + V(.3, .1, 0), P[i + 1]], [1.15, 1.3, 1.1 if i < 3 else .55], saishiki(20 + i, hage=.68), segs=8, n=4, name='o')
+    # 頭
+    kb = m.bone('kubi', 'karada', (0, 5.6, -3.4))
+    a = m.bone('atama', 'kubi', (0, 5.4, -4.8))
+    kao = saishiki(33, hage=.73)
+    loft(a, [(-9.9, 3.9, 1.0, .7, .5, .1), (-9.4, 4.0, 1.8, 1.2, .9, .1), (-8.5, 4.6, 3.1, 2.3, 1.7, .1), (-7.0, 5.2, 4.0, 3.2, 2.3, .06), (-5.0, 5.5, 4.2, 3.4, 2.7, .05), (-3.2, 5.3, 3.2, 2.7, 2.4, 0), (-2.0, 5.0, 1.8, 1.6, 1.5, 0)], kao, segs=14, name='kao')
+    # 頬のふくらみ、鼻
+    for sx in (-1, 1):
+        a.tube([(sx * .3, 4.0, -9.7), (sx * 1.5, 3.8, -9.3), (sx * 2.6, 4.0, -8.3)], [.70, .85, .5], saishiki(40, False, tone=.70, hage=.78), segs=7, n=3, name='hoo')
+    a.petal((0, 4.95, -9.9), (0, 4.2, -10.25), 1.05, saishiki(41, False, (0x5A2A28, 0xB8605A, 0xE8A498), .5, .8), normal=(0, .3, -1), n=2, shape=[(0, 1), (.6, .8), (1, .1)], name='hana')
+    ag = m.bone('ago', 'atama', (0, 3.6, -6.4))
+    loft(ag, [(-9.3, 3.35, .8, .2, .5, .1), (-8.6, 3.35, 1.5, .25, .8, .1), (-7.2, 3.5, 2.2, .3, 1.0, .05), (-5.8, 3.7, 2.4, .3, 1.0, 0)], saishiki(44, False, tone=.62, hage=.78), segs=9, name='ago')
+    kuti = base(.30, (0x3A0E10, 0x8A2C2C, 0xD8786C))
+    a.surface([[(x * 1.9, 3.55 + .7 * (1 - abs(x)), z) for x in (-1, -.5, 0, .5, 1)] for z in (-9.2, -8.0, -6.6)], kuti, two_sided=True, name='uwa')
+    ag.surface([[(x * 1.6, 3.62 + .12 * (1 - abs(x)), z) for x in (-1, 0, 1)] for z in (-9.0, -7.8, -6.4)], base(.62, (0x5A1A1A, 0xC05A52, 0xF0A89A)), two_sided=True, name='sita')
+    for sx in (-1, 1):
+        a.tube([(sx * .95, 3.7, -9.3), (sx * .9, 2.9, -9.45)], [.22, .03], base(.85, GOFUN), segs=5, n=2, name='kiba')
+    sr = m.bone('side_r', 'atama', (0, 5, -7))
+    # 閉じた目: 彫りこんだ三日月（下へ弓なり）
+    sr.tube([(.95, 5.75, -9.05), (1.6, 5.05, -9.08), (2.7, 5.05, -8.55), (3.5, 5.95, -7.55)], [.16, .30, .30, .10], base(.10, NIKAWA), segs=5, n=6, name='me')
+    hi = m.bone('hitomi_r', 'side_r', (2.0, 5.3, -8.9))
+    hi.petal((1.05, 5.45, -9.32), (3.25, 5.75, -8.05), .75, base(.80, (0x8A5A10, 0xE8B030, 0xFFF0A0)), normal=(.35, .1, -1), n=3, shape=[(0, .1), (.35, 1), (.7, .8), (1, .1)], name='hitomi')
+    hi.petal((2.0, 5.92, -8.98), (2.0, 5.12, -9.12), .24, base(.06, NIKAWA), normal=(.3, 0, -1), n=2, name='kuro')
+    e = m.bone('mimi_r', 'side_r', (2.6, 7.8, -5.6), dyn=None)
+    e.petal((2.3, 7.3, -5.8), (3.9, 10.5, -5.6), 3.9, saishiki(50, hage=.70), normal=(.3, .1, -1), cup=-.8, curl=.3, n=4, shape=[(0, 1), (.4, .85), (.8, .4), (1, .06)], name='mimi')
+    e.petal((2.5, 7.7, -6.15), (3.7, 9.8, -6.0), 2.2, saishiki(51, False, (0x6A3430, 0xC07A70, 0xEAB4A4), .5, .8), normal=(.3, .1, -1), cup=-.3, n=3, shape=[(0, 1), (.4, .85), (.8, .4), (1, .06)], name='mimi_naka')
+    m.mirror()
+    # 牡丹: 二輪と葉。紅がはげて木地がのぞく
+    BOTAN = (0x6E1E34, 0xC05070, 0xF4B4C0)
+    HAPPA = (0x1E3A2C, 0x3E7050, 0x9AB88A)
+    for q, (cx, cy, cz, r) in enumerate(((-9.6, 3.6, -4.0, 3.5), (-11.4, 2.6, 1.6, 2.4))):
+        c0 = V(cx, cy, cz)
+        nn = norm3(V(-.55, .55, -.6 if q == 0 else .1))
+        ux = norm3(np.cross(nn, V(0, 1, 0)))
+        uy = np.cross(ux, nn)
+        for ring, (n, l, up) in enumerate(((7, 1.0, .10), (6, .72, .42), (4, .42, .72))):
+            for i in range(n):
+                an = math.tau * (i + .5 * ring) / n
+                o = ux * math.cos(an) + uy * math.sin(an)
+                dai.petal(c0 + nn * .3 * ring, c0 + o * r * l + nn * r * up, r * 1.45 * l, saishiki(60 + i + 9 * ring + 30 * q, False, BOTAN, .50 + .12 * ring, .70), normal=nn - o * .4, cup=-.5, curl=-.5, n=3, shape=[(0, .4), (.5, 1), (.85, .9), (1, .45)], name='botan')
+        dai.lathe([(0, .7), (.6, .4), (.6, 0)], gold(), center=tuple(c0 + nn * r * .35), segs=6, name='sibe')
+    for i, (a0, z0, l) in enumerate(((200, -6.4, 4.6), (165, -1.4, 4.4), (150, 4.0, 4.2), (225, -7.4, 3.6))):
+        d = V(math.cos(math.radians(a0)), .18, math.sin(math.radians(a0)) * .6)
+        dai.petal((-8.0, 1.6, z0), V(-8.0, 1.6, z0) + d * l, 2.5, saishiki(90 + i, False, HAPPA, .5, .68), normal=(0, 1, 0), cup=.35, curl=-.6, n=4, shape=[(0, .3), (.35, 1), (.75, .6), (1, .05)], name='ha')
+    m.locator('hana', 'atama', (0, 4.4, -10.4))
+    return m
+
+
+def nemurineko_ugoki():
+    """現れて一回りして丸くなり(0〜12)、大あくび(16〜34)、うとうと(〜104)、薄目をあけて(104〜)去る"""
+    c = Moves('nemurineko/akubi', 130, 'once', (0, 3))
+    c.k(0, karada_scl=(.80, 1.42, .80), kubi=(26, 0, 0), atama=(-10, 0, 0), ago=(0, 0, 0), hitomi_r_scl=(0, 0, 0), hitomi_l_scl=(0, 0, 0), mimi_r=(0, 0, 0), mimi_l=(0, 0, 0))
+    c.k(4, karada_scl=(.92, 1.24, .90), kubi=(20, 18, 0), atama=(-6, 0, 0))
+    c.k(9, karada_scl=(1.06, .92, 1.05), kubi=(-6, 10, 0), atama=(-10, 0, 0))
+    c.k(12, karada_scl=(1, 1, 1), kubi=(-4, 0, 0), atama=(-6, 0, 0), ago=(0, 0, 0))
+    # 大あくび: 顎を引いてから、天を向いて口が裂けるほど
+    c.k(16, karada_scl=(1.03, .96, 1.02), kubi=(-10, 0, 0), atama=(-8, 0, 0), ago=(6, 0, 0), ease='inout_sine')
+    c.k(21, karada_scl=(.97, 1.08, .97), kubi=(20, 0, 0), atama=(22, 0, -4), ago=(-46, 0, 0), mimi_r=(16, 0, 14), mimi_l=(16, 0, -14), ease='out_cubic')
+    c.k(28, karada_scl=(.96, 1.10, .96), kubi=(24, 0, 0), atama=(28, 0, 6), ago=(-54, 0, 0), mimi_r=(24, 0, 20), mimi_l=(24, 0, -20), ease='inout_sine')
+    c.k(32, karada_scl=(1.04, .94, 1.03), kubi=(-4, 0, 0), atama=(-10, 0, 0), ago=(-4, 0, 0), mimi_r=(0, 0, 0), mimi_l=(0, 0, 0), ease='in_quad')
+    c.k(35, karada_scl=(1, 1, 1), kubi=(-10, 0, 0), atama=(-14, 0, 0), ago=(0, 0, 0), ease='out_quad')
+    # 寝息
+    for i in range(4):
+        t = 44 + i * 16
+        c.k(t, karada_scl=(1.02, 1.045, 1.01), kubi=(-9, 0, 0), ease='inout_sine')
+        c.k(t + 8, karada_scl=(1, .985, 1), kubi=(-11.5, 0, 0), ease='inout_sine')
+    # 雀の声に、薄目
+    c.k(103, hitomi_r_scl=(0, 0, 0), hitomi_l_scl=(0, 0, 0), atama=(-14, 0, 0), mimi_r=(0, 0, 0), mimi_l=(0, 0, 0))
+    c.k(104.5, mimi_r=(-8, 10, -8), ease='out_quad')
+    c.k(107, hitomi_l_scl=(1, .55, 1), atama=(-9, 16, 4), ease='out_quad')
+    c.k(130, hitomi_l_scl=(1, .6, 1), atama=(-9, 16, 4), karada_scl=(1, 1, 1))
+    return [c]
+
+
+
+# ================================================================ 精霊馬: 胡瓜の馬、茄子の牛、先祖の武者
+KYUURI = (0x0E2A16, 0x2C6A2E, 0x9AC45A)
+NASU = (0x140A20, 0x3A2250, 0x8E6CA8)
+HETA = (0x1A2214, 0x4A5A34, 0x9AA468)
+HASI = (0x7A5630, 0xCFA76C, 0xF6E0B0)
+HIGE = (0x4A2410, 0x9A5A24, 0xE8B860)
+
+
+@layer
+def yasai(c, r, tone=.46, suji=9, seed=0):
+    """みずみずしい皮: 縦の薄い筋、つやの帯、細かな粉"""
+    c.base(r, tone)
+    c.tone += .20 * c.WN[..., 1]
+    c.tone += np.where((c.U * suji + .25 * c.n3(.12, seed + 1, 1)) % 1 < .16, .13, 0)
+    c.tone += np.where((c.WN[..., 1] > .62) & (c.n3(.25, seed + 2, 1) > .42), .20, 0)
+    c.tone += .10 * (c.n3(.8, seed + 3, 2) - .5)
+
+
+def hasi_asi(b1, b2, x, y0, z, s, seed):
+    """割り箸の脚。膝で折れ目が付き、先は二股に割れたまま。足首に箸袋の紙"""
+    ki = wood(HASI, axis='y', tone=.56, seed=seed)
+    b1.tube([(x, y0, z), (x + s * .5, 9.2, z)], [1.25, 1.05], ki, segs=4, n=2, smooth=False, name='hasi')
+    b1.tube([(x + s * .5, 9.8, z), (x + s * .5, 8.6, z)], [1.35, 1.35], straw(tone=.5, axis='x', bind=.8), segs=6, n=1, name='hiza')
+    for q in (-1, 1):
+        b2.tube([(x + s * .5 + q * .34, 9.4, z), (x + s * .5 + q * .50, 3.6, z), (x + s * .5 + q * .95, 0, z)], [.62, .60, .55], ki, segs=4, n=3, smooth=False, name='sune')
+    b2.lathe([(1.25, 5.6), (1.30, 4.6), (1.25, 3.2)], paper(tone=.72), center=(x + s * .5, 0, z), segs=6, name='kami')
+    b2.lathe([(1.33, 4.7), (1.33, 4.1)], cloth((0x5A1010, 0xB8302A, 0xF08070), tone=.5), center=(x + s * .5, 0, z), segs=6, name='obi')
+
+
+def kyuuri_uma():
+    """胡瓜の大馬。反った一本の胡瓜がそのまま胴と首になり、鼻先に枯れた花、脚は割り箸、尾は玉蜀黍の毛、鞍は蓮の葉。原点は足もと、顔は -Z。長さ 40px、背の高さ 21px"""
+    m = Model('jutsu/kyuuri_uma', density=3, seed=71, max_size=1024)
+    r = m.bone('root', None, (0, 0, 0))
+    d = m.bone('dou', 'root', (0, 16, 0))
+    ka = yasai(KYUURI, seed=3)
+    d.tube([(0, 17.6, 13.6), (0, 17.0, 11.5), (0, 16.2, 5), (0, 15.9, -2), (0, 17.0, -8.5)], [.8, 3.6, 5.0, 5.0, 4.5], ka, segs=12, n=10, name='mi')
+    k = m.bone('kubi', 'dou', (0, 17.0, -7.5))
+    k.tube([(0, 16.2, -5.0), (0, 17.9, -10.0), (0, 21.6, -13.6), (0, 25.0, -15.6)], [4.3, 4.35, 3.8, 3.3], ka, segs=12, n=7, name='mi')
+    a = m.bone('atama', 'kubi', (0, 24.4, -15.2))
+    a.tube([(0, 23.4, -14.6), (0, 26.6, -16.8), (0, 27.4, -20.4), (0, 25.8, -24.4), (0, 24.6, -26.2)], [3.3, 3.35, 2.9, 2.0, .9], ka, segs=12, n=8, name='mi')
+    # いぼ
+    rnd = np.random.default_rng(5)
+    ibo = base(.62, KYUURI)
+    for i in range(30):
+        z, an = rnd.uniform(-7, 11), rnd.uniform(-2.2, 2.2)
+        cy, q = np.interp(z, (-8.5, -2, 5, 11.5), (17.0, 15.9, 16.2, 17.0)), np.interp(z, (-8.5, -2, 5, 11.5), (4.5, 5.0, 5.0, 3.6))
+        o = V(math.sin(an), math.cos(an), 0)
+        c0 = V(0, cy, z) + o * q * .95
+        d.tube([c0, c0 + o * .75], [.42, .08], ibo, segs=4, n=1, name='ibo')
+    # 鼻先の枯れた花と、目のかわりの種、耳の葉
+    for i in range(5):
+        an = math.tau * i / 5
+        o = V(math.cos(an), math.sin(an), 0)
+        a.petal(V(0, 24.7, -25.8) + o * .5, V(0, 23.7, -28.0) + o * 2.3, 1.9, yasai((0x7A4A10, 0xD8A030, 0xFFE890), .5, 3, i), normal=(0, .3, -1), curl=.8, n=3, name='hana')
+    sr = m.bone('side_r', 'atama', (0, 26, -18))
+    sr.petal((2.55, 27.5, -20.8), (2.75, 26.9, -18.6), 1.25, base(.80, (0x6A5A30, 0xD8CC90, 0xFFFBE0)), normal=(1, .3, -.2), n=3, shape=[(0, .15), (.45, 1), (1, .1)], name='me')
+    sr.petal((2.68, 27.55, -20.2), (2.82, 27.0, -19.2), .6, base(.12, (0x0A0A08, 0x2A2418, 0x5A5030)), normal=(1, .3, -.2), n=2, name='hitomi')
+    e = m.bone('mimi_r', 'side_r', (1.5, 29.4, -16.6), dyn='ear')
+    e.petal((1.3, 29.0, -16.8), (3.0, 33.6, -15.4), 2.6, yasai((0x1E4A1C, 0x4E8A34, 0xB8DC78), .5, 5, 4), normal=(.4, .2, -1), cup=-.6, curl=.6, n=4, shape=[(0, .3), (.4, 1), (.75, .6), (1, .05)], name='mimi')
+    m.mirror()
+    # たてがみ: 巻きひげ
+    for i, (y, z) in enumerate(((21.3, -8.6), (25.0, -11.2), (28.2, -13.2), (30.2, -16.0))):
+        b = m.bone('hige%d' % i, 'kubi' if i < 2 else 'atama', (0, y, z), dyn='hair')
+        pts = [(0, y - .8, z)] + [(math.sin(t * 6.5) * 1.5 * (1 - t * .4) * (-1) ** i, y + 1.0 + t * 1.6 + math.cos(t * 6.5) * .9, z + 1.0 + t * 5.4) for t in np.linspace(.1, 1, 9)]
+        b.tube(pts, [.42, .36, .12], yasai((0x3A6A24, 0x7EAE3E, 0xD8F090), .56, 3, i), segs=4, n=11, name='maki')
+    # 尾: 玉蜀黍の毛
+    for j, (dx, dz) in enumerate(((0, 0), (1.3, -1.2), (-1.3, -1.2), (.6, 1.0), (-.6, 1.0))):
+        P = [V(dx * .3, 17.8, 13.0), V(dx * .8, 18.4, 16.6 + dz * .5), V(dx * 1.4, 15.6, 19.6 + dz), V(dx * 1.8, 11.2, 21.0 + dz), V(dx * 1.6, 6.8, 21.4 + dz)]
+        ch = m.chain('o%d' % j, 'dou', P, dyn='tail')
+        for i, b in enumerate(ch):
+            b.tube([P[i] - (P[i + 1] - P[i]) * .1 * (i > 0), P[i + 1]], [(.7, .95, .85, .55)[i], (.95, .85, .55, .06)[i]], fur(HIGE, .52, 2.4, seed=i + j), segs=5, n=3, name='ke')
+    # 脚
+    for n, x, z, s in (('mae_r', 3.0, -6.4, 1), ('mae_l', -3.0, -6.4, -1), ('ato_r', 3.0, 7.2, 1), ('ato_l', -3.0, 7.2, -1)):
+        b1 = m.bone(n, 'dou', (x, 14.6, z))
+        b2 = m.bone(n + '2', n, (x + s * .5, 9.2, z))
+        hasi_asi(b1, b2, x, 15.6, z, s, 7 + int(z) + s)
+    # 蓮の葉の鞍と、藁の腹帯・手綱
+    hasu = yasai((0x16382A, 0x3E7A58, 0xA4CC9A), .52, 1, 8)
+    g = [[(math.sin(t) * (5.6 + .5 * math.sin(t * 9 + u)), 16.1 + math.cos(t) * (5.6 + .35 * math.sin(t * 9 + u)) - .9 * abs(math.sin(t)) ** 3, 1.8 + u * 5.6 * (1 - .22 * math.sin(t) ** 2)) for t in np.linspace(-1.75, 1.75, 15)] for u in np.linspace(-1, 1, 5)]
+    d.surface(g, hasu, two_sided=True, name='kura')
+    d.torus((0, 16.0, -4.2), 5.05, .42, rope('wara', tone=.55), segs=16, axis='z', name='hara')
+    a.torus((0, 27.0, -22.4), 2.65, .30, rope('wara', tone=.6), segs=12, axis='z', name='hana_kawa')
+    for q in (-1, 1):
+        k.tube([(q * 2.6, 26.8, -21.8), (q * 4.4, 23.4, -14.0), (q * 3.0, 21.8, -4.0)], .24, rope('wara', tone=.6), segs=4, n=6, name='tazuna')
+    m.locator('kura', 'dou', (0, 21.2, 1.6))
+    m.locator('hana', 'atama', (0, 24.6, -27))
+    return m
+
+
+def nasu_ushi():
+    """茄子の大牛。寝かせた大茄子が胴、反った蔕が頭と角になる。脚は割り箸。原点は足もと、顔は -Z。長さ 42px、背の高さ 27px"""
+    m = Model('jutsu/nasu_ushi', density=3, seed=81, max_size=1024)
+    r = m.bone('root', None, (0, 0, 0))
+    d = m.bone('dou', 'root', (0, 17, 0))
+    ka = yasai(NASU, .40, 5, 6)
+    d.tube([(0, 17.0, 17.0), (0, 17.2, 15.4), (0, 18.2, 8.0), (0, 18.6, 0), (0, 18.4, -8.0), (0, 18.8, -14.0)], [2.6, 6.6, 9.4, 9.0, 6.6, 4.8], ka, segs=16, n=12, name='mi')
+    a = m.bone('atama', 'dou', (0, 18.8, -12.0))
+    a.tube([(0, 18.8, -11.0), (0, 18.9, -15.5), (0, 18.0, -19.0)], [5.1, 4.9, 4.2], ka, segs=14, n=4, name='mi')
+    he = yasai(HETA, .50, 6, 9)
+    # 蔕: 胴へかぶさる六枚と、二本の角、折れた軸の鼻
+    for i in range(6):
+        an = math.tau * (i + .5) / 6
+        o = V(math.cos(an), math.sin(an), 0)
+        a.petal(V(0, 18.0, -19.4) + o * 1.6, V(0, 18.6, -11.6) + o * 5.5, 4.6, he, normal=o, curl=-.7, cup=-.4, n=5, shape=[(0, .8), (.35, 1), (.75, .5), (1, .05)], name='heta')
+    a.tube([(0, 18.2, -18.4), (0, 17.4, -20.6), (0, 15.4, -23.2), (0, 14.6, -25.0)], [4.0, 3.2, 2.2, 1.9], he, segs=9, n=6, name='jiku')
+    a.lathe([(0, .3), (1.5, .2), (1.75, -.2), (1.6, -.6)], base(.70, (0x6A5A3A, 0xBCA878, 0xEEE2BC)), center=(0, 14.5, -25.0), segs=9, axis='z', name='kiri')
+    sr = m.bone('side_r', 'atama', (0, 19, -18))
+    sr.tube([(2.0, 21.0, -18.6), (6.2, 22.4, -19.4), (8.6, 25.6, -20.2), (8.0, 29.0, -20.8)], [1.55, 1.35, .9, .12], he, segs=7, n=7, name='tuno')
+    sr.petal((3.5, 19.6, -20.0), (4.4, 19.2, -17.4), 1.3, base(.82, (0x6A5A30, 0xD8CC90, 0xFFFBE0)), normal=(.9, .2, -.5), n=3, shape=[(0, .1), (.45, 1), (1, .1)], name='me')
+    sr.petal((3.4, 20.2, -20.2), (4.5, 19.9, -17.2), 1.1, he, normal=(.8, .7, -.4), n=3, shape=[(0, .2), (.45, 1), (1, .1)], name='mabuta')
+    e = m.bone('mimi_r', 'side_r', (4.2, 20.4, -15.8), dyn='ear')
+    e.petal((4.0, 20.6, -16.0), (9.6, 19.4, -14.4), 3.2, he, normal=(0, 1, -.4), cup=-.6, curl=-.8, n=4, shape=[(0, .4), (.4, 1), (.75, .6), (1, .05)], name='mimi')
+    m.mirror()
+    P = [V(0, 18.6, 16.8), V(0, 18.0, 19.4), V(0, 13.6, 20.8), V(0, 9.4, 20.6)]
+    for i, b in enumerate(m.chain('o', 'dou', P, dyn='tail')):
+        b.tube([P[i], P[i + 1]], [.62, .50] if i < 2 else [1.2, .15], rope('wara', tone=.5) if i < 2 else fur(HIGE, .5, 2.2, seed=3), segs=6, n=3, name='o')
+    for n, x, z, s in (('mae_r', 4.6, -7.4, 1), ('mae_l', -4.6, -7.4, -1), ('ato_r', 5.4, 8.6, 1), ('ato_l', -5.4, 8.6, -1)):
+        b1 = m.bone(n, 'dou', (x, 13.0, z))
+        b2 = m.bone(n + '2', n, (x + s * .5, 9.2, z))
+        hasi_asi(b1, b2, x, 14.0, z, s, 17 + int(z) + s)
+    # 藁縄の鈴と、茣蓙の鞍
+    d.torus((0, 18.5, -9.4), 6.5, .5, rope('wara', tone=.55), segs=18, axis='z', name='kubi')
+    d.lathe([(0, 1.2), (1.1, .9), (1.6, 0), (1.7, -1.4), (1.2, -1.7), (0, -1.5)], gold(), center=(0, 11.2, -10.4), segs=10, name='suzu')
+    g = [[(math.sin(t) * 9.9, 18.4 + math.cos(t) * 9.7, 2.6 + u * 6.4) for t in np.linspace(-1.35, 1.35, 11)] for u in np.linspace(-1, 1, 4)]
+    d.surface(g, igusa(4), two_sided=True, name='goza')
+    m.locator('kura', 'dou', (0, 28.2, 2.6))
+    return m
+
+
+def senzo():
+    """先祖の武者。透ける甲冑、面頬の奥の灯、前立てのかわりに蓮の花びら三枚。立った形で、原点は足もと、顔は -Z。背丈 36px。槍は右手"""
+    m = Model('jutsu/senzo', density=2, seed=91, max_size=1024)
+    r = m.bone('root', None, (0, 0, 0))
+    ko = m.bone('koshi', 'root', (0, 13, 0))
+    kawa = base(.44) + strokes(5, .08, .5) + planes(.14)
+
+    @layer
+    def odosi(c, seed=0):
+        """小札を威した段: 明るい糸目と、暗い継ぎ目"""
+        c.base((0x000000, 0x808080, 0xFFFFFF), .50)
+        dan = c.V * 4 % 1
+        c.tone += np.where(dan < .16, -.24, np.where(dan > .80, .16, 0)) + np.where((c.X + np.floor(c.V * 4) * 2) % 4 < 1, .13, 0) + .12 * c.WN[..., 1] + .08 * (c.n3(.4, seed, 2) - .5)
+
+    # 草摺
+    for i in range(7):
+        an = math.tau * (i + .5) / 7
+        o, q = V(math.sin(an), 0, math.cos(an)), V(math.cos(an), 0, -math.sin(an))
+        g = [[V(0, 14.4 - 6.6 * v, 0) + o * (3.9 + 2.3 * v) + q * u * (1.75 + .85 * v) for u in (-1, 0, 1)] for v in (0, .5, 1)]
+        ko.surface(g, odosi(seed=i), two_sided=True, name='kusazuri')
+    mu = m.bone('mune', 'koshi', (0, 14.4, 0))
+    mu.lathe([(3.4, 25.4), (4.7, 24.4), (5.0, 21.0), (4.5, 17.0), (4.0, 14.2)], odosi(seed=9), segs=12, square=.35, name='dou')
+    # 首と頭: 兜・錣・面頬
+    a = m.bone('atama', 'mune', (0, 25.4, 0))
+    a.lathe([(0, 36.4), (.8, 36.2), (2.6, 35.4), (4.0, 33.6), (4.5, 31.0), (4.6, 30.4)], base(.40) + strokes(12, .16, 1.0) + planes(.16), segs=14, name='hati')
+    a.lathe([(4.5, 31.2), (6.3, 28.6), (7.4, 26.0)], odosi(seed=12), segs=12, arc=(38, 322), name='sikoro')
+    a.surface([[(x * 4.6, 31.4 - .9 * abs(x) * 0 - .2, -3.4 - 1.0 * (1 - x * x)), (x * 5.3, 30.6, -5.6 - 1.3 * (1 - x * x))] for x in (1, .5, 0, -.5, -1)], base(.34) + planes(.1), two_sided=True, name='mabisasi')
+    a.lathe([(3.5, 30.6), (3.7, 28.6), (3.3, 26.6), (2.2, 25.2)], base(.22) + strokes(4, .06, .6), segs=10, name='kao')
+    a.surface([[(x * 3.3, 28.6 - .3 * abs(x), -3.4 - .9 * (1 - x * x)), (x * 2.9, 26.9, -3.6 - 1.5 * (1 - x * x)), (x * 1.8, 25.4, -3.0 - 1.1 * (1 - x * x))] for x in (1, .5, 0, -.5, -1)], base(.52) + strokes(4, .12, .7), two_sided=True, name='menpo')
+    for q in (-1, 1):
+        a.petal((q * .8, 29.2, -4.35), (q * 2.7, 29.8, -3.6), .85, core(.96), normal=(q * .3, 0, -1), n=2, shape=[(0, .2), (.5, 1), (1, .1)], name='me')
+        a.petal((q * .7, 32.4, -4.7), (q * 4.6, 39.2, -5.6), 2.4, base(.80) + strokes(3, .10, .5), normal=(q * .2, .1, -1), cup=-.5, curl=.5, n=5, shape=[(0, .4), (.4, 1), (.75, .7), (1, .05)], name='hasu')
+    a.petal((0, 32.4, -4.9), (0, 41.6, -5.8), 2.9, base(.90) + strokes(3, .10, .5), normal=(0, .1, -1), cup=-.5, curl=.5, n=5, shape=[(0, .4), (.4, 1), (.75, .7), (1, .05)], name='hasu')
+    # 腕と袖
+    for n, s in (('r', 1), ('l', -1)):
+        u = m.bone('ude_' + n, 'mune', (s * 5.2, 23.6, 0))
+        u.tube([(s * 5.0, 23.6, 0), (s * 6.6, 19.0, 0)], [1.9, 1.6], kawa, segs=7, n=2, name='ude')
+        g = [[(s * (5.4 + 2.2 * v + .5 * (1 - z * z)), 25.2 - 7.0 * v, z * 3.1) for z in (-1, 0, 1)] for v in (0, .5, 1)]
+        u.surface(g, odosi(seed=20 + s), two_sided=True, name='sode')
+        t = m.bone('te_' + n, 'ude_' + n, (s * 6.6, 19.0, 0))
+        t.tube([(s * 6.6, 19.4, 0), (s * 6.8, 13.6, -.6)], [1.75, 1.3], odosi(seed=23), segs=7, n=2, name='kote')
+        t.box((s * 6.8 - 1.4, 11.2, -1.9), (s * 6.8 + 1.4, 13.8, .8), kawa, name='kobusi')
+        g1 = m.bone('momo_' + n, 'koshi', (s * 2.3, 12.6, 0))
+        g1.tube([(s * 2.3, 13.0, 0), (s * 2.6, 6.8, -.2)], [2.5, 1.9], kawa, segs=7, n=2, name='momo')
+        g2 = m.bone('sune_' + n, 'momo_' + n, (s * 2.6, 6.8, -.2))
+        g2.tube([(s * 2.6, 7.2, -.2), (s * 2.6, 1.2, .2)], [1.9, 1.4], base(.50) + strokes(6, .16, .8, along='s'), segs=6, n=2, name='suneate')
+        g2.box((s * 2.6 - 1.4, 0, -3.2), (s * 2.6 + 1.4, 1.5, 1.5), kawa, name='kutu')
+    # 槍: 右の拳を貫く。前(-Z)へ穂
+    y = m.bone('yari', 'te_r', (6.8, 12.4, -.6))
+    y.tube([(6.8, 12.4, 21), (6.8, 12.4, -30)], .52, base(.36) + strokes(4, .05, .4), segs=6, n=5, name='e')
+    y.lathe([(.95, 1.4), (1.1, 0), (.95, -1.4)], base(.66), center=(6.8, 12.4, -29.5), axis='z', segs=8, name='guti')
+    y.petal((6.8, 12.4, -30.4), (6.8, 12.4, -42.0), 2.6, base(.84) + strokes(2, .10, .5), normal=(0, 1, 0), n=5, shape=[(0, .5), (.15, 1), (.7, .8), (1, .02)], name='ho')
+    y.petal((6.8, 12.4, -30.4), (6.8, 12.4, -42.0), 1.3, base(.94), normal=(1, 0, 0), n=5, shape=[(0, .5), (.15, 1), (.7, .8), (1, .02)], name='sinogi')
+    # 穂の根もとの、白い紙垂
+    for q in (-1, 1):
+        y.petal((6.8, 12.2, -29.0), (6.8 + q * 1.8, 8.0, -27.6), 1.5, base(.92), normal=(0, 0, -1), curl=.8, n=3, name='side')
+    m.locator('ho', 'yari', (6.8, 12.4, -42))
+    return m
+
+
+def uma_ugoki():
+    """疾駆(10tの一巡り)、棹立ち、牛の歩み"""
+    asi = (('mae_r', 0.0), ('mae_l', .14), ('ato_r', .52), ('ato_l', .64))
+    k = Moves('kyuuri_uma/kakeru', 10, 'loop', (2, 3))
+    k.wave('dou_pos', (0, 2.6, 0), phase=.10, mid=(0, 1.6, 0)).wave('dou', (9, 0, 0), phase=.28).wave('kubi', (-13, 0, 0), phase=.34, mid=(-14, 0, 0)).wave('atama', (9, 0, 0), phase=.42, mid=(6, 0, 0))
+    for n, ph in asi:
+        k.wave(n, (58, 0, 0), phase=ph, mid=(8 if 'mae' in n else -6, 0, 0))
+        k.wave(n + '2', (38, 0, 0), phase=ph + .24, mid=(40 if 'ato' in n else -40, 0, 0))
+    t = Moves('kyuuri_uma/saodati', 16, 'once', (1, 3))
+    t.k(0, dou=(0, 0, 0), dou_pos=(0, 0, 0), kubi=(0, 0, 0), atama=(0, 0, 0), mae_r=(0, 0, 0), mae_l=(0, 0, 0), mae_r2=(0, 0, 0), mae_l2=(0, 0, 0), ato_r=(0, 0, 0), ato_l=(0, 0, 0))
+    t.k(2.5, dou=(-8, 0, 0), dou_pos=(0, -2, 0), kubi=(-16, 0, 0), atama=(-10, 0, 0), ease='out_quad')
+    t.k(7, dou=(46, 0, 0), dou_pos=(0, 5, 5), kubi=(10, 0, 0), atama=(-26, 0, 0), mae_r=(40, 0, 0), mae_r2=(-96, 0, 0), mae_l=(66, 0, 0), mae_l2=(-70, 0, 0), ato_r=(-44, 0, 0), ato_l=(-44, 0, 0), ease='out_cubic')
+    t.k(9.6, dou=(48, 0, 0), dou_pos=(0, 5.4, 5), kubi=(4, 0, 0), atama=(-30, 0, 0), mae_r=(72, 0, 0), mae_r2=(-64, 0, 0), mae_l=(34, 0, 0), mae_l2=(-100, 0, 0), ato_r=(-46, 0, 0), ato_l=(-46, 0, 0), ease='inout_sine')
+    t.k(13.4, dou=(-5, 0, 0), dou_pos=(0, -1, 0), kubi=(-22, 0, 0), atama=(6, 0, 0), mae_r=(24, 0, 0), mae_r2=(0, 0, 0), mae_l=(14, 0, 0), mae_l2=(0, 0, 0), ato_r=(5, 0, 0), ato_l=(5, 0, 0), ease='in_quad')
+    t.k(16, dou=(0, 0, 0), dou_pos=(0, 0, 0), kubi=(-8, 0, 0), atama=(0, 0, 0), mae_r=(0, 0, 0), mae_l=(0, 0, 0), mae_r2=(0, 0, 0), mae_l2=(0, 0, 0), ato_r=(0, 0, 0), ato_l=(0, 0, 0))
+    return [k, t]
+
+
+def ushi_ugoki():
+    w = Moves('nasu_ushi/ayumu', 32, 'loop', (4, 6))
+    w.wave('dou', (0, 0, 3.4), phase=.0).wave('dou_pos', (0, .7, 0), 2, phase=.1).wave('atama', (4.5, 0, 0), 2, phase=.3).wave('atama_pos', (0, 0, .6), 1, phase=.2)
+    for n, ph in (('mae_r', 0), ('ato_l', .22), ('mae_l', .5), ('ato_r', .72)):
+        w.wave(n, (20, 0, 0), phase=ph)
+        w.wave(n + '2', (15, 0, 0), phase=ph + .25, mid=(14 if 'ato' in n else -14, 0, 0))
+    return [w]
+
+
+def senzo_ugoki():
+    """騎乗(槍を構える・突く)、立って一礼、牛に揺られる"""
+    NORI = dict(momo_r=(62, 0, 34), momo_l=(62, 0, -34), sune_r=(-74, 0, -14), sune_l=(-74, 0, 14))
+    a = Moves('senzo/kisei', 10, 'loop', (2, 3))
+    a.k(0, **NORI).k(10, **NORI)
+    a.wave('koshi_pos', (0, 1.2, 0), phase=.22, mid=(0, .6, 0)).wave('mune', (5, 0, 0), phase=.3, mid=(-24, -14, 0)).wave('atama', (-5, 0, 0), phase=.36, mid=(20, 14, 0))
+    a.k(0, ude_r=(26, 0, 26), te_r=(50, 0, 0), yari=(-52, 0, 0), ude_l=(56, 0, -8), te_l=(34, 0, 0)).k(10, ude_r=(26, 0, 26), te_r=(50, 0, 0), yari=(-52, 0, 0), ude_l=(56, 0, -8), te_l=(34, 0, 0))
+    b = Moves('senzo/tuku', 12, 'once', (1, 4))
+    b.k(0, **NORI).k(12, **NORI)
+    b.k(0, mune=(-24, -14, 0), atama=(20, 14, 0), ude_r=(26, 0, 26), te_r=(50, 0, 0), yari=(-52, 0, 0), ude_l=(56, 0, -8), te_l=(34, 0, 0))
+    b.k(2.4, mune=(-14, -34, 0), atama=(12, 32, 0), ude_r=(-34, 0, 30), te_r=(88, 0, 0), yari=(-30, 0, 0), ease='out_quad')
+    b.k(4.4, mune=(-38, 26, 0), atama=(32, -22, 0), ude_r=(74, 0, 8), te_r=(14, 0, 0), yari=(-52, 0, 0), ease='in_quad')
+    b.k(7, mune=(-38, 28, 0), atama=(32, -24, 0), ude_r=(78, 0, 8), te_r=(12, 0, 0), yari=(-50, 0, 0))
+    b.k(12, mune=(-24, -14, 0), atama=(20, 14, 0), ude_r=(26, 0, 26), te_r=(50, 0, 0), yari=(-52, 0, 0))
+    c = Moves('senzo/rei', 46, 'once', (3, 6))
+    TAT = dict(momo_r=(0, 0, 6), momo_l=(0, 0, -6), sune_r=(0, 0, -6), sune_l=(0, 0, 6))
+    c.k(0, **TAT, mune=(0, 0, 0), atama=(0, 0, 0), ude_r=(20, 0, 16), te_r=(66, 0, 0), yari=(4, 0, 0), ude_l=(4, 0, -10), te_l=(10, 0, 0))
+    c.k(10, mune=(2, 0, 0), atama=(2, 0, 0), ease='inout_sine')
+    c.k(20, koshi=(-20, 0, 0), koshi_pos=(0, 0, 1.6), mune=(-22, 0, 0), atama=(-12, 0, 0), momo_r=(20, 0, 6), momo_l=(20, 0, -6), ude_r=(52, 0, 16), te_r=(66, 0, 0), yari=(8, 0, 0), ude_l=(40, 0, -6), ease='inout_sine')
+    c.k(32, koshi=(-20, 0, 0), koshi_pos=(0, 0, 1.6), mune=(-23, 0, 0), atama=(-14, 0, 0), momo_r=(20, 0, 6), momo_l=(20, 0, -6), ude_r=(52, 0, 16), ude_l=(40, 0, -6), ease='inout_sine')
+    c.k(44, koshi=(0, 0, 0), koshi_pos=(0, 0, 0), mune=(0, 0, 0), atama=(0, 0, 0), momo_r=(0, 0, 6), momo_l=(0, 0, -6), ude_r=(20, 0, 16), te_r=(66, 0, 0), yari=(4, 0, 0), ude_l=(4, 0, -10), te_l=(10, 0, 0), ease='inout_sine')
+    d = Moves('senzo/yurari', 32, 'loop', (4, 6))
+    YOKO = dict(momo_r=(74, 0, 44), momo_l=(74, 0, -44), sune_r=(-96, 0, -20), sune_l=(-96, 0, 20), ude_r=(24, 0, 20), te_r=(62, 0, 0), yari=(6, 0, 0), ude_l=(34, 0, 4), te_l=(50, 0, 0))
+    d.k(0, **YOKO).k(32, **YOKO)
+    d.wave('mune', (0, 0, 5), phase=.1, mid=(-6, 0, 0)).wave('atama', (3, 0, -3), phase=.16, mid=(-2, 0, 0))
+    e = Moves('senzo/ayumi', 24, 'loop', (4, 6))
+    e.wave('koshi_pos', (0, .5, 0), 2, phase=.1).wave('mune', (0, 5, 0), phase=.0, mid=(-3, 0, 0))
+    for n, ph in (('r', 0), ('l', .5)):
+        e.wave('momo_' + n, (22, 0, 0), phase=ph).wave('sune_' + n, (15, 0, 0), phase=ph + .25, mid=(-14, 0, 0))
+    e.k(0, ude_r=(20, 0, 16), te_r=(66, 0, 0), yari=(4, 0, 0)).k(24, ude_r=(20, 0, 16), te_r=(66, 0, 0), yari=(4, 0, 0))
+    e.wave('ude_l', (-14, 0, 0), mid=(4, 0, -10))
+    return [a, b, c, d, e]
+
+
+SENZO = [0, 0x10182C, .3, 0x2E4A70, .55, 0x6E98B8, .8, 0xC4E0E4, 1, 0xF6FFF8]
+
 IRO = [0, 0x120E0C, .5, 0x9A8468, 1, 0xFFF8E4]
 BEASTS = {
     'kaki_no_ha': (kaki_no_ha, lambda: [], None, IRO), 'tanuki_o': (tanuki_o, lambda: [], None, IRO), 'chagama': (chagama, lambda: [], None, IRO),
     'tatami': (tatami, lambda: [], None, IRO), 'soroban_tama': (soroban_tama, lambda: [], None, IRO), 'soroban_waku': (soroban_waku, lambda: [], None, IRO), 'soroban_ore': (soroban_ore, lambda: [], None, IRO),
+    'nemurineko': (nemurineko, nemurineko_ugoki, None, IRO),
+    'kyuuri_uma': (kyuuri_uma, uma_ugoki, None, IRO), 'nasu_ushi': (nasu_ushi, ushi_ugoki, None, IRO), 'senzo': (senzo, senzo_ugoki, None, SENZO),
     'kudagitsune': (kudagitsune, lambda: [], fuda_skins, KUDA), 'kudagitsune_o': (kudagitsune_o, lambda: [], None, KUDA),
 }
 if __name__ == '__main__':

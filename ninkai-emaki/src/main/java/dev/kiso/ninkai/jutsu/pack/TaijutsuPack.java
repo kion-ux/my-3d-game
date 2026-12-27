@@ -7,6 +7,7 @@ import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.taijutsu.Renga;
 import dev.kiso.ninkai.jutsu.pack.taijutsu.Shouryuukyaku;
 import dev.kiso.ninkai.jutsu.pack.taijutsu.Shunpo;
+import dev.kiso.ninkai.jutsu.pack.teiban.Izunaotoshi;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** 体術の10術を登録する。 */
@@ -19,6 +20,9 @@ public final class TaijutsuPack {
         () -> new Shunpo(Jutsu.props(S, JutsuRank.D).chakra(12).cooldown(30).pose("tai_shunpo").ai(4, 14)));
     public static final DeferredHolder<Jutsu, Shouryuukyaku> SHOURYUUKYAKU = NkJutsu.register(S, "shouryuukyaku",
         () -> new Shouryuukyaku(Jutsu.props(S, JutsuRank.C).chakra(18).cooldown(70).pose("tai_shouryuu").ai(0, 5)));
+
+    public static final DeferredHolder<Jutsu, Izunaotoshi> IZUNAOTOSHI = NkJutsu.register(S, "izunaotoshi",
+        () -> new Izunaotoshi(Jutsu.props(S, JutsuRank.B).chakra(32).cooldown(110).pose("jutsu_izunaotoshi").ai(0, 6)));
 
     private TaijutsuPack() {}
 

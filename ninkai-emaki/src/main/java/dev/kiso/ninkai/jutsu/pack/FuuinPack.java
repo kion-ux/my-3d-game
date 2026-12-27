@@ -1,7 +1,21 @@
 package dev.kiso.ninkai.jutsu.pack;
 
-/** 封癒術の10術を登録する。 */
+import dev.kiso.ninkai.jutsu.Jutsu;
+import dev.kiso.ninkai.jutsu.JutsuRank;
+import dev.kiso.ninkai.jutsu.NkJutsu;
+import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.teiban.Senmaitsudzuri;
+import net.neoforged.neoforge.registries.DeferredHolder;
+
+import static dev.kiso.ninkai.jutsu.HandSign.*;
+
+/** 封癒術の術を登録する。 */
 public final class FuuinPack {
+    private static final School S = School.FUUIN;
+
+    public static final DeferredHolder<Jutsu, Senmaitsudzuri> SENMAITSUDZURI = NkJutsu.register(S, "senmaitsudzuri",
+        () -> new Senmaitsudzuri(Jutsu.props(S, JutsuRank.A, TATSU, I, NE, I, INU).chakra(60).cooldown(220).pose("jutsu_senmaitsudzuri").ai(4, 22)));
+
     private FuuinPack() {}
 
     /** クラスを読み込ませて static フィールドの登録を走らせる */

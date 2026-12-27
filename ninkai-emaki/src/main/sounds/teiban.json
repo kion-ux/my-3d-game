@@ -145,5 +145,311 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "ninpo.tatamigaeshi.tataku": {
+    "subtitle": "subtitles.ninkai.ninpo.tatamigaeshi.tataku",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/tatamigaeshi/tataku"
+      }
+    ]
+  },
+  "ninpo.tatamigaeshi.tatsu": {
+    "subtitle": "subtitles.ninkai.ninpo.tatamigaeshi.tatsu",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/tatamigaeshi/tatsu_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:ninpo/tatamigaeshi/tatsu_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:ninpo/tatamigaeshi/tatsu_3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "ninpo.tatamigaeshi.taoreru": {
+    "subtitle": "subtitles.ninkai.ninpo.tatamigaeshi.taoreru",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/tatamigaeshi/taoreru_1",
+        "attenuation_distance": 34
+      },
+      {
+        "name": "ninkai:ninpo/tatamigaeshi/taoreru_2",
+        "attenuation_distance": 34
+      }
+    ]
+  },
+  "ninpo.tatamigaeshi.sasaru": {
+    "subtitle": "subtitles.ninkai.ninpo.tatamigaeshi.sasaru",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/tatamigaeshi/sasaru_1",
+        "volume": 0.9
+      },
+      {
+        "name": "ninkai:ninpo/tatamigaeshi/sasaru_2",
+        "volume": 0.9
+      },
+      {
+        "name": "ninkai:ninpo/tatamigaeshi/sasaru_3",
+        "volume": 0.9
+      }
+    ]
+  },
+  "taijutsu.izunaotoshi.keri": {
+    "subtitle": "subtitles.ninkai.taijutsu.izunaotoshi.keri",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/izunaotoshi/keri"
+      }
+    ]
+  },
+  "taijutsu.izunaotoshi.maku": {
+    "subtitle": "subtitles.ninkai.taijutsu.izunaotoshi.maku",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/izunaotoshi/maku",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "taijutsu.izunaotoshi.otosu": {
+    "subtitle": "subtitles.ninkai.taijutsu.izunaotoshi.otosu",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/izunaotoshi/otosu",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "taijutsu.izunaotoshi.nigeru": {
+    "subtitle": "subtitles.ninkai.taijutsu.izunaotoshi.nigeru",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/izunaotoshi/nigeru_1",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:taijutsu/izunaotoshi/nigeru_2",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "fuuin.senmaitsudzuri.nageru": {
+    "subtitle": "subtitles.ninkai.fuuin.senmaitsudzuri.nageru",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/senmaitsudzuri/nageru"
+      }
+    ]
+  },
+  "fuuin.senmaitsudzuri.hashiru": {
+    "subtitle": "subtitles.ninkai.fuuin.senmaitsudzuri.hashiru",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/senmaitsudzuri/hashiru",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "fuuin.senmaitsudzuri.maku": {
+    "subtitle": "subtitles.ninkai.fuuin.senmaitsudzuri.maku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/senmaitsudzuri/maku",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "fuuin.senmaitsudzuri.tatu": {
+    "subtitle": "subtitles.ninkai.fuuin.senmaitsudzuri.tatu",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/senmaitsudzuri/tatu",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "fuuin.senmaitsudzuri.narasu": {
+    "subtitle": "subtitles.ninkai.fuuin.senmaitsudzuri.narasu",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/senmaitsudzuri/narasu",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "fuuin.senmaitsudzuri.hazeru": {
+    "subtitle": "subtitles.ninkai.fuuin.senmaitsudzuri.hazeru",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/senmaitsudzuri/hazeru",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "fuuin.senmaitsudzuri.pon": {
+    "subtitle": "subtitles.ninkai.fuuin.senmaitsudzuri.pon",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/senmaitsudzuri/pon",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "doujutsu.nemurineko.deru": {
+    "subtitle": "subtitles.ninkai.doujutsu.nemurineko.deru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/nemurineko/deru",
+        "volume": 0.9
+      }
+    ]
+  },
+  "doujutsu.nemurineko.akubi": {
+    "subtitle": "subtitles.ninkai.doujutsu.nemurineko.akubi",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/nemurineko/akubi",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "doujutsu.nemurineko.uturu": {
+    "subtitle": "subtitles.ninkai.doujutsu.nemurineko.uturu",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/nemurineko/uturu_1",
+        "volume": 0.85,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:doujutsu/nemurineko/uturu_2",
+        "volume": 0.85,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:doujutsu/nemurineko/uturu_3",
+        "volume": 0.85,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "doujutsu.nemurineko.wareru": {
+    "subtitle": "subtitles.ninkai.doujutsu.nemurineko.wareru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/nemurineko/wareru_1",
+        "volume": 0.8,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:doujutsu/nemurineko/wareru_2",
+        "volume": 0.8,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "doujutsu.nemurineko.suzume": {
+    "subtitle": "subtitles.ninkai.doujutsu.nemurineko.suzume",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/nemurineko/suzume_1",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:doujutsu/nemurineko/suzume_2",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "doujutsu.nemurineko.kieru": {
+    "subtitle": "subtitles.ninkai.doujutsu.nemurineko.kieru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/nemurineko/kieru",
+        "volume": 0.8,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "kuchiyose.shouryouuma.oku": {
+    "subtitle": "subtitles.ninkai.kuchiyose.shouryouuma.oku",
+    "sounds": [
+      {
+        "name": "ninkai:kuchiyose/shouryouuma/oku",
+        "volume": 0.8,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "kuchiyose.shouryouuma.hi": {
+    "subtitle": "subtitles.ninkai.kuchiyose.shouryouuma.hi",
+    "sounds": [
+      {
+        "name": "ninkai:kuchiyose/shouryouuma/hi",
+        "volume": 0.85,
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "kuchiyose.shouryouuma.sodatu": {
+    "subtitle": "subtitles.ninkai.kuchiyose.shouryouuma.sodatu",
+    "sounds": [
+      {
+        "name": "ninkai:kuchiyose/shouryouuma/sodatu",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "kuchiyose.shouryouuma.inanaki": {
+    "subtitle": "subtitles.ninkai.kuchiyose.shouryouuma.inanaki",
+    "sounds": [
+      {
+        "name": "ninkai:kuchiyose/shouryouuma/inanaki",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "kuchiyose.shouryouuma.kakeru": {
+    "subtitle": "subtitles.ninkai.kuchiyose.shouryouuma.kakeru",
+    "sounds": [
+      {
+        "name": "ninkai:kuchiyose/shouryouuma/kakeru",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "kuchiyose.shouryouuma.tuku": {
+    "subtitle": "subtitles.ninkai.kuchiyose.shouryouuma.tuku",
+    "sounds": [
+      {
+        "name": "ninkai:kuchiyose/shouryouuma/tuku_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:kuchiyose/shouryouuma/tuku_2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "kuchiyose.shouryouuma.kaeru": {
+    "subtitle": "subtitles.ninkai.kuchiyose.shouryouuma.kaeru",
+    "sounds": [
+      {
+        "name": "ninkai:kuchiyose/shouryouuma/kaeru",
+        "volume": 0.9,
+        "attenuation_distance": 36
+      }
+    ]
   }
 }

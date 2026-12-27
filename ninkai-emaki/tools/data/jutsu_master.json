@@ -8808,7 +8808,7 @@
   "type": "INSTANT",
   "chakra": 22,
   "cooldown": 70,
-  "pose": "cast_ground",
+  "pose": "jutsu_tatamigaeshi",
   "ai": [
    0,
    8
@@ -8884,7 +8884,7 @@
   "type": "INSTANT",
   "chakra": 64,
   "cooldown": 240,
-  "pose": "cast_ground",
+  "pose": "jutsu_shouryouuma",
   "ai": [
    4,
    24
@@ -8981,7 +8981,7 @@
   "type": "INSTANT",
   "chakra": 32,
   "cooldown": 110,
-  "pose": "cast_dive",
+  "pose": "jutsu_izunaotoshi",
   "ai": [
    0,
    6
@@ -9043,7 +9043,7 @@
   "type": "INSTANT",
   "chakra": 60,
   "cooldown": 220,
-  "pose": "cast_throw",
+  "pose": "jutsu_senmaitsudzuri",
   "ai": [
    4,
    22
@@ -9143,7 +9143,7 @@
   "type": "INSTANT",
   "chakra": 22,
   "cooldown": 120,
-  "pose": "cast_palm",
+  "pose": "jutsu_nemurineko",
   "ai": [
    0,
    14

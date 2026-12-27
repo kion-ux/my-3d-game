@@ -14,6 +14,8 @@ public final class Rock {
     /** 岩峰: 半径と傾き。岩門: 谷の幅の半分・厚み・谷を横切る向き */
     public final double r, lx, lz;
     private final double ground;
+    /** 岩峰の切り口の、長い方の向き */
+    private final double ax, az;
     /** 岩門の、流れに沿った厚み */
     private final double wide;
 
@@ -28,7 +30,10 @@ public final class Rock {
         this.r = r;
         this.lx = lx;
         this.lz = lz;
-        this.reach = r + 5 + Math.hypot(lx, lz);
+        this.reach = r * 1.2 + 6 + Math.hypot(lx, lz);
+        double a = x * 0.37 + z * 0.91;
+        this.ax = Math.cos(a);
+        this.az = Math.sin(a);
         this.wide = 0;
     }
 
@@ -38,6 +43,8 @@ public final class Rock {
         this.x = x;
         this.z = z;
         this.ground = Land.SEA;
+        this.ax = 1;
+        this.az = 0;
         this.top = top;
         this.low = (int) top - 30;
         this.r = span;
@@ -60,12 +67,13 @@ public final class Rock {
         double t = Math.max(0, (y - ground) / (top - ground));
         dx -= lx * t;
         dz -= lz * t;
-        // 足は細く、肩が張り、頭は丸い
-        double w = r * (0.70 + 0.30 * step(0.02, 0.42, t));
+        // 足は細く、肩が張り、上へ行くほど痩せて、頭は丸い。切り口は楕円
+        double w = r * (0.72 + 0.32 * step(0.02, 0.38, t) - 0.30 * step(0.45, 1, t)) + 1.8 * at(land.seed + 91, px + y * 0.12, pz - y * 0.17, 23);
         double head = top - y;
         if (head < 7) w *= Math.sqrt(Math.max(0, 1 - Math.pow((7 - Math.max(head, 0)) / 8.0, 2)));
         if (y < ground + 4) w += (ground + 4 - y) * 0.35;
         w += n * 1.7 + o * 0.85;
-        return Math.min(w - Math.sqrt(dx * dx + dz * dz), head + n);
+        double long1 = dx * ax + dz * az, short1 = dx * -az + dz * ax;
+        return Math.min(w - Math.sqrt(long1 * long1 * 0.72 + short1 * short1 * 1.30), head + n);
     }
 }

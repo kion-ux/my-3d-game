@@ -12,18 +12,20 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Random;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import javax.imageio.ImageIO;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -364,18 +366,25 @@ public final class ChikeiProbe {
 
     // ------------------------------------------------------------ 構造物
 
-    /** 起点だけを作って、種類ごとに数える */
+    /** 置き場の候補のチャンクだけ起点を作って、種類ごとに数える */
     private static void towns(ServerLevel l, int r) {
         var all = l.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        var state = l.getChunkSource().getGeneratorState();
         TreeMap<String, Integer> count = new TreeMap<>();
-        long t = System.nanoTime();
-        for (int i = -r >> 4; i < r >> 4; i++) {
-            for (int j = -r >> 4; j < r >> 4; j++) {
-                for (var e : l.getChunk(i, j, ChunkStatus.STRUCTURE_STARTS).getAllStarts().entrySet()) {
-                    if (e.getValue() != StructureStart.INVALID_START && e.getValue().isValid()) count.merge(all.getKey(e.getKey()).toString().replace("minecraft:", ""), 1, Integer::sum);
-                }
+        TreeSet<Long> spots = new TreeSet<>();
+        for (var set : state.possibleStructureSets()) {
+            if (!(set.value().placement() instanceof RandomSpreadStructurePlacement p) || p.spacing() < 16) continue;
+            for (int i = -(r >> 4); i < r >> 4; i += p.spacing()) {
+                for (int j = -(r >> 4); j < r >> 4; j += p.spacing()) spots.add(p.getPotentialStructureChunk(state.getLevelSeed(), i, j).toLong());
             }
         }
-        say("towns %d四方 (%.0f s): %s", r * 2, (System.nanoTime() - t) / 1e9, count);
+        long t = System.nanoTime();
+        for (long k : spots) {
+            for (var e : l.getChunk(ChunkPos.getX(k), ChunkPos.getZ(k), ChunkStatus.STRUCTURE_STARTS).getAllStarts().entrySet()) {
+                if (e.getValue().isValid()) count.merge(all.getKey(e.getKey()).toString().replace("minecraft:", ""), 1, Integer::sum);
+            }
+        }
+        int villages = count.entrySet().stream().filter(e -> e.getKey().startsWith("village")).mapToInt(java.util.Map.Entry::getValue).sum();
+        say("towns ±%d 候補 %d (%.0f s): 村 %d | %s", r, spots.size(), (System.nanoTime() - t) / 1e9, villages, count);
     }
 }

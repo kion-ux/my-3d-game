@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:smithing_transform",
+ "template": {
+  "item": "ninkai:youkai_no_akashi"
+ },
+ "base": {
+  "item": "ninkai:ninjatou"
+ },
+ "addition": {
+  "item": "minecraft:lightning_rod"
+ },
+ "result": {
+  "id": "ninkai:yukiokoshi"
+ }
+}

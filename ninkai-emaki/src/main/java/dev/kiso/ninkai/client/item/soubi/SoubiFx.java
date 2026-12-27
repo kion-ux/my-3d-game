@@ -139,7 +139,7 @@ final class SoubiFx {
 
     // ------------------------------------------------------------ 属性の羽織
 
-    private static final FxRamp HI = FxRamp.stops(0F, 0x4A0E06, 0.35F, 0xD04A12, 0.7F, 0xFFB042, 1F, 0xFFF4C8), MIZU = FxRamp.stops(0F, 0x12305E, 0.4F, 0x2F86C8, 0.75F, 0x8EDCF4, 1F, 0xF4FEFF),
+    static final FxRamp HI = FxRamp.stops(0F, 0x4A0E06, 0.35F, 0xD04A12, 0.7F, 0xFFB042, 1F, 0xFFF4C8), MIZU = FxRamp.stops(0F, 0x12305E, 0.4F, 0x2F86C8, 0.75F, 0x8EDCF4, 1F, 0xF4FEFF),
         KAZE = FxRamp.stops(0F, 0x2E6A58, 0.45F, 0x86CDB0, 0.8F, 0xD4F4E2, 1F, 0xFFFFFF), KAMINARI = FxRamp.stops(0F, 0x3A2A90, 0.4F, 0x8E7CF0, 0.7F, 0xF6E48A, 1F, 0xFFFFF4);
 
     /** 織り柄が光り、裾が煽られ、系統ごとの小さな返事が立つ。params: 羽織の番号, 術の位 */

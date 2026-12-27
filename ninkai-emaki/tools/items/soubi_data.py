@@ -12,6 +12,8 @@ SETS = {
 }
 MEN = ('kitsune_men', 'oni_men', 'tengu_men', 'okina_men', 'hyottoko_men', 'karasu_men')
 HAORI = ('haori_homura', 'haori_mio', 'haori_hayate', 'haori_ikazuchi', 'haori_iwao')
+MEI = {'okibi': ('katana', 'minecraft:blaze_rod'), 'wasurejio': ('kodachi', 'minecraft:nautilus_shell'), 'nowaki': ('naginata', 'minecraft:breeze_rod'),
+       'yukiokoshi': ('ninjatou', 'minecraft:lightning_rod'), 'yamanemuri': ('oodachi', 'minecraft:ancient_debris')}
 KASA = ('amigasa', 'sandogasa', 'yamaoka_zukin', 'hachigane')
 DYED = SETS['shinobi'] + SETS['kurogane']
 
@@ -67,6 +69,9 @@ def recipes():
     # 属性の羽織: 絹と藍染めの布に、その系統の力を宿す物を織り込む
     for n, core in zip(HAORI, ('minecraft:blaze_powder', 'minecraft:prismarine_crystals', 'minecraft:phantom_membrane', 'minecraft:lightning_rod', 'minecraft:amethyst_shard')):
         shaped(n, 1, ['KCK', 'AYA', 'A A'], 'youkai_no_akashi', K='kinuito', C=core, A='aizome', Y='youkai_no_akashi', **E)
+    # 銘のある得物: 気鋼の武器へ、その系統を宿す物を打ち込む
+    for n, (b, core) in MEI.items():
+        smith(n, b, core, 'youkai_no_akashi', 'youkai_no_akashi')
     W, B = 'minecraft:wheat', 'minecraft:bamboo'
     shaped('amigasa', 1, [' W ', 'WSW', 'W W'], W, W=W, S=STR, **E)
     shaped('sandogasa', 1, [' B ', 'WWW', 'ASA'], W, W=W, B=B, S=STR, A='aizome', **E)
@@ -95,6 +100,7 @@ def loot():
     inject('soubi_kasa', ['ninkai:chests/machiya', 'minecraft:chests/village/village_shepherd'], [pool(.16, *[it(n) for n in KASA])])
 
     inject('soubi_haori', ['ninkai:chests/kura'] + [C + n for n in ('ancient_city', 'end_city_treasure', 'bastion_treasure', 'stronghold_library')], [pool(.12, *[it(n) for n in HAORI])])
+    inject('soubi_mei', [C + n for n in ('ancient_city', 'end_city_treasure', 'bastion_treasure')], [pool(.08, *[worn(n, 1, .8) for n in MEI])])
 
 
 def tags():
@@ -107,4 +113,5 @@ def tags():
         tag(f'ninkai/tags/item/soubi/{n}', s)
     tag('ninkai/tags/item/men', MEN)
     tag('ninkai/tags/item/haori', HAORI)
+    tag('ninkai/tags/item/meitou', MEI)
     write(f'{D.DATA}/ninkai/tags/item/kaburimono.json', {'values': ['#ninkai:men'] + [D.rid(v) for v in KASA]})

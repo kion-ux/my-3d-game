@@ -190,3 +190,73 @@ def _(k):
         out = out + mix(s, (clack, at, .9 - .12 * i))
     grit = tvf(noise(s, 9930 + k, .4), 300, 2300) * swell(s, .3, 1.2, 2) * wobble(s, 38, 1, 9933)
     return reverb(drive(out + grit * .9, 1.4), .4, .12, hi=4600)
+
+
+# ---------------------------------------------------------------- 銘のある得物の技
+@sound('soubi.mei_okibi', ja='埋み火が熾きあがる', en='Sleeping coals burst into flame', var=2, vol=1.0, dist=32)
+def _(k):
+    s = 1.25
+    t = T(s)
+    # 息を吸う間 → 炎が一度に膨らむ → 炭のはぜる音が残る
+    body = tvf(noise(s, 10000 + k, .5), 170, 260 + 2300 * np.exp(-np.maximum(t - .05, 0) / .20)) * np.clip(t / .035, 0, 1) * np.exp(-np.maximum(t - .06, 0) / .28)
+    roar = tvf(noise(s, 10003 + k, .3), 380, 1700) * swell(s, .22, 1.2, 2.0) * (1 - .45 * wobble(s, 19, 1, 10005 + k))
+    pop = np.zeros(n(s))
+    r = np.random.default_rng(10010 + k)
+    for i in range(11):
+        m = .06
+        pop = pop + mix(s, (tvf(noise(m, 10020 + i + 13 * k, .1), 700, r.uniform(2200, 4600)) * hit(m, .0005, r.uniform(.003, .009)), .16 + .9 * (i / 11) ** 1.2 + r.uniform(0, .03), 1.1 * (1 - i / 14)))
+    return reverb(drive(body * 2.6 + roar * 1.5 + pop + mix(s, (thump(.4, 240, 96, .05, .11), .03, 1.0)), 1.7), .5, .14, hi=5200)
+
+
+@sound('soubi.mei_wasurejio', ja='潮が寄せて返す', en='A tide surges and returns', var=2, vol=.95, dist=28)
+def _(k):
+    s = 1.15
+    e = swell(s, .30, 1.3, 1.9)
+    wash = tvf(noise(s, 10100 + k, .35), 260, 420 + 2700 * e) * e
+    foam = tvf(noise(s, 10103 + k, .05), 1500, 4300) * swell(s, .55, 1.6, 1.8) * (.55 + .45 * wobble(s, 46, 1, 10105 + k))
+    r = np.random.default_rng(10110 + k)
+    out = wash * 2.6 + foam * .9 + mix(s, (thump(.35, 300, 150, .06, .10), .06, .55))
+    for i in range(8):
+        m, f = .16, r.uniform(420, 1050)
+        t = T(m)
+        out = out + mix(s, (np.sin(2 * np.pi * np.cumsum(f * (1 + .5 * np.clip(t / .05, 0, 1))) / SR) * np.exp(-t / .032) * np.clip(t / .003, 0, 1), .30 + i * .085 + r.uniform(0, .04), .40))
+    return reverb(drive(out, 1.4), .5, .16, hi=5600)
+
+
+@sound('soubi.mei_nowaki', ja='つむじ風が立つ', en='A whirlwind rises', var=2, vol=1.0, dist=36)
+def _(k):
+    s = 2.1
+    t = T(s)
+    e = np.clip(t / .22, 0, 1) * np.clip((s - t) / .7, 0, 1)
+    spin = .5 + .5 * np.sin(2 * np.pi * np.cumsum(5.2 + 1.6 * np.sin(t * 1.7 + k)) / SR)
+    low = tvf(noise(s, 10200 + k, .5), 200, 420 + 520 * spin) * (.55 + .45 * spin)
+    high = tvf(noise(s, 10203 + k, .15), 1300, 1900 + 1700 * spin) * (.25 + .75 * spin ** 2)
+    leaf = grains(s, 26, 10208 + k, 1500, 3800)
+    f = 520 + 170 * spin
+    whistle = np.sin(2 * np.pi * np.cumsum(f) / SR) * .10 * spin
+    return reverb(drive((low * 2.6 + high * 1.1 + leaf * .5 + whistle) * e, 1.4), .5, .16, hi=5400)
+
+
+@sound('soubi.mei_yukiokoshi', ja='寒雷が落ちる', en='Winter lightning strikes', var=3, vol=1.0, dist=44)
+def _(k):
+    s = 1.3
+    t = T(s)
+    crack = tvf(noise(s, 10300 + k, .1), 600, 4600 - 2600 * np.clip(t / .25, 0, 1)) * np.exp(-t / .055) * np.clip(t / .0012, 0, 1)
+    second = tvf(noise(s, 10304 + k, .1), 800, 3800) * np.where(t > .17, np.exp(-np.maximum(t - .17, 0) / .035), 0)
+    roll = tvf(noise(s, 10308 + k, .5), 190, 820) * np.exp(-np.maximum(t - .05, 0) / .34) * np.clip(t / .03, 0, 1) * (.5 + .5 * wobble(s, 13, 1, 10311 + k))
+    ring = modes(s, [1860, 2790, 3920], [.10, .07, .05], [1, .6, .35], seed=10320 + k) * .10
+    return reverb(drive(crack * 3.0 + second * 1.5 + roll * 2.4 + ring + mix(s, (thump(.4, 260, 110, .04, .10), .0, .9)), 1.9), .7, .20, hi=6200)
+
+
+@sound('soubi.mei_yamanemuri', ja='峰がせり上がる', en='Peaks thrust up', var=3, vol=1.0, dist=36)
+def _(k):
+    s = .95
+    r = np.random.default_rng(10400 + k)
+    t = T(s)
+    out = mix(s, (thump(.5, 230, 88, .05, .13), .0, 1.3)) + tvf(noise(s, 10402 + k, .5), 230, 1100) * np.exp(-t / .16) * np.clip(t / .008, 0, 1) * 2.2
+    for i in range(9):
+        m, f = .16, r.uniform(380, 980)
+        c = modes(m, [f, f * 1.63, f * 2.71], [.026, .016, .008], [1, .7, .4], seed=10410 + i + 11 * k) + tvf(noise(m, 10430 + i + 11 * k, .3), 800, 3600) * hit(m, .0006, .007)
+        out = out + mix(s, (c, .02 + i * .062 + r.uniform(0, .03), 1.0 - .08 * i))
+    grit = tvf(noise(s, 10450 + k, .3), 500, 3000) * swell(s, .25, 1.1, 2.2) * wobble(s, 42, 1, 10453)
+    return reverb(drive(out + grit * 1.1, 1.6), .5, .13, hi=4800)

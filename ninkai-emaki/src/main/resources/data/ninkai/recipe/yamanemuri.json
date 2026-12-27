@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:smithing_transform",
+ "template": {
+  "item": "ninkai:youkai_no_akashi"
+ },
+ "base": {
+  "item": "ninkai:oodachi"
+ },
+ "addition": {
+  "item": "minecraft:ancient_debris"
+ },
+ "result": {
+  "id": "ninkai:yamanemuri"
+ }
+}

@@ -1,0 +1,141 @@
+{
+ "type": "minecraft:generic",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:okibi",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.8
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:wasurejio",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.8
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:nowaki",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.8
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:yukiokoshi",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.8
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:yamanemuri",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_damage",
+       "damage": {
+        "type": "minecraft:uniform",
+        "min": 0.35,
+        "max": 0.9
+       }
+      },
+      {
+       "function": "minecraft:enchant_randomly",
+       "options": "#minecraft:on_random_loot",
+       "conditions": [
+        {
+         "condition": "minecraft:random_chance",
+         "chance": 0.8
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:random_chance",
+     "chance": 0.08
+    }
+   ]
+  }
+ ]
+}

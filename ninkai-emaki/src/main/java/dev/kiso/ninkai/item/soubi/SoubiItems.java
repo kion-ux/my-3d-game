@@ -133,5 +133,6 @@ public final class SoubiItems {
         Kaburi.init(modBus);
         KaburiEffects.init();
         Haori.init(modBus);
+        Mei.init();
     }
 }

@@ -201,6 +201,18 @@ def dai_furu():
     return c
 
 
+def dai_hiku():
+    """鎖を手繰る。腰を落として、綱引きのように二度"""
+    c = Clip('player/dai_hiku', 34, fade=(4, 6))
+    c.set(0, look=(0, 0, 0), arm_r=(80, 0, -6), forearm_r=(20, 0, 0), arm_l=(80, 0, 10), forearm_l=(10, 0, 0), **ASHI2, **KN, **B(0, -22, 0, 6.0, 2.0))
+    c.set(9, 'inout_sine', arm_r=(40, 0, -4), forearm_r=(100, 0, 0), **B(24, 10, 0, 7.4, -2.0))
+    c.set(15, 'inout_sine', arm_r=(84, 0, -8), forearm_r=(16, 0, 0), arm_l=(60, 0, 10), forearm_l=(60, 0, 0), **B(-10, -18, 0, 6.0, 1.4))
+    c.set(25, 'inout_sine', arm_l=(34, 0, 0), forearm_l=(108, 0, 0), arm_r=(50, 0, -8), forearm_r=(70, 0, 0), **B(-26, 14, 0, 7.4, -2.6))
+    c.set(34, 'inout_sine', arm_r=(34, 0, 24), forearm_r=(80, 0, 0), arm_l=(20, 0, -14), forearm_l=(60, 0, 0), **ASHI, **B(-8, -8, 0, 4.4, .4))
+    c.ev([.5, 'dai:kara'], [3, 'sound:yasha.dai.kusari'], [18, 'sound:yasha.dai.kusari'], [30, 'dai:tsuchi'])
+    return c
+
+
 def dai_nageru():
     """鐘を天へ放る。膝を深く沈め、背伸びするほど腕を伸ばす。12 tick で離す"""
     c = Clip('player/dai_nageru', 36, fade=(3, 8))
@@ -356,7 +368,7 @@ def dai_mochiage():
     return c
 
 
-ALL = [dai_tatsu, dai_kamae, dai_aruku, dai_rei, dai_warau, dai_oroshi, dai_yoko, dai_ura, dai_age, dai_tsuki, dai_fumi, dai_zutsuki, dai_orosu, dai_tsuku, dai_tsuku_ue, dai_furu, dai_nageru, dai_tobu, dai_kakae, dai_zuchi, dai_hiraku, dai_shiko, dai_wari, dai_sasage,
+ALL = [dai_tatsu, dai_kamae, dai_aruku, dai_rei, dai_warau, dai_oroshi, dai_yoko, dai_ura, dai_age, dai_tsuki, dai_fumi, dai_zutsuki, dai_orosu, dai_tsuku, dai_tsuku_ue, dai_furu, dai_hiku, dai_nageru, dai_tobu, dai_kakae, dai_zuchi, dai_hiraku, dai_shiko, dai_wari, dai_sasage,
        dai_saigo, dai_suwaru, dai_mochiage]
 
 

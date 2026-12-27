@@ -156,7 +156,7 @@ final class HinawaFx {
                     for (int j = 0; j <= m; j++) {
                         float u = j / (float) m;
                         Vec3 g = at(s, t - len * (1 - u), v);
-                        float yoru = chikai(g, v);
+                        float yoru = chikai(g, v) * (v ? kado(at(s, t - len * (1 - u) - 0.35F, v), g, at(s, t - len * (1 - u) + 0.35F, v)) : 1);
                         path.add(g, wide * (0.12F + 0.88F * u) * (1 + 0.10F * Mth.sin(u * 21 + a)) * (0.25F + 0.75F * yoru));
                         path.weight(j, path.w(j), Math.min(1, u * 1.7F) * yoru);
                     }
@@ -165,7 +165,7 @@ final class HinawaFx {
                     for (int j = 0; j <= m; j++) {
                         float u = j / (float) m;
                         Vec3 g = at(s, t - len * 0.62F * (1 - u), v);
-                        path.add(g, wide * 0.36F * u * chikai(g, v));
+                        path.add(g, wide * 0.36F * u * chikai(g, v) * (v ? kado(at(s, t - len * 0.62F * (1 - u) - 0.35F, v), g, at(s, t - len * 0.62F * (1 - u) + 0.35F, v)) : 1));
                     }
                     h.ribbon(shin.heat(1.35F).alpha(0.95F * live), path);
                     // 節の残り火が描く、内側の細い輪
@@ -194,6 +194,13 @@ final class HinawaFx {
         /** 一人称で、輪が目のすぐ横を抜ける所は細く薄くする（画面の端で帯が切り落とされて見えないように） */
         private static float chikai(Vec3 g, boolean v) {
             return v ? CoreCurve.smooth((float) (-g.z - 0.30) / 0.42F) : 1;
+        }
+
+        /** 八の字から交差へ移る所で通り道が鋭く折り返す。折り返しの先は細く尖らせる（帯の角が四角く見えないように） */
+        private static float kado(Vec3 a, Vec3 g, Vec3 b) {
+            Vec3 p = g.subtract(a), q = b.subtract(g);
+            double l = p.length() * q.length();
+            return l < 1e-7 ? 1 : 0.08F + 0.92F * CoreCurve.smooth((float) (p.dot(q) / l + 0.35) / 1.1F);
         }
 
         /** 体の座標を、描く層の座標へ */

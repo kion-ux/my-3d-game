@@ -660,5 +660,67 @@
         "attenuation_distance": 44
       }
     ]
+  },
+  "suiton.kurage.on": {
+    "subtitle": "subtitles.ninkai.suiton.kurage.on",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kurage/on",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "suiton.kurage.loop": {
+    "subtitle": "subtitles.ninkai.suiton.kurage.loop",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kurage/loop",
+        "volume": 0.7,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "suiton.kurage.sasu": {
+    "subtitle": "subtitles.ninkai.suiton.kurage.sasu",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kurage/sasu_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:suiton/kurage/sasu_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:suiton/kurage/sasu_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "suiton.kurage.fuwa": {
+    "subtitle": "subtitles.ninkai.suiton.kurage.fuwa",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kurage/fuwa_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:suiton/kurage/fuwa_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:suiton/kurage/fuwa_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "suiton.kurage.off": {
+    "subtitle": "subtitles.ninkai.suiton.kurage.off",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/kurage/off",
+        "attenuation_distance": 28
+      }
+    ]
   }
 }

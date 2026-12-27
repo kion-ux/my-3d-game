@@ -778,3 +778,62 @@ def _(k):
     patter = bubbles(s, np.interp(t, [0, .3, .9, s], [10, 150, 60, 4]), 5181, 620, 2700, (.005, .022)) * 1.0
     last = suikin(s, 880, .5, .25, 1.15) + suikin(s, 587, .5, .20, 1.45)
     return drive(sheet + patter + last, 1.4)
+
+
+# ---------------------------------------------------------------- 海月の衣
+
+def glass(s, f, seed, tau=.6):
+    """濡れた硝子の縁をこする音: ゆっくり満ちて、わずかに揺れる"""
+    t = T(s)
+    v = 1 + .004 * np.sin(2 * np.pi * 4.3 * t + seed)
+    return sum(np.sin(2 * np.pi * np.cumsum(f * q * v) / SR + seed * q) * g for q, g in ((1, 1), (2.01, .34), (3.04, .16), (4.9, .06)))
+
+
+@sound('suiton.kurage.on', ja='大きな海月が傘をひらく', en='A great jellyfish opens its bell', dist=32)
+def _(k):
+    s = 2.0
+    t = T(s)
+    rise = bubbles(s, np.interp(t, [0, .1, .5, s], [40, 110, 40, 4]), 5200, 300, 1500, (.012, .045)) * .8
+    swell_ = tvf(noise(s, 5201, .5), 200, 380 + 1300 * np.exp(-((t - .5) / .22) ** 2), slope=18, res=10) * env(s, (0, 0), (.2, .3), (.5, 1), (.85, .25), (s, 0)) * 1.4
+    puff = later(sine(glide(s, 210, 430, .09)) * hit(s, .02, .16), .42) * .8
+    halo = (glass(s, 523, 1) + .8 * glass(s, 784, 2) + .5 * glass(s, 1175, 3)) * env(s, (0, 0), (.45, .1), (.8, .8), (s, 0), curve=1.4) * .22
+    return drive(rise + swell_ + puff + halo, 1.4)
+
+
+@sound('suiton.kurage.loop', ja='海月がゆっくり息をする', en='The jellyfish breathes slowly', loop=True, dist=16, vol=.7)
+def _(k):
+    s = 6.6
+    t = T(s)
+    b = (t / 2.2) % 1
+    push = np.exp(-((b - .16) / .10) ** 2)
+    water = tvf(noise(s, 5210, .6), 190, 380 + 620 * push, slope=20, res=9) * (.22 + .78 * push) * 1.0
+    halo = sum(glass(s, f, i) * (.5 + .5 * np.sin(2 * np.pi * t / 6.6 * (i + 1) + i * 2)) for i, f in enumerate((392, 587, 880))) * .10
+    beads = sum(suikin(s, f, .25, .10, at) for f, at in ((1175, .4), (1319, 1.5), (988, 2.7), (1568, 3.9), (1175, 5.1)))
+    return loop(drive(water + halo + beads + bubbles(s, 7, 5211, 500, 1500) * .5, 1.2), .7)
+
+
+@sound('suiton.kurage.sasu', ja='触手が刺す', en='Tentacles sting', var=3, dist=24)
+def _(k):
+    s = .8
+    lash = tvf(noise(s, 5220 + 4 * k, .2), 700, 3600 - 3200 * T(s), slope=17, res=10) * env(s, (0, 0), (.03, 1), (.12, .3), (s, 0), curve=1.5) * 1.0
+    prick = sum(later(modes(s, [1480 + 170 * i + 60 * k, 2630 + 190 * i], [.030, .016], [1, .5], 5221 + i) * .8, .07 + .035 * i) for i in range(5))
+    numb = later(sine(330 + 24 * np.sin(2 * np.pi * 27 * T(s))) * hit(s, .02, .16), .09) * .8
+    return drive(lash + prick + numb + bubbles(s, 30, 5223 + k, 500, 1700) * .4, 1.5)
+
+
+@sound('suiton.kurage.fuwa', ja='海月の傘が打撃を受け流す', en='The bell cushions a blow', var=3, dist=24)
+def _(k):
+    s = .7
+    boing = sine(glide(s, 520 - 40 * k, 205, .06) * (1 + .05 * np.sin(2 * np.pi * 11 * T(s)) * np.exp(-T(s) / .2))) * hit(s, .003, .15) * 1.2
+    wet = tvf(noise(s, 5230 + 4 * k, .5), 240, 700 + 1700 * np.exp(-T(s) / .06), slope=18, res=8) * hit(s, .004, .09) * 1.3
+    return drive(boing + wet + bubbles(s, np.interp(T(s), [0, .15, s], [60, 50, 3]), 5231 + k, 420, 1700) * .6, 1.4)
+
+
+@sound('suiton.kurage.off', ja='海月が泳ぎ去る', en='The jellyfish drifts away', dist=28)
+def _(k):
+    s = 1.6
+    t = T(s)
+    squeeze = tvf(noise(s, 5240, .5), 230, 500 + 1500 * np.exp(-((t - .12) / .10) ** 2), slope=18, res=9) * env(s, (0, 0), (.09, 1), (.35, .35), (1.0, 0), (s, 0)) * 1.4
+    up = (glass(s, 587, 1) * .7 + glass(s, 880, 2) * .5) * env(s, (0, .1), (.15, .7), (s, 0)) * .30 * (1 + 0 * t)
+    trail = bubbles(s, np.interp(t, [0, .2, 1.0, s], [30, 100, 30, 2]), 5241, 600, 2400, (.007, .026)) * .8
+    return drive(squeeze + up + trail, 1.4)

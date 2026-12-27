@@ -8,6 +8,7 @@ umi_tai     海割り: 空から落ちてくる真鯛。固有の色を持つ
 umi_sango_a / _b  海割り: 海の底の珊瑚（枝・扇）
 umi_tsubo   海割り: 沈んだ壺。藤壺と藻
 umi_tourou  海割り: 沈んだ石灯籠。傾いて藻をまとう
+suisha      大水車: 直径64px の水車。原点は軸の芯、軸は X。底の桶の口は +Z（後ろ）を向く
 """
 import math
 import os
@@ -383,7 +384,55 @@ def umi_tourou():
     return m
 
 
-BEASTS = {'umi_kujira': (umi_kujira, umi_kujira_clips, None, 'water'), 'umi_kame': (umi_kame, umi_kame_clips, None, 'water'), 'umi_tai': (umi_tai, umi_tai_clips, None, None),
+# ================================================================ 大水車
+@layer
+def mokume(c, axis='x', tone=.46, seed=0):
+    """水に透ける木目。明るい筋は水の照り、暗い筋は年輪。角は濡れて光る"""
+    c.base(GREY, tone)
+    al, ac = (c.t, c.s) if axis == 'y' else (c.s, c.t)
+    q = np.stack([ac * .55, al * .045, ac * 0 + seed], -1)
+    n = noise(q, 1.0, c.seed_mat + seed)
+    k = (n * 6 + ac * .22) % 1
+    c.tone += np.where(k < .22, -.16, np.where(k > .84, .16, 0)) + (n - .5) * .16
+    c.edge = 1.6
+
+
+def suisha():
+    """輪は八枚の継ぎ板、蜘蛛手は軸を挟む八本、桶は十二。二枚だけ新しい板が混じり、回っているのが分かる"""
+    m = Model('jutsu/suisha', density=2, seed=52, max_size=512)
+    b = m.bone('wa')
+    X = 12.2
+    # 軸: 八角の太い芯、鉄の帯、木口
+    b.lathe([(0, -18.4), (3.9, -18.4), (4.4, -17.6), (4.4, 17.6), (3.9, 18.4), (0, 18.4)], mokume('x', .40), axis='x', segs=8, smooth=False, density=2, name='jiku')
+    for x in (-16.2, -9.4, 9.4, 16.2):
+        b.lathe([(4.5, x - .9), (5.3, x - .7), (5.3, x + .7), (4.5, x + .9)], P.flat(GREY, .22) + add(lambda c: .34 * (np.abs(c.V - .35) < .10)), axis='x', segs=8, smooth=False, density=2, name='tetsu')
+    for sx in (-1, 1):
+        x = sx * X
+        # 蜘蛛手: 二本ずつ軸を挟んで渡る
+        for i in range(4):
+            for q in (-1, 1):
+                b.cbox((x + sx * (-1.2 + .95 * i), 0, q * 3.6), (.9, 55, 2.7), mokume('y', .42 + .05 * (i % 2), 10 * i + q), rot=(45 * i, 0, 0), pivot=(0, 0, 0), name='kumode')
+        # 輪の板: 継ぎ目に隙間と段
+        for i in range(8):
+            t = .64 if i in (2,) else .46 + .035 * (i % 2)
+            b.lathe([(25.2, x - 1.5), (31.6 + .25 * (i % 2), x - 1.5), (31.6 + .25 * (i % 2), x + 1.5), (25.2, x + 1.5), (25.2, x - 1.5)], mokume('x', t, 30 + i), axis='x', segs=5, arc=(45 * i + 1.2, 45 * i + 43.8), smooth=False, density=2, name='wa')
+            a = math.radians(45 * i)
+            for d in (-3.0, 3.0):                                         # 継ぎ目を留める楔
+                r = a + math.radians(d * 1.4)
+                b.cbox((x + sx * 2.0, -28.4, 0), (1.2, 1.6, 1.6), P.flat(GREY, .78), rot=(45 * i + d * 1.4, 0, 0), pivot=(0, 0, 0), name='kusabi')
+        b.lathe([(14.6, x - .9), (17.4, x - .9), (17.4, x + .9), (14.6, x + .9), (14.6, x - .9)], mokume('x', .38, 60), axis='x', segs=24, smooth=False, density=2, name='uchiwa')
+    # 桶: 底で口が後ろを向く
+    for i in range(12):
+        R = dict(rot=(30 * i + 7, 0, 0), pivot=(0, 0, 0), density=2)
+        t = .66 if i == 5 else .50 + .03 * (i % 3)
+        b.cbox((0, -27.0, -.6), (2 * X - 3.4, 10.4, 1.3), mokume('x', t, 70 + i), name='hane', **R)
+        b.cbox((0, -31.2, 3.6), (2 * X - 3.4, 1.2, 8.4), mokume('x', t + .06, 90 + i), name='soko', **R)
+        b.cbox((0, -22.4, 2.6), (2 * X - 3.4, 1.1, 6.0), mokume('x', t - .05, 110 + i), name='uchi', **R)
+    return m
+
+
+BEASTS = {'suisha': (suisha, lambda: [], None, 'water'),
+          'umi_kujira': (umi_kujira, umi_kujira_clips, None, 'water'), 'umi_kame': (umi_kame, umi_kame_clips, None, 'water'), 'umi_tai': (umi_tai, umi_tai_clips, None, None),
           'umi_sango_a': (lambda: umi_sango('a'), lambda: [], None, None), 'umi_sango_b': (lambda: umi_sango('b'), lambda: [], None, None),
           'umi_tsubo': (umi_tsubo, lambda: [], None, None), 'umi_tourou': (umi_tourou, lambda: [], None, None)}
 

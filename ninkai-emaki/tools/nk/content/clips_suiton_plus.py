@@ -135,7 +135,43 @@ def jutsu_shiraito():
     return c
 
 
-ALL = [jutsu_umiwari, jutsu_umiwari_aruki, jutsu_umiwari_kashiwade, jutsu_umiwari_miageru, jutsu_shiraito]
+# ================================================================ 海月の衣
+def jutsu_kurage():
+    """印をほどき、両手で下から水をすくうように持ち上げる(6)。頭の上でふわりと放つと傘がひらく(10)。
+    つま先立ちのまま、腕だけが沈んでいく(24)"""
+    c = cast('jutsu_kurage', 32, fade=(1, 6))
+    B = dict(STAND, **W, foot_r=(2.4, 0, .8, 0, 14), foot_l=(-2.4, 0, -.8, 0, 8))
+    c.key(0, B, SEAL, hips_pos=(0, -.8, 0), head=(6, 0, 0))
+    c.key(2.6, B, hips=(-4, 0, 0), hips_pos=(0, -3.2, 0), torso=(-5, 0, 0), chest=(-9, 0, 0), head=(-8, 0, 0), reach_r=(5.6, 11.6, -6.4), reach_l=(-5.6, 11.6, -6.4), elbow_r=22, elbow_l=22, ease='inout_quad')
+    c.key(7.4, B, hips=(2, 0, 0), hips_pos=(0, .6, .2), torso=(3, 0, 0), chest=(8, 0, 0), head=(22, 0, 0), foot_r=(2.4, 0, .8, -22, 14), foot_l=(-2.4, 0, -.8, -22, 8), reach_r=(3.2, 32.4, -4.6), reach_l=(-3.2, 32.4, -4.6), elbow_r=20, elbow_l=20, ease='inout_sine')
+    c.key(11, B, hips=(2, 0, 0), hips_pos=(0, .8, .2), torso=(3, 0, 0), chest=(9, 0, 0), head=(20, 0, 0), foot_r=(2.4, 0, .8, -26, 14), foot_l=(-2.4, 0, -.8, -26, 8), reach_r=(10.6, 28.6, -2.8), reach_l=(-10.6, 28.6, -2.8), elbow_r=10, elbow_l=10, ease='out_cubic')
+    c.key(23, B, hips_pos=(0, -.4, 0), chest=(3, 0, 0), head=(6, 0, 0), foot_r=(2.4, 0, .6, 0, 12), foot_l=(-2.4, 0, -.6, 0, 8), reach_r=(9.4, 16.4, -2.6), reach_l=(-9.4, 16.4, -2.6), elbow_r=12, elbow_l=12, ease='inout_sine')
+    c.key(32, STAND, reach_r=(5.8, 12.6, -1), reach_l=(-5.8, 12.6, -1), reachw_r=0, reachw_l=0, elbow_r=0, elbow_l=0, ease='inout_sine')
+    c.lag(chest=.4, arm_r=.9, arm_l=.9)
+    c.view('r', [(0, (1.6, -3.6, -10.8), (8.0, -10, -4.4), 10), (2.6, (4.6, -9.6, -10.6), (9.4, -14.4, -3.4), 176, 'inout_quad'), (7.4, (3.0, -1.0, -11.6), (8.8, -9.4, -5.0), 176, 'inout_sine'), (11, (9.6, .4, -11.6), (12.8, -9.4, -5.0), 150, 'out_cubic'), (23, *FP_OFF_R, 'inout_sine')])
+    c.view('l', [(0, (-1.6, -3.6, -10.8), (-8.0, -10, -4.4), 10), (2.6, (-4.6, -9.6, -10.6), (-9.4, -14.4, -3.4), 176, 'inout_quad'), (7.4, (-3.0, -1.0, -11.6), (-8.8, -9.4, -5.0), 176, 'inout_sine'), (11, (-9.6, .4, -11.6), (-12.8, -9.4, -5.0), 150, 'out_cubic'), (23, *FP_OFF_L, 'inout_sine')])
+    c.cam(rot=[[0, 0, 0, 0], [2.6, .8, 0, 0, 'inout_quad'], [8, -1.6, 0, 0, 'inout_sine'], [22, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def jutsu_kurage_tadayou():
+    """傘に吊られて漂う。膝から下はだらりと、片足ずつ遅れて揺れ、腕は水の中のように浮いて上下する"""
+    L = 56
+    c = cast('jutsu_kurage_tadayou', L, 'loop', fade=(8, 6))
+    import math
+    A = {k: v for k, v in AIR.items() if not k.startswith(('arm_', 'forearm_'))}
+    for i in range(9):
+        p = 2 * math.pi * i / 8
+        s, k, m = math.sin(p), math.cos(p), math.sin(p - 1.0)
+        c.key(i * L / 8, A, W, hips=(-6 + 3 * k, 4 * s, 2.5 * m), hips_pos=(0, .5 * s, 0), torso=(-3, 0, 0), chest=(2 + 2 * m, -3 * s, -2 * m), head=(8 - 3 * k, 0, 0), leg_r=(16 + 6 * s, 0, 5), shin_r=(-34 - 9 * m, 0, 0), leg_l=(4 - 6 * s, 0, -5), shin_l=(-22 + 8 * m, 0, 0),
+              reach_r=(10.6, 21.6 + 1.7 * s, -2.8 + .8 * k), reach_l=(-10.6, 21.6 + 1.7 * m, -2.8 + .8 * s), elbow_r=10, elbow_l=10, ease='inout_sine' if i else 'linear')
+    c.lag(arm_r=1.2, arm_l=1.2)
+    c.view('r', [(0, *FP_OFF_R), (L, *FP_OFF_R)])
+    c.view('l', [(0, *FP_OFF_L), (L, *FP_OFF_L)])
+    return c
+
+
+ALL = [jutsu_umiwari, jutsu_umiwari_aruki, jutsu_umiwari_kashiwade, jutsu_umiwari_miageru, jutsu_shiraito, jutsu_kurage, jutsu_kurage_tadayou]
 
 
 def clips():

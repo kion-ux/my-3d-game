@@ -447,11 +447,11 @@ final class HoshinomiFx {
         FxRamp dust = c.dustRamp(at);
         NkSounds.play(c.level, at, "eiton.hoshinomi.ryuusei", 1.6F + s, 1.25F - 0.3F * s);
         FxScreen.shake(0.35F + 0.4F * s, 9, at, 50);
-        FxStyle spokes = FxStyle.spokes(9, 0.10F, 0.8F).ramp(HOSHI).glow(1).bloom(1.1F).soft(0), ring = FxStyle.brushRing(0.86F, 0.10F).ramp(HOSHI).glow(0.8F).bloom(0.8F), kuzu = FxStyle.sprite("light_sparkle").ramp(HOSHI).glow(0.9F).bloom(0.8F);
+        FxStyle spokes = FxStyle.spokes(9, 0.10F, 0.8F).ramp(HOSHI).glow(1).bloom(1.1F).soft(0), ring = FxStyle.ring(0.86F, 0.09F).ramp(HOSHI).glow(0.8F).bloom(0.8F), kuzu = FxStyle.sprite("light_sparkle").ramp(HOSHI).glow(0.9F).bloom(0.8F);
         c.draw(12, (d, t, age) -> {
             Vec3 p = at.add(0, 0.6 * s, 0);
             if (t < 0.6F) d.billboard(spokes.heat(1.3F - t).alpha(1 - t / 0.6F), p, (2.2F + 4.4F * CoreCurve.out(t * 1.6F)) * s, at.hashCode() % 90);
-            d.decal(ring.heat(1.1F - 0.5F * t).alpha(1 - t * t).brush(1, 0), at, (1.2F + 5.2F * CoreCurve.out(t)) * s, at.hashCode() % 360, 2.5F);
+            d.decal(ring.heat(1.1F - 0.5F * t).alpha(1 - t * t), at, (1.2F + 5.2F * CoreCurve.out(t)) * s, at.hashCode() % 360, 2.5F);
             d.light(p, 11 * s, AO, 3.2F * (1 - t));
         });
         // 焼け跡に残る星屑。ゆっくり瞬いて消える

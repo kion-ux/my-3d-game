@@ -97,7 +97,7 @@ final class KagemusubiFx {
         c.after(MUSUBU, () -> {
             if (HODOKU.containsKey(a.getId()) || saigo[2] == null) return;
             FxScreen.shake(0.12F, 4, saigo[2], 18);
-            FxStyle wa = FxStyle.brushRing(0.86F, 0.08F).ramp(HIMO).heat(1.4F).glow(0.25F).bloom(0.3F).soft(0);
+            FxStyle wa = FxStyle.ring(0.86F, 0.07F).ramp(HIMO).heat(1.4F).glow(0.25F).bloom(0.3F).soft(0);
             Vec3 k = saigo[2];
             c.draw(8, (d, t, age) -> d.decal(wa.alpha(1 - t).erode(t * 0.7F), k, 0.7F + 1.9F * CoreCurve.out(t), 0, 1.0F));
             c.emit("dust_kick").ramp(c.dustRamp(k)).matte().at(k).ring(0.6F, 0.4F).outward().lift(0.03F).speed(0.05F, 0.14F).drag(0.88F).life(8, 15).size(0.3F, 0.6F).alpha(Curve.HOLD_FADE).playSpeed().burst(7);

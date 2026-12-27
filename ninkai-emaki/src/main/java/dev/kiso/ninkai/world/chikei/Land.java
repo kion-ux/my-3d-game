@@ -203,6 +203,7 @@ public final class Land {
         a[2] = (float) w;
         a[3] = NoiseRouterData.peaksAndValleys((float) w);
         k.base = 128 + 128 * (offset.apply(a) - 0.50375F);
+        if (k.base > 71) k.base = 71 + (k.base - 71) * 0.55F; // バニラの高台は低くし、縁の急な坂をゆるめる
         k.factor = Math.max(factor.apply(a), 4.2F); // バニラの「崩れた高台」は、平地をでこぼこにするので抑える
         // 山の帯
         double inland = step(-0.13, 0.07, c), b = belt(x, z), h = 16;

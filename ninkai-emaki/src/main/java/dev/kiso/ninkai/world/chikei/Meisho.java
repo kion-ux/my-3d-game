@@ -61,17 +61,17 @@ public final class Meisho {
                 for (int i = -ring; i <= ring; i += Math.abs(j) == ring ? 1 : Math.max(1, 2 * ring)) {
                     int x = SectionPos.sectionToBlockCoord(i * 6) + 8, z = SectionPos.sectionToBlockCoord(j * 6) + 8;
                     double[] v = view(land, x, z);
-                    if (v == null || v[0] <= top) continue;
+                    if (v == null || v[0] * 1.25 * (1 - ring / 50.0) <= top) continue;
                     Holder<Biome> b = biomes.at(x, (int) v[2], z);
                     float t = b.value().getBaseTemperature();
                     if (t < 0.2F || t > 0.95F || b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_RIVER) || b.is(BiomeTags.IS_BEACH) || b.is(Biomes.SWAMP) || b.is(Biomes.DARK_FOREST)) continue;
-                    double score = v[0] * (b.is(Biomes.PLAINS) || b.is(Biomes.MEADOW) || b.is(Biomes.SUNFLOWER_PLAINS) || b.is(Biomes.CHERRY_GROVE) ? 1.25 : 1);
+                    double score = v[0] * (1 - ring / 50.0) * (b.is(Biomes.PLAINS) || b.is(Biomes.MEADOW) || b.is(Biomes.SUNFLOWER_PLAINS) || b.is(Biomes.CHERRY_GROVE) ? 1.25 : 1);
                     if (score <= top) continue;
                     top = score;
                     best = new Sight("始まり", x, (int) v[2], z, (float) v[1]);
                 }
             }
-            if (top > 5.5 && ring > 3) break;
+            if (ring > 3 && top > 5.5 - ring * 0.2) break;
         }
         return best;
     }

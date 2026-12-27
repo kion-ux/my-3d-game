@@ -119,6 +119,7 @@ public final class FxEngine {
         long t0 = System.nanoTime();
         float time = (float) (ticks % 72000) + partial;
         FxTextures.syncRamps();
+        FxRamp.nextFrame();
         WORLD.begin(cam, rot, time, partial);
         HAND.begin(cam, rot, time, partial);
         decalCam = cam;

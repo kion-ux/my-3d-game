@@ -388,16 +388,18 @@ public final class FxTextures {
         GL30C.glGenerateMipmap(t);
     }
 
-    /** 新しい色階段があれば送る */
+    /** 段を借りた色階段があれば送る */
     static void syncRamps() {
         if (!FxRamp.dirty && rampTex != 0) return;
         FxRamp.dirty = false;
         if (rampTex == 0) rampTex = GL11C.glGenTextures();
         IntBuffer b = MemoryUtil.memCallocInt(256 * 256);
-        for (FxRamp r : FxRamp.ALL) {
+        for (int row = 0; row < FxRamp.ROWS.length; row++) {
+            FxRamp r = FxRamp.ROWS[row];
+            if (r == null) continue;
             for (int i = 0; i < 256; i++) {
                 int c = r.table[i];
-                b.put(r.row * 256 + i, 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16 & 255);
+                b.put(row * 256 + i, 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16 & 255);
             }
         }
         GlStateManager._activeTexture(GL_TEXTURE0 + 2);

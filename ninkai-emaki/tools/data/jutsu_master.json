@@ -4768,7 +4768,7 @@
   "upkeep": 10,
   "chakra": 12,
   "cooldown": 40,
-  "pose": "cast_grip",
+  "pose": "jutsu_dendendaiko",
   "ai": [
    1,
    8
@@ -4861,7 +4861,7 @@
   "type": "INSTANT",
   "chakra": 26,
   "cooldown": 140,
-  "pose": "cast_seal_cross",
+  "pose": "jutsu_inabikari",
   "ai": [
    0,
    14
@@ -4885,7 +4885,7 @@
   "type": "INSTANT",
   "chakra": 28,
   "cooldown": 90,
-  "pose": "cast_spin",
+  "pose": "jutsu_inazuma_guruma",
   "ai": [
    2,
    12
@@ -4987,7 +4987,7 @@
   "upkeep": 14,
   "chakra": 32,
   "cooldown": 180,
-  "pose": "cast_seal_hold",
+  "pose": "jutsu_raigasa",
   "ai": [
    0,
    10
@@ -5166,7 +5166,7 @@
   "type": "INSTANT",
   "chakra": 56,
   "cooldown": 460,
-  "pose": "cast_throw",
+  "pose": "jutsu_ikazuchi_torii",
   "ai": [
    10,
    48
@@ -5221,7 +5221,7 @@
   "type": "INSTANT",
   "chakra": 95,
   "cooldown": 1300,
-  "pose": "cast_word",
+  "pose": "jutsu_tengen",
   "ai": [
    4,
    26
@@ -8758,7 +8758,7 @@
   "upkeep": 2,
   "chakra": 18,
   "cooldown": 40,
-  "pose": "cast_raise",
+  "pose": "jutsu_henge",
   "ai": [
    0,
    10
@@ -8782,7 +8782,7 @@
   "type": "INSTANT",
   "chakra": 62,
   "cooldown": 200,
-  "pose": "cast_raise",
+  "pose": "jutsu_nezumizan",
   "ai": [
    4,
    22
@@ -8808,7 +8808,7 @@
   "type": "INSTANT",
   "chakra": 22,
   "cooldown": 70,
-  "pose": "cast_ground",
+  "pose": "jutsu_tatamigaeshi",
   "ai": [
    0,
    8
@@ -8884,7 +8884,7 @@
   "type": "INSTANT",
   "chakra": 64,
   "cooldown": 240,
-  "pose": "cast_ground",
+  "pose": "jutsu_shouryouuma",
   "ai": [
    4,
    24
@@ -8981,7 +8981,7 @@
   "type": "INSTANT",
   "chakra": 32,
   "cooldown": 110,
-  "pose": "cast_dive",
+  "pose": "jutsu_izunaotoshi",
   "ai": [
    0,
    6
@@ -9043,7 +9043,7 @@
   "type": "INSTANT",
   "chakra": 60,
   "cooldown": 220,
-  "pose": "cast_throw",
+  "pose": "jutsu_senmaitsudzuri",
   "ai": [
    4,
    22
@@ -9143,7 +9143,7 @@
   "type": "INSTANT",
   "chakra": 22,
   "cooldown": 120,
-  "pose": "cast_palm",
+  "pose": "jutsu_nemurineko",
   "ai": [
    0,
    14

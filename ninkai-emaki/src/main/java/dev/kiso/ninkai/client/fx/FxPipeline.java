@@ -88,6 +88,7 @@ final class FxPipeline {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         ensure(main);
         copy(main, GL11C.GL_DEPTH_BUFFER_BIT);
+        FxTextures.syncRamps();
         main.bindWrite(false);
         blend(true);
         GlStateManager._enableDepthTest();

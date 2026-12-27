@@ -1,20 +1,23 @@
 package dev.kiso.ninkai.client.fx;
 
 import dev.kiso.ninkai.jutsu.School;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
- * 色階段。画像の「熱」0..1 を 暗い縁→基調→明るい芯 の色へ引き当てる。最大256段を1枚の画像に積んで共用する。
- * 毎フレーム作らないこと（同じ引数なら同じ物が返るが、表は256段まで）。
+ * 色階段。画像の「熱」0..1 を 暗い縁→基調→明るい芯 の色へ引き当てる。
+ * 階段はいくつ作ってもよい。画像に積めるのは256段なので、描く時に段を借り、しばらく使われない物から明け渡す。
+ * 毎フレーム作らないこと（同じ引数なら同じ物が返る）。
  */
 public final class FxRamp {
     private static final Map<String, FxRamp> CACHE = new HashMap<>();
-    static final List<FxRamp> ALL = new ArrayList<>();
+    /** 画像に積まれている階段。番号が画像の段 */
+    static final FxRamp[] ROWS = new FxRamp[256];
+    /** 地面の模様は前のコマに集めた物を描くので、直前の数コマで使った段は渡さない */
+    private static final int KEEP = 4;
     static boolean dirty = true;
+    private static long frame;
 
     /** 白い煙（口寄せ・分身の煙） */
     public static final FxRamp SMOKE = stops(0F, 0x8E8A99, 0.35F, 0xC9C5CC, 0.7F, 0xF1EEE8, 1F, 0xFFFFFF);
@@ -37,11 +40,36 @@ public final class FxRamp {
     public static final FxRamp FROST = stops(0F, 0x245A86, 0.35F, 0x7FC6EA, 0.7F, 0xDDF7FF, 1F, 0xFFFFFF);
     public static final FxRamp VERMILION = stops(0F, 0x5E1016, 0.45F, 0xC23A2C, 0.8F, 0xFF9A78, 1F, 0xFFF1DA);
 
-    final int row;
+    private int row = -1;
+    private long used;
     final int[] table = new int[256];
 
-    private FxRamp(int row) {
-        this.row = row;
+    private FxRamp() {}
+
+    /** 新しいコマを集めはじめる */
+    static void nextFrame() {
+        frame++;
+    }
+
+    /** 画像の段。載っていなければ、いちばん長く使われていない段を借りる */
+    int row() {
+        used = frame;
+        if (row >= 0) return row;
+        int best = -1;
+        for (int i = 0; i < ROWS.length; i++) {
+            FxRamp r = ROWS[i];
+            if (r == null) {
+                best = i;
+                break;
+            }
+            if (frame - r.used > KEEP && (best < 0 || r.used < ROWS[best].used)) best = i;
+        }
+        if (best < 0) return 0; // 一度に256色を超えた時だけ、先頭の段で代用
+        if (ROWS[best] != null) ROWS[best].row = -1;
+        ROWS[best] = this;
+        row = best;
+        dirty = true;
+        return row;
     }
 
     /** {@code stops(0F, 0x200000, 0.5F, 0xFF5A1E, 1F, 0xFFFFFF)} — 位置と 0xRRGGBB を交互に */
@@ -49,8 +77,7 @@ public final class FxRamp {
         String key = Arrays.toString(posColor);
         FxRamp r = CACHE.get(key);
         if (r != null) return r;
-        if (ALL.size() >= 256) return ALL.get(0); // 使い切った時は壊さず先頭で代用
-        r = new FxRamp(ALL.size());
+        r = new FxRamp();
         int n = posColor.length / 2;
         for (int i = 0; i < 256; i++) {
             float t = i / 255F;
@@ -61,9 +88,7 @@ public final class FxRamp {
             f = f * f * (3 - 2 * f) * 0.5F + f * 0.5F;
             r.table[i] = 0xFF000000 | mix((Integer) posColor[k * 2 + 1], (Integer) posColor[k * 2 + 3], f);
         }
-        ALL.add(r);
         CACHE.put(key, r);
-        dirty = true;
         return r;
     }
 
@@ -97,7 +122,7 @@ public final class FxRamp {
 
     /** 1色から階段を作る（ブロックの色で塵を染める等） */
     public static FxRamp from(int rgb) {
-        int q = rgb & 0xF0F0F0; // 細かい違いで表を使い切らないよう丸める
+        int q = rgb & 0xF0F0F0; // 細かい違いで段を取り合わないよう丸める
         return stops(0F, mix(q, 0x140F1E, 0.62F), 0.45F, q, 0.8F, mix(q, 0xFFF4DC, 0.35F), 1F, mix(q, 0xFFFFFF, 0.62F));
     }
 

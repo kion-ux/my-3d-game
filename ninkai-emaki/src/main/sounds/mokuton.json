@@ -186,5 +186,89 @@
         "attenuation_distance": 110
       }
     ]
+  },
+  "mokuton.tsurushibari.nobiru": {
+    "subtitle": "subtitles.ninkai.mokuton.tsurushibari.nobiru",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/tsurushibari/nobiru",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "mokuton.tsurushibari.shimeru": {
+    "subtitle": "subtitles.ninkai.mokuton.tsurushibari.shimeru",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/tsurushibari/shimeru_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:mokuton/tsurushibari/shimeru_2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "mokuton.tsurushibari.suu": {
+    "subtitle": "subtitles.ninkai.mokuton.tsurushibari.suu",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/tsurushibari/suu_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:mokuton/tsurushibari/suu_2",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "mokuton.tsurushibari.kareru": {
+    "subtitle": "subtitles.ninkai.mokuton.tsurushibari.kareru",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/tsurushibari/kareru",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "mokuton.jusou.nobiru": {
+    "subtitle": "subtitles.ninkai.mokuton.jusou.nobiru",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/jusou/nobiru",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "mokuton.jusou.tsuranuku": {
+    "subtitle": "subtitles.ninkai.mokuton.jusou.tsuranuku",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/jusou/tsuranuku_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:mokuton/jusou/tsuranuku_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "mokuton.jusou.mebuku": {
+    "subtitle": "subtitles.ninkai.mokuton.jusou.mebuku",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/jusou/mebuku",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "mokuton.jusou.kudaku": {
+    "subtitle": "subtitles.ninkai.mokuton.jusou.kudaku",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/jusou/kudaku",
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

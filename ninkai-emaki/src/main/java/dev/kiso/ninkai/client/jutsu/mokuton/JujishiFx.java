@@ -138,18 +138,20 @@ final class JujishiFx {
     private static void cuts(FxContext c, LivingEntity who, Vec3 me, Vec3 way, Vec3 side, Vec3 focus) {
         double gap = focus.subtract(me).multiply(1, 0, 1).length();
         CutList l = CutList.of(who, JutsuRank.A);
-        // 獅子の口もと。まだ現れていなければ背中の空
+        Ato ato = new Ato(me.subtract(way.scale(3)).add(0, 2.2, 0), focus);
+        // 獅子の口もと。まだ現れていなければ背中の空、散ったあとは最後にいた所
         java.util.function.Supplier<Vec3> lion = () -> {
             Shishi s = of(who);
-            return s == null ? me.subtract(way.scale(3)).add(0, 2.2, 0) : s.mouth(0.5F);
+            if (s != null) ato.mouth = s.mouth(0.5F);
+            return ato.mouth;
         };
         // 一: 術者の正面、低くから。背中で獅子が立ち、頭を噛む
         l.cut(YAKU + 3).from(CutList.at(me.add(way.scale(4.6)).add(side.scale(1.5)).add(0, 0.55, 0))).to(CutList.at(me.add(way.scale(6.0)).add(side.scale(2.5)).add(0, 1.0, 0))).look(() -> me.add(0, 1.5, 0).lerp(lion.get(), 0.45)).fov(0.10F, 0.24F).roll(-5, 1).ease(CutList::out).free();
         // 二: 真横の高みから、S字の舞いを追う
         Vec3 c2 = me.add(way.scale(gap * 0.55));
-        l.cut(KAMI3 + 6 - YAKU - 3).from(CutList.at(c2.add(side.scale(12)).subtract(way.scale(4)).add(0, 6.6, 0))).to(CutList.at(c2.add(side.scale(11)).add(way.scale(gap * 0.45 - 4)).add(0, 3.4, 0))).look(() -> focus.add(0, 1.6, 0).lerp(lion.get(), 0.62)).fov(0.14F, 0.04F).roll(5, -3).ease(CutList::linear).free();
+        l.cut(KAMI3 + 6 - YAKU - 3).from(CutList.at(c2.subtract(side.scale(14.5)).subtract(way.scale(4)).add(0, 6.4, 0))).to(CutList.at(c2.subtract(side.scale(13.5)).add(way.scale(gap * 0.45 - 5)).add(0, 3.8, 0))).look(() -> focus.add(0, 1.6, 0).lerp(lion.get(), 0.62)).fov(0.14F, 0.04F).roll(5, -3).ease(CutList::linear).free();
         // 三: 根もとから見上げる見得。そのまま葉の嵐をかぶる
-        l.cut(CHIRU + 10 - KAMI3 - 6).from(() -> bow(who, focus, way, 7.0, 2.6, 0.5)).to(() -> bow(who, focus, way, 9.4, 3.4, 0.8)).look(() -> focus.add(0, 4.6, 0).lerp(lion.get(), 0.55)).fov(0.16F, 0.22F).roll(-6, 4).ease(CutList::out).free().wipe(Sakuga.Wipe.HARAI, 6, 0xCFEB8E);
+        l.cut(CHIRU + 10 - KAMI3 - 6).from(() -> bow(who, ato, 7.6, 6.4, 0.7)).to(() -> bow(who, ato, 9.8, 8.2, 1.1)).look(() -> ato.stand.add(0, 4.4, 0).lerp(lion.get(), 0.6)).fov(0.16F, 0.22F).roll(-6, 4).ease(CutList::out).free().wipe(Sakuga.Wipe.HARAI, 6, 0xCFEB8E);
         l.out(9);
         l.gaze(DERU + 1, 7, () -> me.add(way.scale(1.8)).add(0, 3.0, 0), 0.85F, 3, -0.1F).gaze(YAKU + 3, 6, () -> focus.add(0, 3, 0), 0.75F).gaze(KAMI1 - 3, 6, lion::get, 0.55F, 4, 0).gaze(KAMI2 - 2, 6, lion::get, 0.6F, -4, 0).gaze(KAMI3 - 2, 5, lion::get, 0.7F).gaze(KAMI3 + 5, 8, lion::get, 0.85F, 0, 0.15F).gaze(CHIRU + 8, 9, null, 0);
         l.play();
@@ -159,11 +161,28 @@ final class JujishiFx {
         c.after(MIE - 5, () -> Stage.hush(5));
     }
 
-    /** 見得の足もとの、術者の側 */
-    private static Vec3 bow(LivingEntity who, Vec3 focus, Vec3 way, double back, double right, double up) {
+    /** 獅子が散ったあとも画が跳ばないための控え: 最後の口もと、見得の足もと、胴のない側 */
+    private static final class Ato {
+        Vec3 mouth, stand;
+        int hand = 1;
+
+        Ato(Vec3 mouth, Vec3 stand) {
+            this.mouth = mouth;
+            this.stand = stand;
+        }
+    }
+
+    /** 見得の足もとの、術者の側。引きずる胴と反対へ回りこんで、顔を隠さない */
+    private static Vec3 bow(LivingEntity who, Ato ato, double back, double right, double up) {
         Shishi s = of(who);
-        Vec3 f = s == null || s.stand == null ? focus : s.stand, b = flat(who.position().subtract(f)), r = b.cross(UP);
-        return f.add(b.scale(back)).add(r.scale(right)).add(0, up, 0);
+        Vec3 b = flat(who.position().subtract(ato.stand)), r = b.cross(UP);
+        if (s != null && s.stand != null && ato.stand != s.stand) {
+            ato.stand = s.stand;
+            b = flat(who.position().subtract(ato.stand));
+            r = b.cross(UP);
+            ato.hand = s.tail.dot(r) > 0 ? -1 : 1;
+        }
+        return ato.stand.add(b.scale(back)).add(r.scale(right * ato.hand)).add(0, up, 0);
     }
 
     // ------------------------------------------------------------ 二: 獅子
@@ -185,6 +204,8 @@ final class JujishiFx {
         private float speed;
         @Nullable private Vec3 stand;
         private boolean gone;
+        /** 見得へ伸び上がる時に、胴が残っている向き */
+        private Vec3 tail = new Vec3(0, 0, 1);
         private Vec3 face = new Vec3(0, 1, 0);
 
         Shishi(JutsuSerpent e) {
@@ -219,7 +240,8 @@ final class JujishiFx {
                 if (t == k + 7 && k != KAMI3) kao.play("mau", 1.4F);
             }
             if (t == KAMI3 + 1) {
-                Vec3 p = e.position().add(flat(e.velocity()).scale(KUCHI));
+                tail = flat(e.velocity()).scale(-1);
+                Vec3 p = e.position().subtract(tail.scale(KUCHI));
                 double y = Targets.groundY(c.level, p.x, p.y, p.z, 2, 9);
                 stand = new Vec3(p.x, Double.isNaN(y) ? p.y - TAKASA : y, p.z);
             }

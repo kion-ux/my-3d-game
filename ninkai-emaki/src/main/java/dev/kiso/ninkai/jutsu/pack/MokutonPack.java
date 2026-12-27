@@ -9,7 +9,6 @@ import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.mokuton.Daijukai;
 import dev.kiso.ninkai.jutsu.pack.mokuton.JujishiAoarashi;
 import dev.kiso.ninkai.jutsu.pack.mokuton.Jusou;
-import dev.kiso.ninkai.jutsu.pack.mokuton.ShushiBakudan;
 import dev.kiso.ninkai.jutsu.pack.mokuton.Tsurushibari;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -20,8 +19,8 @@ public final class MokutonPack {
     public static final DeferredHolder<Jutsu, Tsurushibari> TSURUSHIBARI = NkJutsu.register(S, "tsurushibari",
         () -> new Tsurushibari(Jutsu.props(S, JutsuRank.D, HITSUJI, MI).chakra(15).cooldown(70).pose("cast_ground_one").ai(3, 18)));
 
-    public static final DeferredHolder<Jutsu, ShushiBakudan> SHUSHI_BAKUDAN = NkJutsu.register(S, "shushi_bakudan",
-        () -> new ShushiBakudan(Jutsu.props(S, JutsuRank.D, TORI, MI).chakra(16).cooldown(50).pose("cast_throw").ai(4, 18)));
+    // 種子爆弾は理屈と画まで書いてある（ShushiBakudan / ShushiFx）。動き tanemaki と音 4 つ（nageru, sasaru, sodatsu, hajiku）ができたら登録する:
+    // "shushi_bakudan" D, TORI, MI, chakra(16).cooldown(50).pose("cast_throw").ai(4, 18)
 
     public static final DeferredHolder<Jutsu, Jusou> JUSOU = NkJutsu.register(S, "jusou",
         () -> new Jusou(Jutsu.props(S, JutsuRank.C, TATSU, TORI, MI).chakra(27).cooldown(100).pose("cast_double_palm").ai(3, 18)));

@@ -294,3 +294,89 @@ def _(k):
     tail = fue([(0, 'E6', .5, 's'), (.5, 'D6', .4, ''), (.9, 'B5', .4, ''), (1.3, 'A5', 1.7, 'v')], .55, .25)
     dry = mix(s, (gust, 0, .85), (leaf, 0, .85), (pop, 0, 1), (hp(odaiko(2), 80), 0, .5), *chips, (tail, .30, .30), *[(suzu(i % 3), .05 + .11 * i, .22 * .8 ** i) for i in range(7)])
     return reverb(drive(dry, 1.1), 1.4, .14, lo=300, hi=5400)[:n(s)]
+
+
+# ---------------------------------------------------------------- 蔓縛り
+
+def shinari(s, seed, rate, amp=1.0):
+    """青い蔓のしなり: 水気のある細い繊維がこすれる"""
+    return one(bp(kishi(s, seed, rate, 620, .010, .5), 420, 3400) + bp(noise(s, seed + 5, .4), 900, 3200) * wobble(s, 29, .8, seed + 6) * .35) * amp
+
+
+@sound('mokuton.tsurushibari.nobiru', ja='蔓が節ごとに伸びあがる', en='Vines climb knot by knot', dist=40)
+def _(k):
+    s = .9
+    t = T(s)
+    # 節をひとつ伸ばすたびに、こまかく鳴る。だんだん高く詰まる
+    fushi = [(kon(.25, 330 * 1.13 ** i, 7400 + 7 * i, .022), .02 + .085 * i - .003 * i * i, .55 + .05 * i) for i in range(6)]
+    run = shinari(s, 7450, np.interp(t, [0, .1, .5, s], [60, 150, 210, 20]), .55) * env(s, (0, .8), (.45, 1), (s, 0))
+    return drive(mix(s, (thump(.3, 240, 130, .02, .05), 0, .6), (tsuchi(.5, 7460, 240), 0, .45), (run, 0, .9), (hazure(s, 7470, swell(s, .5, 1.2, 1.4), 1300, 4800), 0, .45), *fushi), 1.2)
+
+
+@sound('mokuton.tsurushibari.shimeru', ja='蔓が巻きついて締まる', en='Vines coil and tighten', var=2, dist=40)
+def _(k):
+    s = .95
+    t = T(s)
+    # 三巻き。最後のひと巻きで、ぎゅっと締まる
+    muchi = [(bp(noise(.16, 7500 + 10 * k + i, .3), 700, 3400) * hit(.16, .002, .035), .07 * i, .55 + .12 * i) for i in range(3)]
+    gyu = shinari(.8, 7520 + k, np.interp(T(.8), [0, .12, .4, .8], [170, 90, 34, 8]), .9) * env(.8, (0, .2), (.05, 1), (.35, .6), (.8, 0))
+    body = sine(glide(.4, 210 - 15 * k, 120, .05)) * hit(.4, .0015, .075)
+    return drive(mix(s, *muchi, (body, .14, .9), (gyu, .12, 1.0), (kon(.4, 410 + 30 * k, 7530 + k, .04), .14, .7), (hazure(.7, 7540 + k, swell(.7, .1, 1, 2), 1200, 4600), .10, .5)), 1.3)
+
+
+@sound('mokuton.tsurushibari.suu', ja='蔓が力を吸いあげる', en='The vine drinks deep', var=2, dist=28)
+def _(k):
+    s = .7
+    # 茎の中を水がのぼる「こくり」。二つの喉が半拍ずれて鳴る
+    koku = lambda f, seed: sine(glide(.22, f, f * 1.9, .07)) * env(.22, (0, 0), (.012, 1), (.08, .7), (.22, 0)) + bp(noise(.22, seed, .3), 500, 1800) * hit(.22, .004, .03) * .3
+    return drive(mix(s, (koku(250 + 20 * k, 7600 + k), 0, 1.0), (koku(330 + 20 * k, 7604 + k), .12, .7), (drop(.3, 480, 820, 0, .05), .20, .4), (shinari(.5, 7610 + k, 40, .5) * env(.5, (0, 1), (.5, 0)), 0, .45), (hazure(.5, 7620 + k, swell(.5, .2, 1, 1.6)), .05, .25)), 1.2)
+
+
+@sound('mokuton.tsurushibari.kareru', ja='朝顔が開き、蔓が枯れ落ちる', en='The blooms open and the vine withers', dist=36)
+def _(k):
+    s = 1.8
+    t = T(s)
+    # ぽん、ぽんと花が開き、乾いた茎がほどける
+    pon = [(mix(.8, (sine(glide(.12, 520 * r, 760 * r, .02)) * hit(.12, .002, .03), 0, 1), (bell(1046.5 * r, .8, 7700 + i, .3), 0, .22)), .07 * i, .7) for i, r in enumerate((1, 1.125, 1.333, 1.5, 1.688))]
+    dry = grains(s, 90 * np.interp(t, [0, .3, .7, s], [0, .4, 1, .05]), 7720, 700, 4200, (.002, .012), (.15, .9), 4)
+    return reverb(mix(s, *pon, (one(dry), 0, .55), (hazure(s, 7730, np.interp(t, [0, .35, .7, s], [0, .3, .7, 0]), 1600, 5200), 0, .45), (kon(.3, 300, 7740, .03), .72, .4)), 1.0, .16, lo=300, hi=5600)[:n(s)]
+
+
+# ---------------------------------------------------------------- 樹槍
+
+@sound('mokuton.jusou.nobiru', ja='枝が裂けるように突き出す', en='Branches tear forth as spears', dist=64, dens=2.4)
+def _(k):
+    s = 1.1
+    t = T(s)
+    burst = drive(sine(glide(.5, 330, 105, .045)) * hit(.5, .0012, .10) + bp(noise(.5, 7800, .4), 350, 2800) * hit(.5, .0008, .05) * 1.3, 2)
+    # 七本が、ばらばらと伸びきる
+    hon = [(kon(.3, 280 + 47 * i, 7810 + 5 * i, .03) + meri(.3, 7850 + i, 500, 500, 3600, .6) * env(.3, (0, 1), (.3, 0)), .008 + .016 * i, .6) for i in range(7)]
+    kishimi = kishi(s, 7870, np.interp(t, [0, .1, .4, s], [260, 120, 30, 6]), 340, .022, amp=.8) * env(s, (0, 1), (.4, .6), (s, 0))
+    return drive(mix(s, (burst, 0, 1.1), *hon, (kishimi, .01, .8), (whoosh(.4, 600, 3000, 7880), 0, .5), (hazure(.8, 7890, swell(.8, .15, 1, 1.8)), .04, .4)), 1.3)
+
+
+@sound('mokuton.jusou.tsuranuku', ja='枝の槍が貫く', en='A wooden spear drives home', var=2, dist=48)
+def _(k):
+    s = .7
+    hit1 = drive(sine(glide(.4, 300 - 20 * k, 118, .035)) * hit(.4, .001, .07) * 1.2 + bp(noise(.4, 7900 + k, .4), 400, 3000) * hit(.4, .0006, .03) * 1.4, 2)
+    return drive(mix(s, (hit1, 0, 1.0), (kon(.5, 390 + 35 * k, 7910 + k, .05), 0, 1.0), (meri(.35, 7920 + k, np.interp(T(.35), [0, .1, .35], [700, 260, 0]), 500, 3800, .8), .003, .7), (shinari(.5, 7930 + k, 60, .5) * env(.5, (0, 1), (.5, 0)), .05, .5)), 1.3)
+
+
+@sound('mokuton.jusou.mebuku', ja='枝いっぱいに若葉が芽吹く', en='Young leaves break out along the branches', dist=40)
+def _(k):
+    s = 1.0
+    t = T(s)
+    puchi = grains(s, np.interp(t, [0, .06, .3, s], [40, 110, 60, 0]), 7950, 900, 3600, (.003, .012), (.2, 1), 5)
+    ne = [(koto(f, .8, 7960 + i), .02 + .035 * i, .34) for i, f in enumerate((587.3, 698.5, 880.0, 1174.7))]
+    return mix(s, (one(puchi), 0, .7), (hazure(s, 7970, swell(s, .25, .8, 1.6), 1200, 5000), 0, .8), (kishi(s, 7980, 26, 420, .02, amp=.3), 0, .45), *ne)
+
+
+@sound('mokuton.jusou.kudaku', ja='枝が内側から弾けて砕ける', en='The branches burst apart from within', dist=64, dens=2.4)
+def _(k):
+    s = 1.4
+    t = T(s)
+    crack = drive(sine(glide(.5, 280, 88, .05)) * hit(.5, .001, .10) * 1.1 + bp(noise(.5, 8000, .4), 300, 3400) * hit(.5, .0006, .045) * 1.6, 2.2)
+    bari = [(kon(.35, 250 + 61 * ((i * 3) % 7), 8010 + 5 * i, .035), .012 + .022 * i, .55 - .03 * i) for i in range(8)]
+    chips = meri(s, 8060, np.interp(t, [0, .06, .35, s], [900, 420, 90, 0]), 420, 4600, .9)
+    ochiru = [(kon(.2, 420 + 80 * (i % 4), 8080 + 3 * i, .02), .42 + .09 * i + .02 * (i % 3), .30 - .03 * i) for i in range(7)]
+    return drive(mix(s, (crack, 0, 1.15), *bari, (chips, .002, .8), *ochiru, (hazure(1.2, 8110, swell(1.2, .2, 1, 1.6), 1200, 4800), .06, .6)), 1.3)

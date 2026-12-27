@@ -186,7 +186,74 @@ def shishimai():
     return c
 
 
-ALL = [ichinen, shishimai]
+# ---------------------------------------------------------------- 蔓縛り
+def tsuruhiki():
+    """蔓引き。片膝を落として掌で地を叩き(3)、土の中の蔓を握りしめ(6)、綱のようにひねって引き上げる(10)。
+    肩ごしに引いたまま二度しぼり(15・20)、ぱっと放す(24)。クリップは放った 2 tick 後から"""
+    O = 2
+    c = cast('tsuruhiki', 32 - O, fade=(2, 7))
+    k = lambda t, p, e='inout_sine', **kw: c.key(t - O, p, ease=e, **kw)
+    TATAKU = dict(BASE, hips=(-26, 12, 0), hips_pos=(.6, -8.4, -1.2), torso=(-20, 8, 0), chest=(-20, 14, 0), look=(24, -10, 0), foot_r=(4.4, 0, -4.2, 0, 14), foot_l=(-4.8, 0, 4.2, 0, 34), knee_r=26, knee_l=24,
+                  aim_r=(.12, -1, -.66), forearm_r=(4, 0, 0), aim_l=(-.72, -.70, .30), forearm_l=(44, 0, 0), elbow_l=-30)
+    c.key(0, TATAKU, hips_pos=(.4, -5.6, -.6), chest=(-10, 6, 0), aim_r=(.30, .20, -1), forearm_r=(50, 0, 0))
+    k(3.4, TATAKU, 'in_quad')
+    k(6, TATAKU, 'out_quad', hips_pos=(.6, -8.8, -1.0), chest=(-23, 16, 0), forearm_r=(16, 0, 0))
+    # 綱を引く: 腰を切り、肘から後ろへ。左手が添う
+    HIKU = dict(BASE, hips=(2, -38, 0), hips_pos=(1.0, -5.6, 2.0), torso=(2, -12, 0), chest=(6, -26, -4), look=(0, 44, 2), foot_r=(5.4, 0, -4.8, 0, 6), foot_l=(-3.6, 0, 5.2, 0, 34), knee_r=26, knee_l=8,
+                aim_r=(.92, -.10, .36), forearm_r=(104, 0, 0), elbow_r=-30, aim_l=(.20, -.24, -1), forearm_l=(40, 0, 0), elbow_l=20)
+    k(10, HIKU, 'out_back')
+    k(13, HIKU, hips_pos=(1.0, -5.0, 1.6), chest=(4, -22, -4))
+    k(15, HIKU, 'in_quad', hips_pos=(1.2, -6.4, 2.6), chest=(9, -30, -5), aim_r=(.90, -.02, .50), forearm_r=(112, 0, 0))
+    k(18, HIKU, hips_pos=(1.0, -5.2, 1.8), chest=(4, -23, -4))
+    k(20, HIKU, 'in_quad', hips_pos=(1.3, -6.7, 2.8), chest=(10, -32, -5), aim_r=(.88, .02, .56), forearm_r=(116, 0, 0))
+    k(24, HIKU, 'out_cubic', hips=(-2, -16, 0), hips_pos=(.2, -3.2, .2), chest=(2, -8, 0), look=(4, 18, 0), aim_r=(.90, -.10, -.60), forearm_r=(10, 0, 0), aim_l=(-.30, -.80, -.50), forearm_l=(26, 0, 0))
+    k(32, END, foot_r=(3.4, 0, -3.0, 0, 8), foot_l=(-3.0, 0, 3.4, 0, 28))
+    c.tremble(.7, 11 - O, 21 - O, bones=('chest', 'arm_r', 'arm_l'))
+    c.lag(look=-.3, forearm_r=.4, forearm_l=.6)
+    fp(c, 'r', (0, (6.4, -3.0, -12.4), (12.0, -11.0, -5), 20), (3.4 - O, (4.6, -11.6, -13.0), (10.6, -17.4, -5), 10, 'in_quad'), (6 - O, (4.8, -12.0, -12.4), (10.8, -17.8, -4.8), -30, 'out_quad'), (10 - O, (6.8, -5.4, -9.6), (13.4, -12.6, -2.6), -80, 'out_back'), (13 - O, (6.6, -6.0, -10.0), (13.2, -13.0, -3.0), -80, 'inout_sine'), (15 - O, (7.4, -5.2, -8.8), (13.8, -12.4, -2.0), -90, 'in_quad'), (18 - O, (6.7, -6.0, -9.8), (13.3, -13.0, -2.8), -80, 'inout_sine'), (20 - O, (7.6, -5.0, -8.6), (14, -12.2, -1.8), -94, 'in_quad'), (24 - O, (9.4, -8.0, -11.6), (14.2, -14.8, -4), 30, 'out_cubic'), off(29 - O))
+    fp(c, 'l', (0, (10.6, -13.6, -8), (14, -20, -2), 40), (6 - O, (10.4, -13.4, -8.2), (14, -20, -2), 40, 'inout_sine'), (10 - O, (3.0, -8.4, -13.0), (9.6, -14.6, -5), -40, 'out_back'), (13 - O, (3.0, -8.8, -13.2), (9.6, -15.0, -5), -40, 'inout_sine'), (15 - O, (3.2, -7.8, -12.4), (9.8, -14.2, -4.6), -46, 'in_quad'), (18 - O, (3.0, -8.8, -13.0), (9.6, -15.0, -5), -40, 'inout_sine'), (20 - O, (3.3, -7.6, -12.2), (9.9, -14.0, -4.6), -48, 'in_quad'), (24 - O, (9.8, -10.2, -10.4), (14, -16.8, -4), 20, 'out_cubic'), off(28 - O))
+    c.cam(rot=[[0, 0, 0, 0], [1.6, -2.2, 0, 0, 'in_quad'], [4, -1.4, 0, 0, 'out_quad'], [8, 1.6, 1.0, 1.4, 'out_back'], [13, 1.0, .8, 1.0, 'inout_sine'], [18, 1.4, 1.0, 1.4, 'in_quad'], [24, 0, 0, 0, 'inout_sine']],
+          pos=[[0, 0, 0, 0], [1.6, 0, -2.4, 0, 'in_quad'], [4, 0, -2.6, 0, 'out_quad'], [8, 0, -.4, .8, 'out_back'], [18, 0, -.6, .9, 'inout_sine'], [24, 0, 0, 0, 'inout_sine']])
+    c.ev([3.2 - O, 'fx:core/step_dust@root'], [9 - O, 'sound:taijutsu.whoosh_heavy'])
+    return c
+
+
+# ---------------------------------------------------------------- 樹槍
+def jusou():
+    """樹槍。腰だめの両掌を、踏みこんで真正面へ突き出す(2)。枝の重みを両腕でこらえ(〜7)、掌を左右へ押しひらいて芽吹かせ(9)、
+    拳を握って手前へ引き裂く(16)。クリップは放った 1 tick 後から"""
+    O = 1
+    c = cast('jusou', 32 - O, fade=(1, 8))
+    k = lambda t, p, e='inout_sine', **kw: c.key(t - O, p, ease=e, **kw)
+    TSUKU = dict(BASE, hips=(-14, 0, 0), hips_pos=(0, -6.2, -3.0), torso=(-10, 0, 0), chest=(-8, 0, 0), look=(12, 0, 0), foot_r=(4.4, 0, 5.6, 0, 26), foot_l=(-4.6, 0, -5.0, 0, 8), knee_r=10, knee_l=26,
+                 aim_r=(-.10, .06, -1), forearm_r=(3, 0, 0), aim_l=(.10, .06, -1), forearm_l=(3, 0, 0))
+    c.key(0, TSUKU, hips_pos=(0, -4.6, .4), hips=(-4, 0, 0), chest=(4, 0, 0), look=(4, 0, 0), aim_r=(.46, -.80, .30), forearm_r=(96, 0, 0), aim_l=(-.46, -.80, .30), forearm_l=(96, 0, 0))
+    k(2.2, TSUKU, 'in_quad')
+    k(4, TSUKU, 'out_quad', hips_pos=(0, -6.8, -2.0), chest=(-5, 0, 0), forearm_r=(12, 0, 0), forearm_l=(12, 0, 0))
+    k(7, TSUKU, hips_pos=(0, -6.6, -2.2), chest=(-6, 0, 0), forearm_r=(10, 0, 0), forearm_l=(10, 0, 0))
+    HIRAKU = dict(TSUKU, hips=(-8, 0, 0), hips_pos=(0, -5.4, -1.8), torso=(-4, 0, 0), chest=(4, 0, 0), look=(10, 0, 0), aim_r=(.62, .22, -1), forearm_r=(6, 0, 0), aim_l=(-.62, .22, -1), forearm_l=(6, 0, 0))
+    k(9.6, HIRAKU, 'out_back')
+    k(13.4, HIRAKU, hips_pos=(0, -5.0, -2.2), chest=(2, 0, 0), aim_r=(.56, .26, -1), aim_l=(-.56, .26, -1))
+    SAKU = dict(TSUKU, hips=(0, 0, 0), hips_pos=(0, -6.0, 1.0), torso=(4, 0, 0), chest=(14, 0, 0), look=(4, 0, 0), aim_r=(1, -.30, .20), forearm_r=(104, 0, 0), elbow_r=-20, aim_l=(-1, -.30, .20), forearm_l=(104, 0, 0), elbow_l=-20)
+    k(16.2, SAKU, 'in_cubic')
+    k(18, SAKU, 'out_quad', hips_pos=(0, -6.6, 1.5), chest=(17, 0, 0))
+    k(22, SAKU, hips_pos=(0, -5.4, 1.0), chest=(10, 0, 0), forearm_r=(88, 0, 0), forearm_l=(88, 0, 0))
+    k(32, END, foot_r=(3.4, 0, 3.0, 0, 26), foot_l=(-3.0, 0, -3.4, 0, 8))
+    c.tremble(.9, 3 - O, 8 - O, bones=('chest', 'arm_r', 'arm_l', 'head'))
+    c.lag(look=-.3, forearm_r=.4, forearm_l=.5)
+    for s in 'rl':
+        r = s == 'r'
+        z = 0 if r else 60
+        K = [(1, (8.2, -10.8, -8.6), (13.0, -16.6, -2.4), 40), (2.2, (2.9, -6.2, -15.6), (9.8, -12.6, -6), z, 'in_quad'), (4, (3.1, -6.6, -14.4), (10, -13, -5.4), z, 'out_quad'), (7, (3.1, -6.5, -14.6), (10, -12.9, -5.5), z, 'inout_sine'),
+             (9.6, (8.8, -4.8, -13.4), (13.6, -12, -5), 60, 'out_back'), (13.4, (8.4, -4.6, -13.8), (13.4, -11.8, -5.2), 60, 'inout_sine'), (16.2, (10.8, -7.4, -8.6), (15.4, -13.6, -2.4), -60, 'in_cubic'), (18, (11.2, -7.8, -8.2), (15.8, -14, -2.2), -60, 'out_quad'), (22, (10.6, -9.4, -8.8), (15, -15.6, -2.6), -50, 'inout_sine')]
+        fp(c, s, *[(max(0, q[0] - O), *q[1:]) for q in K], off(28 - O))
+    c.cam(rot=[[0, 0, 0, 0], [1.2, -2.0, 0, 0, 'in_quad'], [3.4, .6, 0, 0, 'out_quad'], [6, 0, 0, 0, 'inout_sine'], [8.8, 1.2, 0, 0, 'out_back'], [12.4, .8, 0, 0, 'inout_sine'], [15.2, -1.8, 0, 0, 'in_cubic'], [18, 1.0, 0, 0, 'out_quad'], [25, 0, 0, 0, 'inout_sine']],
+          pos=[[0, 0, 0, 0], [1.2, 0, -.6, -1.8, 'in_quad'], [3.4, 0, -.6, .6, 'out_quad'], [12.4, 0, 0, 0, 'inout_sine'], [15.2, 0, -.6, 1.4, 'in_cubic'], [25, 0, 0, 0, 'inout_sine']])
+    c.ev([2 - O, 'fx:core/step_dust@root'], [2 - O, 'shake:0.3'], [16 - O, 'sound:taijutsu.whoosh_heavy'])
+    return c
+
+
+ALL = [ichinen, shishimai, tsuruhiki, jusou]
 
 
 def clips():

@@ -21,6 +21,7 @@ import dev.kiso.ninkai.client.fx.stage.SkyTone;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.jutsu.JutsuRank;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -220,7 +221,7 @@ final class IkazuchiToriiFx {
                 if (yaburu) return;
                 for (int k = -1; k <= 1; k += 2) {
                     Vec3 ashi = b.add(side.scale(k * 24 * s / 16));
-                    c.emit("dust_kick").ramp(c.dustRamp(ashi)).matte().at(ashi).ring(0.3F, 0.1F).outward().speed(0.05F, 0.14F).drag(0.88F).life(9, 16).size(0.35F + 0.07F * (float) h, 0.6F + 0.09F * (float) h).playOnce().burst(5);
+                    c.emit("dust_kick").ramp(c.dustRamp(ashi)).matte().at(ashi).ring(0.3F, 0.1F).outward().speed(0.05F, 0.14F).drag(0.88F).life(9, 16).size(0.35F + 0.07F * (float) h, 0.6F + 0.09F * (float) h).burst(5);
                     c.emit("bolt_spark").ramp(INA).glow(1).bloom(0.8F).at(ashi.add(0, 0.2, 0)).upward(60).speed(0.10F, 0.34F).gravity(0.02F).drag(0.92F).life(6, 13).size(0.14F, 0.30F).burst(7);
                 }
             });
@@ -351,8 +352,8 @@ final class IkazuchiToriiFx {
                 }
                 d.light(mid, 8 + (float) h, BLUE, 4.2F * (1 - t));
             });
-            c.emit("bolt_spark").ramp(INA).glow(1).bloom(0.8F).at(mid).ball((float) h * 0.3F).outward().speed(0.2F, 0.6F).gravity(0.02F).drag(0.92F).life(8, 18).size(0.16F, 0.40F).burst(12);
-            c.emit("smoke_poof").ramp(KUMO).glow(0).bloom(0.05F).lit(0.2F).soft(0.8F).at(b.add(0, 0.4, 0)).ring((float) h * 0.35F, 0.4F).outward().speed(0.10F, 0.26F).lift(0.02F).drag(0.90F).life(16, 30).size(0.5F + 0.06F * (float) h, 0.9F + 0.10F * (float) h).playOnce().rotation(-40, 40).burst(8);
+            c.emit("bolt_spark").ramp(INA).glow(1).bloom(0.8F).at(mid).sphere((float) h * 0.3F).outward().speed(0.2F, 0.6F).gravity(0.02F).drag(0.92F).life(8, 18).size(0.16F, 0.40F).burst(12);
+            c.emit("smoke_poof").ramp(KUMO).glow(0).bloom(0.05F).lit(0.2F).soft(0.8F).at(b.add(0, 0.4, 0)).ring((float) h * 0.35F, 0.4F).outward().speed(0.10F, 0.26F).lift(0.02F).drag(0.90F).life(16, 30).size(0.5F + 0.06F * (float) h, 0.9F + 0.10F * (float) h).rotation(-40, 40).burst(8);
             FxScreen.shake(0.22F + 0.05F * i, 6, mid, 40);
         }
 
@@ -422,7 +423,7 @@ final class IkazuchiToriiFx {
 
         /** 苦無の back ブロック後ろ（負なら前）。いまの刻はカメラが読む時に求める */
         private Vec3 ushiro(double back) {
-            float now = koku + CutList.partial();
+            float now = koku + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
             return from.add(way.scale(Math.min(susumi(now), len) - back)).add(0, back > 0 ? 0.42 : 0, 0).add(side.scale(back > 0 ? 0.32 : 0));
         }
 

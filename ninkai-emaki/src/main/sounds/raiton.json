@@ -685,5 +685,83 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "raiton.ikazuchi_torii.tatsu": {
+    "subtitle": "subtitles.ninkai.raiton.ikazuchi_torii.tatsu",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/tatsu_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/tatsu_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/tatsu_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "raiton.ikazuchi_torii.nageru": {
+    "subtitle": "subtitles.ninkai.raiton.ikazuchi_torii.nageru",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/nageru",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "raiton.ikazuchi_torii.kuguru": {
+    "subtitle": "subtitles.ninkai.raiton.ikazuchi_torii.kuguru",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/kuguru_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/kuguru_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/kuguru_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "raiton.ikazuchi_torii.ataru": {
+    "subtitle": "subtitles.ninkai.raiton.ikazuchi_torii.ataru",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/ataru",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "raiton.ikazuchi_torii.hajike": {
+    "subtitle": "subtitles.ninkai.raiton.ikazuchi_torii.hajike",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/hajike_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/hajike_2",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/hajike_3",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "raiton.ikazuchi_torii.oitsuku": {
+    "subtitle": "subtitles.ninkai.raiton.ikazuchi_torii.oitsuku",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/ikazuchi_torii/oitsuku",
+        "attenuation_distance": 176
+      }
+    ]
   }
 }

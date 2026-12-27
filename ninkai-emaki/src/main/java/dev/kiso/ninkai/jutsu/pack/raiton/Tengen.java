@@ -60,7 +60,7 @@ public final class Tengen extends Jutsu {
 
         for (int i = 0; i < TE.length; i++) {
             int n = i;
-            if (i > 0) ctx.later(TOKI[i] - 3, () -> ctx.anim("jutsu_tengen_sasu_" + (TE[n][0] > 0 ? "r" : TE[n][0] < 0 ? "l" : "o")));
+            if (i > 0) ctx.later(TOKI[i] - 3, () -> ctx.anim(TE[n][0] > 0 ? "jutsu_tengen_sasu_r" : TE[n][0] < 0 ? "jutsu_tengen_sasu_l" : "jutsu_tengen_sasu_o"));
             ctx.later(TOKI[i], () -> stone(ctx, at, dir, n));
         }
         ctx.later(KAKOMI, () -> fill(ctx, at, dir));

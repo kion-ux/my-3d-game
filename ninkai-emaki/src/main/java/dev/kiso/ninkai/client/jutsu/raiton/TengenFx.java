@@ -544,7 +544,8 @@ final class TengenFx {
             // 九: 真上から。振りかぶった石の裏側に、盤と小さな敵
             l.cut(9).from(() -> ishiNoBasho.add(f.scale(-5.5)).add(r.scale(-3)).add(0, 8.5, 0)).to(() -> ishiNoBasho.add(f.scale(-4.5)).add(r.scale(-2.5)).add(0, 9.5, 0)).look(() -> ishiNoBasho.lerp(at, 0.30)).roll(10, 2).fov(0.12F, 0.20F).ease(CutList::linear).free().wipe(Sakuga.Wipe.KIRI, 5, 0xBFE0FF);
             // 十: 術者の背の上から。打つ。光の柱が、盤の端のこちらまで押し寄せる
-            l.cut(REI - UCHI + 5).from(l.aim(at, -8, 5.0, 19)).to(l.aim(at, -11, 8.5, 24)).look(CutList.at(at.add(0, 6.5, 0))).lookTo(CutList.at(at.add(0, 4.5, 0))).fov(0.10F, 0.20F).free();
+            int ls = -l.side(at, -11, 8.5, 24, at.add(0, 5, 0), at.add(f.scale(-8)));
+            l.cut(REI - UCHI + 5).from(l.aim(at, -ls * 8, 5.5, 19)).to(l.aim(at, -ls * 11, 9.5, 24)).look(CutList.at(at.add(0, 6.5, 0))).lookTo(CutList.at(at.add(0, 4.5, 0))).fov(0.10F, 0.20F).free();
             // 十一: 一礼を横から。石が碁笥へ帰る
             l.cut(44).from(l.me(1.9, 1.5, 3.0)).to(l.me(2.6, 2.3, 4.0)).look(l.me(-0.15, 0.55, 0.5)).roll(-4, 0).fov(-0.04F, 0.04F).wipe(Sakuga.Wipe.HARAI, 9, 0xD9A84C);
             l.out(12);

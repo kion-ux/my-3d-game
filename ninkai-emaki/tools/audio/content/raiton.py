@@ -717,3 +717,60 @@ def _(k):
             parts.append((modes(.22, np.array([1720, 2840, 4300, 5900]) * f, [.018, .012, .008, .005], [1, .7, .45, .3], 2610 + i * 3 + j) + modes(.22, np.array([410, 690]) * f, [.030, .02], [1, .6], i) * .8, at + [0, .055, .095][j] + r.uniform(0, .012), [1, .45, .25][j]))
     futa = modes(.4, [320, 560, 980, 1540], [.05, .035, .02, .012], [1, .7, .5, .3], 2650) * 1.4
     return reverb(mix(s, *parts, (futa, 2.05, 1.2), (whoosh(.5, 2660, 300, 1500, .4), .1, .25)), .7, .14)
+
+
+# ================================================================ 雷鳥居・千里矢
+@sound('raiton.ikazuchi_torii.tatsu', ja='雷の鳥居が地に刺さる', en='A gate of lightning stabs into the ground', var=3, dist=64)
+def _(k):
+    s = 1.3
+    # 二本の柱（ダン・ダン）、横へ走る貫、最後に縄が張る
+    parts = []
+    for i, at in enumerate((0, .055)):
+        parts += [(smack(.4, 2700 + 9 * k + i, 420, 4600, .012, 3), at, 1.2), (modes(.8, np.array([186, 322, 540, 905]) * (1 + .05 * i + .03 * k), [.20, .13, .08, .04], [1, .8, .5, .3], 2710 + k + i), at, .75), (tear(.45, 2720 + 5 * k + i, 1100, .05), at, .9)]
+    parts += [(tear(.35, 2740 + k, 1500, .09, 9000) * np.interp(T(.35), [0, .06, .35], [.2, 1, .3]), .11, .55), (koto([392, 440, 349.2][k], 1.0, 2750 + k, .7), .17, .55), (thump(.4, 210, 84, .05, .08), 0, .45)]
+    return reverb(mix(s, *parts), .8, .14)
+
+
+@sound('raiton.ikazuchi_torii.nageru', ja='苦無を全身で投げる', en='A kunai is hurled with the whole body', dist=40)
+def _(k):
+    s = .8
+    cloth = whoosh(.42, 2760, 260, 2400, .55)
+    ring = modes(.6, [2350, 3720, 5480], [.16, .10, .06], [1, .5, .3], 2761)
+    return mix(s, (cloth, 0, 1.1), (paper(.3, 2762, 160) * hit(.3, .03, .06), .02, .5), (smack(.2, 2763, 900, 6000, .008, 3), .145, 1.2), (ring, .148, .35), (whoosh(.5, 2764, 900, 5200, .16), .15, .9), (tear(.4, 2765, 900, .07), .15, .5))
+
+
+@sound('raiton.ikazuchi_torii.kuguru', ja='苦無が鳥居をくぐり、輪が開く', en='The kunai passes a gate and a ring bursts open', var=3, dist=64)
+def _(k):
+    s = .9
+    f = [523.3, 587.3, 659.3][k]
+    zip_ = tvf(noise(.22, 2770 + k, .4), glide(.22, 6200, 900, .05), glide(.22, 9000, 2200, .05), res=2) * hit(.22, .001, .045) * 1.6
+    return reverb(mix(s, (zip_, 0, 1.1), (smack(.3, 2775 + k, 700, 5200, .010, 3), .004, 1), (koto(f, .8, 2780 + k, .8) * hit(.8, .0005, .30), .004, .9), (tear(.4, 2785 + k, 1200, .05), .01, .7), (bp(noise(.5, 2790 + k, .6), 240, 900) * hit(.5, .002, .10), .004, .9)), .7, .12)
+
+
+@sound('raiton.ikazuchi_torii.ataru', ja='髪一筋の光が胸を抜ける', en='A hair-thin light passes through the heart', dist=48)
+def _(k):
+    s = .75                                                     # このあとの無音のために短く切る
+    chi = smack(.08, 2800, 1800, 8000, .003, 2)
+    rin = bell(1975.5, .7, 2801, .35) * .8 + bell(2960, .7, 2802, .25) * .35
+    ma = bp(noise(.6, 2803, .3), 420, 1500) * np.interp(T(.6), [0, .01, .08, .6], [0, 1, .15, 0]) * .8
+    return mix(s, (chi, 0, 1.3), (rin, .002, .8), (ma, 0, .8), (tear(.3, 2804, 500, .03), 0, .4)) * np.interp(T(s), [0, .55, s], [1, 1, 0])
+
+
+@sound('raiton.ikazuchi_torii.hajike', ja='鳥居が爆ぜる', en='A gate bursts apart', var=3, dist=96, dens=3.0)
+def _(k):
+    s = 1.6
+    body = drive(bp(noise(.7, 2820 + k, .7), 230, 1900) * hit(.7, .001, .10) * 2.2 + sine(glide(.7, 240, 90, .05)) * hit(.7, .001, .12), 2.2)
+    wood = modes(.9, np.array([268, 455, 790, 1310, 2050]) * (1 + .06 * k), [.16, .11, .07, .045, .03], [1, .8, .6, .4, .25], 2830 + k)
+    shards = mix(1.2, *[(modes(.18, np.array([1900, 3300, 5100]) * (1 + .1 * (i % 4)), [.02, .013, .008], [1, .6, .4], 2840 + 7 * k + i), .05 + .05 * i, .5 - .04 * i) for i in range(9)])
+    return reverb(mix(s, (body, 0, 1.3), (wood, .002, .9), (smack(.3, 2850 + k, 600, 5600, .012, 3), 0, 1.2), (tear(.9, 2855 + k, 900, .16), .004, .9), (shards, 0, .7)), .9, .14)
+
+
+@sound('raiton.ikazuchi_torii.oitsuku', ja='置き去りにされた音が、いま追いつく', en='The sound that was left behind catches up', dist=176, dens=3.4)
+def _(k):
+    s = 4.6
+    # 遠くから一気に近づく裂け目 → 空気の壁 → 長い尾
+    rush = tvf(noise(.30, 2870, .5), glide(.30, 500, 2600, .16), glide(.30, 1800, 8200, .16), res=2) * np.interp(T(.30), [0, .24, .30], [.05, 1, .2])
+    wall = drive(bp(noise(1.6, 2871, .8), 190, 2300) * hit(1.6, .0008, .20, .03) * 2.8 + sine(glide(1.6, 210, 58, .08)) * hit(1.6, .001, .26) * 1.2, 2.6)
+    crack = mix(1.2, *[(tear(.6, 2875 + i, 1300, .07), .028 * i, 1 - .14 * i) for i in range(5)])
+    yahane = mix(2.4, *[(koto(f, 1.8, 2885 + i, .7), .05 * i, .6) for i, f in enumerate((196, 293.7, 392, 587.3))])
+    return mix(s, (rush, 0, .5), (wall, .06, 1.25), (smack(.5, 2880, 500, 5200, .016, 3), .06, 1.5), (crack, .06, .9), (hp(thunder(4.3, 2881, 1.35), 110), .08, .85), (yahane, .10, .5), (hp(thunder(2.4, 2882, .8), 130), .9, .35))

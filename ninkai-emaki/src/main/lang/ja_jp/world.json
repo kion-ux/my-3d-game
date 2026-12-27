@@ -10,5 +10,10 @@
  "settlement.ninkai.jinja.1": "古狐の社",
  "settlement.ninkai.jinja.2": "鈴鳴りの社",
  "settlement.ninkai.jinja.3": "月待ちの社",
- "settlement.ninkai.jinja.4": "朽縄の社"
+ "settlement.ninkai.jinja.4": "朽縄の社",
+ "generator.ninkai.shinobi_no_kuni": "忍びの国",
+ "generator.ninkai.shinobi_no_kuni.about": "山なみと峡谷、岩峰と大杉の国。間にはなだらかな里の土地が広がる。鉤糸で飛ぶのに向く",
+ "ninkai.configuration.section.ninkai.world.client.toml": "世界づくり",
+ "ninkai.configuration.section.ninkai.world.client.toml.title": "世界づくり",
+ "ninkai.configuration.world_client.preselect": "新しい世界で「忍びの国」をはじめから選んでおく"
 }

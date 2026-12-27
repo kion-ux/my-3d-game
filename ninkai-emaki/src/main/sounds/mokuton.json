@@ -318,5 +318,217 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "mokuton.mokujin.maruta": {
+    "subtitle": "subtitles.ninkai.mokuton.mokujin.maruta",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/mokujin/maruta",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "mokuton.mokujin.katsu": {
+    "subtitle": "subtitles.ninkai.mokuton.mokujin.katsu",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/mokujin/katsu_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:mokuton/mokujin/katsu_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:mokuton/mokujin/katsu_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "mokuton.mokujin.okiru": {
+    "subtitle": "subtitles.ninkai.mokuton.mokujin.okiru",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/mokujin/okiru",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "mokuton.mokujin.naguru": {
+    "subtitle": "subtitles.ninkai.mokuton.mokujin.naguru",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/mokujin/naguru_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:mokuton/mokujin/naguru_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:mokuton/mokujin/naguru_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "mokuton.mokujin.furu": {
+    "subtitle": "subtitles.ninkai.mokuton.mokujin.furu",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/mokujin/furu_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:mokuton/mokujin/furu_2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "mokuton.mokujin.tate": {
+    "subtitle": "subtitles.ninkai.mokuton.mokujin.tate",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/mokujin/tate",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "mokuton.mokujin.kezure": {
+    "subtitle": "subtitles.ninkai.mokuton.mokujin.kezure",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/mokujin/kezure_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:mokuton/mokujin/kezure_2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "mokuton.mokujin.ashi": {
+    "subtitle": "subtitles.ninkai.mokuton.mokujin.ashi",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/mokujin/ashi_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:mokuton/mokujin/ashi_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:mokuton/mokujin/ashi_3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:mokuton/mokujin/ashi_4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "mokuton.mokujin.ne": {
+    "subtitle": "subtitles.ninkai.mokuton.mokujin.ne",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/mokujin/ne",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "mokuton.mokujin.futaba": {
+    "subtitle": "subtitles.ninkai.mokuton.mokujin.futaba",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/mokujin/futaba",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "mokuton.kodama.te": {
+    "subtitle": "subtitles.ninkai.mokuton.kodama.te",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/kodama/te_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:mokuton/kodama/te_2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "mokuton.kodama.kon": {
+    "subtitle": "subtitles.ninkai.mokuton.kodama.kon",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/kodama/kon_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:mokuton/kodama/kon_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:mokuton/kodama/kon_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "mokuton.kodama.mori": {
+    "subtitle": "subtitles.ninkai.mokuton.kodama.mori",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/kodama/mori_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:mokuton/kodama/mori_2",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:mokuton/kodama/mori_3",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "mokuton.kodama.pon": {
+    "subtitle": "subtitles.ninkai.mokuton.kodama.pon",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/kodama/pon_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:mokuton/kodama/pon_2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:mokuton/kodama/pon_3",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "mokuton.kodama.iyasu": {
+    "subtitle": "subtitles.ninkai.mokuton.kodama.iyasu",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/kodama/iyasu_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:mokuton/kodama/iyasu_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "mokuton.kodama.musubi": {
+    "subtitle": "subtitles.ninkai.mokuton.kodama.musubi",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/kodama/musubi",
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

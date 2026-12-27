@@ -419,3 +419,133 @@ def _(k):
     kafun = bp(noise(1.1, 8540 + k, .4), 700, 3400) * swell(1.1, .06, 1, 2.2)
     ne = [(bell(f * 2 ** (k / 12 * 2), .9, 8550 + k * 5 + i, .35), .03 + .03 * i, .20) for i, f in enumerate((880.0, 1108.7, 1318.5))]
     return drive(mix(s, (pon, 0, 1.2), *hira, (kafun, .01, .75), (meri(.4, 8560 + k, np.interp(T(.4), [0, .08, .4], [500, 200, 0]), 500, 3600, .7), 0, .5), *ne), 1.25)
+
+
+# ---------------------------------------------------------------- 木人（鉈彫り）
+
+@sound('mokuton.mokujin.maruta', ja='丸太が地を割って立つ', en='A log rises out of the ground', dist=64, dens=2.4)
+def _(k):
+    s = 1.0
+    t = T(s)
+    nobiru = kishi(s, 8600, np.interp(t, [0, .1, .42, s], [26, 60, 30, 4]), 190, .030) * np.interp(t, [0, .03, .40, .55, s], [0, 1, .8, .2, 0])
+    todome = (kon(.5, 176, 8610, .07), .43, 1.0)
+    return drive(mix(s, (tsuchi(.8, 8620, 520), 0, 1.0), (thump(.4, 210, 96, .03, .08), 0, .8), (nobiru, .02, .9), todome, (kon(.4, 262, 8611, .05), .435, .5), (hazure(.7, 8630, swell(.7, .25, 1, 1.6)), .1, .45)), 1.3)
+
+
+@sound('mokuton.mokujin.katsu', ja='見えない鉈が丸太を割る', en='An unseen hatchet splits the log', var=3, dist=64, dens=2.4)
+def _(k):
+    s = .95
+    # 刃が入る乾いた一打、繊維が走って裂け、割れた板が倒れて響く
+    ha = bp(noise(.2, 8700 + k, .3), 1500, 4600) * hit(.2, .0005, .012) * 1.3
+    uchi = drive(sine(glide(.3, 420, 190, .02)) * hit(.3, .0008, .05) * 1.2, 1.6)
+    sake = meri(.4, 8710 + k, np.interp(T(.4), [0, .04, .2, .4], [1100, 700, 160, 0]), 420, 3600, .9)
+    ita = [(kon(.35, f, 8720 + k + i, .045), w, a) for i, (f, w, a) in enumerate(((236 + 14 * k, .43, .55), (318 - 11 * k, .50, .38), (277, .58, .22)))]
+    return drive(mix(s, (ha, 0, .9), (uchi, 0, 1.1), (kon(.6, 356 + 18 * k, 8730 + k, .085), 0, 1.15), (kon(.4, 742 + 26 * k, 8740 + k, .035), .002, .5), (sake, .008, .75), *ita), 1.35)
+
+
+@sound('mokuton.mokujin.okiru', ja='木像が胸を張る', en='The wooden guardian squares its chest', dist=48)
+def _(k):
+    s = 1.0
+    t = T(s)
+    # 節々が順に鳴り、拳が打ち合わさる
+    fushi = [(kon(.22, 300 + 46 * i, 8800 + i, .026), .055 * i, 1.0 - .11 * i) for i in range(5)]
+    kis = kishi(s, 8810, np.interp(t, [0, .12, .35, s], [34, 70, 20, 0]), 240, .024) * np.interp(t, [0, .04, .3, .45, s], [0, 1, .7, 0, 0])
+    kobushi = [(kon(.45, 214, 8820, .065), .55, 1.2), (kon(.4, 322, 8821, .05), .553, .8), (smack(.2, 8822), .55, .4)]
+    return drive(mix(s, *fushi, (kis, 0, .7), *kobushi), 1.3)
+
+
+@sound('mokuton.mokujin.naguru', ja='年輪の拳が打つ', en='A wooden fist lands', var=3, dist=48)
+def _(k):
+    s = .6
+    return drive(mix(s, (whoosh(.22, 500, 2400, 8900 + k), 0, .4), (drive(sine(glide(.35, 330 - 14 * k, 122, .035)) * hit(.35, .001, .07), 2), .01, 1.0), (kon(.5, 246 + 22 * k, 8910 + k, .06), .01, 1.1), (kon(.3, 520 + 30 * k, 8920 + k, .025), .012, .6), (meri(.25, 8930 + k, np.interp(T(.25), [0, .06, .25], [420, 120, 0]), 500, 3200, .6), .014, .45)), 1.4)
+
+
+@sound('mokuton.mokujin.furu', ja='両の拳が大地を打つ', en='Both wooden fists pound the ground', var=2, dist=64, dens=2.4)
+def _(k):
+    s = .95
+    return drive(mix(s, (drive(sine(glide(.5, 260, 84, .05)) * hit(.5, .001, .11), 2), 0, 1.0), (kon(.6, 188 + 16 * k, 8950 + k, .08), 0, 1.1), (kon(.4, 401, 8960 + k, .035), .004, .6), (tsuchi(.7, 8970 + k, 560), .004, .95), (meri(.4, 8980 + k, np.interp(T(.4), [0, .08, .4], [420, 120, 0]), 400, 3000, .7), .01, .45)), 1.35)
+
+
+@sound('mokuton.mokujin.tate', ja='木像が両手を広げて守る', en='The guardian throws its arms wide', dist=56)
+def _(k):
+    s = 1.2
+    t = T(s)
+    # 年輪が一つずつひらく: 拍子木のように間が詰まる
+    wa = [(kon(.3, 262 * 2 ** (p / 12), 9000 + i, .040), .015 + w, .62) for i, (p, w) in enumerate(((0, 0), (3, .07), (5, .13), (7, .18), (10, .22), (12, .25)))]
+    fuku = kishi(s, 9010, np.interp(t, [0, .2, .5, s], [70, 34, 10, 0]), 260, .022) * np.interp(t, [0, .03, .35, .8, s], [0, 1, .5, .1, 0])
+    return drive(mix(s, (thump(.4, 230, 104, .03, .08), 0, .9), (tsuchi(.4, 9020, 360), 0, .5), *wa, (fuku, 0, .6), (hazure(.8, 9030, swell(.8, .15, 1, 1.6)), .03, .4)), 1.3)
+
+
+@sound('mokuton.mokujin.kezure', ja='木肌が削れ落ちる', en='A slab of wood is shorn away', var=2, dist=40)
+def _(k):
+    s = .8
+    ochi = [(kon(.22, 400 + 70 * (i % 3) + 20 * k, 9100 + i + 7 * k, .022), .30 + .10 * i + .03 * (i % 2), .42 - .08 * i) for i in range(4)]
+    return drive(mix(s, (meri(.4, 9110 + k, np.interp(T(.4), [0, .05, .4], [900, 380, 0]), 420, 3800, .9), 0, .95), (kon(.4, 288 + 22 * k, 9120 + k, .045), 0, .9), *ochi), 1.3)
+
+
+@sound('mokuton.mokujin.ashi', ja='木の足が踏む', en='Wooden feet tread', var=4, dist=24)
+def _(k):
+    s = .32
+    return drive(mix(s, (kon(.28, 196 + 13 * k, 9200 + k, .035), 0, 1.0), (kon(.16, 430 + 21 * k, 9210 + k, .014), .012, .35), (tsuchi(.2, 9220 + k, 260), 0, .45)), 1.2)
+
+
+@sound('mokuton.mokujin.ne', ja='木像が根を張る', en='The guardian puts down roots', dist=64)
+def _(k):
+    s = 2.0
+    t = T(s)
+    hau = shinari(s, 9300, np.interp(t, [0, .1, .5, 1.2, s], [40, 150, 90, 24, 0]), .7) * np.interp(t, [0, .05, .5, 1.3, s], [0, 1, .8, .25, 0])
+    kis = kishi(s, 9310, np.interp(t, [0, .3, 1.0, s], [46, 30, 12, 2]), 170, .032) * np.interp(t, [0, .06, .6, 1.5, s], [0, .9, .6, .3, 0])
+    return drive(mix(s, (thump(.4, 220, 98, .03, .08), 0, .9), (tsuchi(1.0, 9320, 480), 0, .7), (kis, 0, .8), (hau, .06, .8), *[(kon(.3, 232 - 16 * i, 9330 + i, .05), .10 + .16 * i, .5 - .07 * i) for i in range(5)], (hazure(1.6, 9340, .8 * swell(1.6, .3, 1, 1.8)), .2, .4)), 1.3)
+
+
+@sound('mokuton.mokujin.futaba', ja='木像の頭に双葉がひらく', en='Two leaves open on the guardian’s head', dist=32)
+def _(k):
+    s = 1.5
+    pon = (sine(glide(.2, 520, 880, .03)) * env(.2, (0, 0), (.008, 1), (.2, 0)), 0, .5)
+    ne = [(koto(f, 1.1, 9400 + i), .05 + .13 * i, .5) for i, f in enumerate((587.3, 880.0, 784.0, 1174.7))]
+    return mix(s, pon, *ne, (bell(1760.0, 1.0, 9410, .3), .45, .12))
+
+
+# ---------------------------------------------------------------- 木霊の癒し
+
+@sound('mokuton.kodama.te', ja='手を打って森に呼びかける', en='Two claps call to the forest', var=2, dist=40)
+def _(k):
+    s = .6
+    r = rng(9500 + k)
+    pan = bp(noise(.12, 9500 + k, .2), 700, 3600) * hit(.12, .0006, .016) * 1.4 + bp(noise(.12, 9505 + k, .3), 500, 1400) * hit(.12, .0008, .03)
+    return drive(mix(s, (drive(pan * 2.4, 2), 0, 1.2), *[(bp(pan, 600, 2600 - 500 * i), .07 + .085 * i + .01 * r.random(), .22 / (i + 1)) for i in range(3)]), 1.2)
+
+
+@sound('mokuton.kodama.kon', ja='木霊が小枝の手を打つ', en='A kodama taps its wooden hands', var=3, dist=32)
+def _(k):
+    # 木琴ほど甘くない、乾いた拍子木。高さは鳴らす側が決める
+    s = .55
+    return mix(s, (kon(.5, 523.3, 9600 + k, .060), 0, 1.0), (kon(.3, 1318.5, 9610 + k, .022), 0, .35), (sine(np.full(n(.5), 523.3)) * hit(.5, .001, .09), 0, .30), (bp(noise(.03, 9620 + k, .3), 1400, 4200) * hit(.03, .0005, .004), 0, .5))
+
+
+@sound('mokuton.kodama.mori', ja='土がもこりと動く', en='The soil stirs', var=3, dist=20)
+def _(k):
+    s = .5
+    return drive(mix(s, (tsuchi(.45, 9700 + 3 * k, 420), 0, 1.0), (shinari(.35, 9710 + k, np.interp(T(.35), [0, .1, .35], [70, 40, 6]), .5) * env(.35, (0, 1), (.35, 0)), .02, .5)), 1.2)
+
+
+@sound('mokuton.kodama.pon', ja='木霊がぽんと跳ね出る', en='A kodama pops up', var=3, dist=28)
+def _(k):
+    s = .5
+    pon = sine(glide(.22, 330 + 14 * k, 720 + 30 * k, .035)) * env(.22, (0, 0), (.004, 1), (.05, .6), (.22, 0))
+    return mix(s, (pon, 0, .9), (kon(.3, 440, 9750 + k, .035), 0, .6), (hazure(.35, 9760 + k, swell(.35, .05, 1, 1.8)), .01, .4), (kon(.2, 300, 9770 + k, .025), .34, .35))
+
+
+@sound('mokuton.kodama.iyasu', ja='傷に若葉が触れる', en='Young leaves touch the wound', var=2, dist=20)
+def _(k):
+    s = .9
+    ne = [(koto(f * (1 if k == 0 else 1.1225), .8, 9800 + i + 5 * k), .05 * i, .5) for i, f in enumerate((784.0, 1174.7))]
+    return mix(s, *ne, (hazure(.6, 9810 + k, swell(.6, .12, 1, 1.8), 1400, 5200), 0, .45))
+
+
+@sound('mokuton.kodama.musubi', ja='木霊がそろって打つ', en='The kodama strike as one', dist=48)
+def _(k):
+    s = 1.8
+    wa = [(kon(.6, f, 9850 + i, .070), .006 * i, .55) for i, f in enumerate((392.0, 523.3, 587.3, 698.5, 784.0, 1046.5))]
+    ne = [(koto(f, 1.5, 9870 + i), .04 + .05 * i, .30) for i, f in enumerate((523.3, 784.0, 1046.5, 1174.7))]
+    return mix(s, *wa, *ne, (hazure(1.4, 9880, .8 * swell(1.4, .2, 1, 1.8)), .03, .45), (bell(2093.0, 1.2, 9890, .3), .12, .08))

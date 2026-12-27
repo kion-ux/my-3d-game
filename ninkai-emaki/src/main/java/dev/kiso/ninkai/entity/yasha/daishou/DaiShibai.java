@@ -47,6 +47,8 @@ public final class DaiShibai extends Shibai {
     public static final int SASAGE = 30, NARU = 4, UTSU = 7;
     /** 閉じ込められた者が、拍に合わせて打つ数 */
     public static final int YABURU = 3;
+    /** 石畳の広さ。大鐘坊はここから出ない */
+    public static final double NIWA = 15;
 
     private record Wa(Vec3 at, long since, boolean high, double power, double reach, Set<Integer> done) {}
 
@@ -107,6 +109,11 @@ public final class DaiShibai extends Shibai {
     }
 
     // ------------------------------------------------------------ 道具
+
+    /** 境内の真ん中からの隔たり */
+    private double off(Vec3 p) {
+        return p.subtract(self.home()).horizontalDistance();
+    }
 
     private long now() {
         return level().getGameTime();
@@ -291,7 +298,7 @@ public final class DaiShibai extends Shibai {
             case TOJI -> toji(foe);
             case HIRAKU -> {
                 // 返された鐘は跳ね上がって、背へ落ちてくる。前が空くので、そのまま打ち込める
-                if (age == 8 && kane().seated()) kane().go(Tsurigane.HAZUMU, 28, kane().position(), Vec3.ZERO);
+                if (age == 8 && kane().struckable()) kane().go(Tsurigane.HAZUMU, 28, kane().position(), Vec3.ZERO);
                 if (age == 36) sound("yasha.dai.suwaru", 1, 1.1F);
                 if (age == until - 16) home();
                 if (age >= until) after(between(50, 80));
@@ -327,21 +334,30 @@ public final class DaiShibai extends Shibai {
         }
         if (!busy && d > 9.5) {
             face(foe.position(), 8);
-            if (Hyoushi.in(now() + 24, period() / 2) == 0) leap(foe);
+            // 境内の外までは追わない。撞いて、呼ぶ
+            if (off(foe.position()) > NIWA && off(self.position()) > NIWA - 5) rest = Math.min(rest, 20);
+            else if (Hyoushi.in(now() + 24, period() / 2) == 0) leap(foe, foe.position());
             return;
         }
         if (!exchange(foe, 6.5)) {
             face(foe.position(), 6);
-            self.getNavigation().moveTo(foe, 0.70);
+            if (off(foe.position()) < NIWA) self.getNavigation().moveTo(foe, 0.70);
+            else self.getNavigation().stop();
         }
     }
 
     private void big(ServerPlayer foe, double d) {
-        if (d > 12) {
-            leap(foe);
+        // 大技は、境内の真ん中寄りで。外れていれば、まず跳んで戻る
+        if (off(self.position()) > 8) {
+            Vec3 out = foe.position().subtract(self.home()).multiply(1, 0, 1);
+            leap(foe, self.home().add(out.normalize().scale(Math.min(3, out.length() * 0.3))));
             return;
         }
-        int o = order++;
+        if (d > 12 && off(foe.position()) <= NIWA) {
+            leap(foe, foe.position());
+            return;
+        }
+        int o = d > 12 ? 0 : order++;
         switch (self.phase()) {
             case 1 -> {
                 if (o % 2 == 0) plant(foe);
@@ -602,14 +618,16 @@ public final class DaiShibai extends Shibai {
     // ---- 跳ぶ
 
     /** 遠い相手へ、山がひと跳び。着地は拍（か半拍）の頭 */
-    private void leap(ServerPlayer foe) {
+    private void leap(ServerPlayer foe, Vec3 to) {
         self.getNavigation().stop();
         act(TOBU);
         clip("dai_tobu");
         from = self.position();
-        Vec3 d = foe.position().subtract(from).multiply(1, 0, 1);
-        double far = Math.min(16, Math.max(0, d.length() - 3.0));
+        Vec3 d = to.subtract(from).multiply(1, 0, 1);
+        double far = Math.min(20, Math.max(0, d.length() - (to.equals(foe.position()) ? 3.0 : 0)));
         spot = ground(from.add(d.normalize().scale(far)));
+        Vec3 out = spot.subtract(self.home()).multiply(1, 0, 1);
+        if (out.length() > NIWA - 2) spot = ground(self.home().add(out.normalize().scale(NIWA - 2)));
         Fx.on(self, "yasha/dai/kage").pos(spot).params(24, 24, 0).range(72).send();
     }
 
@@ -842,7 +860,7 @@ public final class DaiShibai extends Shibai {
             case 1 -> plant(p);
             case 2 -> whirl(p);
             case 3 -> toss(p);
-            case 4 -> leap(p);
+            case 4 -> leap(p, p.position());
             case 5 -> hug();
             case 6 -> {
                 tries = 0;

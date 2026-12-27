@@ -44,6 +44,8 @@ public final class DaiButai extends Butai {
         TETSU = FxRamp.stops(0F, 0x0C0D10, 0.4F, 0x2A2C32, 0.75F, 0x5A5C64, 1F, 0xA4A6AE);
     private static final FxStyle MAKU = FxStyle.tile("smoke", "noise").ramp(TSUCHI).glow(0).bloom(0).lit(0.8F).uvA(14, 1).uvB(9, 1).edge(0, 0.34F).soft(0), FUCHI = FxStyle.tile("fude", "noise").ramp(HIKU).glow(0.45F).bloom(0.4F).uvA(9, 1).uvB(11, 1).edge(0, 0.3F).soft(0),
         OBI = FxStyle.tile("fude", "noise").ramp(TAKA).glow(0.40F).bloom(0.4F).uvA(8, 1).uvB(13, 1).edge(0, 0.30F).soft(0), USU = FxStyle.tile("flow", "noise").ramp(TAKA).glow(0.25F).bloom(0.2F).uvA(10, 1).uvB(7, 1).edge(0, 0.45F).soft(0);
+    /** 鐘の内側の鋳肌 */
+    private static final FxStyle HADA = FxStyle.tile("water", "noise").ramp(FxRamp.stops(0F, 0x070403, 0.3F, 0x1E120A, 0.55F, 0x4C2C14, 0.8F, 0x94602A, 1F, 0xDC9C4C)).glow(0.35F).bloom(0).uvA(5, 2).uvB(3, 1.4F).solid(true);
     private static final FxStyle KAGE = FxStyle.tile("noise").ramp(YAMI).glow(0).bloom(0).edge(0, 0.25F).soft(0), KUSARI = FxStyle.tile("noise").ramp(TETSU).glow(0).bloom(0).lit(1).solid(true), HEN = FxStyle.tile("water", "noise").ramp(DOU).glow(0.05F).bloom(0).lit(0.9F).uvA(0.8F, 0.8F).uvB(2, 2).solid(true);
     private static final SkyTone YUU = SkyTone.of(0x2C2244, 0xB2583E, 0xFFBC66).cloud(0.55F, 0x442434, 0xFFAE68).streak(0xFFD08A, 0.10F).glow(0xFFDC9A, 0.95F).land(0xFFCC98, 0.34F, 0.98F).haze(0.30F);
     private static final SkyTone YOI = SkyTone.of(0x100D26, 0x382A56, 0xB8604A).cloud(0.45F, 0x181330, 0x8E5E70).stars(0.40F).streak(0xC87A6A, 0.06F).glow(0xFF9A5C, 0.35F).land(0xBCA8CC, 0.42F, 0.90F).haze(0.30F);
@@ -141,7 +143,7 @@ public final class DaiButai extends Butai {
     protected void scene(Scene s, int late) {
         if (sky == null && s != Scene.FAREWELL && s != Scene.LEAVE) {
             sora(phase >= 3 ? JOYA : phase == 2 ? YOI : YUU, 50);
-            rim = Stage.shine(() -> feet().add(forward().scale(-3.0)).add(-1.8, 5.6, 0), 9.5F, 0xFFC890, 0.65F, 20, -1, 30).shade(0.05F);
+            rim = Stage.shine(() -> feet().add(forward().scale(-3.0)).add(-1.8, 5.6, 0), 9.5F, 0xFFC890, 0.50F, 20, -1, 30).shade(0.05F);
             face = Stage.shine(() -> feet().add(forward().scale(3.8)).add(1.8, 3.4, 0), 9.5F, 0xFFDCB8, 0.62F, 20, -1, 30).shade(0);
             // 鐘は暗い銅。いつも見ている側から、少しだけ照らす
             kaneGlow = Stage.shine(this::nearBell, 7.5F, 0xF2D2A0, 0.70F, 20, -1, 30).shade(0);
@@ -660,22 +662,31 @@ public final class DaiButai extends Butai {
             int p = Hyoushi.period(who);
             float in = Hyoushi.in(who.level().getGameTime(), p) + d.partial(), pulse = (float) Math.exp(-in / 5F), soon = CoreCurve.clamp((in - p + 7) / 7F);
             int good = Math.max(0, k.hibi() - (phase >= 3 ? 1 : 0));
+            // 次の拍へ向けて、壁を光の輪がひとつ、目の高さまで昇る。その照り返しで、煤けた鋳肌が浮かぶ
+            float y = 0.15F + 1.55F * CoreCurve.clamp(in / p), hot = 0.42F + 0.30F * soon;
+            d.at(at);
+            d.lathe(HADA, 40, 10, (u, w, o) -> {
+                float h = 0.05F + 2.28F * w, near = (h - y) / 0.42F, low = h / 0.5F;
+                o.set(uchi(h) - 0.012F, h, 1, Math.min(1, 0.26F + hot * (float) Math.exp(-near * near) + (0.34F + 0.4F * pulse) * (float) Math.exp(-low * low) - 0.10F * w));
+            });
             FxStyle s = FxStyle.tile("flow", "noise").ramp(HIKU).glow(0.9F).bloom(0.6F).uvA(5, 1).uvB(4, 1).edge(0, 0.4F).soft(0);
-            d.at(at.add(0, 0.10, 0));
-            band(d, s.erode(0.15F).alpha(0.30F + 0.70F * pulse + 0.25F * soon), 0.93F, 0, 0.07F + 0.16F * pulse);
-            // 次の拍へ向けて、壁を光の輪がひとつ、目の高さまで昇る
-            float y = 0.15F + 1.45F * CoreCurve.clamp(in / p);
-            d.at(at.add(0, y, 0));
-            band(d, s.erode(0.30F).alpha(0.35F + 0.55F * soon), 0.90F - 0.12F * y, 0, 0.05F + 0.05F * soon);
-            // 輪の照り返しで、内側の鋳肌が浮かぶ
-            d.at(at.add(0, y - 0.32, 0));
-            band(d, s.erode(0.10F).alpha(0.10F + 0.16F * soon), 0.93F - 0.12F * y, 0, 0.70F);
+            kabe(d, s.erode(0.15F).alpha(0.45F + 0.55F * pulse + 0.25F * soon), 0.03F, 0.12F + 0.14F * pulse);
+            kabe(d, s.erode(0.22F).alpha(0.50F + 0.50F * soon), y, y + 0.07F + 0.06F * soon);
             // ひび
             for (int i = 0; i < good; i++) {
                 float an = 0.6F + i * 2.2F;
-                Vec3 a0 = at.add(Mth.cos(an) * 0.90, 0.1, Mth.sin(an) * 0.90), a1 = at.add(Mth.cos(an + 0.2F) * 0.70, 2.3, Mth.sin(an + 0.2F) * 0.70);
-                d.bolt(FxStyle.strip().ramp(HIKU).glow(1).bloom(0.7F).soft(0).alpha(0.8F + 0.2F * pulse), a0, a1, 0.035F, 0.16F, 2, 91 + i);
+                Vec3 a0 = at.add(Mth.cos(an) * 0.76, 0.1, Mth.sin(an) * 0.76), a1 = at.add(Mth.cos(an + 0.2F) * 0.56, 2.2, Mth.sin(an + 0.2F) * 0.56);
+                d.bolt(FxStyle.strip().ramp(HIKU).glow(1).bloom(0.7F).soft(0).alpha(0.8F + 0.2F * pulse), a0, a1, 0.03F, 0.10F, 2, 91 + i);
             }
         });
+    }
+
+    /** 鐘の内側の半径（ブロック） */
+    private static float uchi(float y) {
+        return y < 0.81F ? Mth.lerp(y / 0.81F, 0.835F, 0.782F) : y < 1.62F ? Mth.lerp((y - 0.81F) / 0.81F, 0.782F, 0.728F) : Mth.lerp(Math.min(1, (y - 1.62F) / 0.65F), 0.728F, 0.584F);
+    }
+
+    private static void kabe(dev.kiso.ninkai.client.fx.FxDraw d, FxStyle s, float y0, float y1) {
+        d.lathe(s, 40, 1, (u, w, o) -> o.set(uchi(Mth.lerp(w, y0, y1)) - 0.03F, Mth.lerp(w, y0, y1), 1, 0.55F + 0.45F * w));
     }
 }

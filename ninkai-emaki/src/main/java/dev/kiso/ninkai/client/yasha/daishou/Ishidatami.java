@@ -62,7 +62,13 @@ public final class Ishidatami {
         if (ready) return;
         ready = true;
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, e -> {
-            if (home != null && e.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) draw(e.getCamera().getPosition(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
+            if (home == null || e.getStage() != RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) return;
+            // 地形のすぐ後の段では、視点の向きがまだ行列に入っていない
+            RenderSystem.getModelViewStack().pushMatrix().set(e.getModelViewMatrix());
+            RenderSystem.applyModelViewMatrix();
+            draw(e.getCamera().getPosition(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
+            RenderSystem.getModelViewStack().popMatrix();
+            RenderSystem.applyModelViewMatrix();
         });
     }
 

@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu.pack.mokuton;
 
+import dev.kiso.ninkai.combat.Guard;
 import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.combat.effect.NkEffects;
 import dev.kiso.ninkai.jutsu.Jutsu;
@@ -36,7 +37,7 @@ public final class Tsurushibari extends Jutsu {
     }
 
     private static void shibaru(JutsuContext ctx, LivingEntity e, Vec3 at) {
-        if (Hit.of(ctx).share(0.24F).from(at).knockback(0).push(new Vec3(0, e.onGround() ? 0 : -0.7, 0)).hitstop(1).apply(e).guard() == dev.kiso.ninkai.combat.Guard.Result.PARRY) return;
+        if (Hit.of(ctx).share(0.24F).from(at).knockback(0).push(new Vec3(0, e.onGround() ? 0 : -0.7, 0)).hitstop(1).apply(e).guard() == Guard.Result.PARRIED) return;
         NkEffects.apply(e, NkEffects.BOUND, SHIBARU, ctx.caster);
         ctx.fxOn(e, "shibaru").target(at).range(64).send();
         ctx.soundAt(e.position(), "mokuton.tsurushibari.shimeru", 1.4F, 1F);

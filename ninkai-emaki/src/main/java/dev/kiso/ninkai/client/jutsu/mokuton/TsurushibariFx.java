@@ -198,10 +198,12 @@ final class TsurushibariFx {
         float k = CoreCurve.clamp(open), over = Math.max(0, open - 1);
         d.push().at(at).standOn(nor);
         d.lathe(green, 5, 3, (i, v, rim) -> rim.set(size * (0.10F + 0.10F * Mth.sin(v * Mth.PI)), size * 0.34F * v, 1, 0.5F));
-        d.move(0, size * 0.22F, 0).rotY(size * 900).lathe(petal, 10, 6, (i, v, rim) -> {
+        d.move(0, size * 0.22F, 0).rotY(size * 900).lathe(petal, 20, 6, (i, v, rim) -> {
+            // 五つの白い筋が、喉から縁へ星になって走る
+            float star = (float) Math.pow(0.5F + 0.5F * Mth.cos(i * Mth.TWO_PI * 5), 3), lobe = 1 + 0.07F * k * v * Mth.cos(i * Mth.TWO_PI * 5);
             float bud = Mth.sin(Math.min(1, v * 1.02F) * Mth.PI) * 0.26F + 0.03F, wide = 0.12F + 1.0F * (float) Math.pow(v, 2.1) * (1 + 0.2F * over);
             float y = Mth.lerp(k, v * 1.35F, 0.95F * (1 - (1 - v) * (1 - v)) - 0.16F * v * v * v);
-            rim.set(size * Mth.lerp(k, bud, wide), size * y, 1, Mth.lerp(k, 0.55F - 0.25F * v, v < 0.45F ? 1 : 1 - 0.95F * (v - 0.45F) / 0.55F));
+            rim.set(size * Mth.lerp(k, bud, wide) * lobe, size * y, 1, Mth.lerp(k, 0.55F - 0.25F * v + 0.2F * star, Math.max(0.55F * star * (1.25F - v), v < 0.42F ? 1 : 1 - 0.80F * (v - 0.42F) / 0.58F)));
         });
         d.pop();
     }

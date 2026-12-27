@@ -8,11 +8,23 @@ import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.mokuton.Daijukai;
 import dev.kiso.ninkai.jutsu.pack.mokuton.JujishiAoarashi;
+import dev.kiso.ninkai.jutsu.pack.mokuton.Jusou;
+import dev.kiso.ninkai.jutsu.pack.mokuton.ShushiBakudan;
+import dev.kiso.ninkai.jutsu.pack.mokuton.Tsurushibari;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** 木遁の10術を登録する。 */
 public final class MokutonPack {
     private static final School S = School.MOKUTON;
+
+    public static final DeferredHolder<Jutsu, Tsurushibari> TSURUSHIBARI = NkJutsu.register(S, "tsurushibari",
+        () -> new Tsurushibari(Jutsu.props(S, JutsuRank.D, HITSUJI, MI).chakra(15).cooldown(70).pose("cast_ground_one").ai(3, 18)));
+
+    public static final DeferredHolder<Jutsu, ShushiBakudan> SHUSHI_BAKUDAN = NkJutsu.register(S, "shushi_bakudan",
+        () -> new ShushiBakudan(Jutsu.props(S, JutsuRank.D, TORI, MI).chakra(16).cooldown(50).pose("cast_throw").ai(4, 18)));
+
+    public static final DeferredHolder<Jutsu, Jusou> JUSOU = NkJutsu.register(S, "jusou",
+        () -> new Jusou(Jutsu.props(S, JutsuRank.C, TATSU, TORI, MI).chakra(27).cooldown(100).pose("cast_double_palm").ai(3, 18)));
 
     public static final DeferredHolder<Jutsu, Daijukai> DAIJUKAI = NkJutsu.register(S, "daijukai",
         () -> new Daijukai(Jutsu.props(S, JutsuRank.S, GASSHO, TORA, TORI, USHI, NE, I, MI).chakra(96).cooldown(1100).charge(40).pose("cast_clap").ai(4, 36)));

@@ -47,9 +47,9 @@
  "item.ninkai.hatashijou.sora": "Open it under the sky, where the stars can see.",
  "item.ninkai.hatashijou.yoru": "Stars can only be read at night.",
  "item.ninkai.hatashijou.semai": "Too cramped here. Find open ground.",
- "yasha.ninkai.tomoru": "The star %s is lit",
- "yasha.ninkai.futatabi": "%s, beaten once more",
- "yasha.ninkai.kazu": "%1$s of seven",
- "yasha.ninkai.hokuto": "Heir to the Dipper",
- "yasha.ninkai.hokushin": "All seven burn, and the pole star stands above you"
+ "hoshi.ninkai.tomoru": "The star %s is lit",
+ "hoshi.ninkai.futatabi": "%s, beaten once more",
+ "hoshi.ninkai.kazu": "%1$s of seven",
+ "hoshi.ninkai.hokuto": "Heir to the Dipper",
+ "hoshi.ninkai.hokushin": "All seven burn, and the pole star stands above you"
 }

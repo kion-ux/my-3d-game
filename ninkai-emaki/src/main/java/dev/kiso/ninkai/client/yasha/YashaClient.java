@@ -61,8 +61,8 @@ public final class YashaClient {
         YashaNet.lit = m -> Hokuto.lit(m.lit());
         YashaNet.victory = m -> {
             Hoshi h = Hoshi.at(m.star());
-            NinkaiHud.notice(NinkaiHud.Seal.TITLE, Component.translatable(m.first() ? "yasha.ninkai.tomoru" : "yasha.ninkai.futatabi", h.title()), Component.translatable("yasha.ninkai.kazu", Integer.bitCount(Hokuto.mine()), Hoshi.ALL.length));
-            if (m.first() && Hokuto.mine() == Hoshi.FULL) NinkaiHud.notice(NinkaiHud.Seal.TITLE, Component.translatable("yasha.ninkai.hokuto"), Component.translatable("yasha.ninkai.hokushin"));
+            NinkaiHud.notice(NinkaiHud.Seal.TITLE, Component.translatable(m.first() ? "hoshi.ninkai.tomoru" : "hoshi.ninkai.futatabi", h.title()), Component.translatable("hoshi.ninkai.kazu", Integer.bitCount(Hokuto.mine()), Hoshi.ALL.length));
+            if (m.first() && Hokuto.mine() == Hoshi.FULL) NinkaiHud.notice(NinkaiHud.Seal.TITLE, Component.translatable("hoshi.ninkai.hokuto"), Component.translatable("hoshi.ninkai.hokushin"));
         };
         HatashijouItem.viewer = Hokuto::mine;
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(() -> ItemProperties.register(YashaItems.HATASHIJOU.get(), NkId.of("hoshi"), (stack, level, holder, seed) -> {

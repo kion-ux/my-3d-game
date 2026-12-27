@@ -215,7 +215,7 @@ public final class Mizukagami {
         float day = Mth.lerp(pt, toneO, tone), wv = (waveAge + pt) * 0.75F;
         shader.set("Mirror", 0).set("ViewProj", new Matrix4f(e.getProjectionMatrix()).mul(e.getModelViewMatrix())).set("ScreenSize", (float) main.width, (float) main.height)
             .set("Flow", (float) (Ame.flow(pt) % 4096), Mth.clamp(Ame.weight(), 0, 1), (age + pt) / 20F, reflect ? 1F : 0F)
-            .set("Calm", 1 - Mth.lerp(pt, calmO, calm)).set("Horizon", Mth.lerp(day, 0.030F, SKY[0]), Mth.lerp(day, 0.036F, SKY[1]), Mth.lerp(day, 0.070F, SKY[2])).set("Zenith", Mth.lerp(day, 0.012F, SKY[3]), Mth.lerp(day, 0.014F, SKY[4]), Mth.lerp(day, 0.034F, SKY[5])).set("Stars", Mth.lerp(day, 0.8F, SKY[6]))
+            .set("Calm", 1 - Mth.lerp(pt, calmO, calm)).set("Horizon", Mth.lerp(day, 0.115F, SKY[0]), Mth.lerp(day, 0.190F, SKY[1]), Mth.lerp(day, 0.300F, SKY[2])).set("Zenith", Mth.lerp(day, 0.022F, SKY[3]), Mth.lerp(day, 0.042F, SKY[4]), Mth.lerp(day, 0.100F, SKY[5])).set("Stars", Mth.lerp(day, 0.8F, SKY[6]))
             .set("Wave", (float) (wave.x - hx), (float) (wave.z - hz), wv, wavePower * Mth.clamp(1 - wv / 17F, 0, 1));
         BufferUploader.draw(d);
         FxShared.restore();
@@ -248,7 +248,8 @@ public final class Mizukagami {
         buffers.endBatch();
         EntityRenderDispatcher d = mc.getEntityRenderDispatcher();
         var stack = RenderSystem.getModelViewStack();
-        stack.pushMatrix().translate(0, (float) (2 * (home.y - c.y)), 0).scale(1, -1, 1);
+        // この段では、視点の向きはまだ行列に入っていない
+        stack.pushMatrix().mul(e.getModelViewMatrix()).translate(0, (float) (2 * (home.y - c.y)), 0).scale(1, -1, 1);
         RenderSystem.applyModelViewMatrix();
         GL11C.glFrontFace(GL11C.GL_CW);
         RenderSystem.enableDepthTest();
@@ -259,6 +260,7 @@ public final class Mizukagami {
         drawing = true;
         try {
             grass(c, pt, true);
+            Hokuto.mirror(pt);
             for (Entity x : mc.level.entitiesForRendering()) {
                 boolean who = x instanceof Yasha y && y.scene() != Yasha.Scene.BURN || x instanceof AbstractClientPlayer p && !p.isSpectator() && !(x == mc.player && mc.options.getCameraType().isFirstPerson() && !e.getCamera().isDetached());
                 if (!who || x.distanceToSqr(home) > 400 || x.isInvisible()) continue;
@@ -319,7 +321,7 @@ public final class Mizukagami {
                 bx += (float) (vx / vd) * push;
                 bz += (float) (vz / vd) * push;
             }
-            float tall = g.tall * up * (1 - 0.25F * Mth.clamp(bx * bx + bz * bz, 0, 1)), lit = g.shade * Mth.lerp(day, 0.24F, 0.92F);
+            float tall = g.tall * up * (1 - 0.25F * Mth.clamp(bx * bx + bz * bz, 0, 1)), lit = g.shade * Mth.lerp(day, 0.62F, 0.92F);
             int root = rgb(0.20F * lit, 0.27F * lit, 0.27F * lit), tip = rgb(0.92F * lit, 1.02F * lit, 1.08F * lit);
             for (int q = 0; q < 2; q++) {
                 float a = g.yaw + q * 1.45F, sx = Mth.cos(a) * g.wide / 2, sz = Mth.sin(a) * g.wide / 2, u0 = g.kind * 0.5F, u1 = u0 + 0.5F;

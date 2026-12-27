@@ -267,7 +267,7 @@ public final class Ame {
             float in = Mth.clamp((open * 1.3F * (float) i.half() - Math.abs(s.u[q])) / 2F, 0, 1);
             if (in <= 0) continue;
             float side = (s.v[q] - 1.2F) * i.tilt() * 0.35F, x = (float) (i.at().x + i.dir().x * s.u[q] - i.dir().z * side - c.x), y = (float) (i.at().y + s.v[q] - c.y), z = (float) (i.at().z + i.dir().z * s.u[q] + i.dir().x * side - c.z);
-            float dist = Mth.sqrt(x * x + y * y + z * z), a = in * Mth.clamp((dist - 0.4F) / 0.6F, 0, 1), size = 0.034F + 0.030F * s.s[q];
+            float dist = Mth.sqrt(x * x + y * y + z * z), a = in * Mth.clamp((dist - 1.0F) / 0.8F, 0, 1), size = 0.034F + 0.030F * s.s[q];
             float beat = 0.72F + 0.28F * Mth.sin(t * 0.5F - Math.abs(s.u[q]) * 0.6F);
             if (cut < 0) {
                 float w = Mth.clamp((cut + 12) / 12F, 0, 1);

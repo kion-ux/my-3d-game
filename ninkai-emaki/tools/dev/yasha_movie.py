@@ -50,11 +50,13 @@ def shinotsuki():
     L += ['cmd ninkai yasha phase 2', 'fast 82', 'cmd ninkai yasha cue 0', *face(9, 4.4), 'fast 12', *face(9, 4.4), 'cmd ninkai yasha cue 2', 'fast 4', 'cam look 6.6 -58.75 2.8 9 -58.65 0.7', 'FILM', 'wait 34', 'view first', 'cam off', 'hud hand', 'key down key.right', 'wait 12', 'key up key.right', 'wait 26',
           'view back', 'hud off', 'cam look 7.1 -58.55 6.9 7 -58.9 0.6', 'wait 40', 'CUT']
     # 笠が雨にさらわれ、目が開く。雨が昇りはじめる
-    L += ['cmd ninkai yasha cue 0', *face(9, 4.4), 'fast 30', 'cmd ninkai yasha phase 3', 'cam off', 'fast 6', 'FILM', 'wait 97', 'CUT']
+    L += ['cmd ninkai yasha cue 0', *face(9, 4.4), 'fast 30', 'cam off', 'FILM', 'cmd ninkai yasha phase 3', 'wait 104', 'CUT']
     # 逆さ雨: 水を斬り上げ、輪のすぼむ所から水の太刀が昇る。右へ歩いて抜ける
-    L += ['fast 8', 'cmd ninkai yasha cue 0', *face(9, 6), 'fast 3', 'cmd ninkai yasha cue 4', 'fast 6', 'cam look 6.6 -59.2 2.9 9 -58.4 0.6', 'FILM', 'wait 26', 'view first', 'cam off', 'hud hand', 'wait 8', 'key down key.right', 'wait 50', 'key up key.right', 'key down key.left', 'wait 24', 'key up key.left', 'CUT', 'view back', 'hud off']
+    L += ['fast 8', 'cmd ninkai yasha cue 0', *face(9, 6), 'fast 3', 'cmd ninkai yasha cue 4', 'fast 6', 'cam look 6.6 -59.2 2.9 9 -58.4 0.6', 'FILM', 'wait 26', 'view first', 'cam off', 'hud hand', 'wait 8', 'key down key.right', 'wait 40', 'key up key.right', 'CUT', 'view back', 'hud off']
+    # 十二打。昇る雨の中で、息もつかずに弾き合う
+    L += ['fast 40', 'cmd ninkai yasha cue 0', *face(9, 2.4), 'fast 3', *face(9, 2.4), 'cam look 6.0 -59.5 3.9 8.1 -58.62 0.4', CLASH + 'auto deflect', 'cmd ninkai yasha cue 5', 'FILM', 'wait 34', 'cam glide 10 look 8.6 -58.5 5.2 7.9 -58.85 0.5', 'wait 48', 'CUT', CLASH + 'auto off', 'cam off']
     # 最後の一太刀。雲が消え、水が鏡になる。鯉口の音だけで弾く
-    L += ['fast 20', 'cmd ninkai yasha cue 0', *face(9, 5), 'fast 4', 'cmd ninkai yasha cue 6', 'fast 22', 'cam look 5.9 -59.6 5.4 6.2 -58.9 -2', 'FILM', 'wait 48', 'view first', 'cam off', 'hud hand', 'wait 50', 'key down key.ninkai.guard', 'wait 9', 'key up key.ninkai.guard', 'wait 22', 'CUT', 'view back', 'hud off']
+    L += ['fast 20', 'cmd ninkai yasha cue 0', *face(9, 5), 'fast 4', 'cmd ninkai yasha cue 6', 'fast 40', 'cam look 5.9 -59.6 5.4 6.2 -58.9 -2', 'FILM', 'wait 30', 'view first', 'cam off', 'hud hand', 'wait 50', 'key down key.ninkai.guard', 'wait 9', 'key up key.ninkai.guard', 'wait 22', 'CUT', 'view back', 'hud off']
     # 別れ
     L += [*face(9, 3.4), 'fast 52', 'cam look 6.1 -58.55 2.6 9.25 -58.75 2.1', 'FILM', 'wait 70', 'cam look 6.5 -59.3 5.6 7.4 -55.9 -4', 'wait 54', 'CUT']
     return L

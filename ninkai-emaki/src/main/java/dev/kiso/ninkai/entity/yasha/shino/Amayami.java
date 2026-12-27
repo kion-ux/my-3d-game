@@ -44,7 +44,7 @@ public final class Amayami implements MeleeHooks {
             NOW.put(who, k);
             k.at = who.position();
         }
-        boolean moved = who.position().subtract(k.at).horizontalDistanceSqr() > 0.0016;
+        boolean moved = who.position().subtract(k.at).horizontalDistanceSqr() > 0.0049;
         k.at = who.position();
         if (moved) {
             if (k.still > 0) Fx.on(who, "yasha/shino/wa").params(0).range(48).send();

@@ -45,6 +45,8 @@ public final class ShinoButai extends Butai {
     private static final SkyTone AGARI = SkyTone.of(0x0A0B22, 0x222A52, 0x7FA3B8).cloud(0.50F, 0x0B1024, 0x9FB6D8).stars(0.75F).swirl(0.75F).streak(0x8FB0D0, 0.10F).glow(0xE6F0FA, 0.70F).land(0xA8C6EC, 0.46F, 0.94F).haze(0.30F);
     /** 最後の一太刀の空。雲がひとつ残らず消え、星だけになる */
     private static final SkyTone SEIJAKU = SkyTone.of(0x03050F, 0x0A1430, 0x2C4A6A).cloud(0.06F, 0x080D1A, 0x4A6A88).stars(1F).glow(0xCFE4F4, 0.50F).land(0x9CBCE8, 0.50F, 0.84F).haze(0.20F);
+    /** 雨上がり。洗われた夜空に月が出て、水に星が映る */
+    private static final SkyTone HARE = SkyTone.of(0x060C20, 0x16294E, 0x4A6E94).cloud(0.10F, 0x0C1428, 0x6C8CB0).stars(1F).glow(0xE8F2FA, 0.75F).land(0xB4CCEE, 0.56F, 0.96F).haze(0.22F);
     private static final FxStyle KASA = FxStyle.tile("nuno", "noise").ramp(FxRamp.stops(0F, 0x0E1210, 0.35F, 0x343B36, 0.7F, 0x67706A, 1F, 0x98A29A)).glow(0).bloom(0).lit(0.75F).uvA(9, 2).uvB(3, 1).soft(0);
     private static final FxStyle TACHI = FxStyle.tile("flow", "water").ramp(MIZU).glow(0.16F).bloom(0.18F).uvA(1.2F, 1.6F).uvB(1, 2).scrollA(0, -0.10F).scrollB(0, -0.06F).edge(0.10F, 0).edgeSoft(0.10F).soft(0);
     @Nullable private Sky sky;
@@ -116,7 +118,8 @@ public final class ShinoButai extends Butai {
                 fx(who.position(), UP).after(Math.max(1, 92 - late), () -> {
                     Ame.rain(0);
                     Mizukagami.calm();
-                    if (sky != null) sky.end();
+                    Mizukagami.still(true);
+                    sora(HARE, 44);
                 });
                 fx(who.position(), UP).after(Math.max(1, 150 - late), () -> {
                     if (!mine()) return;
@@ -205,10 +208,10 @@ public final class ShinoButai extends Butai {
         CutList l = CutList.of(p, JutsuRank.S);
         l.gaze(1, 14, () -> at(0, 1.6, 0), 0.85F).gaze(full ? 160 : 52, 10, null, 0);
         if (full) {
-            // 水たまりのそば。爪先が、雨の輪の中へ入ってくる
-            Vec3 near = who.position().add(forward().scale(38 * ShinoShibai.WALK + 0.95));
+            // 水ぎわから。芒を分けて来た影の全身から、雨の輪へ入ってくる爪先へ
+            Vec3 near = who.position().add(forward().scale(38 * ShinoShibai.WALK + 1.30));
             Vec3 f = forward(), r = new Vec3(-f.z, 0, f.x);
-            l.cut(38).from(() -> near.add(r.scale(0.75)).add(0, 0.24, 0)).to(() -> near.add(r.scale(0.55)).add(0, 0.20, 0)).look(() -> at(0, 0.42, 0)).fov(-0.10F, -0.16F).roll(-3, 0).ease(CutList::linear).free();
+            l.cut(38).from(() -> near.add(r.scale(0.75)).add(0, 0.24, 0)).to(() -> near.add(r.scale(0.55)).add(0, 0.20, 0)).look(() -> at(0, 1.02, 0)).lookTo(() -> at(0, 0.36, 0)).fov(0.04F, -0.14F).roll(-3, 0).ease(CutList::linear).free();
             // 挑む者の肩ごし。遠くに、細く高い影がひとつ
             l.cut(40).from(l.me(1.10, 2.05, -4.6)).to(l.me(0.95, 1.95, -4.2)).look(() -> at(-0.35, 1.30, 0)).fov(-0.60F, -0.66F).ease(CutList::linear);
             // 笠の縁と、柄の上の手

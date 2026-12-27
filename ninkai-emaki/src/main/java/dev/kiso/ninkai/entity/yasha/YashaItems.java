@@ -28,7 +28,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 /** 七忍夜叉が残していく得物。一振りごとに、戦いの中で見た技をひとつ持つ */
 public final class YashaItems {
     /** 篠突の長刀「雨止み」 */
-    public static final DeferredItem<Buki> AMAYAMI = blade("amayami", 9, 1.5, 0.35, () -> YashaItems.AMAYAMI_STYLE);
+    public static final DeferredItem<Buki> AMAYAMI = weapon("amayami", 9, 1.5, 0.35, () -> YashaItems.AMAYAMI_STYLE);
 
     /** 七星の果たし状 */
     public static final DeferredItem<HatashijouItem> HATASHIJOU = letter();
@@ -39,7 +39,7 @@ public final class YashaItems {
 
     private YashaItems() {}
 
-    private static DeferredItem<Buki> blade(String id, double damage, double speed, double reach, Supplier<MeleeStyle> style) {
+    private static DeferredItem<Buki> weapon(String id, double damage, double speed, double reach, Supplier<MeleeStyle> style) {
         ItemAttributeModifiers.Builder a = ItemAttributeModifiers.builder()
             .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, damage - 1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
             .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, speed - 4, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);

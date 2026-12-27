@@ -20,5 +20,7 @@ public final class SuitonFx {
         Suimen.init();
         DaikaishouFx.register();
         KaiouGunkoFx.register();
+        UmiwariFx.register();
+        ShiraitoFx.register();
     }
 }

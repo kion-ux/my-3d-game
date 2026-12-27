@@ -9,16 +9,18 @@ import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.suiton.Daikaishou;
 import dev.kiso.ninkai.jutsu.pack.suiton.KaiouGunko;
 import dev.kiso.ninkai.jutsu.pack.suiton.Suidan;
+import dev.kiso.ninkai.jutsu.pack.suiton.Shiraito;
 import dev.kiso.ninkai.jutsu.pack.suiton.Suijin;
 import dev.kiso.ninkai.jutsu.pack.suiton.Suiroushu;
 import dev.kiso.ninkai.jutsu.pack.suiton.Kirigakushi;
 import dev.kiso.ninkai.jutsu.pack.suiton.Mizukagami;
 import dev.kiso.ninkai.jutsu.pack.suiton.Naminori;
 import dev.kiso.ninkai.jutsu.pack.suiton.SuiryuuShouten;
+import dev.kiso.ninkai.jutsu.pack.suiton.Umiwari;
 import dev.kiso.ninkai.jutsu.pack.suiton.Uzushio;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
-/** 水遁の10術を登録する。 */
+/** 水遁の術を登録する。 */
 public final class SuitonPack {
     private static final School S = School.SUITON;
 
@@ -44,6 +46,13 @@ public final class SuitonPack {
         () -> new Daikaishou(Jutsu.props(S, JutsuRank.A, UMA, NE, UMA, SARU, TATSU).chakra(46).cooldown(400).channel(60, 28).pose("cast_breath_big").ai(4, 24)));
     public static final DeferredHolder<Jutsu, KaiouGunko> KAIOU_GUNKO = NkJutsu.register(S, "kaiou_gunko",
         () -> new KaiouGunko(Jutsu.props(S, JutsuRank.S, GASSHO, U, HITSUJI, SARU, USHI, TORA, TATSU).chakra(92).cooldown(1000).pose("cast_clap").ai(0, 30)));
+
+    // ---- 追加の二十（tools/data/plus_suiton.py）
+    public static final DeferredHolder<Jutsu, Umiwari> UMIWARI = NkJutsu.register(S, "umiwari",
+        () -> new Umiwari(Jutsu.props(S, JutsuRank.S, GASSHO, SARU, TORI, TORA, U, NE, TATSU).chakra(96).cooldown(1300).pose("jutsu_umiwari").ai(5, 34)));
+
+    public static final DeferredHolder<Jutsu, Shiraito> SHIRAITO = NkJutsu.register(S, "shiraito",
+        () -> new Shiraito(Jutsu.props(S, JutsuRank.A, INU, HITSUJI, INU, TORA, TATSU).chakra(56).cooldown(460).pose("jutsu_shiraito").ai(4, 24)));
 
     private SuitonPack() {}
 

@@ -453,3 +453,89 @@ def kaiou_gunko():
     drops(k, [(20, 40, 1.6, -110), (14, 33, 1.3, -120), (42, 44, 1.4, -70), (50, 36, 1.2, -60), (26, 46, 1.2, -90), (59, 28, 1.1, -50)], P.FOAM, ink=FO)
     ic.put(k)
     return ic
+
+
+# ================================================================ 追加の二十
+@icon('suiton/umiwari')
+def umiwari():
+    # 左右に割れた海の底を、朝の光へ向かって歩く
+    ic = Icon(ink(SC, 101, (32, 34), 'wash', rmp='#0a4a5c #1f8a90 #5cc4b0 #b8ecc4 #f6f7cc #fffbe8', power=.9))
+    v = np.array([32., 40.])
+    ic.glow(oval((32, 36), 11, 22), '#fff6c8', 14, .9)
+    s = Layer()
+    # 砂の道
+    path = poly([(29.6, 40), (34.4, 40), (56, 66), (8, 66)])
+    s.fill(path, ramp('#6a4c34 #a07848 #d0a868 #f0d49a #fff2cc'), np.clip(.92 - .022 * (YY - 40) + .10 * (np.sin((XX - 32) / (YY - 36) * 9) > .55) * (YY > 44) - .16 * (noise(7, 5, 2) - .5), 0, .99), line=.7, ink='#2a1c14')
+    ic.put(s)
+    W = ramp('#03141f #062c3e #0c5266 #178390 #3fb6b0 #92e2cc #e4fbea')
+    for q in (-1, 1):
+        l = Layer()
+        X = 32 + q * (XX - 32)
+        # 壁: 奥の一点へ向かう面
+        near = [(2.2 * q + 32, 40.4), (24.5 * q + 32, 67, 1), (36 * q + 32, 67, 1), (36 * q + 32, 4, 1), (27 * q + 32, 9), (15 * q + 32, 18.5), (6.5 * q + 32, 28), (2.8 * q + 32, 33)]
+        m = blob([(p[0], p[1], 1) if len(p) == 2 and i in (0, 7) else p for i, p in enumerate(near)])
+        d = np.maximum(.5, (XX - 32) * q)
+        a = (YY - 38) / d
+        dep = np.clip(d / 34, 0, 1)
+        fold = np.sin(np.log(d + 1) * 11 + a * 1.2)
+        l.fill(m, W, np.clip(.78 - .40 * dep + .09 * fold - .16 * (a > .25) * dep - .12 * a * dep, .10, .93), line=1.0, ink='#021018')
+        # 落ちる白い筋
+        for x0, k in (((6, .5), (10.5, 1.0), (27, 1.5)) if q > 0 else ((7.5, .8), (16, .7), (21.5, 1.6))):
+            t = -.62 * x0 + 40
+            l.fill(Ribbon([(32 + q * x0, t - 1), (32 + q * (x0 + .4), t + 8 * k + 3), (32 + q * (x0 + .1), t + 15 * k + 6)], [1.7 * k, 1.1 * k, .3]).mask, P.FOAM, .82, thr=.45)
+        crest(l, [(32 + q * 30, 7.5), (32 + q * 21, 13.4), (32 + q * 12, 21), (32 + q * 5.6, 29)][::q], 6.6, 7, 15 + q, bend=-q, lean=26 * q, ink='#0a4050', both_ends=(1.2, .45) if q > 0 else (.45, 1.2))
+        l.outline('#021018')
+        ic.put(l)
+        # 裾の泡
+        k = Layer()
+        k.fill(blob([(32 + q * 3, 41), (32 + q * 9, 47.6), (32 + q * 13, 50), (32 + q * 19, 57.6), (32 + q * 23, 60), (32 + q * 27, 66, 1), (32 + q * 33, 66, 1), (32 + q * 23, 56), (32 + q * 14, 47)]), P.FOAM, np.clip(.86 - .3 * (noise(5, 9 + q, 2)), 0, .99), line=.5, ink='#0a4050')
+        ic.put(k)
+    # 壁の中を行く鯨の影
+    w = Layer()
+    w.fill(blob([(71, 36), (64, 33.4), (57, 35.4), (52, 39), (48.6, 37.4, 1), (47, 39.6), (49.4, 41.2), (47.4, 44, 1), (50.6, 44.2), (54, 42.2), (60, 43.6), (61, 49, 1), (64.4, 44.6), (71, 45.6)]), ramp('#021520 #04283a #0a4054'), .30)
+    w.fill(Ribbon([(70, 42.6), (63, 41.6), (57, 41)], [1.6, 1, .3]).mask, ramp('#0c5266 #3fb6b0'), .8, thr=.42)
+    ic.put(w)
+    n = Layer()
+    ninja(n, {'head': (0, -13), 'neck': (0, -9), 'hip': (0, 2), 'el': (-6, -5), 'hl': (-10.5, -2.4), 'er': (6, -5), 'hr': (10.5, -2.4), 'kl': (-1.8, 8), 'fl': (-2.6, 15), 'kr': (2.4, 7.4), 'fr': (2.6, 12.4)}, (32, 45.6), .62, 0, rmp=P.CLOTH, scarf=P.RED, scarf_dir=(.9, -.35), skin=False)
+    n.rim('#fff8d0', .85)
+    n.outline(INKC)
+    ic.put(n)
+    return ic
+
+
+@icon('suiton/shiraito')
+def shiraito():
+    # 糸に切り分けられて、ずれた月。結び目に雫が一つ
+    ic = Icon(ink(SC, 57, (32, 30), 'wash', power=.95))
+    ic.glow(disc((32, 31), 23), '#8fb8e0', 16, .7)
+    cuts = [((32, 31), 24, 5.0), ((30, 24), -47, -4.4), ((36, 38), -12, 3.6), ((38, 30), 72, -3.4)]
+    x, y = XX.astype(float).copy(), YY.astype(float).copy()
+    edge = np.full_like(x, 99.)
+    for (cx, cy), a, sh in cuts:
+        d = np.array([math.cos(math.radians(a)), -math.sin(math.radians(a))])
+        sd = (x - cx) * -d[1] + (y - cy) * d[0]
+        edge = np.minimum(edge, np.abs(sd))
+        x, y = x - d[0] * np.sign(sd) * sh * .5, y - d[1] * np.sign(sd) * sh * .5
+    m = np.clip(21.5 - np.hypot(x - 32, y - 31), 0, 1) * np.clip((edge - .55) * 1.6, 0, 1)
+    l = Layer()
+    t = .93 - .017 * np.hypot(x - 25, y - 23) - .20 * (np.hypot(x - 38, y - 25) < 5) - .16 * (np.hypot(x - 27, y - 40) < 6.4) - .14 * (np.hypot(x - 41, y - 38) < 3.6) - .12 * (np.hypot(x - 22, y - 28) < 3)
+    l.fill(m, ramp('#1a2c50 #39588a #7098c0 #a8cade #dceef2 #fbfff6'), np.clip(t + .08 * (np.clip(3 - edge, 0, 1)), .05, .97), line=.9, ink=INKC)
+    l.outline(INKC)
+    ic.put(l)
+    # 糸
+    w = Layer()
+    for (cx, cy), a, L, wd in ((cuts[0][0], 24, 44, 1.25), (cuts[1][0], -47, 44, 1.1), (cuts[2][0], -12, 44, 1.0), (cuts[3][0], 72, 44, 1.1), ((14, 44), 38, 40, .8), ((50, 16), 8, 40, .8), ((20, 12), -20, 40, .7), ((52, 48), -66, 40, .8), ((10, 28), 84, 40, .7)):
+        d = np.array([math.cos(math.radians(a)), -math.sin(math.radians(a))])
+        o = np.array([cx, cy], float)
+        w.fill(Ribbon([tuple(o - d * L), tuple(o), tuple(o + d * L)], [wd * .6, wd * 1.1, wd * .6]).mask, P.FOAM, .92 if wd > .9 else .66, thr=.30)
+    ic.put(w)
+    # 雫
+    k = Layer()
+    c = np.array([33.4, 30.4])
+    b = blob([(c[0], c[1] - 1.5), (c[0] + 5.2, c[1] + 6.4), (c[0] + 4.0, c[1] + 11.6), (c[0], c[1] + 13.2), (c[0] - 4.0, c[1] + 11.6), (c[0] - 5.2, c[1] + 6.4)])
+    k.fill(b, P.WATER, np.clip(.82 - .055 * (YY - c[1]) + .05 * (XX - c[0]) * -1 + .5 * np.clip((YY - c[1] - 10) * .4, 0, 1), .15, .95), line=1.0, ink=INKC)
+    k.fill(oval((c[0] - 1.9, c[1] + 6.4), 1.3, 2.3, 14), P.FOAM, .98)
+    k.outline(INKC, 1.2)
+    ic.glow(disc((c[0], c[1] + 7), 6), '#bfe8ff', 9, .8)
+    ic.put(k)
+    return ic

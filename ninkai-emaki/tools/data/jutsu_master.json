@@ -6169,7 +6169,7 @@
   "type": "INSTANT",
   "chakra": 56,
   "cooldown": 460,
-  "pose": "cast_double_palm",
+  "pose": "jutsu_shiraito",
   "ai": [
    4,
    24
@@ -6195,7 +6195,7 @@
   "type": "INSTANT",
   "chakra": 96,
   "cooldown": 1300,
-  "pose": "cast_double_palm",
+  "pose": "jutsu_umiwari",
   "ai": [
    5,
    34

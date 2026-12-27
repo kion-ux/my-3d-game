@@ -124,7 +124,7 @@ final class KagedokeiFx {
         c.after(HITOMAWARI, () -> {
             NkSounds.play(c.level, at.add(0, 1, 0), "eiton.kagedokei.kane", 2.4F, 1F);
             FxScreen.shake(0.16F, 6, at, 24);
-            FxStyle wa = FxStyle.ring(0.90F, 0.05F).ramp(HARI).heat(1.3F).glow(0.5F).bloom(0.5F).soft(0);
+            FxStyle wa = FxStyle.ring(0.90F, 0.032F).ramp(HARI).heat(0.85F).glow(0.3F).bloom(0.3F).soft(0);
             // 鐘の響きが、足もとから刻みまで二度広がる
             c.draw(16, (d, t, age) -> {
                 for (int i = 0; i < 2; i++) {

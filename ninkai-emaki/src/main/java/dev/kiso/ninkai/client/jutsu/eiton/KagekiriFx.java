@@ -27,6 +27,7 @@ import org.joml.Vector3f;
 final class KagekiriFx {
     private static final FxRamp HAGANE = FxRamp.stops(0F, 0x181428, 0.4F, 0x6A5AA8, 0.75F, 0xD8CCFF, 1F, 0xFFFFFF);
     /** 紙の影: 表は墨、反った所に薄い藤色の照り */
+    private static final FxRamp KOGUCHI = FxRamp.stops(0F, 0x8C7CC8, 0.5F, 0xB4A8E4, 1F, 0xE4DCFF);
     private static final FxRamp KAMI = FxRamp.stops(0F, 0x030306, 0.42F, 0x0B0914, 0.72F, 0x2A2148, 0.9F, 0x7A68B8, 1F, 0xC8BCF0);
     private static final float NOBI = 1.35F;
     /** しまってある影 */
@@ -71,7 +72,7 @@ final class KagekiriFx {
                 z1 = Math.max(z1, z);
                 hh = Math.max(hh, f[i + 1]);
             }
-            boolean yoko = z1 - z0 > (x1 - x0) * 1.35F;
+            boolean yoko = z1 - z0 > (x1 - x0) * 1.35F && e.getBbHeight() < e.getBbWidth() * 1.8F; // 腕を突き出した人の形を、獣と取り違えない
             int mai = f.length / 32, n = mai < 130 ? 3 : mai < 420 ? 2 : 1, k = 0;
             float[] g = new float[f.length / 32 * n * n * 20];
             float hw = 0.1F;
@@ -98,19 +99,25 @@ final class KagekiriFx {
             w = hw;
         }
 
+        /** 黒い紙と、その下にわずかにずれて覗く紙の小口 */
         void draw(FxDraw d, float kake, Ori o) {
+            nuru(d, KOGUCHI, kake, 0.028F, o);
+            nuru(d, KAMI, kake, 0, o);
+        }
+
+        private void nuru(FxDraw d, FxRamp iro, float kake, float zure, Ori o) {
             Vector3f[] p = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
             Vector3f a = new Vector3f(), b = new Vector3f();
             out.model((ps, bf) -> {
                 for (int i = 0; i < q.length; i += 20) {
-                    for (int v = 0; v < 4; v++) o.at(q[i + v * 5], q[i + v * 5 + 1], q[i + v * 5 + 2] * 0.015F, p[v]);
+                    for (int v = 0; v < 4; v++) o.at(q[i + v * 5] + zure, q[i + v * 5 + 1] - zure, q[i + v * 5 + 2] * 0.015F - zure * 0.4F, p[v]);
                     a.set(p[2]).sub(p[0]).cross(b.set(p[3]).sub(p[1]));
                     if (a.lengthSquared() < 1e-9F) a.set(0, 1, 0);
                     a.normalize();
                     for (int v = 0; v < 4; v++) out.addVertex(p[v].x, p[v].y, p[v].z).setUv(q[i + v * 5 + 3], q[i + v * 5 + 4]).setNormal(a.x, a.y, a.z);
                 }
             });
-            d.captured(FxStyle.ghost(out.texture).ramp(KAMI).glow(0).bloom(0).lit(0).soft(0).solid(true).fresnel(0.55F, 0.35F).erode(kake), out);
+            d.captured(FxStyle.ghost(out.texture).ramp(iro).glow(0).bloom(0).lit(0).soft(0).solid(true).erode(kake), out);
         }
     }
 
@@ -137,9 +144,9 @@ final class KagekiriFx {
         p.z = (float) (z * Math.cos(a) + s + atsumi * k);
     }
 
-    /** 影の落ちる向き: 術者から見て奥、すこし横 */
+    /** 影の落ちる向き: 術者から見て横、すこし奥。相手の体に隠れない所 */
     private static Vec3 muki(Vec3 f) {
-        return f.yRot(0.62F);
+        return f.yRot(1.05F);
     }
 
     /** 影を扱う手元。自分の目からは画面の下寄り */
@@ -190,8 +197,8 @@ final class KagekiriFx {
         for (int i = 3; i < KIRU - 1; i++) {
             float u = CoreCurve.in(CoreCurve.clamp((i - 2.2F) / 4.8F));
             c.after(i, () -> {
-                Vec3 p = deru.lerp(tomaru, u).add(g.scale(naga * 0.75)), r = new Vec3(-g.z, 0, g.x).scale(0.55 * se);
-                for (int k = -1; k <= 1; k += 2) c.emit("dust_kick").ramp(c.dustRamp(p)).matte().at(p.add(r.scale(k))).ring(0.12F, 0.5F).dir(new Vec3(0, 1, 0), 40).speed(0.05F, 0.14F).drag(0.88F).life(8, 14).size(0.22F, 0.5F).alpha(Curve.HOLD_FADE).playSpeed().burst(3);
+                Vec3 q = deru.lerp(tomaru, u).add(g.scale(naga * 0.75)), p = new Vec3(q.x, Kage.takasa(c.level, q, q.y), q.z), r = new Vec3(-g.z, 0, g.x).scale(0.55 * se);
+                for (int k = -1; k <= 1; k += 2) c.emit("dust_kick").ramp(c.dustRamp(p)).matte().at(p.add(r.scale(k))).ring(0.12F, 0.5F).dir(new Vec3(0, 1, 0), 40).speed(0.02F, 0.07F).drag(0.86F).life(7, 12).size(0.16F, 0.34F).alpha(Curve.HOLD_FADE).playSpeed().burst(2);
             });
         }
         c.after(KIRU, () -> {
@@ -224,7 +231,7 @@ final class KagekiriFx {
         NkSounds.play(c.level, at, "eiton.kagekiri.hagasu", 1.5F, 1F);
         Vec3[] saigo = {at.add(0, 1.4, 0)};
         c.draw(SHIMAU - KIRU + 1, (d, t, age) -> {
-            float p = d.partial(), u = CoreCurve.clamp((age - 11) / (TODOKU - KIRU - 11)), mau = CoreCurve.smooth((age - 5) / 5F);
+            float p = d.partial(), u = CoreCurve.clamp((age - 12) / (TODOKU - KIRU - 12)), mau = CoreCurve.smooth((age - 4) / 4F);
             if (me != null && !me.isRemoved()) saigo[0] = te(me, p, 0);
             Vec3 te = saigo[0], ima = new Vec3(at.x, yuka, at.z);
             // 舞う紙の向き
@@ -235,7 +242,7 @@ final class KagekiriFx {
             float sc = Mth.lerp(CoreCurve.smooth(u), 1, 0.92F / Math.max(h, kami.w * 1.6F));
             float k1 = CoreCurve.smooth((age - 18.5F) / 3F), k2 = CoreCurve.smooth((age - 22.5F) / 2.8F), k3 = CoreCurve.smooth((age - 26F) / 2.4F), shimau = CoreCurve.smooth((age - 28.5F) / 2.5F);
             // めくれ: 切り口から先へ、紙が丸まって起きる
-            double sen = NOBI * h * CoreCurve.smooth(age / 8.5F) * 1.02, R = 0.24 * h, ma = 2.0;
+            double sen = NOBI * h * CoreCurve.smooth(age / 6.5F) * 1.02, R = 0.24 * h, ma = 2.0;
             d.at(ima);
             kami.draw(d, 0.92F * shimau, (x, y, z, o) -> {
                 double s = NOBI * y, q = sen - s, a = s, b = z;
@@ -259,7 +266,7 @@ final class KagekiriFx {
             });
         });
         // 剥がれる縁から、墨の粉
-        c.emit("shadow_wisp").ramp(Kage.SUMI).glow(0).lit(0).at(at.add(m.scale(0.6)).add(0, 0.1, 0)).ring(0.7F, 0.7F).upward(20).speed(0.02F, 0.07F).life(10, 20).size(0.12F, 0.34F).erode(Curve.of(0, 0.05F, 0.6F, 0.2F, 1, 1)).playSpeed().rate(1.4F, 9);
+        c.emit("ink_blot").ramp(Kage.SUMI).glow(0).lit(0).at(at.add(m.scale(0.6)).add(0, 0.1, 0)).ring(0.7F, 0.7F).upward(24).speed(0.05F, 0.14F).gravity(0.012F).life(8, 16).size(0.02F, 0.06F).playSpeed().rate(2.2F, 7);
         int[] ori = {19, 23, 26};
         for (int i = 0; i < 3; i++) {
             int k = i;

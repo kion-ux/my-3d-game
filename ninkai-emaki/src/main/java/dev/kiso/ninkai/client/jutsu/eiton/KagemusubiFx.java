@@ -58,7 +58,7 @@ final class KagemusubiFx {
         c.after(MUSUBU - 4, () -> NkSounds.play(c.level, a.position(), "eiton.kagemusubi.musubu", 1.5F, 1F));
         float t0 = FxEngine.ticks();
         float[] himo = {4};
-        boolean[] pachin = {false};
+        boolean[] pachin = {false}, shu = {false};
         Vec3[] saigo = {a.position(), b == null ? kui : b.position(), null};
         c.draw(MUSUBU + naga + 40, (d, t, age) -> {
             Float h = HODOKU.get(a.getId());
@@ -104,9 +104,13 @@ final class KagemusubiFx {
         });
         c.every(MUSUBU + naga + 24, i -> {
             Float h = HODOKU.get(a.getId());
-            if (h == null || pachin[0] || FxEngine.ticks() - h < MODORU || h < t0) return;
+            if (h == null || pachin[0] || h < t0) return;
+            if (!shu[0] && FxEngine.ticks() - h >= 1) { // しゅっ、の後の「ぱちん」が、影の戻り切る所へ来る
+                shu[0] = true;
+                NkSounds.play(c.level, saigo[0], "eiton.kagemusubi.hodokeru", 1.6F, 1F);
+            }
+            if (FxEngine.ticks() - h < MODORU) return;
             pachin[0] = true;
-            NkSounds.play(c.level, saigo[0], "eiton.kagemusubi.hodokeru", 1.6F, 1F);
             for (int q = 0; q < (b == null ? 1 : 2); q++) {
                 Vec3 at = yuka(c, saigo[q]);
                 FxScreen.shake(0.16F, 5, at, 20);

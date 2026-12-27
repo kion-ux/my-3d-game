@@ -113,7 +113,7 @@ def kane_r(y):
 def seidou(c, seed=0, wear=0.0):
     """打たれ続けた青銅。地は褐色、窪みと肩から緑青が垂れ、出た所だけ擦れて光る"""
     P_3 = c.P
-    c.base(DOU, .44)
+    c.base(DOU, .56)
     n = fbm(P_3, .34, 5 + seed, 3)
     a = np.arctan2(P_3[..., 0], P_3[..., 2])
     run = np.sin(a * 23 + np.sin(a * 7) * 2 + n * 3) * .5 + .5             # 雨の垂れた筋
@@ -142,10 +142,10 @@ def nami_mon(c):
 
 def kane_body(m, b, crack=True, boss=True, segs=20):
     """丈三十。口は y=0、撞座は前と後ろ。乳は四面に二十七ずつ、合わせて百八"""
-    b.lathe(KANE_R[2:], seidou() + nami_mon(), segs=segs, density=2.6, smooth=True, name='kane')
-    b.lathe(KANE_R[:3], seidou(3, .1), segs=segs, density=3, smooth=False, name='kuchi')
-    b.lathe([(9.3, 2.2), (11.3, 0.0)], seidou(4), segs=segs, density=3, smooth=False, name='kuchi')
-    b.lathe([(.05, 26.4), (6.6, 25.2), (8.2, 18.0), (8.8, 9.0), (9.3, 2.2)], flat((0x070504, 0x14100C, 0x2A2016), .35), segs=segs, density=1.4, smooth=True, name='naka')
+    b.lathe(KANE_R[:1:-1], seidou() + nami_mon(), segs=segs, density=2.6, smooth=True, name='kane')
+    b.lathe(KANE_R[2::-1], seidou(3, .1), segs=segs, density=3, smooth=False, name='kuchi')
+    b.lathe([(11.3, 0.0), (9.3, 2.2)], seidou(4), segs=segs, density=3, smooth=False, name='kuchi')
+    b.lathe([(9.3, 2.2), (8.8, 9.0), (8.2, 18.0), (6.6, 25.2), (.05, 26.4)], flat((0x070504, 0x14100C, 0x2A2016), .35), segs=segs, density=1.4, smooth=True, name='naka')
     for y, t in ((3.9, .34), (9.4, .26), (22.9, .30), (26.0, .24)):
         b.torus((0, y, 0), kane_r(y) + .06, t, seidou(7, .16), axis='y', segs=segs, ring=5, density=3, name='obi')
     for k in range(4):                                              # 縦の帯

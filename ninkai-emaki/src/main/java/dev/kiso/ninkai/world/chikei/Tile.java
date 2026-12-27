@@ -22,6 +22,8 @@ public final class Tile {
     final float[] high = new float[256], m = new float[256], g = new float[256], slope = new float[256];
     private final float[] lift = new float[256];
     private float[] cliff, dip, half, lean, nose, floor, stream;
+    /** 枝谷: 谷の片側の壁が寝て、歩いて上へ出られる所（0..1） */
+    private float[] ramp;
     private float[] shelf;
     /** この高さより上は必ず空、この高さより下は手を付けない */
     private short[] top, bot;
@@ -87,6 +89,7 @@ public final class Tile {
         half = new float[256];
         lean = new float[256];
         nose = new float[256];
+        ramp = new float[256];
         floor = new float[256];
         stream = new float[256];
         shelf = new float[256 * 4];
@@ -112,12 +115,14 @@ public final class Tile {
                 lean[i] = (float) (0.13 * clamp(1.5 * at(s + 71, x, z, 150), -1, 1) * mm);
                 for (int k = 0; k < 4; k++) shelf[i << 2 | k] = (float) (3.6 * step(-0.22, 0.25, at(s + 72 + k, x + side, z, 27 + k * 4)));
                 nose[i] = (float) (6.5 * step(0.30, 0.62, at(s + 77, x + side, z, 31)));
+                ramp[i] = (float) (step(0.05, 0.28, at(s + 81, x + side, z, 88)) * step(74, 52, up) * step(0.5, 0.9, mm));
                 double mid = Math.abs(g[i] + 5 * at(s + 78, x, z, 44));
                 double sw = 3.4 + 1.1 * at(s + 79, x, z, 60);
                 sw = sw * (1 - lift[i] * 2);
                 stream[i] = (float) (mid - sw);
                 floor[i] = lift[i] + (float) (sw > 0 && mid < sw ? Math.max(58.6, 61.8 - (sw - mid) * 0.9) : 63.2 + Math.min(2.6, (mid - Math.max(sw, 0)) * 0.16) + 0.8 * at(s + 80, x, z, 9));
-                if (gg < half[i] + 34) bot[i] = (short) Math.min(bot[i], 50 + lift[i]);
+                if (gg < half[i] + 34 + 46 * ramp[i]) bot[i] = (short) Math.min(bot[i], 50 + lift[i]);
+                if (gg > half[i] && gg < half[i] + 1.4 * up) slope[i] = Math.max(slope[i], 0.62F * ramp[i]);
             }
             for (Rock r : rocks) {
                 double d = Math.hypot(x - r.x, z - r.z);
@@ -163,11 +168,13 @@ public final class Tile {
 
     private double gorge(int i, int y, double o) {
         double k = y - Land.SEA - lift[i], w = half[i] + 0.05 * k, kj = k + dip[i] * 0.4;
-        for (int s = 0; s < 4; s++) if (kj > SHELF[s]) w += shelf[i << 2 | s];
+        double wild = 1 - ramp[i];
+        for (int s = 0; s < 4; s++) if (kj > SHELF[s]) w += shelf[i << 2 | s] * wild;
+        if (ramp[i] > 0 && k > 0) w += k * 1.35 * ramp[i];
         if (k < 7) w -= (7 - k) * 0.35;
         double under = high[i] - y;
-        if (nose[i] > 0 && under < 11) w -= nose[i] * step(11, 7, under);
-        w -= o * 0.85;
+        if (nose[i] > 0 && under < 11) w -= nose[i] * step(11, 7, under) * wild;
+        w -= o * 0.85 * wild;
         double side = Math.abs(g[i] + lean[i] * k) - w, bed = floor[i] - y;
         return Math.max(side, bed);
     }

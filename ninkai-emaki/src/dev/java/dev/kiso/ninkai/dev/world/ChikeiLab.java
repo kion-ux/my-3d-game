@@ -47,7 +47,7 @@ public final class ChikeiLab {
                 continue;
             }
             if (a[0].equals("walk")) { // 歩きの下調べ（式の高さだけ）
-                System.out.println(a[i] + ChikeiProbe.walk(new ChikeiProbe.Copy(land, cx, cz, size * step / 2)));
+                System.out.println(a[i] + ChikeiProbe.walk(new ChikeiProbe.Copy(land, cx, cz, size * step / 2), 200));
                 continue;
             }
             long t = System.nanoTime();

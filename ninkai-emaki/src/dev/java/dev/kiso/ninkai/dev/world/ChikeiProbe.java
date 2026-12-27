@@ -214,7 +214,7 @@ public final class ChikeiProbe {
         say("land %d,%d %d四方 (%.0f s): 陸 %.0f%%  なだらか %.1f%%  高さ 最低%d 中央%d 95%%点%d 最高%d", x0, z0, n, gen, 100.0 * dry / ((n - 16) * (n - 16)), 100.0 * gentle / Math.max(1, dry),
             sorted[0], sorted[n * n / 2], sorted[(int) (n * n * 0.95)], sorted[n * n - 1]);
         say("  256四方ごとの高低差: %s", rel);
-        say("%s", walk(c));
+        say("%s", walk(c, 40));
         if (name != null) {
             float[] f = new float[n * n];
             for (int i = 0; i < f.length; i++) f[i] = c.wet[i] ? 58 : c.h[i] + 1;
@@ -327,12 +327,12 @@ public final class ChikeiProbe {
     }
 
     /** なだらかな地点どうしを、歩いて（1段上る・3段下りる・泳ぐ）行けるか */
-    static String walk(Copy c) {
+    static String walk(Copy c, int want) {
         Random r = new Random(5);
         int tries = 0, ok = 0, never = 0;
         double worst = 0;
         StringBuilder far = new StringBuilder();
-        for (int t = 0; t < 400 && tries < 40; t++) {
+        for (int t = 0; t < want * 10 && tries < want; t++) {
             int a = spot(c, r), b = spot(c, r);
             if (a < 0 || b < 0) continue;
             double straight = Math.hypot(a % c.n - b % c.n, a / c.n - b / c.n);
@@ -348,7 +348,7 @@ public final class ChikeiProbe {
             if (q <= 2.2) ok++;
             else far.append(String.format(Locale.ROOT, "%.1f ", q));
         }
-        return String.format(Locale.ROOT, "  歩き: %d 組のうち 2.2倍以内 %d、着けない %d、最大 %.1f 倍 %s", tries, ok, never, worst, far);
+        return String.format(Locale.ROOT, "  歩き: %d 組のうち 2.2倍以内 %d、着けない %d、最大 %.1f 倍 %s", tries, ok, never, worst, want > 40 ? "" : far);
     }
 
     private static int spot(Copy c, Random r) {

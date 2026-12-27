@@ -16,6 +16,7 @@ import dev.kiso.ninkai.jutsu.pack.futon.Ohougi;
 import dev.kiso.ninkai.jutsu.pack.futon.RasenKazaguruma;
 import dev.kiso.ninkai.jutsu.pack.futon.Senpuujin;
 import dev.kiso.ninkai.jutsu.pack.futon.Shinkuuken;
+import dev.kiso.ninkai.jutsu.pack.futon.Shirasagi;
 import dev.kiso.ninkai.jutsu.pack.futon.TenshouTatsumaki;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -51,6 +52,9 @@ public final class FutonPack {
 
     public static final DeferredHolder<Jutsu, Nagi> NAGI = NkJutsu.register(S, "nagi",
         () -> new Nagi(Jutsu.props(S, JutsuRank.S, GASSHO, HITSUJI, USHI, HITSUJI, MI, USHI, TORI).chakra(95).cooldown(1200).charge(50).pose("nagi").ai(4, 30)));
+
+    public static final DeferredHolder<Jutsu, Shirasagi> SHIRASAGI = NkJutsu.register(S, "shirasagi",
+        () -> new Shirasagi(Jutsu.props(S, JutsuRank.A, USHI, U, UMA, U, TORI).chakra(54).cooldown(440).pose("shirasagi").ai(4, 28)));
 
     private FutonPack() {}
 

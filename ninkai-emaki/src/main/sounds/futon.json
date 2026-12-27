@@ -839,5 +839,80 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "futon.shirasagi.mizu": {
+    "subtitle": "subtitles.ninkai.futon.shirasagi.mizu",
+    "sounds": [
+      {
+        "name": "ninkai:futon/shirasagi/mizu",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.shirasagi.tobitatsu": {
+    "subtitle": "subtitles.ninkai.futon.shirasagi.tobitatsu",
+    "sounds": [
+      {
+        "name": "ninkai:futon/shirasagi/tobitatsu",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "futon.shirasagi.yoru": {
+    "subtitle": "subtitles.ninkai.futon.shirasagi.yoru",
+    "sounds": [
+      {
+        "name": "ninkai:futon/shirasagi/yoru",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "futon.shirasagi.habataki": {
+    "subtitle": "subtitles.ninkai.futon.shirasagi.habataki",
+    "sounds": [
+      {
+        "name": "ninkai:futon/shirasagi/habataki_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:futon/shirasagi/habataki_2",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "futon.shirasagi.fuseru": {
+    "subtitle": "subtitles.ninkai.futon.shirasagi.fuseru",
+    "sounds": [
+      {
+        "name": "ninkai:futon/shirasagi/fuseru_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:futon/shirasagi/fuseru_2",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.shirasagi.kudaru": {
+    "subtitle": "subtitles.ninkai.futon.shirasagi.kudaru",
+    "sounds": [
+      {
+        "name": "ninkai:futon/shirasagi/kudaru",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "futon.shirasagi.nuke": {
+    "subtitle": "subtitles.ninkai.futon.shirasagi.nuke",
+    "sounds": [
+      {
+        "name": "ninkai:futon/shirasagi/nuke_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:futon/shirasagi/nuke_2",
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

@@ -46,7 +46,7 @@ import org.lwjgl.opengl.GL13C;
 final class ShirasagiFx {
     /** 大鳥の大きさ。模型の翼は片方 0.95 */
     private static final float OO = TSUBASA / 0.95F, MIZU = 15;
-    private static final SkyTone ASA = SkyTone.of(0x6E8FA6, 0xC9D3D2, 0xF7E6CC).glow(0xFFEBC4, 0.40F).land(0xE6E4DA, 0.30F, 0.12F).dim(0.02F).haze(0.10F);
+    private static final SkyTone ASA = SkyTone.of(0x3A6179, 0x86A8B4, 0xE6CDA8).glow(0xFFE2B0, 0.20F).land(0xE6E4DA, 0.30F, 0.12F).dim(0.02F).haze(0.10F);
     private static final FxRamp KIRI = FxRamp.stops(0F, 0x8FA3AC, 0.35F, 0xC2CDCC, 0.7F, 0xE9E6DA, 1F, 0xFBF6E8);
     private static final FxRamp HANE = FxRamp.stops(0F, 0x6A8294, 0.35F, 0xB4C5CC, 0.7F, 0xF0F1EC, 1F, 0xFFFDF4);
     private static final FxRamp MIZUIRO = FxRamp.stops(0F, 0x4E6A78, 0.35F, 0x93AEB6, 0.7F, 0xD8E4E2, 1F, 0xFFFFFF);
@@ -152,7 +152,7 @@ final class ShirasagiFx {
                     FxPath path = new FxPath();
                     for (int k = 0; k <= 22; k++) {
                         float u = k / 22F, h = head * u, a = a0 + 4.2F * h + age * 0.03F, r = 6.4F - 4.0F * h;
-                        path.add(at.add(Mth.cos(a) * r, 0.3 + high * 0.92 * h, Mth.sin(a) * r), 0.62F * Mth.sin(Mth.PI * Math.min(1, u * 1.1F)) * (0.6F + 0.4F * hash(i)));
+                        path.add(at.add(Mth.cos(a) * r, 0.3 + high * 0.92 * h, Mth.sin(a) * r), 0.36F * Mth.sin(Mth.PI * Math.min(1, u * 1.1F)) * (0.5F + 0.5F * hash(i)));
                     }
                     d.ribbon(obi.erode(0.12F + 0.88F * CoreCurve.smooth((t - 0.45F) / 0.55F)), path);
                 }
@@ -284,7 +284,7 @@ final class ShirasagiFx {
                 x[i] = (float) p.x;
                 z[i] = (float) p.z;
                 y[i] = (float) Math.max(0, ground.height(from.x + p.x, from.z + p.z) - from.y);
-                born[i] = TOBITATSU + 24 * (float) Math.pow(i / (n - 1F), 0.50) + (i > 5 ? 1.5F * r.nextFloat() : 0);
+                born[i] = TOBITATSU + 24 * (float) Math.pow(i / (n - 1F), 0.40) + (i > 5 ? 1.5F * r.nextFloat() : 0);
                 join[i] = Math.max(born[i] + 7, YORU + 9 * r.nextFloat());
                 if (r.nextFloat() < 0.80F) {
                     float s = 0.04F + 0.96F * r.nextFloat(), v = r.nextFloat();
@@ -338,8 +338,8 @@ final class ShirasagiFx {
             for (int s = -1; s <= 1; s += 2) for (int q = 0; q < 4; q++) m.vertex(s * 0.0425F, 0.082F + (q >= 2 ? .010F : -.010F), 0.478F + (q == 1 || q == 2 ? .010F : -.010F), s, 0, 0, 0, 0, 4, 0);
             // 脚: まっすぐ後ろへ流す
             for (int s = -1; s <= 1; s += 2) for (int w = 0; w < 2; w++) for (int q = 0; q < 4; q++) {
-                float g = q == 1 || q == 2 ? 1 : 0, d = (q >= 2 ? 1 : -1) * (fine > 1 ? .008F : .012F);
-                m.vertex(s * (.028F - .010F * g) + (w == 0 ? d : 0), -.012F - .022F * g + (w == 1 ? d : 0), -.34F - .50F * g, 0, 1, 0, g, 0, 3, 0);
+                float g = q == 1 || q == 2 ? 1 : 0, d = (q >= 2 ? 1 : -1) * (fine > 1 ? .008F : .009F);
+                m.vertex(s * (.028F - .010F * g) + (w == 0 ? d : 0), -.012F - .022F * g + (w == 1 ? d : 0), -.34F - (fine > 1 ? .50F : .30F) * g, 0, 1, 0, g, 0, 3, 0);
             }
             // 冠の飾り羽（後ろへ二筋）
             for (int s = -1; s <= 1; s += 2) for (int q = 0; q < 4; q++) {
@@ -469,7 +469,7 @@ final class ShirasagiFx {
                     mon[k * 4 + 3] = k < 5 ? 1 : 0.55F;
                 }
                 float blow = t >= HITO && t < HITO + 14 ? 1.5F + MIZU * CoreCurve.out((t - HITO) / 14) : 0;
-                g.set("Scene", 0).set("Layers", (float) FxShared.tileLayer("noise"), (float) FxShared.tileLayer("smoke"), 0F, 0F).setArray4("Mon", mon).set("Hirogari", wet, gone, MIZU, blow).set("Ten", 0.46F, 0.58F, 0.66F).set("Chi", 0.95F, 0.90F, 0.80F)
+                g.set("Scene", 0).set("Layers", (float) FxShared.tileLayer("noise"), (float) FxShared.tileLayer("smoke"), 0F, 0F).setArray4("Mon", mon).set("Hirogari", wet, gone, MIZU, blow).set("Ten", 0.30F, 0.45F, 0.55F).set("Chi", 0.88F, 0.82F, 0.70F)
                     .set("SunDir", (float) sun.x, (float) sun.y, (float) sun.z).set("LightOne", (float) (light % 16), (float) (light / 16));
                 if (!sent) mizu.upload(true);
                 mizu.draw();
@@ -488,6 +488,8 @@ final class ShirasagiFx {
                 where(i, t + dt, p1);
                 float dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], h = Mth.sqrt(dx * dx + dz * dz), k = CoreCurve.smooth((t - join[i]) / 11F), rate = 0.62F + 0.24F * hash(i + 9);
                 boolean held = k > 0.92F && t < part[i];
+                // 並び終えたら、半分は大鳥の羽の下へ隠れる
+                if (held && big > 0.98F && i % 5 > 1) continue;
                 float yaw = (float) Math.atan2(dx, dz), pit = Mth.clamp((float) Math.atan2(dy, h + 0.02F), -1.1F, 0.8F), roll = 0;
                 if (k > 0 && t < part[i]) {
                     // 並んだ鷺は、大鳥の羽になって同じ方を向く
@@ -496,7 +498,7 @@ final class ShirasagiFx {
                     pit = Mth.lerp(k, pit, mk[1] * 0.9F);
                     roll = k * ps[i] * tsubasa(t)[0] * 0.9F;
                 } else roll = -0.45F * Mth.sin(a * 0.05F + i);
-                float size = (0.62F + 0.26F * hash(i + 21)) * Math.min(1, 0.35F + a / 5) * (1 - 0.45F * (held ? big : 0)) * (1 - away) * (1 + 0.5F * CoreCurve.smooth((t - part[i]) / 8));
+                float size = (0.62F + 0.26F * hash(i + 21)) * Math.min(1, 0.35F + a / 5) * (1 - (i % 5 > 1 ? 1F : 0.62F) * (held ? big : 0)) * (1 - away) * (1 + 0.5F * CoreCurve.smooth((t - part[i]) / 8));
                 int o = m++ * KazeGl.Mesh.I;
                 data[o] = p0[0];
                 data[o + 1] = p0[1];
@@ -537,7 +539,7 @@ final class ShirasagiFx {
                     if (s == null) continue;
                     fr.use(s, from);
                     s.set("Tsubasa", w[0], w[1], w[2], w[3]).set("Kagami", (float) off, (float) (mid.x - fr.cam.x), (float) (mid.z - fr.cam.z), MIZU * Math.min(1, wet)).set("NoiseLayer", (float) FxShared.tileLayer("noise"))
-                        .set("SunDir", (float) sun.x, (float) sun.y, (float) sun.z).set("Kasumi", 0.80F, 0.84F, 0.83F);
+                        .set("SunDir", (float) sun.x, (float) sun.y, (float) sun.z).set("Kasumi", 0.66F, 0.74F, 0.76F).set("Kieru", gone);
                     if (kind == 0) tori.draw(m);
                     else if (kind == 1) oo.draw(1);
                     else if (wet > 0.9F) nae.draw(nNae);

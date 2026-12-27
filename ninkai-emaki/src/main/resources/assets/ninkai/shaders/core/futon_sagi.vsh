@@ -45,6 +45,9 @@ void main() {
         float t = x > xe ? a1 + a2 : a1;
         n = normalize(vec3(-sg * sin(t), cos(t), 0.18 * (Uv.y - 0.3)));
     }
+#ifndef OO
+    if (mat_ > 2.5 && mat_ < 3.5) p.yz = mix(p.yz, vec2(-0.01, -0.34), smoothstep(0.1, 0.4, fold));    // 大鳥の羽になった鷺は脚をしまう
+#endif
     if (mat_ > 4.5) p.x += 0.10 * Uv.x * sin(I1.w) * Pos.y; // 早苗のそよぎ
     vLoc = p;
     float cy = cos(I1.x), sy = sin(I1.x), cx = cos(I1.y), sx = sin(I1.y), cz = cos(I1.z), sz = sin(I1.z);

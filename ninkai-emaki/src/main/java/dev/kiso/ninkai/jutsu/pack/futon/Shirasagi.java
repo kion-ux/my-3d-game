@@ -80,10 +80,12 @@ public final class Shirasagi extends Jutsu {
             int t = i;
             ctx.later(i, () -> {
                 Vec3 p = michi(from, at, f, high, t), q = michi(from, at, f, high, t + 1), way = q.subtract(p);
+                // 後ろへ回り込む間は当たらない。前へ抜ける時だけ
+                if (way.dot(f) <= 0.05) return;
                 for (LivingEntity e : ctx.enemies(p, 7)) {
                     if (cut.contains(e.getId()) || Targets.horizontalDistance(e.getBoundingBox(), p) > 6 || Math.abs(e.getY() + e.getBbHeight() * 0.5 - p.y) > 4.5) continue;
                     cut.add(e.getId());
-                    Hit.of(ctx).share(0.62F).slash().heavy().from(p.subtract(way)).dir(way.lengthSqr() < 1e-4 ? f : way.normalize()).knockback(1.6).launch(0.30).hitstop(5).plain().sound("futon.shirasagi.nuke").apply(e);
+                    Hit.of(ctx).share(0.62F).slash().heavy().from(p.subtract(way)).dir(f).knockback(1.6).launch(0.30).hitstop(5).plain().sound("futon.shirasagi.nuke").apply(e);
                     ctx.fxOn(e, "hane").dir(f).send();
                 }
             });

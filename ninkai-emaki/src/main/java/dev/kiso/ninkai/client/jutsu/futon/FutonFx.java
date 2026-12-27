@@ -16,5 +16,6 @@ public final class FutonFx {
         TenshouTatsumakiFx.register();
         ShinkuukenFx.register();
         NagiFx.register();
+        ShirasagiFx.register();
     }
 }

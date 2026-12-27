@@ -12,6 +12,7 @@ uniform sampler2D LightMap;
 uniform float NoiseLayer;
 uniform vec3 SunDir;
 uniform vec4 Kagami;
+uniform float Kieru;    // 水の引き具合（引いた所には映らない）
 uniform vec3 Kasumi;    // 朝霧の色
 uniform float Time;
 layout(location = 0) out vec4 o;
@@ -29,6 +30,7 @@ void main() {
     vec2 q = at.xz - Kagami.yz;
     float r = length(q) / Kagami.w, edge = texture(Tiles, vec3(q * 0.045, NoiseLayer)).b;
     if (r > 0.80 + 0.20 * edge) discard;
+    if (Kieru > 0.0 && texture(Tiles, vec3(q * 0.07 + 0.3, NoiseLayer)).b < Kieru * 1.1 + 0.04 - 0.35 * (1.0 - r)) discard;
     // さざ波で、姿が横に千切れる
     float nami = texture(Tiles, vec3(q * vec2(0.10, 0.34) + Time * 0.0016, NoiseLayer)).b;
     if (nami > 0.80) discard;
@@ -69,12 +71,12 @@ void main() {
 #ifdef OO
         if (vUv.z < 0.5) {
             // 胸の蓑毛
-            float f = abs(fract(atan(vLoc.x, -vLoc.y) * 5.0 + vLoc.z * 1.6) - 0.5), g = fract(vLoc.z * 13.0 + 0.5 * f);
-            c *= 1.0 - 0.13 * smoothstep(0.28, 0.5, f) - 0.10 * (1.0 - g) * step(vLoc.z, 0.36);
+            float a = atan(vLoc.x, vLoc.y) * 5.6, row = vLoc.z * 9.0, id = floor(row), f = abs(fract(a + 0.5 * id + 0.6 * fract(sin(id * 7.1) * 43.7)) - 0.5), g = fract(row + 1.3 * f * f);
+            c *= 1.0 - (0.09 * smoothstep(0.30, 0.5, f) + 0.12 * smoothstep(0.30, 0.0, g)) * step(vLoc.z, 0.36);
         }
 #endif
     } else if (vUv.z < 2.5) c = mix(vec3(0.30, 0.22, 0.10), vec3(0.95, 0.70, 0.22), 0.5 + 0.5 * up);
-    else if (vUv.z < 3.5) c = vec3(0.11, 0.12, 0.14) * (1.0 + 0.6 * max(up, 0.0));
+    else if (vUv.z < 3.5) c = vec3(0.27, 0.29, 0.27) * (1.0 + 0.6 * max(up, 0.0));
     else if (vUv.z < 4.5) c = vec3(0.05, 0.05, 0.07);
     else {
         float k = vUv.y;

@@ -5,6 +5,9 @@
 ten_no_te   天元: 雲から降りる天の碁打ちの手。白磁の手、雷文の狩衣の袖、朱の袖括り。原点は手首、正面(-Z)が指先。
 goke        天元: 碁笥（黒と白の石の器）。
 ikazuchi_torii  千里矢: 稲妻で描いた鳥居。注連縄と紙垂、金の額。
+raigasa     雷受け傘: 番傘。蛇の目の輪が稲妻に折れる。
+inazuma_guruma  稲妻車: 矢羽の歯が渡る雷の車輪。
+dendendaiko  雷でんでん: 柄つきの小太鼓。
 """
 import math
 import os
@@ -423,8 +426,247 @@ def torii_clips():
     return [a, b, d]
 
 
+# ================================================================ 雷受け傘
+AI = P.Ramp(0x080B22, 0x1D2A66, 0x4C6BC0, steps=12)
+SHIRO = P.Ramp(0x8E94BC, 0xEDE9DE, 0xFFFFFF, steps=8)
+SHU = P.Ramp(0x4A0E12, 0xC2382A, 0xFF9A70, steps=8)
+ABURA = P.Ramp(0x3A2210, 0xC08C48, 0xFFE9B4, steps=14)
+TAKE = P.Ramp(0x3C2A12, 0xB08A48, 0xF4DDA0, steps=10)
+HONE, HANKEI, ITADAKI = 16, 23.0, 25.0          # 模型の骨の数 / 傘の半径 / 頂の高さ(px)
+
+
+def kasa_y(r):
+    """傘の面の高さ。頂から緩く張って、縁で少し垂れる"""
+    return ITADAKI - .20 * r - .0062 * r * r
+
+
+def _kasa_polar(c):
+    r = np.hypot(c.P[..., 0], c.P[..., 2])
+    t = np.degrees(np.arctan2(c.P[..., 0], -c.P[..., 2])) / (180 / HONE)     # 一枚の中で -1..1
+    return r, t
+
+
+@layer
+def kasa_omote(c):
+    """紺の油紙。蛇の目の白い輪は、骨ごとに折れて稲妻になる。縁に朱の一筋。骨の峰が細く光る"""
+    r, t = _kasa_polar(c)
+    c.base(AI, .42)
+    c.tone[:] = .40 + .16 * c.WN[..., 1] + (c.n3((.30, .30, .30), 4, 2) - .5) * .16 - .18 * np.abs(t) ** 3
+    q = 1 - np.abs(((t + 1) * 1.0) % 2 - 1)                    # 山がひとつ
+    ori = np.where(t < .15, (t + 1) / 1.15, 1 - (t - .15) / .85)   # 片寄った山: のこぎりの稲妻
+    wa = (r > 9.4 + 3.4 * ori) & (r < 13.4 + 3.4 * ori)
+    c.fill(SHIRO, wa, .66)
+    c.fill(SHIRO, (r > 14.7 + 3.4 * ori) & (r < 15.3 + 3.4 * ori), .50)
+    c.fill(SHU, (r > 21.2) & (r < 22.2), .55)
+    c.fill(P.Ramp(0x07070D, 0x15151F, 0x3A3A52, steps=6), r < 4.2, .5)
+    c.fill(SHU, (r > 4.2) & (r < 4.9), .55)
+    mine = np.minimum(np.abs(np.abs(t) - 1), np.minimum(np.abs(t), np.abs(np.abs(t) - .5))) * r * math.pi / HONE
+    c.tone += np.where(mine < .30, .13, 0) - np.where((mine > .30) & (mine < .62), .07, 0)
+    c.edge, c.ao = 0, .3
+
+
+@layer
+def kasa_ura(c):
+    """内側: 明かりの透ける飴色の油紙。竹の小骨の影、五色のかがり糸"""
+    r, t = _kasa_polar(c)
+    c.base(ABURA, .6)
+    c.tone[:] = .44 + .26 * (r / HANKEI) + (c.n3((.35, .35, .35), 9, 2) - .5) * .14
+    ori = np.where(t < .15, (t + 1) / 1.15, 1 - (t - .15) / .85)
+    c.tone += np.where((r > 9.4 + 3.4 * ori) & (r < 13.4 + 3.4 * ori), .20, 0)          # 蛇の目が透ける
+    mine = np.minimum(np.abs(np.abs(t) - 1), np.minimum(np.abs(t), np.abs(np.abs(t) - .5))) * r * math.pi / HONE
+    c.tone -= np.where(mine < .5, .22, 0)
+    k = np.floor((t + 1) * 4).astype(int) % 4
+    for i, rp in enumerate((SHU, P.Ramp(0x10205C, 0x3A62D0, 0xA8C8FF, steps=6), P.Ramp(0x6A4A10, 0xE8B43C, 0xFFF0B0, steps=6), SHIRO)):
+        c.fill(rp, (r > 6.0 + .45 * (k % 2)) & (r < 7.3 + .45 * (k % 2)) & (k == i), .6)
+    c.edge, c.ao = 0, .4
+
+
+def bangasa():
+    """番傘。原点は握り(+Y が頂)。骨 h_1..16 が頂から放射に開く（回すと閉じる）。玉は骨の先 r=23 に溜まる"""
+    m = Model('jutsu/raigasa', density=3, seed=61, max_size=512)
+    e = m.bone('e', None, (0, 0, 0))
+    e.tube([(0, -7.5, 0), (0, ITADAKI - 1, 0)], [.80, .72], take(), segs=8, n=2, name='e')
+    e.lathe([(.95, 3.6), (1.05, 3.2), (1.05, -3.2), (.95, -3.6)], tou(), segs=8, name='nigiri', density=4)
+    e.lathe([(.2, ITADAKI + 2.4), (.9, ITADAKI + 2.0), (1.0, ITADAKI + .8), (2.6, ITADAKI + .1), (3.3, ITADAKI - .9)], P.lacquer('kuro', .34), segs=12, name='kashira', density=4)
+    ro = m.bone('rokuro', 'e', (0, 13.4, 0))
+    ro.lathe([(.8, 14.6), (1.7, 14.2), (1.7, 12.6), (.8, 12.2)], P.lacquer('kuro', .36), segs=12, name='rokuro', density=4)
+    a = 180 / HONE
+    for i in range(HONE):
+        y = m.bone(f'y_{i + 1}', 'e', (0, ITADAKI, 0), rot=(0, 360 / HONE * i, 0))
+        h = m.bone(f'h_{i + 1}', y.name, (0, ITADAKI - .2, -.8))
+        rs = [.8, 5, 9.5, 14, 18.5, HANKEI]
+        row = lambda r, dy, k: [(math.sin(math.radians(a * u)) * r, kasa_y(r) + dy - (.10 * abs(math.sin(math.pi * u)) * r / HANKEI), -math.cos(math.radians(a * u)) * r) for u in k]
+        k = (1, .5, 0, -.5, -1)
+        h.surface([row(r, .16, k) for r in rs], kasa_omote(), two_sided=False, smooth=True, name='omote')
+        h.surface([row(r, -.10, k[::-1]) for r in rs], kasa_ura(), two_sided=False, smooth=True, name='ura')
+        # 親骨と、下ろくろから出る小骨
+        h.tube([(0, kasa_y(r) - .42, -r) for r in (1.2, 12, HANKEI + 1.0)], [.34, .34, .26], take(), segs=4, n=3, name='hone', density=2)
+        m.bone(f'k_{i + 1}', y.name, (0, 13.6, -1.2)).tube([(0, 13.9, -1.6), (0, kasa_y(11) - .6, -11)], [.24, .24], take(), segs=4, n=1, name='kobone', density=2)
+        h.cbox((0, kasa_y(HANKEI) - .35, -HANKEI - .7), (.9, .9, .8), P.lacquer('kuro', .4), name='saki')
+        if i % 2 == 0:
+            m.locator(f'saki_{i // 2 + 1}', h.name, (0, kasa_y(HANKEI) - .5, -HANKEI - 1))
+    m.locator('itadaki', 'e', (0, ITADAKI + 2.4, 0))
+    return m
+
+
+@layer
+def take(c):
+    c.base(TAKE, .55)
+    c.tone[:] = .46 + .20 * c.WN[..., 1] + .14 * np.abs(c.WN[..., 0]) + (c.n3((.8, .12, .8), 3, 2) - .5) * .22
+    c.edge, c.ao = .2, .5
+
+
+@layer
+def tou(c):
+    """籐を巻いた握り"""
+    c.base(P.Ramp(0x1C0E0C, 0x6A2E1E, 0xC88050, steps=8), .5)
+    c.tone[:] = .42 + .30 * ((c.P[..., 1] * 1.1 + np.arctan2(c.P[..., 0], c.P[..., 2]) / 6.283) % 1 > .35) + .12 * c.WN[..., 0]
+
+
+def bangasa_clips():
+    """hiraku 0-6: 閉じた傘がパッと開き、張りすぎて戻る / tojiru 0-5: 骨が柄へ畳まれる"""
+    def tojita(k):
+        """k=0 開 … 1 閉"""
+        ch = {}
+        for i in range(HONE):
+            ch[f'h_{i + 1}'] = (-68 * k, 0, 0)
+            ch[f'h_{i + 1}_scl'] = (1 - .70 * max(0, k) ** 1.4, 1, 1)
+            ch[f'k_{i + 1}_pos'] = (0, -4.6 * k, 0)
+            ch[f'k_{i + 1}_scl'] = (1, 1 - .5 * max(0, k), 1 - .94 * max(0, k) ** .8)
+        ch['rokuro_pos'] = (0, -4.6 * k, 0)
+        return ch
+    a = Moves('raigasa/hiraku', 14, 'hold', (0, 0))
+    a.k(0, **tojita(1)).k(1.2, 'in_quad', **tojita(.86)).k(3.6, 'out_expo', **tojita(-.10)).k(5.4, 'inout_sine', **tojita(.04)).k(8, 'inout_sine', **tojita(0))
+    b = Moves('raigasa/tojiru', 12, 'hold', (0, 0))
+    b.k(0, **tojita(0)).k(1.0, 'out_quad', **tojita(-.08)).k(4.0, 'in_cubic', **tojita(1.03)).k(6, 'out_quad', **tojita(1))
+    return [a, b]
+
+
+# ================================================================ 稲妻車
+def guruma():
+    """体を包む雷の車輪。軸は X、原点は輪の中心、半径 19px。左右二本の折れた輪を、矢羽の歯が渡す。上が -Z へ動く向きに回る"""
+    m = Model('jutsu/inazuma_guruma', density=2, seed=83, max_size=512)
+    rng = np.random.default_rng(9)
+    w = m.bone('wa', None, (0, 0, 0))
+    mat = inazuma(3)
+    pt = lambda x, r, a: (x, math.cos(math.radians(a)) * r, -math.sin(math.radians(a)) * r)
+    N = 11
+    for sx in (-1, 1):
+        q = []
+        for i in range(N * 2):
+            q.append(pt(sx * (5.6 + .5 * (i % 2)), 16.4 if i % 2 else 19.4, 360 / (N * 2) * (i + (.34 if i % 2 else 0)) + rng.uniform(-2, 2)))
+        q += [q[0], q[1]]
+        ore(w, q, [(1.55, 1.5)] * len(q), mat, segs=5, up=(1, 0, 0), name='rin')
+        # 内へ折れこむ輻（や）: 中ほどで途切れて、体は見える
+        for i in range(5):
+            a = 72 * i + (14 if sx > 0 else 40)
+            ore(w, [pt(sx * 5.4, 17, a), pt(sx * 5.2, 13.6, a + 9), pt(sx * 5.0, 13.0, a - 1), pt(sx * 4.6, 8.4, a + 7)], [(1.2, 1.2), (1.0, 1.0), (.9, .9), (.08, .08)], mat, segs=4, up=(1, 0, 0), name='ya')
+    for i in range(N):
+        a = 360 / N * (i + .5)
+        # 矢羽の歯: 真ん中が先に地を噛む
+        ore(w, [pt(-8.6, 17.6, a - 13), pt(-5.0, 19.4, a - 3), pt(0, 20.6, a + 7), pt(5.0, 19.4, a - 3), pt(8.6, 17.6, a - 13)], [(.1, .1), (1.5, 1.5), (1.9, 1.8), (1.5, 1.5), (.1, .1)], mat, segs=5, up=(0, .01, 1), name='ha')
+        # 後ろへ流れる棘
+        L = 5.4 + 2.6 * (i % 2)
+        ore(w, [pt(0, 20.2, a + 5), pt(.8, 22.6, a - 5), pt(-.5, 23.2, a - 9), pt(0, 20.6 + L, a - 22)], [(1.5, 1.5), (1.1, 1.1), (.9, .9), (.06, .06)], mat, segs=4, up=(1, 0, 0), name='toge')
+    return m
+
+
+# ================================================================ 雷でんでん
+AKA = P.Ramp(0x2A070A, 0xA32A22, 0xFF8A60, steps=10)
+KAWA = P.Ramp(0x8A6E48, 0xEADBB6, 0xFFFBEA, steps=10)
+
+
+@layer
+def dai_kawa(c):
+    """張り紙: 生成りの皮に、藍の角ばった渦（折れながら巻く雷）"""
+    x, y = c.P[..., 0], c.P[..., 1] - 10.6
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    c.base(KAWA, .7)
+    c.tone[:] = .66 + (c.n3((.7, .7, .7), 3, 2) - .5) * .12 - .20 * np.clip(r / 4.6, 0, 1) ** 4
+    for k in range(2):
+        u = ((a + k * math.pi) / (2 * math.pi)) % 1
+        kaku = np.maximum(np.abs(x), np.abs(y)) * 1.02                     # 角ばった渦 = 雷文
+        mid = .35 + 3.0 * u
+        c.fill(P.Ramp(0x0C1040, 0x243BA4, 0x6C90F0, steps=6), (np.abs(kaku - mid) < .24 + .20 * u) & (r < 4.0), .5)
+    c.fill(AKA, r > 4.25, .6)
+    c.edge, c.ao = 0, .3
+
+
+@layer
+def dai_dou(c):
+    c.base(AKA, .55)
+    c.tone[:] = .42 + .30 * c.WN[..., 1] + (c.n3((.4, .4, .4), 5, 2) - .5) * .14
+    z = c.P[..., 2]
+    c.fill(P.Ramp(0x5A3A10, 0xE0A63A, 0xFFF3B8, steps=6), np.abs(np.abs(z) - 1.35) < .28, .6)
+    c.edge, c.ao = .1, .5
+
+
+@layer
+def himo_(c):
+    c.base(AKA, .7)
+    c.tone[:] = .55 + .35 * (((c.P[..., 0] * 1.6 + c.P[..., 1]) % 1) > .5)
+
+
+@layer
+def dai_tama(c):
+    c.base(P.Ramp(0x3A2A6A, 0xB9C0F4, 0xFFFFFF, steps=8), .7)
+    c.tone[:] = .58 + .34 * c.WN[..., 1] + .10 * np.abs(c.WN[..., 0])
+
+
+def dendendaiko():
+    """柄つきの小太鼓。原点は握り、太鼓の中心は 10.6px 上、面は ±Z。紐の先の玉は himo_r / himo_l を Y で回すと皮を打つ"""
+    m = Model('jutsu/dendendaiko', density=4, seed=91, max_size=256)
+    e = m.bone('e', None, (0, 0, 0))
+    e.tube([(0, -4.6, 0), (0, 6.6, 0)], [.62, .56], take(), segs=8, n=2, name='e')
+    e.lathe([(.74, 2.0), (.80, 1.6), (.80, -2.6), (.74, -3.0)], tou(), segs=8, name='nigiri')
+    e.tube([(0, 15.0, 0), (0, 16.4, 0)], [.56, .30], take(), segs=8, n=1, name='saki')
+    t = m.bone('taiko', 'e', (0, 10.6, 0))
+    R, D = 4.6, 1.7
+    ring = [(math.cos(2 * math.pi * i / 16), math.sin(2 * math.pi * i / 16)) for i in range(17)]
+    t.surface([[(x * R * k, 10.6 + y * R * k, z) for x, y in ring[::-1]] for k, z in ((1, -D), (1.07, -D * .5), (1.07, D * .5), (1, D))], dai_dou(), two_sided=True, smooth=True, name='dou')
+    for z, rr in ((-D, ring), (D, ring[::-1])):
+        t.surface([[(x * R * k, 10.6 + y * R * k, z * (1 + .10 * (1 - k))) for x, y in rr] for k in (.02, .5, 1)], dai_kawa(), two_sided=True, smooth=False, name='kawa')
+    for i in range(12):
+        a = 2 * math.pi * (i + .5) / 12
+        for z in (-1.35, 1.35):
+            t.cbox((math.cos(a) * 4.95, 10.6 + math.sin(a) * 4.95, z), (.5, .5, .5), P.metal('gold') if hasattr(P, 'metal') else gaku_kin(), name='byou')
+    for sx, n in ((1, 'himo_r'), (-1, 'himo_l')):
+        b = m.bone(n, 'taiko', (sx * 4.9, 10.6, 0))
+        b.tube([(sx * 4.9, 10.6, 0), (sx * 8.6, 10.6, 0)], [.20, .20], himo_(), segs=4, n=3, name='himo')
+        b.tube([(sx * 8.4, 10.6, 0), (sx * 8.7, 10.6, 0), (sx * 9.4, 10.6, 0), (sx * 10.1, 10.6, 0), (sx * 10.4, 10.6, 0)], [.15, .80, 1.1, .80, .1], dai_tama(), segs=8, n=4, name='tama')
+        m.locator('tama_' + n[-1], n, (sx * 9.4, 10.6, 0))
+    # 柄の尻の房
+    f = m.bone('fusa', 'e', (0, -4.6, 0), dyn=dict(stiff=.2, damp=.85, grav=.2, drag=.6, limit=[60, 20, 60]))
+    f.tube([(0, -4.6, 0), (0, -6.0, 0), (0, -9.4, 0)], [.22, .62, .80], himo_(), segs=6, n=2, name='fusa')
+    m.locator('men', 'taiko', (0, 10.6, 0))
+    return m
+
+
+# 皮を打つ拍。前半は「デン・デン・デンデン」、だんだん詰まって連打になる（Dendendaiko.UCHI と同じ並び）
+DEN = (4, 8, 12, 14, 18, 21, 24, 26, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49)
+
+
+def dendendaiko_clips():
+    a = Moves('dendendaiko/furu', 60, 'hold', (0, 0))
+    a.k(0, e=(0, 0, 0), himo_r=(0, 0, -50), himo_l=(0, 0, 50))
+    a.k(2.2, 'inout_sine', e=(0, -34, 0), himo_r=(0, 60, -20), himo_l=(0, 60, 20))
+    for i, t in enumerate(DEN):
+        s = 1 if i % 2 == 0 else -1
+        a.k(t, 'in_quad' if i < 4 else 'inout_sine', e=(0, 52 * s, 0), himo_r=(0, 152 * s, 0), himo_l=(0, 152 * s, 0), taiko=(0, 0, 0))
+        nx = DEN[i + 1] if i + 1 < len(DEN) else t + 4
+        if nx - t > 2.5:
+            a.k(t + .9, 'out_quad', e=(0, 46 * s, 0), himo_r=(0, 112 * s, 0), himo_l=(0, 112 * s, 0))
+    a.k(56, 'out_sine', e=(0, 0, 0), himo_r=(0, 0, -60), himo_l=(0, 0, 60))
+    # 放す時: デデン！
+    b = Moves('dendendaiko/shime', 24, 'hold', (0, 0))
+    b.k(0, e=(0, 40, 0), himo_r=(0, 90, 0), himo_l=(0, 90, 0)).k(2, 'in_quad', e=(0, -60, 0), himo_r=(0, -152, 0), himo_l=(0, -152, 0)).k(4, 'in_quad', e=(0, 64, 0), himo_r=(0, 152, 0), himo_l=(0, 152, 0))
+    b.k(5.4, 'out_quad', himo_r=(0, 96, 0), himo_l=(0, 96, 0), e=(0, 58, 0)).k(12, 'out_sine', himo_r=(0, 20, -70), himo_l=(0, 20, 70), e=(0, 10, 0)).k(24, 'inout_sine', himo_r=(0, 0, -82), himo_l=(0, 0, 82), e=(0, 0, 0))
+    return [a, b]
+
+
 BEASTS = {'ishi_kuro': (lambda: ishi('ishi_kuro', kuroishi()), lambda: [], None, 'raiton'), 'ishi_shiro': (lambda: ishi('ishi_shiro', shiroishi()), lambda: [], None, 'raiton'), 'ten_no_te': (ten_no_te, ten_no_te_clips, None, 'raiton'), 'goke_kuro': (lambda: goke('goke_kuro', 'kuro'), lambda: [], None, 'raiton'), 'goke_shiro': (lambda: goke('goke_shiro', 'shiro'), lambda: [], None, 'raiton'),
-          'ikazuchi_torii': (torii, torii_clips, None, 'raiton')}
+          'ikazuchi_torii': (torii, torii_clips, None, 'raiton'), 'raigasa': (bangasa, bangasa_clips, None, 'raiton'),
+          'inazuma_guruma': (guruma, lambda: [], None, 'raiton'), 'dendendaiko': (dendendaiko, dendendaiko_clips, None, 'raiton')}
 
 
 def view(name, out, cams=((35, 12), (150, 14), (0, -38)), poses=(None,), zoom=1.0, size=(640, 520)):

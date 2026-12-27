@@ -9,6 +9,7 @@ import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.raiton.Denkou;
 import dev.kiso.ninkai.jutsu.pack.raiton.IkazuchiTorii;
 import dev.kiso.ninkai.jutsu.pack.raiton.Raigai;
+import dev.kiso.ninkai.jutsu.pack.raiton.Raigasa;
 import dev.kiso.ninkai.jutsu.pack.raiton.Raijuu;
 import dev.kiso.ninkai.jutsu.pack.raiton.Rairyuu;
 import dev.kiso.ninkai.jutsu.pack.raiton.Raishin;
@@ -59,6 +60,9 @@ public final class RaitonPack {
 
     public static final DeferredHolder<Jutsu, Tengen> TENGEN = NkJutsu.register(S, "tengen",
         () -> new Tengen(Jutsu.props(S, JutsuRank.S, GASSHO, TATSU, MI, NE, TORI, U, USHI).chakra(95).cooldown(1300).pose("jutsu_tengen").ai(4, 26)));
+
+    public static final DeferredHolder<Jutsu, Raigasa> RAIGASA = NkJutsu.register(S, "raigasa",
+        () -> new Raigasa(Jutsu.props(S, JutsuRank.B, NE, SARU, NE, USHI).chakra(32).cooldown(180).channel(80, 14).pose("jutsu_raigasa").ai(0, 10)));
 
     private RaitonPack() {}
 

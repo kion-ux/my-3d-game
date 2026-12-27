@@ -4,6 +4,7 @@
 """
 import json
 import os
+import math
 import sys
 
 import numpy as np
@@ -304,7 +305,82 @@ def senri_shide(n=24):
     save('senri_shide', *out, cols=4)
 
 
-FNS = dict(senri_shide=senri_shide, senri_wa=senri_wa, senri_sakure=senri_sakure, tengen_sensu=tengen_sensu, kinpaku=kinpaku, tengen_ban=tengen_ban, tengen_kaya=tengen_kaya, tengen_yake=tengen_yake, tengen_shida=tengen_shida)
+# ---------------------------------------------------------------- 雷受け傘
+def raigasa_tama(n=64, s=4):
+    """骨の先の玉: 藍の縁、青白い殻、中に閉じこめられた折れ線。左上に濡れた照り。四枚、中の雷だけが動く"""
+    out = [np.zeros((n, n * 4)) for _ in range(4)]
+    y, x = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1
+    r = np.random.default_rng(71)
+    for k in range(4):
+        w = 1 + .035 * np.sin(np.arctan2(y, x) * 3 + k * 1.57)
+        d = np.hypot(x, y * 1.02) / (.80 * w)
+        im = Image.new('L', (n * s, n * s)); g = ImageDraw.Draw(im)
+        for a0 in np.arange(4) * 1.5708 + .4 + k * .7 + r.uniform(-.25, .25, 4):
+            q = [(0, 0)]
+            for j in range(1, 5):
+                a = a0 + r.uniform(-.75, .75); q.append((np.cos(a) * .16 * j, np.sin(a) * .16 * j))
+            P_ = [((1 + u) * n * s / 2, (1 + v) * n * s / 2) for u, v in q]
+            for j in range(4):
+                g.line([P_[j], P_[j + 1]], fill=255, width=int((.17 - .035 * j) * n * s / 2))
+        b = box(np.asarray(im, float) / 255, n, s)
+        v = .72 - .30 * np.clip(d, 0, 1) ** 1.6                       # 殻: 芯ほど白く、縁へ向かって藍へ沈む
+        v = np.where(d > .84, .16, v)                                 # 輪郭の藍
+        v = np.maximum(v, b * 1.0)
+        teri = (np.abs(np.hypot(x, y) - .60) < .055) & (np.abs(np.arctan2(y, x) + 2.3) < .52)      # 三日月の照り
+        v = np.where(teri, .98, v)
+        al = np.clip((1 - d) * n * .40, 0, 1)
+        for ch, m in enumerate((np.clip(v, .05, .98), np.clip(.12 + b * .8, 0, 1), .3 + .5 * smooth(n, 10, 9 + k), al)):
+            out[ch][:, n * k:n * k + n] = m
+    save('raigasa_tama', *out, cols=4, fps=1)
+
+
+# ---------------------------------------------------------------- 稲妻車
+def _jizu(name, polys, n, s, lines=()):
+    """地面に残る焦げ: 黒い芯と、縁のほつれた褐色の焼け"""
+    im = Image.new('L', (n * s, n * s)); g = ImageDraw.Draw(im)
+    X = lambda q: [((x + 1) * n * s / 2, (y + 1) * n * s / 2) for x, y in q]
+    for q in polys:
+        g.polygon(X(q), fill=255)
+    for q, w0, w1 in lines:
+        P_ = X(q)
+        for i in range(len(P_) - 1):
+            w = max(1, int((w0 + (w1 - w0) * i / max(1, len(P_) - 2)) * n * s / 2))
+            g.line([P_[i], P_[i + 1]], fill=255, width=w)
+            g.ellipse([P_[i][0] - w / 2, P_[i][1] - w / 2, P_[i][0] + w / 2, P_[i][1] + w / 2], fill=255)
+    core = box(np.asarray(im, float) / 255, n, s)
+    from scipy.ndimage import gaussian_filter
+    yake = np.clip(gaussian_filter(core, n / 34) * 1.7 + (smooth(n, 9, 41) - .5) * .5, 0, 1)
+    v = np.where(core > .45, .06, .20 + .16 * smooth(n, 12, 42))
+    al = np.clip(np.maximum(core * 1.5, np.where(yake > .42, .62, 0)), 0, 1)
+    save(name, np.clip(v, .03, .98), np.zeros((n, n)), .25 + .55 * smooth(n, 9, 43), al)
+
+
+def guruma_wadachi(n=96, s=4):
+    """轍: 矢羽の歯が噛んだ山形の跡。絵の縦が進む向き"""
+    ps = []
+    for y in (-.62, .02, .66):
+        ps.append([(-.72, y + .34), (-.30, y + .02), (0, y - .26), (.34, y + .04), (.70, y + .30), (.34, y + .22), (.02, y - .02), (-.32, y + .20)])
+    _jizu('guruma_wadachi', ps, n, s, [([(-.52, -.95), (-.46, -.4), (-.56, .1), (-.48, .5), (-.55, .95)], .035, .035), ([(.52, -.95), (.56, -.45), (.47, 0), (.55, .5), (.49, .95)], .035, .035)])
+
+
+def guruma_kakato(n=256, s=3):
+    """踵の跡: 前へ長く裂けた、枝のある割れ。真ん中に馬蹄形のくぼみ"""
+    r = np.random.default_rng(97)
+    L = []
+    for i in range(9):
+        a = (i - 4) * .62 + r.uniform(-.12, .12); l = (.96 if i == 4 else .80 - .10 * abs(i - 4)) * r.uniform(.9, 1.05)
+        q = [(0, 0)]
+        for j in range(1, 7):
+            b = a + r.uniform(-.24, .24); q.append((math.sin(b) * l * j / 6, -math.cos(b) * l * j / 6))
+        L.append((q, .050, .010))
+        for j in (2, 4):
+            b = a + r.choice([-1, 1]) * r.uniform(.5, .9); m = l * r.uniform(.16, .28)
+            L.append(([q[j], (q[j][0] + math.sin(b) * m * .5, q[j][1] - math.cos(b) * m * .5), (q[j][0] + math.sin(b * 1.15) * m, q[j][1] - math.cos(b * 1.15) * m)], .022, .006))
+    um = [(.13 * math.cos(t), .15 * math.sin(t)) for t in np.linspace(0, 6.28, 12)]
+    _jizu('guruma_kakato', [um], n, s, L)
+
+
+FNS = dict(guruma_wadachi=guruma_wadachi, guruma_kakato=guruma_kakato, raigasa_tama=raigasa_tama, senri_shide=senri_shide, senri_wa=senri_wa, senri_sakure=senri_sakure, tengen_sensu=tengen_sensu, kinpaku=kinpaku, tengen_ban=tengen_ban, tengen_kaya=tengen_kaya, tengen_yake=tengen_yake, tengen_shida=tengen_shida)
 if __name__ == '__main__':
     for k in sys.argv[1:] or FNS:
         FNS[k]()

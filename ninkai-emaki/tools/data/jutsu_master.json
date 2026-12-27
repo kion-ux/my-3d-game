@@ -4768,7 +4768,7 @@
   "upkeep": 10,
   "chakra": 12,
   "cooldown": 40,
-  "pose": "cast_grip",
+  "pose": "jutsu_dendendaiko",
   "ai": [
    1,
    8
@@ -4861,7 +4861,7 @@
   "type": "INSTANT",
   "chakra": 26,
   "cooldown": 140,
-  "pose": "cast_seal_cross",
+  "pose": "jutsu_inabikari",
   "ai": [
    0,
    14
@@ -4885,7 +4885,7 @@
   "type": "INSTANT",
   "chakra": 28,
   "cooldown": 90,
-  "pose": "cast_spin",
+  "pose": "jutsu_inazuma_guruma",
   "ai": [
    2,
    12
@@ -4987,7 +4987,7 @@
   "upkeep": 14,
   "chakra": 32,
   "cooldown": 180,
-  "pose": "cast_seal_hold",
+  "pose": "jutsu_raigasa",
   "ai": [
    0,
    10

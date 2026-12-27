@@ -763,5 +763,198 @@
         "attenuation_distance": 176
       }
     ]
+  },
+  "raiton.raigasa.hiraku": {
+    "subtitle": "subtitles.ninkai.raiton.raigasa.hiraku",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigasa/hiraku",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "raiton.raigasa.loop": {
+    "subtitle": "subtitles.ninkai.raiton.raigasa.loop",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigasa/loop",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "raiton.raigasa.uke": {
+    "subtitle": "subtitles.ninkai.raiton.raigasa.uke",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigasa/uke_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:raiton/raigasa/uke_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:raiton/raigasa/uke_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "raiton.raigasa.tamaru": {
+    "subtitle": "subtitles.ninkai.raiton.raigasa.tamaru",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigasa/tamaru_1",
+        "attenuation_distance": 20
+      },
+      {
+        "name": "ninkai:raiton/raigasa/tamaru_2",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "raiton.raigasa.hanatsu": {
+    "subtitle": "subtitles.ninkai.raiton.raigasa.hanatsu",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigasa/hanatsu",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "raiton.raigasa.hajike": {
+    "subtitle": "subtitles.ninkai.raiton.raigasa.hajike",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigasa/hajike_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/raigasa/hajike_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:raiton/raigasa/hajike_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "raiton.raigasa.tojiru": {
+    "subtitle": "subtitles.ninkai.raiton.raigasa.tojiru",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/raigasa/tojiru",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "raiton.dendendaiko.den": {
+    "subtitle": "subtitles.ninkai.raiton.dendendaiko.den",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/dendendaiko/den_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:raiton/dendendaiko/den_2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "raiton.dendendaiko.dededen": {
+    "subtitle": "subtitles.ninkai.raiton.dendendaiko.dededen",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/dendendaiko/dededen",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "raiton.inazuma_guruma.tobu": {
+    "subtitle": "subtitles.ninkai.raiton.inazuma_guruma.tobu",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/inazuma_guruma/tobu",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "raiton.inazuma_guruma.loop": {
+    "subtitle": "subtitles.ninkai.raiton.inazuma_guruma.loop",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/inazuma_guruma/loop",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "raiton.inazuma_guruma.kezuru": {
+    "subtitle": "subtitles.ninkai.raiton.inazuma_guruma.kezuru",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/inazuma_guruma/kezuru_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:raiton/inazuma_guruma/kezuru_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:raiton/inazuma_guruma/kezuru_3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "raiton.inazuma_guruma.haneru": {
+    "subtitle": "subtitles.ninkai.raiton.inazuma_guruma.haneru",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/inazuma_guruma/haneru",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "raiton.inazuma_guruma.kakato": {
+    "subtitle": "subtitles.ninkai.raiton.inazuma_guruma.kakato",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/inazuma_guruma/kakato",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "raiton.inabikari.pachin": {
+    "subtitle": "subtitles.ninkai.raiton.inabikari.pachin",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/inabikari/pachin",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "raiton.inabikari.yaku": {
+    "subtitle": "subtitles.ninkai.raiton.inabikari.yaku",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/inabikari/yaku",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "raiton.inabikari.utsu": {
+    "subtitle": "subtitles.ninkai.raiton.inabikari.utsu",
+    "sounds": [
+      {
+        "name": "ninkai:raiton/inabikari/utsu_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:raiton/inabikari/utsu_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:raiton/inabikari/utsu_3",
+        "attenuation_distance": 40
+      }
+    ]
   }
 }

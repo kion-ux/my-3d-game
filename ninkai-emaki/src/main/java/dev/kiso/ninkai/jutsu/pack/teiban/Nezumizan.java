@@ -242,7 +242,8 @@ public final class Nezumizan extends Jutsu {
         if (up == 0) p = me.position();
         float yaw = (float) (Mth.atan2(back.x, -back.z) * Mth.RAD_TO_DEG);
         ctx.fxOn("noboru").pos(me.position()).target(g).params((float) up).send();
-        utsuru(me, p.add(0, up, 0), yaw, up > 3 ? 62 : 25);
+        // 見下ろすのは絵の側の目線に任せる。首そのものを下げると、終わった後も足もとを見たままになる
+        utsuru(me, p.add(0, up, 0), yaw, 8);
         CutGuard.moved(ctx);
         me.setDeltaMovement(0, 0.10, 0);
         NkAnim.play(me, "jutsu_nezumizan_shime");

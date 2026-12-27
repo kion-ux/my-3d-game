@@ -46,6 +46,25 @@ public final class ChikeiLab {
                 for (var v : dev.kiso.ninkai.world.chikei.Meisho.list(land, cx, cz, size * step / 2)) System.out.println(v);
                 continue;
             }
+            if (a[0].equals("kawa")) { // 川筋: size 歩ずつ step ブロック進む。両岸60ブロックの高さと、山の度合い
+                double x = cx, z = cz, px = 0, pz = -1;
+                for (int n = 0; n < size; n++) {
+                    Land.View w = land.view((int) x, (int) z);
+                    double hi = Math.max(land.view((int) (x - pz * 40), (int) (z + px * 40)).height(), 0), lo = land.view((int) (x + pz * 40), (int) (z - px * 40)).height();
+                    if (n % 4 == 0) System.out.printf("%d %d m%.1f 川%.0f 底%.0f 岸%.0f/%.0f%n", (int) x, (int) z, w.m(), w.g(), w.height(), hi, lo);
+                    double gx = (land.view((int) x + 6, (int) z).g() - land.view((int) x - 6, (int) z).g()) / 12, gz = (land.view((int) x, (int) z + 6).g() - land.view((int) x, (int) z - 6).g()) / 12, l = Math.max(0.05, Math.hypot(gx, gz));
+                    double pull = Math.max(-4, Math.min(4, w.g() / l)), tx = -gz / l, tz = gx / l;
+                    if (tx * px + tz * pz < 0) {
+                        tx = -tx;
+                        tz = -tz;
+                    }
+                    x += tx * step - gx / l * pull;
+                    z += tz * step - gz / l * pull;
+                    px = tx;
+                    pz = tz;
+                }
+                continue;
+            }
             if (a[0].equals("trees")) { // 大杉を1本ずつ（根もとの高さ、山の度合い、川筋まで）
                 for (var v : dev.kiso.ninkai.world.chikei.Meisho.trees(land, cx, cz, size * step / 2)) {
                     Land.View w = land.view(v.x(), v.z());

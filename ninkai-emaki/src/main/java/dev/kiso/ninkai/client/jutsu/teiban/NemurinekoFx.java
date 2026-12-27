@@ -32,8 +32,8 @@ public final class NemurinekoFx {
     private static final FxRamp HOWA = FxRamp.stops(0F, 0x5A4A7A, 0.3F, 0xA078A8, 0.58F, 0xE0A6BC, 0.82F, 0xF8D8D8, 1F, 0xFFF8EE);
     private static final FxRamp KUZU = FxRamp.stops(0F, 0x4A2E18, 0.4F, 0x96683C, 0.75F, 0xD2A66C, 1F, 0xF6DEB4);
     private static final FxRamp AWA = FxRamp.stops(0F, 0x8AA8C0, 0.4F, 0xBCD8E4, 0.75F, 0xE8F4F6, 1F, 0xFFFFFF);
-    /** 大きさと、術者にも横顔が見えるように斜へ構える角度 */
-    private static final float OO = 1.15F, KATAMUKI = 48;
+    /** 大きさと、術者へ顔と牡丹が見えるように左の手前を向く角度 */
+    private static final float OO = 1.15F, KATAMUKI = -122;
 
     private NemurinekoFx() {}
 
@@ -62,7 +62,6 @@ public final class NemurinekoFx {
             Vec3 mae = f.yRot(-KATAMUKI * Mth.DEG_TO_RAD);
             botan = at.add(new Vec3(mae.z, 0, -mae.x).scale(9.8 / 16 * OO)).add(mae.scale(4.2 / 16 * OO)).add(0, 7.4 / 16 * OO, 0);
             kezuri(16, 0.16F);
-            System.out.println("[ramp-probe] full=" + (FxRamp.stops(0F, 0x010203, 1F, 0x030201) == FxRamp.SMOKE)); // TEMP
             if (c.mine() && c.entity() instanceof LivingEntity me) {
                 CutList l = CutList.of(me, JutsuRank.C);
                 l.gaze(3, 5, () -> at.add(0, 0.5, 0), 0.5F).gaze(AKUBI + 16, 8, null, 0);
@@ -105,9 +104,9 @@ public final class NemurinekoFx {
             float kuru = CoreCurve.smooth((a - USUME + 14) / 12F), saru = CoreCurve.smooth((a - USUME - 7) / 16F);
             if (saru >= 1) return;
             Vec3 yoko = new Vec3(f.z, 0, -f.x), eda = botan;
-            Vec3 p = eda.add(yoko.scale(4 * (1 - kuru))).add(0, 2.4 * (1 - kuru) + 0.12 * Math.sin(kuru * Math.PI), 0).add(yoko.scale(3.5 * saru)).add(f.scale(-2.5 * saru)).add(0, 3.4 * saru, 0);
+            Vec3 p = eda.add(yoko.scale(4 * (1 - kuru))).add(0, 2.4 * (1 - kuru) + 0.12 * Math.sin(kuru * Math.PI), 0).add(yoko.scale(3.8 * saru)).add(f.scale(-0.6 * saru)).add(0, 3.4 * saru, 0);
             boolean tobu = kuru < 0.98F || saru > 0.01F;
-            Vec3 muki = saru > 0.01F ? yoko.add(f.scale(-0.7)) : kuru < 0.98F ? yoko.scale(-1) : f.scale(0.4).add(yoko.scale(-1));
+            Vec3 muki = saru > 0.01F ? yoko.add(f.scale(-0.2)) : kuru < 0.98F ? yoko.scale(-1) : yoko.add(f.scale(-0.55));
             float hane = tobu ? 62 * Mth.sin(a * 2.3F) : 78, kubi = tobu ? 0 : 24 * Mth.sin(a * 0.7F);
             d.at(p).face(muki.normalize()).scale(1.35F);
             d.push().scale(0.075F, 0.07F, 0.115F).sphere(ti, 1).pop();

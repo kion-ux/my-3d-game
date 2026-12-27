@@ -49,6 +49,7 @@ public final class ShouryouumaFx {
     private ShouryouumaFx() {}
 
     public static void register() {
+        Tuti.oku();
         FxRegistry.register("kuchiyose/shouryouuma/oku", c -> {
             if (!(c.entity() instanceof LivingEntity me)) return;
             Jin old = IMA.get(me.getId());

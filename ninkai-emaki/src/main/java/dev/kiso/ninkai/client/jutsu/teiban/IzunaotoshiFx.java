@@ -51,6 +51,7 @@ public final class IzunaotoshiFx {
     private IzunaotoshiFx() {}
 
     public static void register() {
+        Tuti.oku();
         FxRegistry.register("taijutsu/izunaotoshi/kumu", c -> {
             if (!(c.entity() instanceof LivingEntity me) || !(c.level.getEntity((int) c.param(5, -1)) instanceof LivingEntity e)) return;
             Vec3 b = c.target;

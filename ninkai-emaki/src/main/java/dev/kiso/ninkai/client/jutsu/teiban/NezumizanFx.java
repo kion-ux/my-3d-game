@@ -67,6 +67,7 @@ public final class NezumizanFx {
     private NezumizanFx() {}
 
     public static void register() {
+        Tuti.oku();
         Utsushi.init();
         FxRegistry.register("ninpo/nezumizan/fueru", c -> {
             if (!(c.entity() instanceof LivingEntity e)) return;

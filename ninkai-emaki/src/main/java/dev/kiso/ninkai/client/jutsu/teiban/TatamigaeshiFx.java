@@ -38,6 +38,7 @@ public final class TatamigaeshiFx {
     private TatamigaeshiFx() {}
 
     public static void register() {
+        Tuti.oku();
         FxRegistry.register("ninpo/tatamigaeshi/tatsu", c -> {
             if (c.entity() == null) return;
             Zashiki old = IMA.get(c.entity().getId());

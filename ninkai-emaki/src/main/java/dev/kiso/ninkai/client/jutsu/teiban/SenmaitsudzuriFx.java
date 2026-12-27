@@ -47,6 +47,7 @@ public final class SenmaitsudzuriFx {
     private SenmaitsudzuriFx() {}
 
     public static void register() {
+        Tuti.oku();
         FxRegistry.register("fuuin/senmaitsudzuri/nageru", c -> {
             if (!(c.entity() instanceof LivingEntity me)) return;
             Obi old = IMA.get(me.getId());

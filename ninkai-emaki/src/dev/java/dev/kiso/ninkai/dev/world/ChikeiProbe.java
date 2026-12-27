@@ -263,6 +263,7 @@ public final class ChikeiProbe {
     private static void ito(ServerLevel l, int x0, int z0, int r) {
         Copy c = new Copy(l, x0, z0, r);
         Land land = LandSculpt.of(l.getChunkSource().randomState());
+        StringBuilder miss = new StringBuilder();
         for (int kind = 0; kind < 3; kind++) {
             int n = 0, ok = 0, run = 0, worst = 0, roads = 0;
             double sum = 0;
@@ -307,7 +308,10 @@ public final class ChikeiProbe {
                             ok++;
                             sum += best;
                             run = 0;
-                        } else worst = Math.max(worst, run += 12);
+                        } else {
+                            worst = Math.max(worst, run += 12);
+                            if (kind == 1) miss.append(String.format(Locale.ROOT, "%d/%s ", c.h[q], l.getBiome(new BlockPos(bx, c.h[q], bz)).unwrapKey().get().location().getPath()));
+                        }
                         x += tx * 12;
                         z += tz * 12;
                     }
@@ -315,6 +319,7 @@ public final class ChikeiProbe {
                 }
             }
             say("  糸 %s: %d 本 %d 点のうち %.1f%%、掛かり先まで平均 %.0f、最長の途切れ %d", kind == 0 ? "谷" : kind == 1 ? "山腹" : "平地", roads, n, 100.0 * ok / Math.max(1, n), sum / Math.max(1, ok), worst);
+            if (kind == 1) say("  掛からない山腹（高さ/バイオーム）: %s", miss);
         }
     }
 

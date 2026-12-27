@@ -106,7 +106,7 @@ final class SunaTokageFx {
             float pitch = (float) Math.toDegrees(Math.asin(Mth.clamp(n.y, -1, 1))), yaw = (float) Math.toDegrees(Mth.atan2(f.x, f.z));
             mo.play("suna_tokage/hashiru", 1.15F);
             d.at(o).rotY(yaw).rotX(-pitch).scale(0.35F + 0.65F * on, (0.35F + 0.65F * on) * (1 - 0.6F * off), 0.35F + 0.65F * on);
-            FxStyle s = mo.skin(SUNA).lit(1).glow(0).bloom(0).soft(0).edge(0.02F, 0.30F).edgeSoft(0.15F).erode(Math.max(1 - on, off));
+            FxStyle s = mo.skin(SUNA).heat(1.32F).lit(1).glow(0).bloom(0).soft(0).edge(0.02F, 0.30F).edgeSoft(0.15F).erode(Math.max(1 - on, off));
             mo.draw(d, 0.86F, s);
         });
         // 走った跡: 足もとから左右へ切れ上がる砂と、地面に残るくねり
@@ -186,7 +186,7 @@ final class SunaTokageFx {
             float off = smooth((age - len + 7) / 7F);
             mo.play("tokage_o/haneru", 0.55F + 0.9F * tsukare);
             d.at(at.add(0, 0.02 + 0.85 * hop + 0.5 * last, 0)).rotY(yaw + 300 * smooth(age / 9F) + 16 * Mth.sin(age * 0.21F)).rotZ(360 * CoreCurve.out(age / 9F) * (age < 9 ? 1 : 0)).scale(1, 1 - 0.7F * off, 1);
-            mo.draw(d, 0.86F, mo.skin(SUNA).lit(1).glow(0).bloom(0).soft(0).edge(0.02F, 0.3F).edgeSoft(0.15F).erode(off));
+            mo.draw(d, 0.86F, mo.skin(SUNA).heat(1.32F).lit(1).glow(0).bloom(0).soft(0).edge(0.02F, 0.3F).edgeSoft(0.15F).erode(off));
         });
         c.every(len, t -> {
             if (t < 2 || t % 4 != 0) return;

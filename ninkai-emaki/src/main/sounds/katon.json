@@ -1001,5 +1001,72 @@
         "attenuation_distance": 16
       }
     ]
+  },
+  "katon.tsuri_chouchin.tomosu": {
+    "subtitle": "subtitles.ninkai.katon.tsuri_chouchin.tomosu",
+    "sounds": [
+      {
+        "name": "ninkai:katon/tsuri_chouchin/tomosu",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "katon.tsuri_chouchin.tsuru": {
+    "subtitle": "subtitles.ninkai.katon.tsuri_chouchin.tsuru",
+    "sounds": [
+      {
+        "name": "ninkai:katon/tsuri_chouchin/tsuru",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "katon.tsuri_chouchin.akari": {
+    "subtitle": "subtitles.ninkai.katon.tsuri_chouchin.akari",
+    "sounds": [
+      {
+        "name": "ninkai:katon/tsuri_chouchin/akari",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "katon.tsuri_chouchin.kiru": {
+    "subtitle": "subtitles.ninkai.katon.tsuri_chouchin.kiru",
+    "sounds": [
+      {
+        "name": "ninkai:katon/tsuri_chouchin/kiru",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "katon.tsuri_chouchin.ochiru": {
+    "subtitle": "subtitles.ninkai.katon.tsuri_chouchin.ochiru",
+    "sounds": [
+      {
+        "name": "ninkai:katon/tsuri_chouchin/ochiru",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "katon.tsuri_chouchin.wareru": {
+    "subtitle": "subtitles.ninkai.katon.tsuri_chouchin.wareru",
+    "sounds": [
+      {
+        "name": "ninkai:katon/tsuri_chouchin/wareru_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:katon/tsuri_chouchin/wareru_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "katon.tsuri_chouchin.abura": {
+    "subtitle": "subtitles.ninkai.katon.tsuri_chouchin.abura",
+    "sounds": [
+      {
+        "name": "ninkai:katon/tsuri_chouchin/abura",
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

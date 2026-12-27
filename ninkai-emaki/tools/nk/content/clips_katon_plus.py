@@ -285,7 +285,48 @@ def jutsu_kagerou_giri():
     return c
 
 
-ALL = [jutsu_sanjakudama, jutsu_sanjakudama_hi, jutsu_sanjakudama_uchi, jutsu_sanjakudama_mie, jutsu_mandoue_hold, jutsu_mandoue, jutsu_kiseru, jutsu_kagerou_giri]
+# ================================================================ 吊り提灯
+# 掛ける手つきは軽い。店を開ける宵の、毎日の仕事のように
+def jutsu_tsuri_chouchin():
+    """つまんだ火を胸の前から、背伸びして見えない軒へひょいと掛ける(3.5)。手を離し、出来を仰ぎ見て、降ろす"""
+    c = cast('jutsu_tsuri_chouchin', 26, fade=(1, 7))
+    b = dict(STAND, reachw_r=1, reachw_l=1)
+    T = dict(b, foot_r=(2.2, 0, -.6, 0, 8), foot_l=(-2.2, 0, 1.0, 0, 10))
+    U = dict(b, foot_r=(2.2, .2, -2.8, 14, 4), foot_l=(-2.4, .6, 1.8, -26, 12), knee_r=2, knee_l=2)
+    c.key(0, T, hips=(-3, 10, 0), hips_pos=(0, -1.6, 0), chest=(-8, 12, 0), head=(-6, -16, 0), reach_r=(1.4, 18.4, -7.4), elbow_r=36, reach_l=(-5.4, 14.0, -3.6), elbow_l=40)
+    c.key(1.2, T, hips=(-5, 14, 0), hips_pos=(0, -2.4, .2), chest=(-10, 16, 0), head=(4, -20, 0), reach_r=(1.0, 16.6, -6.8), elbow_r=40, reach_l=(-5.6, 13.6, -3.4), elbow_l=42, ease='out_quad')
+    c.key(3.5, U, hips=(3, -12, 2), hips_pos=(.4, .9, -1.4), torso=(3, -5, 0), chest=(8, -14, 3), head=(14, 16, -2), reach_r=(5.6, 32.6, -8.4), elbow_r=10, reach_l=(-7.4, 14.6, 2.0), elbow_l=24, ease='out_expo')
+    c.key(6, U, hips=(3, -13, 2), hips_pos=(.4, 1.1, -1.5), torso=(3, -5, 0), chest=(9, -15, 3), head=(16, 17, -2), reach_r=(5.8, 33.0, -8.4), elbow_r=8, reach_l=(-7.6, 14.8, 2.2), elbow_l=24, ease='linear')
+    # 離した手が、ぱっと退く
+    c.key(8.4, T, hips=(1, -6, 0), hips_pos=(0, -.6, -.4), chest=(6, -8, 0), head=(18, 10, 4), reach_r=(8.6, 27.4, -6.0), elbow_r=22, reach_l=(-6.6, 13.2, .6), elbow_l=30, ease='out_cubic')
+    c.key(14, T, hips=(0, -4, 0), hips_pos=(0, -.4, -.2), chest=(5, -6, 0), head=(17, 7, 6), reach_r=(8.4, 21.6, -4.8), elbow_r=30, reach_l=(-6.2, 12.8, 0), elbow_l=30, ease='inout_sine')
+    c.key(26, STAND, foot_r=(2.1, 0, .4, 0, 8), foot_l=(-2.1, 0, -.4, 0, 6), hips_pos=(0, -.3, 0), reach_r=(5.6, 13, -1.2), reach_l=(-5.6, 13, -1.2), reachw_r=1, reachw_l=1, ease='inout_sine')
+    c.lag(chest=.2, arm_r=.2, arm_l=.6)
+    c.view('r', [(0, (3.4, -5.2, -11.0), (9.6, -12.0, -4.4), 30), (1.2, (3.0, -6.0, -10.6), (9.0, -12.8, -4.0), 30, 'out_quad'), (3.5, (5.4, 2.6, -12.4), (11.6, -7.0, -5.0), 60, 'out_expo'), (6, (5.6, 3.0, -12.4), (11.8, -6.6, -5.0), 60), (8.4, (8.6, .4, -11.2), (13.8, -8.4, -4.2), 84, 'out_cubic'), (15, *FP_OFF_R, 'inout_sine')])
+    c.view('l', [(0, *FP_OFF_L), (26, *FP_OFF_L)])
+    c.cam(rot=[[0, 0, 0, 0], [1.2, .8, .6, 0, 'out_quad'], [3.5, -1.6, -.6, -.8, 'out_expo'], [8.4, .4, 0, .4, 'inout_sine'], [15, 0, 0, 0, 'inout_sine'], [26, 0, 0, 0]])
+    return c
+
+
+def jutsu_tsuri_chouchin_kiru():
+    """顔の横へ指を鋏に立て(4)、ちょきりと外へ払う(5)。落ちる方へは目もくれず、半身で残る"""
+    c = cast('jutsu_tsuri_chouchin_kiru', 28, fade=(1, 7))
+    b = dict(STAND, reachw_r=1, reachw_l=1)
+    T = dict(b, foot_r=(2.8, 0, -1.8, 0, 14), foot_l=(-2.6, 0, 2.4, 0, 12), knee_r=5)
+    c.key(0, T, hips=(-2, 8, 0), hips_pos=(0, -1.2, 0), chest=(-4, 10, 0), head=(0, -14, 0), reach_r=(1.0, 20.0, -7.0), elbow_r=36, reach_l=(-5.6, 13.0, -2.6), elbow_l=40)
+    c.key(3, T, hips=(-3, 20, 0), hips_pos=(0, -2.0, .4), torso=(0, 6, 0), chest=(-4, 22, 0), head=(4, -40, 3), reach_r=(-4.6, 25.4, -6.0), elbow_r=44, reach_l=(-6.2, 12.4, -.6), elbow_l=48, ease='out_cubic')
+    c.key(4.2, T, hips=(-3, 22, 0), hips_pos=(0, -2.1, .5), torso=(0, 6, 0), chest=(-4, 24, 0), head=(4, -43, 3), reach_r=(-5.0, 25.6, -5.8), elbow_r=44, reach_l=(-6.2, 12.4, -.6), elbow_l=48)
+    c.key(5.4, T, hips=(-5, -22, 0), hips_pos=(0, -2.8, -.6), torso=(-3, -8, 0), chest=(-6, -26, 0), head=(2, 40, -4), reach_r=(14.4, 22.4, -2.2), elbow_r=8, reach_l=(-7.6, 13.4, .8), elbow_l=34, ease='out_expo')
+    c.key(15, T, hips=(-5, -21, 0), hips_pos=(0, -2.6, -.6), torso=(-3, -8, 0), chest=(-5, -25, 0), head=(-6, 38, -4), reach_r=(14.2, 21.6, -1.8), elbow_r=10, reach_l=(-7.4, 13.2, .8), elbow_l=34, ease='out_sine')
+    c.key(28, STAND, foot_r=(2.1, 0, .4, 0, 8), foot_l=(-2.1, 0, -.4, 0, 6), hips_pos=(0, -.3, 0), reach_r=(5.6, 13, -1.2), reach_l=(-5.6, 13, -1.2), reachw_r=1, reachw_l=1, ease='inout_sine')
+    c.lag(chest=.2, arm_r=.2, arm_l=.6)
+    c.view('r', [(0, (2.6, -5.0, -11.0), (9.0, -12.0, -4.4), 30), (3, (-.4, -4.6, -10.6), (7.2, -11.6, -4.4), 40, 'out_cubic'), (4.2, (-.6, -4.5, -10.5), (7.0, -11.5, -4.3), 40), (5.4, (10.8, -3.6, -10.4), (15.0, -9.6, -3.2), 92, 'out_expo'), (13, (11.2, -4.0, -10.2), (15.4, -10.0, -3.0), 92, 'out_sine'), (20, *FP_OFF_R, 'inout_sine')])
+    c.view('l', [(0, *FP_OFF_L), (28, *FP_OFF_L)])
+    c.cam(rot=[[0, 0, 0, 0], [4, .4, 1.0, -.8, 'out_cubic'], [5.4, .2, -1.2, 1.4, 'out_expo'], [14, 0, 0, 0, 'inout_sine'], [28, 0, 0, 0]])
+    return c
+
+
+ALL = [jutsu_sanjakudama, jutsu_sanjakudama_hi, jutsu_sanjakudama_uchi, jutsu_sanjakudama_mie, jutsu_mandoue_hold, jutsu_mandoue, jutsu_kiseru, jutsu_kagerou_giri, jutsu_tsuri_chouchin, jutsu_tsuri_chouchin_kiru]
 
 
 def clips():

@@ -346,7 +346,55 @@ def kiseru():
     return m
 
 
-MODELS = dict(kiseru=(kiseru, list), teshoku=(teshoku, list), shokudai=(shokudai, list), sanjaku_zutsu=(sanjaku_zutsu, zutsu_moves), sanjakudama=(sanjakudama, list), hyoushigi=(hyoushigi, list))
+BENI = (0x5A0A10, 0xD8281C, 0xFF7A46)
+MOJI = '火の用心御'
+
+
+def chouchin(ji):
+    """赤い吊り提灯: 竹ひごの畝が十一段、黒塗りの重化に金の縁、下に房。原点は胴の中心"""
+    def build():
+        m = Model(f'jutsu/chouchin_{MOJI.index(ji)}', density=4, seed=351, max_size=512)
+        b = m.bone('dou', None, (0, 0, 0))
+        N, H, R = 11, 7.2, 6.4
+
+        def r_at(y):
+            k = min(1.0, abs(y) / H)
+            return 2.9 + (R - 2.9) * (1 - k ** 2.6) ** .62
+        prof = []
+        for i in range(N * 2 + 1):                      # ひごの所で張り、間で紙がへこむ
+            y = H - 2 * H * i / (N * 2)
+            prof.append((r_at(y) * (1.0 if i % 2 == 0 else .945), y))
+
+        @layer
+        def tomori(c):
+            """中の火: 腹の下寄りが明るく、ひごは影の筋、上は煤ける"""
+            y = c.P[..., 1]
+            g = np.clip(1.05 - np.abs(y + 1.4) / 7.4, 0, 1)
+            rib = np.abs(((y + H) / (2 * H) * N) % 1 - .5) * 2      # 1=ひご
+            c.tone += .34 * g - .20 * (rib > .80) + .10 * (fbm(c.P, .9, 7, 2) - .5)
+            a = np.arctan2(c.P[..., 0], -c.P[..., 2]) / (2 * math.pi) * 8 % 1
+            c.tone[a < .035] -= .12                      # 貼り継ぎ
+        b.lathe(prof, paper(BENI, .46) + tomori() + moji(ji, (-3.4, -3.9, 3.4, 3.9), 0x14070C, uv=lambda c: (-c.P[..., 0] * np.where(c.P[..., 2] < 0, 1, 99), -c.P[..., 1])) + moji(ji, (-3.4, -3.9, 3.4, 3.9), 0x14070C, uv=lambda c: (c.P[..., 0] * np.where(c.P[..., 2] > 0, 1, 99), -c.P[..., 1])), segs=18, density=5, two_sided=False, smooth=False, name='kami')
+        for s in (1, -1):
+            nuri = P.lacquer((0x08060A, 0x1C1418, 0x5A4A50), tone=.44)
+            q = [(2.6, H + 1.5), (3.35, H + 1.4), (3.45, H - .1), (3.0, H - .35)]
+            b.lathe(q if s > 0 else [(r, -y) for r, y in q[::-1]], nuri, segs=14, density=4, two_sided=False, name='juuke')
+            b.torus((0, s * (H + 1.42), 0), 3.1, .30, gold(tone=.58), segs=16, ring=5, axis='y', density=4, name='kin')
+        b.lathe([(.02, H + 1.3), (2.7, H + 1.3)], P.ember(tone=.78), segs=12, density=4, two_sided=False, name='kuchi')
+        b.torus((0, H + 3.3, 0), 2.1, .20, steel(KURO, tone=.5), segs=12, ring=4, axis='z', density=4, arc=(0, 180), name='tsuru')
+        # 房: 金の玉と、揺れる赤い糸
+        t = m.bone('fusa', 'dou', (0, -H - 1.3, 0), dyn=dict(stiff=.10, damp=.90, grav=.6, drag=.9, limit=[60, 30, 60]))
+        t.tube([(0, -H - 1.3, 0), (0, -H - 2.9, 0)], [.24, .24], rope(BENI, 1.0, .52), segs=5, n=3, density=4, name='himo')
+        t.lathe([(.02, -H - 2.7), (.85, -H - 3.2), (.85, -H - 3.9), (.4, -H - 4.4)], gold(tone=.56), segs=8, density=4, two_sided=False, name='tama')
+        u = m.bone('ito', 'fusa', (0, -H - 4.2, 0), dyn=dict(stiff=.08, damp=.90, grav=.7, drag=.9, limit=[70, 30, 70]))
+        u.lathe([(.4, -H - 4.2), (.75, -H - 4.8), (.95, -H - 8.4), (.8, -H - 8.6)], P.straw(BENI, .56), segs=9, density=4, two_sided=True, name='ito')
+        m.locator('hi', 'dou', (0, -1.4, 0))
+        m.locator('tsuri', 'dou', (0, H + 5.4, 0))
+        return m
+    return build
+
+
+MODELS = dict({f'chouchin_{i}': (chouchin(j), list) for i, j in enumerate(MOJI)}, kiseru=(kiseru, list), teshoku=(teshoku, list), shokudai=(shokudai, list), sanjaku_zutsu=(sanjaku_zutsu, zutsu_moves), sanjakudama=(sanjakudama, list), hyoushigi=(hyoushigi, list))
 
 
 def view(name, out):

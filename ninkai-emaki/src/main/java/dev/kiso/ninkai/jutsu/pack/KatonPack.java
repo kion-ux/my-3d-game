@@ -20,6 +20,7 @@ import dev.kiso.ninkai.jutsu.pack.katon.Sanjakudama;
 import dev.kiso.ninkai.jutsu.pack.katon.ShakunetsuIbuki;
 import dev.kiso.ninkai.jutsu.pack.katon.Shiranui;
 import dev.kiso.ninkai.jutsu.pack.katon.Suzaku;
+import dev.kiso.ninkai.jutsu.pack.katon.TsuriChouchin;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** 火遁の術を登録する。 */
@@ -64,6 +65,9 @@ public final class KatonPack {
 
     public static final DeferredHolder<Jutsu, KagerouGiri> KAGEROU_GIRI = NkJutsu.register(S, "kagerou_giri",
         () -> new KagerouGiri(Jutsu.props(S, JutsuRank.C, U, TATSU, TORA).chakra(28).cooldown(100).pose("jutsu_kagerou_giri").ai(2, 9)));
+
+    public static final DeferredHolder<Jutsu, TsuriChouchin> TSURI_CHOUCHIN = NkJutsu.register(S, "tsuri_chouchin",
+        () -> new TsuriChouchin(Jutsu.props(S, JutsuRank.C, I, U, TORA).chakra(22).cooldown(30).pose("jutsu_tsuri_chouchin").ai(4, 22)));
 
     private KatonPack() {}
 

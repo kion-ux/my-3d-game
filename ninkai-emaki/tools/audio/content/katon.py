@@ -1070,3 +1070,81 @@ def _(k):
     t = T(s)
     y = tvf(noise(s, 4180, .6), 350, np.interp(t, [0, .06, .16, s], [1200, 3600, 1300, 500]), res=5) * env(s, (0, 0), (.004, .6), (.06, 1), (.16, .1), (s, 0)) * 1.2
     return lp(drive(y + mix(s, (smack(.3, 4181, 500, 2600, .010) * .7 + sine(glide(.3, 520, 330, .02)) * hit(.3, .001, .03) * .5, .07, .8)) + crackle(s, 4182, np.interp(t, [0, .08, .3, s], [0, 110, 30, 0]), body=1.4) * .5, 1.4), 3400)
+
+
+# ---------------------------------------------------------------- 吊り提灯
+
+@sound('katon.tsuri_chouchin.tomosu', ja='指先に火をともす', en='A flame is lit on a fingertip', dist=16)
+def _(k):
+    s = .55
+    t = T(s)
+    y = tvf(noise(s, 4201, .7), 320, np.interp(t, [0, .03, .14, s], [900, 3000, 1300, 600]), res=4) * env(s, (0, 0), (.003, 1), (.06, .8), (.18, .15), (s, 0)) * 1.1
+    fly = tvf(noise(s, 4202, .5), 500, np.interp(t, [0, .10, .22, s], [800, 1400, 2600, 1200]), res=6) * env(s, (0, 0), (.07, 0), (.16, .7), (.26, 0), (s, 0)) * .7
+    return lp(drive(y + fly + smack(s, 4203, 500, 2800, .010) * .7 + sine(glide(s, 480, 320, .02)) * hit(s, .001, .04) * .6, 1.4), 3800)
+
+
+@sound('katon.tsuri_chouchin.tsuru', ja='提灯がからりと伸びる', en='A paper lantern drops open', dist=24)
+def _(k):
+    """糸が張る → 竹ひごが上から順に、からららと伸びる → ぽっと灯る → 金具が小さく鳴る"""
+    s = 1.3
+    t = T(s)
+    y = koto(740, .5, 4210) * .30
+    layers = [(y, 0, 1)]
+    for i in range(11):
+        at = .06 + .018 * i + .0009 * i * i
+        layers.append((wood(.12, 620 + 46 * i, 4212 + i, .012) * .7 + smack(.12, 4230 + i, 700, 3200, .008) * .6, at, .55 + .035 * i))
+    paper = tvf(noise(s, 4245, .4), 700, 3400, res=3) * env(s, (0, 0), (.05, .1), (.22, .6), (.34, 0), (s, 0)) * .5
+    pop = tvf(noise(s, 4246, .9), 180, np.interp(t, [0, .30, .36, .55, s], [400, 500, 2600, 900, 400])) * env(s, (0, 0), (.29, 0), (.32, 1), (.5, .3), (.9, 0), (s, 0)) * 1.0
+    layers += [(paper, 0, 1), (pop, 0, 1), (sine(glide(.4, 330, 210, .05)) * hit(.4, .003, .09), .30, .7), (metal(.6, 1180, 4247, .10, .6), .40, .16)]
+    return reverb(drive(mix(s, *layers), 1.5), .7, .10)
+
+
+@sound('katon.tsuri_chouchin.akari', ja='提灯が夜風に揺れる', en='A lantern sways in the night breeze', loop=True, dist=12)
+def _(k):
+    s = 5.0
+    t = T(s)
+    f = tvf(noise(s, 4250, 1.0), 160, 900 + 260 * np.sin(2 * np.pi * 2 * t / s), res=2) * wobble(s, 7, .35, 4251) * .6
+    paper = tvf(noise(s, 4252, .4), 900, 3000, res=3) * np.clip(np.sin(2 * np.pi * 3 * t / s) - .55, 0, 1) * .7
+    y = f + paper + crackle(s, 4253, np.full(len(t), 3.0), body=1.3) * .35
+    for at in (.9, 3.1):
+        y += mix(s, (wood(.3, 410, 4254 + int(at), .05) * .5, at, .35))
+    return loop(y, .5)
+
+
+@sound('katon.tsuri_chouchin.kiru', ja='指が糸を切る', en='Fingers snip the thread', dist=32)
+def _(k):
+    """ちょきり。張った糸が順に、びん、と逃げる"""
+    s = 1.0
+    snip = metal(.4, 1760, 4260, .05, .8) * .5 + smack(.4, 4261, 900, 3800, .009) * 1.2 + sine(glide(.4, 640, 380, .015)) * hit(.4, .0008, .04) * .8
+    y = mix(s, (snip * .7, 0, .7), (snip, .045, 1), (koto(988, .6, 4262), .06, .5), (koto(784, .6, 4263), .10, .4), (koto(1175, .5, 4264), .15, .3))
+    return reverb(drive(y, 1.5), .7, .12)
+
+
+@sound('katon.tsuri_chouchin.ochiru', ja='提灯が落ちる', en='A lantern comes down', dist=32)
+def _(k):
+    s = .9
+    t = T(s)
+    y = tvf(noise(s, 4270, .7), 260, np.interp(t, [0, .5, s], [700, 2600, 3000]), res=4) * wobble(s, 24, .5, 4271) * env(s, (0, 0), (.004, .5), (.45, 1), (.7, .4), (s, 0)) * 1.0
+    tone = sine(np.interp(t, [0, .6, s], [620, 300, 250]) * (1 + .02 * np.sin(2 * np.pi * 11 * t))) * env(s, (0, 0), (.004, .6), (.5, .35), (s, 0)) * .35
+    return drive(y + tone + mix(s, (koto(880, .5, 4272), 0, .5), (wood(.2, 520, 4273, .02), .01, .6)), 1.5)
+
+
+@sound('katon.tsuri_chouchin.wareru', ja='提灯が割れて油が燃え広がる', en='The lantern bursts, spilling burning oil', var=2, dist=48)
+def _(k):
+    s = 1.9
+    q = 4280 + 20 * k
+    t = T(s)
+    tear = tvf(noise(s, q, .2), 700, np.interp(t, [0, .05, .16, s], [4200, 3200, 1500, 800]), res=3) * env(s, (0, 0), (.0008, 1), (.05, .7), (.14, 0), (s, 0)) * wobble(s, 60, .6, q + 1) * 1.1
+    fire = tvf(noise(s, q + 2, .9), 150, np.interp(t, [0, .05, .35, s], [900, 3400, 1500, 300])) * env(s, (0, 0), (.02, .8), (.12, 1), (.6, .35), (s, 0), curve=1.3) * wobble(s, 17, .5, q + 3) * 1.6
+    splash = tvf(noise(s, q + 4, .5), 350, np.interp(t, [0, .1, .3, s], [2600, 1500, 700, 400]), res=6) * env(s, (0, 0), (.004, .7), (.10, .8), (.28, 0), (s, 0)) * .8
+    body = sine(glide(s, 210, 92, .05)) * hit(s, .001, .13) * 1.3
+    ribs = [(wood(.2, 480 + 130 * i, q + 5 + i, .02), .012 + .034 * i + .01 * (i % 2), .55 - .07 * i) for i in range(6)]
+    return reverb(drive(tear + fire + splash + body + mix(s, *ribs), 1.8) + crackle(s, q + 12, np.interp(t, [0, .3, 1, s], [30, 90, 40, 0])) * .4, .9, .12, hi=3600)
+
+
+@sound('katon.tsuri_chouchin.abura', ja='油の火が舐める', en='Burning oil laps at the ground', loop=True, dist=16)
+def _(k):
+    s = 3.0
+    t = T(s)
+    y = tvf(noise(s, 4320, .9), 150, 1300 + 350 * np.sin(2 * np.pi * 2 * t / s), res=2) * wobble(s, 10, .5, 4321)
+    return loop(drive(y * 1.1 + crackle(s, 4322, np.full(len(t), 18.0), body=1.2) * .5, 1.4), .4)

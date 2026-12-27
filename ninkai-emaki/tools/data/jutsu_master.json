@@ -3903,7 +3903,7 @@
   "type": "INSTANT",
   "chakra": 22,
   "cooldown": 30,
-  "pose": "cast_raise",
+  "pose": "jutsu_tsuri_chouchin",
   "ai": [
    4,
    22

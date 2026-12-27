@@ -614,3 +614,68 @@ def kagerou_giri():
     ic.put(st)
     embers(ic, (34, 22), 26, 9, 280, 70, 8, rmin=.6)
     return ic
+
+
+@icon('katon/tsuri_chouchin')
+def tsuri_chouchin():
+    # 宵闇に並ぶ赤提灯。手前の一つは大きく、奥のひとつは糸が切れて傾き、火を引いて落ちる
+    ic = Icon(ink(SC, 167, (30, 30), 'wash', power=.7, rmp='#0a0a1e #161432 #2a1c46 #46264e #6e3048 #a04a40'))
+    BENI = ramp('#3e0812 #86141a #c8281e #f04c28 #ff8c42 #ffc878')
+    KURO = ramp('#08060e #18121e #342a3a #6e6478')
+    KN = ramp('#6a3a10 #b8801c #ecc048 #fff0a8')
+
+    def ito(l, p, w):
+        l.fill(Ribbon(p, w).mask, KN, .82, thr=.35)
+
+    def tou(c, R, H, rot, ribs, lit, ji=False):
+        """提灯一つ。胴は畝ごとに明るさが折れ、腹が一番明るい"""
+        l = Layer()
+        q = math.radians(rot)
+        dx, dy = XX - c[0], YY - c[1]
+        x, y = dx * math.cos(q) + dy * math.sin(q), -dx * math.sin(q) + dy * math.cos(q)
+        k = np.clip(np.abs(y) / H, 0, 1)
+        fr = (y / (2 * H) + .5) * ribs % 1
+        r = R * (.44 + .56 * np.sqrt(np.clip(1 - k ** 2.4, 0, 1))) + .8 * np.sin(np.pi * fr) - .2
+        m = np.clip((r - np.abs(x)) * 1.4 + .5, 0, 1) * (np.abs(y) < H)
+        u = x / np.maximum(r, 1)
+        tone = lit - .50 * np.abs(u + .12) ** 2.0 - .26 * np.clip(k - .35, 0, 1) - .20 * (fr > .80) + .08 * (fr < .3)
+        l.fill(m, BENI, np.clip(tone, .04, .98), line=1.0, ink='#1e0410')
+        for s in (-1, 1):
+            cap = np.clip((R * .50 - np.abs(x)) * 1.4 + .5, 0, 1) * (np.abs(y - s * (H + R * .10)) < R * .17)
+            l.fill(cap, KURO, np.clip(.5 - .5 * u - .1, .05, .9), line=.8, ink='#08040c')
+            rim = np.clip((R * .54 - np.abs(x)) * 1.4 + .5, 0, 1) * (np.abs(y - s * (H + R * .28)) < R * .055 + .35)
+            l.fill(rim, KN, np.clip(.75 - .5 * u, .1, .98), thr=.4)
+        a = lambda px, py: (c[0] + px * math.cos(q) - py * math.sin(q), c[1] + px * math.sin(q) + py * math.cos(q))
+        l.fill(Ribbon([a(0, H + R * .3), a(0, H + R * .62), a(0, H + R * 1.05)], [R * .10, R * .24, R * .34]).mask, BENI, np.clip(.62 - .4 * (np.mod(x, 2.2) < 1), .1, .9), line=.7, ink='#1e0410')
+        if ji:                                             # 「火」を四画で
+            J = ramp('#0a0408 #1c0a10')
+            for p, w in (([(-.2, -7.6), (-.4, -1.0), (-5.6, 7.2)], [2.2, 2.8, 1.0]), ([(-.2, -1.2), (2.6, 3.4), (6.4, 6.8)], [2.0, 2.8, 2.0]), ([(-5.6, -4.0), (-3.9, -.6)], [1.2, 2.4]), ([(5.6, -4.8), (3.2, -.8)], [2.3, 1.0])):
+                l.fill(Ribbon([a(*v) for v in p], w).mask, J, .4, thr=.4)
+        return l, a
+    # 奥の小さい灯
+    ic.glow(disc((53, 15), 6), '#ff6a2a', 9, .5)
+    k = Layer()
+    ito(k, [(53, -2), (53, 7)], 1.0)
+    ic.put(k)
+    ic.put(tou((53, 15), 5.2, 6.0, 0, 5, .80)[0], shadow=.2)
+    # 落ちていく一つ
+    f = Layer()
+    for p, w in (([(53, 48), (56, 38), (60.4, 28)], [8.6, 6.4, .8]), ([(48, 47), (48.6, 39), (52.4, 32.4)], [6.2, 4.6, .7]), ([(57, 50), (61, 43), (63.4, 37)], [5.4, 3.8, .7])):
+        r = Ribbon(p, w)
+        f.fill(r.mask, P.FIRE, np.clip(.96 - .62 * r.u - .2 * np.abs(r.v), .1, .98), line=.8, ink='#5a0c16', thr=.42)
+    ic.put(f)
+    ic.glow(f.mask() if callable(getattr(f, 'mask', None)) else disc((55, 42), 8), '#ff6a1e', 8, .5)
+    ic.put(tou((50, 52), 6.8, 7.6, 24, 6, .92)[0], shadow=.35)
+    k = Layer()
+    ito(k, [(47.6, -2), (46.4, 6), (48.6, 12), (46.2, 17), (47.8, 21)], 1.0)
+    ic.put(k)
+    # 手前の大提灯
+    ic.glow(disc((22, 31), 17), '#ff5a22', 15, .55)
+    k = Layer()
+    ito(k, [(22, -2), (22, 8)], 1.4)
+    ic.put(k)
+    l, a = tou((22, 31), 15.2, 18.2, 0, 9, .99, True)
+    l.rim('#ffe0a0', .22)
+    ic.put(l, shadow=.5)
+    embers(ic, (53, 36), 13, 8, 260, 70, 12, rmin=.6)
+    return ic

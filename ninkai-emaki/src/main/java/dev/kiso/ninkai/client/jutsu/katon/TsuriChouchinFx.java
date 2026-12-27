@@ -200,6 +200,13 @@ final class TsuriChouchinFx {
 
     // ------------------------------------------------------------ 糸を切る
 
+    /** 一人称で糸をはじく手のある所（画面の右下）。どの糸もここから扇に張る */
+    private static Vec3 yubi() {
+        var cm = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera();
+        Vec3 look = new Vec3(cm.getLookVector()), left = new Vec3(cm.getLeftVector()), up = new Vec3(cm.getUpVector());
+        return cm.getPosition().add(look).subtract(left.scale(0.66)).subtract(up.scale(0.24));
+    }
+
     /** 指から提灯の釣り手へ、金の糸が一瞬だけ光って切れる */
     private static void ito(FxContext c) {
         FxAnchor hand = c.bone("hand_r");
@@ -211,7 +218,7 @@ final class TsuriChouchinFx {
         c.draw(8, (d, t, a) -> {
             if (from[0] == null) {
                 if (!hand.resolve(d.partial(), p)) return;
-                from[0] = p.view ? cam().add(to.subtract(cam()).normalize().scale(1.0)).add(0, -0.35, 0) : p.pos();
+                from[0] = p.view ? yubi() : p.pos();
             }
             float cut = CoreCurve.out((a - 1.5F) / 5), w = Mth.clamp((float) from[0].distanceTo(cam()) * 0.0014F, 0.006F, 0.02F);
             for (int s = 0; s < 2; s++) {

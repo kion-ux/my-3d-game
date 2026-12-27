@@ -451,5 +451,170 @@
         "attenuation_distance": 36
       }
     ]
+  },
+  "taijutsu.daidara.jinari": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.jinari",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/jinari",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "taijutsu.daidara.fukureru": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.fukureru",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/fukureru",
+        "attenuation_distance": 90
+      }
+    ]
+  },
+  "taijutsu.daidara.ageru": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.ageru",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/ageru_1",
+        "volume": 0.9,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:taijutsu/daidara/ageru_2",
+        "volume": 0.9,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "taijutsu.daidara.ashi": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.ashi",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/ashi_1",
+        "attenuation_distance": 120
+      },
+      {
+        "name": "ninkai:taijutsu/daidara/ashi_2",
+        "attenuation_distance": 120
+      }
+    ]
+  },
+  "taijutsu.daidara.waku": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.waku",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/waku_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:taijutsu/daidara/waku_2",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "taijutsu.daidara.tataku": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.tataku",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/tataku",
+        "attenuation_distance": 120
+      }
+    ]
+  },
+  "taijutsu.daidara.hikinuku": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.hikinuku",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/hikinuku",
+        "attenuation_distance": 90
+      }
+    ]
+  },
+  "taijutsu.daidara.nageru": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.nageru",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/nageru",
+        "attenuation_distance": 90
+      }
+    ]
+  },
+  "taijutsu.daidara.ochiru": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.ochiru",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/ochiru_1",
+        "attenuation_distance": 140
+      },
+      {
+        "name": "ninkai:taijutsu/daidara/ochiru_2",
+        "attenuation_distance": 140
+      }
+    ]
+  },
+  "taijutsu.daidara.dosun": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.dosun",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/dosun",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "taijutsu.daidara.chijimu": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.chijimu",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/chijimu",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "taijutsu.daidara.yama": {
+    "subtitle": "subtitles.ninkai.taijutsu.daidara.yama",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/daidara/yama",
+        "volume": 0.7,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "fuuin.ajisai.nigiru": {
+    "subtitle": "subtitles.ninkai.fuuin.ajisai.nigiru",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/ajisai/nigiru",
+        "volume": 0.8
+      }
+    ]
+  },
+  "fuuin.ajisai.huku": {
+    "subtitle": "subtitles.ninkai.fuuin.ajisai.huku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/ajisai/huku",
+        "volume": 0.9,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "fuuin.ajisai.saku": {
+    "subtitle": "subtitles.ninkai.fuuin.ajisai.saku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/ajisai/saku",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "fuuin.ajisai.sizuku": {
+    "subtitle": "subtitles.ninkai.fuuin.ajisai.sizuku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/ajisai/sizuku",
+        "volume": 0.8,
+        "attenuation_distance": 28
+      }
+    ]
   }
 }

@@ -138,6 +138,7 @@ public final class CameraClient {
         double frame = frameDt;
         frameDt = 0; // 同じフレームで二度進めない
         Vec3 giant = mirrored ? null : dev.kiso.ninkai.client.keshin.KeshinCamera.place(p, eye, pos, partial, frame);
+        if (giant == null) giant = dev.kiso.ninkai.client.jutsu.teiban.DaidaraAruki.place(p, partial, mirrored);
         if (giant != null) {
             pos = giant;
             detached = true;

@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.jutsu.taijutsu;
 
+import dev.kiso.ninkai.client.jutsu.teiban.DaidaraFx;
 import dev.kiso.ninkai.client.jutsu.teiban.IzunaotoshiFx;
 
 /** 体術の演出レシピ登録（クライアント専用） */
@@ -11,5 +12,6 @@ public final class TaijutsuFx {
         ShunpoFx.register();
         ShouryuukyakuFx.register();
         IzunaotoshiFx.register();
+        DaidaraFx.register();
     }
 }

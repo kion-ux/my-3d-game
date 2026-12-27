@@ -20,6 +20,7 @@ public final class Teiban {
         sunda = true;
         IEventBus bus = ModLoadingContext.get().getActiveContainer().getEventBus();
         Sugata.init(bus);
+        Ashiba.init(bus);
         FUDA.register(bus);
     }
 }

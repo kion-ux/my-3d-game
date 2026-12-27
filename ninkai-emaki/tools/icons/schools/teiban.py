@@ -192,6 +192,63 @@ def izunaotoshi():
     return ic
 
 
+def _kasumi(l, bands, rmp, tone=.80):
+    """すやり霞。(x0, x1, y, 太さ)"""
+    for x0, x1, y, w in bands:
+        l.fill(line_([(x0, y), (x1, y)], [w, w]), rmp, np.clip(tone - (YY - y) * .05, 0, 1), line=1, ink=INK)
+
+
+def _matu(l, x, y, h, k=1.0):
+    n = ramp('#0c1a16 #1c382a #34603e #6a9054 #b4c47a')
+    l.fill(line_([(x, y), (x + h * .06, y - h * .6)], [h * .09, h * .05]), ramp('#1a100c #4a3022 #7e5a3c'), .5, line=.8, ink=INK)
+    for q, w in ((.42, .34), (.66, .27), (.88, .18)):
+        l.fill(oval((x + (.08 if q == .66 else -.05) * h, y - h * q), h * w * k, h * .105), n, np.clip(.62 - (YY - (y - h * q)) * .07, 0, 1), line=.8, ink=INK)
+
+
+WARAJI = ramp('#1c1208 #4e3a1c #8a6c38 #b8984e #e4cc88 #fbf0c4')
+
+
+@icon('taijutsu/daidara')
+def daidara():
+    """雲を抜ける巨人が、松林をまたぐ。手前に下りてくる大きな草鞋"""
+    ic = Icon(ink('taijutsu', 41, (34, 22), 'wash', -70, power=1.1))
+    koke = ramp('#10140c #26301c #44522e #76803e #b0ac5c #e6dc98')
+    hada = ramp('#1e100c #54301e #925e3c #c8926a #f0c89c')
+    b = Layer()
+    # 奥の脚と、蓑をまとった胴。上へ行くほど小さい
+    b.fill(poly([(23, 30), (32, 30), (30, 58), (17, 58)]), hada, np.clip(.52 - (XX - 22) * .03, 0, 1), line=1.1, ink=INK)
+    for y in (45, 49, 53):
+        b.fill(line_([(18, y + 1), (31, y)], [2.0, 2.0]), WARAJI, .62, line=.8, ink=INK)
+    b.fill(poly([(21, 13), (43, 13), (51, 35), (45, 33), (43, 38), (38, 34), (34, 39), (29, 35), (24, 39), (21, 34), (14, 37)]), WARAJI, np.clip(.60 - (YY - 14) * .013 + .13 * (((XX - 32) * (1.4 - YY * .016)) % 3.4 < 1.2), 0, 1), line=1.2, ink=INK)
+    b.fill(poly([(21, 13), (43, 13), (46, 20), (38, 18), (33, 21), (26, 18), (18, 21)]), koke, np.clip(.66 - (YY - 13) * .03, 0, 1), line=.9, ink=INK)
+    b.fill(disc((32, 8.6), 5.2), hada, np.clip(.66 - (XX - 30) * .05, 0, 1), line=1.1, ink=INK)
+    b.fill(poly([(26.4, 8), (27, 3.4), (32, 1.6), (37, 3.4), (37.6, 8), (34, 5.8), (30, 5.8)]), KOKU, .4, line=.8, ink=INK)
+    _matu(b, 21, 14, 12)
+    b.fill(poly([(38, 13), (47, 13), (46, 9.4), (39, 9.4)]), ramp('#2a1a10 #7a5636 #c89c64'), .55, line=.8, ink=INK)
+    b.fill(poly([(36.4, 10), (42.5, 4.6), (48.6, 10)]), WARAJI, .72, line=.9, ink=INK)
+    b.outline(INK, 1.1)
+    ic.put(b, shadow=.4)
+    g = Layer()
+    _kasumi(g, ((2, 24, 24, 5.0), (8, 30, 28.6, 4.2), (44, 62, 17.5, 4.4), (50, 63, 21.6, 3.6)), ramp('#6e8a90 #a8bcb4 #e0dcc4 #fff8e4'), .78)
+    ic.put(g, shadow=.25)
+    # 手前の脚: 画面へせり出す草鞋の裏
+    f = Layer()
+    f.fill(poly([(35, 32), (45, 32), (54, 45), (40, 48)]), hada, np.clip(.62 - (XX - 40) * .02, 0, 1), line=1.2, ink=INK)
+    for q in (0, .5, 1):
+        f.fill(line_([(36.6 + 3 * q, 36.5 + 6 * q), (48 + 4.4 * q, 35 + 6 * q)], [2.2, 2.2]), WARAJI, .66, line=.8, ink=INK)
+    sole = oval((46.5, 51.5), 14.5, 7.6, 12)
+    f.fill(sole, WARAJI, np.clip(.60 + .16 * (((XX + YY * .3) % 3.2) < 1.3) - (YY - 50) * .02, 0, 1), line=1.4, ink=INK)
+    f.fill(line_(arc((46.5, 51.5), 12.0, 0, 360, ry=5.4, rot=12), [1.3] * 40), WARAJI, .28)
+    f.outline(INK, 1.3)
+    ic.put(f, shadow=.55)
+    k = Layer()
+    for x, y, h in ((6, 62, 15), (15, 64, 12), (25, 63.5, 9), (60, 64, 9)):
+        _matu(k, x, y, h, 1.1)
+    k.outline(INK, .9)
+    ic.put(k, shadow=.3)
+    return ic
+
+
 @icon('fuuin/senmaitsudzuri')
 def senmaitsudzuri():
     """螺旋に巻き上がる札の帯。下から火が回り、天辺へ燃え上がる"""
@@ -328,4 +385,44 @@ def shouryouuma():
     l.fill(disc((59, 23.4), 1.3), hana, .2)
     l.outline(INK, 1.3)
     ic.put(l, shadow=.45)
+    return ic
+
+
+@icon('fuuin/ajisai')
+def ajisai():
+    """掌の薬包から立つ煙が、青と赤紫の花の玉になって咲く"""
+    ic = Icon(ink('fuuin', 47, (32, 26), 'wash', -80, power=1.1))
+    ao, aka = ramp('#141c40 #2c4682 #5a86c4 #9cc4ea #eaf6fa'), ramp('#3c0e2a #862c56 #cc6088 #f2a4b8 #ffeae6')
+    ha_ = ramp('#0c1c16 #24483a #4e7e48 #96b862 #d8e49c')
+    k = Layer()
+    smoke(k, [(20, 58, 5), (26, 53, 5.6), (33, 51, 6.4), (41, 53, 5)], ramp('#5e6a6c #98a6a4 #ccd4cc #f6f4e8'), line=.8, ink=INK)
+    ic.put(k, shadow=.3)
+    b = Layer()
+    for a, x, y, L in ((205, 14, 45, 17), (-25, 50, 47, 17), (160, 12, 30, 13), (15, 54, 31, 12)):
+        leaf(b, (x, y), a, L, 9, ha_, line=1, ink=INK)
+    ic.put(b, shadow=.35)
+    def tama(l, cx, cy, r, m, seed):
+        g = np.random.default_rng(seed)
+        l.fill(disc((cx, cy), r), m, .22, line=1.2, ink=INK)
+        P = [(cx, cy)] + [(cx + r * .52 * np.cos(q), cy + r * .52 * np.sin(q)) for q in np.arange(5) * 1.2566 + g.uniform(0, 1)] + [(cx + r * .92 * np.cos(q), cy + r * .92 * np.sin(q)) for q in np.arange(9) * .698 + g.uniform(0, 1)]
+        for x, y in reversed(P):
+            a0, z = g.uniform(0, 1.57), 2.5
+            t = np.clip(.72 - .030 * ((x - cx) + (y - cy)), .3, .95)
+            for q in range(4):
+                a = a0 + q * 1.5708
+                l.fill(disc((x + np.cos(a) * z * .80, y + np.sin(a) * z * .80), z * .80), m, t + .05 * (q % 2), line=.6, ink=INK)
+            l.fill(disc((x, y), .9), m, .99)
+    l = Layer()
+    tama(l, 21, 33, 9.4, ao, 3)
+    tama(l, 45, 35, 8.8, aka, 5)
+    l.outline(INK, 1.1)
+    ic.put(l, shadow=.45)
+    f = Layer()
+    tama(f, 33, 18, 11, ao, 8)
+    f.outline(INK, 1.1)
+    ic.put(f, shadow=.45)
+    h = Layer()
+    for x, y in ((11, 54), (52, 57), (47, 50)):
+        h.fill(disc((x, y), 1.7), ao, .8, line=.8, ink=INK)
+    ic.put(h)
     return ic

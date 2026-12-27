@@ -4,6 +4,7 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.teiban.Ajisai;
 import dev.kiso.ninkai.jutsu.pack.teiban.Senmaitsudzuri;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -15,6 +16,9 @@ public final class FuuinPack {
 
     public static final DeferredHolder<Jutsu, Senmaitsudzuri> SENMAITSUDZURI = NkJutsu.register(S, "senmaitsudzuri",
         () -> new Senmaitsudzuri(Jutsu.props(S, JutsuRank.A, TATSU, I, NE, I, INU).chakra(60).cooldown(220).pose("jutsu_senmaitsudzuri").ai(4, 22)));
+
+    public static final DeferredHolder<Jutsu, Ajisai> AJISAI = NkJutsu.register(S, "ajisai",
+        () -> new Ajisai(Jutsu.props(S, JutsuRank.C).chakra(26).cooldown(110).pose("jutsu_ajisai").ai(2, 14)));
 
     private FuuinPack() {}
 

@@ -1,4 +1,6 @@
 """定番の型20術だけの動き。時刻は Java の定数（jutsu/pack/teiban）と合わせる"""
+import math
+
 from .clips_cast import FP_SEAL_L, FP_SEAL_R, cast
 from .clips_kamae import BASE, END, off
 from .poses import *
@@ -193,6 +195,25 @@ def tatamigaeshi():
     return c
 
 
+def tatamigaeshi_kabe():
+    """壁へ: 右の掌を肩の後ろへ引き(2.4)、左足から踏み込んで壁をばちんと叩く(4)。手は壁に残し、段の行方を見上げる(8〜16)。"""
+    c = cast('jutsu_tatamigaeshi_kabe', 28, mask='upper', fade=(.6, 6))
+    c.key(0, BASE, torso=(0, -6, 0), chest=(4, -10, 0), look=(0, 0, 0), aim_r=(.5, .1, .3), aim_l=(-.4, .1, -1), **JI)
+    c.key(2.4, BASE, torso=(6, 20, 0), chest=(8, 30, 0), look=(0, 0, 0), aim_r=(.62, .18, .72), forearm_r=(96, 0, 0), aim_l=(-.16, .10, -1), forearm_l=(8, 0, 0), ease='out_quad')
+    TA = dict(BASE, torso=(-12, -14, 0), chest=(-12, -26, 0), look=(4, 0, 0), aim_r=(.02, .06, -1), forearm_r=(2, 0, 0), aim_l=(-.62, -.44, .50), forearm_l=(70, 0, 0))
+    c.key(4, TA, ease='in_quad')
+    c.key(5.2, TA, chest=(-16, -30, 0), aim_r=(.02, .02, -1), forearm_r=(14, 0, 0), ease='out_quad')
+    c.key(10, TA, torso=(-4, -12, 0), chest=(2, -22, 0), look=(24, 8, 0), aim_r=(.04, .10, -1), forearm_r=(20, 0, 0), aim_l=(-.40, -.90, .10), forearm_l=(24, 0, 0), ease='inout_sine')
+    c.key(16, TA, torso=(-2, -10, 0), chest=(4, -20, 0), look=(26, 10, 0), aim_r=(.06, .06, -1), forearm_r=(26, 0, 0), aim_l=(-.36, -.94, .08), forearm_l=(22, 0, 0), ease='inout_sine')
+    c.key(28, END, ease='inout_sine')
+    c.tremble(.9, 4.4, 8, bones=('chest', 'arm_r', 'head'))
+    fp(c, 'r', (0, (9, -5, -10), (13, -12, -3), 0), (2.4, (10.4, -2.0, -6.6), (15, -8.4, -.6), -20, 'out_quad'), (4, (2.6, -2.4, -16.4), (8.4, -9.6, -6.2), 4, 'in_quad'), (5.2, (2.6, -2.8, -15.8), (8.6, -10.0, -5.8), 4, 'out_quad'), (9, (6.4, -6.4, -13.4), (11.2, -12.4, -4.6), 8, 'inout_sine'), off(18))
+    fp(c, 'l', off(0), off(28))
+    c.cam(rot=[[0, 0, 0, 0], [2.4, 1.0, 2.4, -.6, 'out_quad'], [4, -1.6, -2.0, .8, 'in_quad'], [6, .6, -.6, 0, 'out_quad'], [14, 0, 0, 0, 'inout_sine']])
+    c.ev([1.4, 'sound:taijutsu.whoosh_light'], [3.9, 'shake:0.35'])
+    return c
+
+
 def tatamigaeshi_osu():
     """もう一度: 右足を高く上げて(2)どんと踏み(4)、両腕で前へ押し倒す(6)。"""
     c = cast('jutsu_tatamigaeshi_osu', 24, mask='full', fade=(1, 6))
@@ -358,7 +379,240 @@ def shouryouuma_rei():
     return c
 
 
-ALL = [shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d]
+# ================================================================ 封癒・紫陽花の煙
+def ajisai():
+    """袖から薬包を出し(2)、目の高さで握りつぶす(5)。胸を反らせて息を吸い(8)、開いた掌の上から長く吹く(10〜19)。粉を払って戻る。"""
+    c = cast('jutsu_ajisai', 34, mask='full', fade=(1, 6))
+    A = dict(BASE, hips=(-3, 14, 0), hips_pos=(0, -1.8, 0), torso=(-3, 5, 0), chest=(-3, 8, 0), foot_r=(3.0, 0, -2.8, 0, 8), foot_l=(-2.8, 0, 3.4, 0, 28), knee_r=10, knee_l=12, **JI)
+    c.key(0, A, look=(-6, 0, 0), aim_r=(.12, -.70, -.60), forearm_r=(70, 0, 0), aim_l=(-.10, -.55, -.80), forearm_l=(80, 0, 0))
+    c.key(2.4, A, look=(-4, 0, 0), aim_r=(.30, -.20, -.94), forearm_r=(84, 0, 0), aim_l=(-.18, -.60, -.70), forearm_l=(76, 0, 0), ease='inout_sine')
+    c.key(4.2, A, look=(0, 0, 0), aim_r=(.30, .16, -.96), forearm_r=(80, 0, 0), aim_l=(-.30, -.80, -.30), forearm_l=(60, 0, 0), ease='out_quad')
+    c.key(5.2, A, hips_pos=(0, -2.2, 0), look=(0, 0, 0), aim_r=(.26, .06, -.96), forearm_r=(92, 0, 0), aim_l=(-.44, -.84, -.10), forearm_l=(50, 0, 0), chest=(-6, 4, 0), ease='in_quad')
+    c.key(8.6, A, hips=(5, 18, 0), hips_pos=(0, -1.3, .8), torso=(8, 6, 0), chest=(12, 10, 0), look=(12, 0, 0), aim_r=(.30, -.26, -.92), forearm_r=(74, 0, 0), aim_l=(-.62, -.72, .30), forearm_l=(44, 0, 0), ease='inout_sine')
+    H = dict(A, hips=(-12, 8, 0), hips_pos=(0, -3.0, -1.4), torso=(-9, 2, 0), chest=(-11, 2, 0), look=(-2, 0, 0), aim_r=(.16, -.10, -1), forearm_r=(26, 0, 0), aim_l=(-.70, -.50, .50), forearm_l=(40, 0, 0))
+    c.key(10.4, H, ease='out_quad')
+    c.key(15, H, hips=(-14, 2, 0), hips_pos=(0, -3.4, -1.7), look=(-2, -6, 0), aim_r=(.08, -.12, -1), ease='inout_sine')
+    c.key(19.5, H, hips=(-15, -4, 0), chest=(-14, -4, 0), look=(-4, 4, 0), aim_r=(.02, -.16, -1), forearm_r=(20, 0, 0), ease='inout_sine')
+    c.key(24, A, look=(0, 0, 0), aim_r=(.62, -.62, -.40), forearm_r=(24, 0, 0), aim_l=(-.40, -.86, .06), forearm_l=(26, 0, 0), ease='inout_sine')
+    c.key(34, END, foot_r=(3.0, 0, -2.6, 0, 10), foot_l=(-2.8, 0, 3.2, 0, 28), ease='inout_sine')
+    fp(c, 'r', (0, *FP_OFF_R), (2.6, (5.6, -4.4, -11.0), (10.6, -11, -4), -30, 'out_quad'), (4.2, (4.4, -3.2, -11.6), (10, -10.4, -4.6), -40, 'inout_sine'), (5.2, (4.4, -3.8, -11.2), (10, -11, -4.4), -40, 'in_quad'), (8.6, (4.8, -4.8, -10.4), (10.4, -11.6, -4), -60, 'inout_sine'),
+       (10.4, (3.6, -5.0, -14.0), (9.4, -11.6, -6), -84, 'out_quad'), (19.5, (2.8, -5.2, -14.6), (8.8, -11.8, -6.4), -84, 'inout_sine'), (23, (9.0, -7.0, -11), (13, -14, -4), -30, 'inout_sine'), off(29))
+    fp(c, 'l', (0, (-3.0, -8.6, -11), (-9.6, -14.6, -4), 30), (2.4, (-1.6, -7.6, -11), (-8.8, -13.6, -4), 30, 'inout_sine'), (6, *FP_OFF_L, 'inout_sine'))
+    c.cam(rot=[[0, 0, 0, 0], [5.2, -1.2, 0, 0, 'in_quad'], [8.6, 3.4, 0, 0, 'inout_sine'], [10.6, -2.4, 0, 0, 'out_quad'], [19, -1.2, 0, 0, 'inout_sine'], [26, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+# ================================================================ 体術・だいだら法師
+OFF_ASI = dict(leg_r=(0, 0, 0), shin_r=(0, 0, 0), leg_l=(0, 0, 0), shin_l=(0, 0, 0))
+TARE = dict(aim_r=(.52, -.86, -.10), forearm_r=(22, 0, 0), aim_l=(-.52, -.86, -.10), forearm_l=(22, 0, 0))  # 重い腕が、体の脇で垂れる
+
+
+def _mata(s, mae=-2.1, usiro=6.8):
+    """歩幅に開いた足。s=前に出ている足（1=右 -1=左）。一歩で 9px（巨人の7ブロック）"""
+    f, b = (3.0, 0, mae, 0, 8), (3.0, .5, usiro, -20, 14)
+    r, l = (f, b) if s > 0 else (b, f)
+    return dict(foot_r=r, foot_l=(-l[0], *l[1:]), knee_r=8, knee_l=8, hips_pos=(0, -2.5, 1.6), **JI)
+
+
+def _lr(s, a, b):
+    """前の足と同じ側の値 a、反対側の値 b を、右左へ割り振る"""
+    return (a, b) if s > 0 else (b, a)
+
+
+def _kaeru(d, s):
+    """右左を入れ替える（s<0 の時）"""
+    if s > 0:
+        return d
+    o = {}
+    for k, v in d.items():
+        n = k[:-2] + ('_l' if k.endswith('_r') else '_r') if k[-2:] in ('_r', '_l') else k
+        n = n.replace('_r_pos', '_#').replace('_l_pos', '_r_pos').replace('_#', '_l_pos')
+        if isinstance(v, tuple):
+            if k[:4] in ('foot', 'aim_') or k.endswith('_pos'):
+                v = (-v[0], *v[1:])
+            else:
+                v = (v[0], -v[1], -v[2])
+        o[n] = v
+    return o
+
+
+def daidara():
+    """四股のように踏ん張って息を溜め、腹の底から三度ふくらむ(10・26・42)。膨れるたびに縮こまり、弾け、最後に背すじを伸ばして見下ろす。"""
+    c = cast('jutsu_daidara', 66, mask='full', fade=(1.5, 5))
+    SIKO = dict(BASE, hips=(-14, 0, 0), hips_pos=(0, -6.6, .8), torso=(-12, 0, 0), chest=(-10, 0, 0), look=(-6, 0, 0), foot_r=(5.2, 0, .6, 0, 40), foot_l=(-5.2, 0, .6, 0, 40), knee_r=34, knee_l=34,
+                aim_r=(.70, -.60, -.55), forearm_r=(64, 0, 0), aim_l=(-.70, -.60, -.55), forearm_l=(64, 0, 0), **JI)
+    HUKU = dict(SIKO, hips=(4, 0, 0), hips_pos=(0, -3.6, .4), torso=(8, 0, 0), chest=(14, 0, 0), look=(20, 0, 0), aim_r=(.95, -.24, .22), forearm_r=(34, 0, 0), aim_l=(-.95, -.24, .22), forearm_l=(34, 0, 0))
+    c.key(0, BASE, hips=(-2, 0, 0), hips_pos=(0, -1.6, 0), look=(0, 0, 0), foot_r=(2.6, 0, .6, 0, 20), foot_l=(-2.6, 0, .6, 0, 20), aim_r=(.4, -.8, -.3), aim_l=(-.4, -.8, -.3), forearm_r=(40, 0, 0), forearm_l=(40, 0, 0), **JI)
+    # 右足を高く上げて、どんと踏む
+    c.key(3, BASE, hips=(0, 0, 14), hips_pos=(-2.4, -1.2, 0), torso=(-4, 0, -6), chest=(-2, 0, -4), look=(0, 0, 0), foot_r=(6.6, 5.4, -.4, 0, 40), foot_l=(-3.0, 0, .6, 0, 30), knee_r=30, knee_l=10, aim_r=(.9, -.2, -.2), aim_l=(-.7, -.6, -.4), forearm_r=(30, 0, 0), forearm_l=(60, 0, 0), ease='out_quad', **JI)
+    c.key(5.2, SIKO, hips_pos=(0, -7.4, .8), ease='in_quad')
+    c.key(8.4, SIKO, hips=(-24, 0, 0), chest=(-20, 0, 0), look=(-16, 0, 0), hips_pos=(0, -8.2, 1.0), aim_r=(.40, -.66, -.80), aim_l=(-.40, -.66, -.80), forearm_r=(86, 0, 0), forearm_l=(86, 0, 0), ease='inout_sine')
+    for i, t in enumerate((10, 26, 42)):
+        k = 1 + .22 * i
+        c.key(t + 1.6, HUKU, chest=(14 * k, 0, 0), hips_pos=(0, -3.6 + 1.2 * i, .4), ease='out_expo')
+        c.key(t + 4.5, HUKU, chest=(10 * k, 0, 0), look=(14, 0, 0), hips_pos=(0, -4.2 + 1.0 * i, .4), aim_r=(.86, -.44, .05), aim_l=(-.86, -.44, .05), ease='inout_sine')
+        if i < 2:
+            # 首と肩を片方ずつ回して、収まりの悪い体をならす
+            q = 1 if i == 0 else -1
+            c.key(t + 9, SIKO, hips=(-6, 0, 3 * q), hips_pos=(.6 * q, -5.6 + i, .6), chest=(-2, 8 * q, 6 * q), look=(4, 16 * q, 10 * q), aim_r=(.72, -.62, -.28), aim_l=(-.72, -.62, -.28), ease='inout_sine')
+            c.key(t + 14.4, SIKO, hips=(-26, 0, 0), chest=(-22, 0, 0), look=(-16, 0, 0), hips_pos=(0, -8.0 + i, 1.0), aim_r=(.40, -.66, -.80), aim_l=(-.40, -.66, -.80), forearm_r=(86, 0, 0), forearm_l=(86, 0, 0), ease='inout_sine')
+    # 三度目: 背すじを伸ばし、はるか下をゆっくり見渡す
+    c.key(51, BASE, hips=(2, 0, 0), torso=(4, 0, 0), chest=(8, 0, 0), look=(12, 0, 0), aim_r=(.74, -.64, .10), forearm_r=(26, 0, 0), aim_l=(-.74, -.64, .10), forearm_l=(26, 0, 0), foot_r=(4.4, 0, .4, 0, 30), foot_l=(-4.4, 0, .4, 0, 30), knee_r=20, knee_l=20, hips_pos=(0, -1.4, .2), ease='inout_sine', **JI)
+    c.key(57, BASE, hips=(-4, 6, 0), torso=(-6, 6, 0), chest=(-6, 8, 0), look=(-26, 14, 0), **TARE, foot_r=(4.0, 0, 2.6, 0, 20), foot_l=(-3.8, 0, -.8, 0, 16), knee_r=14, knee_l=14, hips_pos=(0, -1.8, .8), ease='inout_sine', **JI)
+    c.key(66, BASE, hips=(-3, 0, 0), torso=(-4, 0, 0), chest=(-4, 0, 0), look=(-8, 0, 0), **TARE, **_mata(-1), ease='inout_sine')
+    both(c, [(0, *FP_R), (3, (8.8, -6.0, -10.4), (13, -13, -3), 20, 'out_quad'), (5.2, (7.0, -9.4, -11.4), (12, -16, -4), 60, 'in_quad'), (8.4, (4.6, -9.8, -11.0), (11.4, -16, -4), 76, 'inout_sine'),
+             (11.4, (11.8, -5.4, -11.6), (14, -14, -3), 10, 'out_expo'), (19, (9.0, -9.6, -11), (13, -16.4, -3.4), 40, 'inout_sine'), (24.4, (4.4, -9.6, -11.2), (11.4, -16, -4), 76, 'inout_sine'),
+             (27.4, (12.2, -4.8, -11.8), (14.4, -14, -3), 8, 'out_expo'), (35, (9.2, -9.4, -11), (13, -16.4, -3.4), 40, 'inout_sine'), (40.4, (4.2, -9.4, -11.4), (11.4, -16, -4), 76, 'inout_sine'),
+             (43.4, (12.6, -4.0, -12.0), (14.6, -14, -3), 4, 'out_expo'), (52, (7.0, -7.4, -13.4), (12, -14.6, -5), -10, 'inout_sine'), (58, (6.6, -7.8, -13.4), (12, -15, -5), -46, 'inout_sine'), off(65)])
+    c.cam(rot=[[0, 0, 0, 0], [3, 1.6, 0, -2.4, 'out_quad'], [5.4, -4.4, 0, 0, 'in_quad'], [9, -6, 0, 0, 'inout_sine'], [12, 5, 0, 0, 'out_expo'], [19, 0, 2, 2, 'inout_sine'], [25, -5, 0, 0, 'inout_sine'], [28, 6, 0, 0, 'out_expo'], [35, 0, -2, -2, 'inout_sine'], [41, -5, 0, 0, 'inout_sine'], [44.4, 8, 0, 0, 'out_expo'], [56, -4, 0, 0, 'inout_sine'], [66, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def _tatsu(s):
+    n = 'daidara_tatsu_' + ('r' if s > 0 else 'l')
+    c = cast(n, 88, 'loop', mask='full', fade=(3, 4))
+    m = _mata(s)
+    P = dict(BASE, hips=(-3, 0, 0), torso=(-4, 0, 0), chest=(-4, 0, 0), look=(-8, 0, 0), **TARE)
+    for t, y, q, z in ((0, 0, 0, 0), (22, .5, 5, 1.6), (44, 0, 0, 0), (66, .4, -5, -1.6), (88, 0, 0, 0)):
+        c.key(t, dict(P, **m), hips_pos=(z * .3, -2.5 + y, 1.6), chest=(-4 + y * 9, q * .4, z), look=(-8, q * 2.0, 0), aim_r=(.52 + y * .12, -.86, -.10 + q * .02), aim_l=(-.52 - y * .12, -.86, -.10 - q * .02), ease='inout_sine')
+    both(c, [(0, *FP_OFF_R), (88, *FP_OFF_R)])
+    return c
+
+
+def tatsu_r():
+    """右足が前の立ち姿。山の息づかい"""
+    return _tatsu(1)
+
+
+def tatsu_l():
+    """左足が前の立ち姿"""
+    return _tatsu(-1)
+
+
+def _fumu(s):
+    """s の足を後ろから大きく持ち上げ(0〜7)、土踏まずまで一度に下ろす(12)。体は 1〜13 で 9px 進む"""
+    c = cast('daidara_fumu_' + ('r' if s > 0 else 'l'), 16, mask='full', fade=(.6, 1))
+    A = dict(BASE, hips=(-3, 0, 0), torso=(-4, 0, 0), chest=(-4, 0, 0), look=(-8, 0, 0), **TARE)
+    su = lambda t: (lambda x: x * x * (3 - 2 * x))(min(1, max(0, (t - 1) / 12)))
+    zi = lambda t: -2.1 + 8.96 * su(t)                       # 地に残る足。体が進んだぶん、後ろへ流れる
+    #      t   持ち上げる足 (高さ, z, 傾き)  腰(x, y)     上体の倒れ ひねり 傾き  下を見る
+    for t, y, z, p, hx, hy, le, tw, ro, lk in (
+            (0, .5, 6.8, -20, 0, -2.5, -3, 0, 0, -8), (2, 1.8, 6.6, -38, -.8, -2.9, -6, 5, 3, -10), (5, 5.8, 3.4, -30, -1.6, -1.2, -4, 9, 7, -14), (8, 7.0, -2.6, -2, -1.6, -.4, 2, 4, 8, -20),
+            (10, 5.2, -5.0, 14, -1.0, -.8, 2, -4, 5, -22), (12, 0, -2.9, 0, .4, -3.6, -9, -9, -3, -18), (13.4, 0, -2.1, 0, .5, -4.2, -11, -8, -4, -12), (16, 0, -2.1, 0, 0, -2.5, -3, 0, 0, -8)):
+        rear = p if t < 12 else 0
+        fr = (3.0, y, z, rear, 8)
+        st = zi(t)
+        k = su(t)
+        bk = (3.0, .5 * max(0, (k - .55) / .45), st, -20 * max(0, (k - .55) / .45), 8 + 6 * k)
+        sw = math.sin(math.pi * min(1, t / 13))
+        d = dict(A, hips=(le, tw, ro), hips_pos=(hx, hy, 1.6), torso=(le * .6 - 2, -tw * .8, -ro * .6), chest=(le * .4 - 3, -tw * 1.1, -ro * .5), look=(lk, 0, 0), foot_r=fr, foot_l=(-bk[0], *bk[1:]), knee_r=8 + 10 * sw, knee_l=8,
+                 aim_r=(.60, -.80, -.10 + .62 * sw), forearm_r=(22 + 14 * sw, 0, 0), aim_l=(-.60, -.80, -.10 - .70 * sw), forearm_l=(22 + 26 * sw, 0, 0), **JI)
+        c.key(t, _kaeru(d, s), ease='inout_sine' if t not in (12,) else 'in_quad')
+    a, b = ('l', 'r') if s > 0 else ('r', 'l')
+    # 振り出す腕だけが、画面の隅をゆっくり横切る
+    q = 1 if a == 'r' else -1
+    fp(c, a, off(0) if a == 'r' else (0, *FP_OFF_L), (6, (q * 8.6, -8.6, -12.4), (q * 13, -16, -4.4), 30, 'inout_sine'), (12, (q * 9.4, -11.6, -11.0), (q * 13.4, -18, -4), 40, 'in_quad'), (16, *(FP_OFF_R if a == 'r' else FP_OFF_L), 'inout_sine'))
+    fp(c, b, (0, *(FP_OFF_R if b == 'r' else FP_OFF_L)), (16, *(FP_OFF_R if b == 'r' else FP_OFF_L)))
+    c.cam(rot=[[0, 0, 0, 0], [8, 2.4, 0, -1.8 * s, 'inout_sine'], [12, -2.6, 0, 1.0 * s, 'in_quad'], [16, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def fumu_r():
+    return _fumu(1)
+
+
+def fumu_l():
+    return _fumu(-1)
+
+
+def _utsu(s):
+    """右の掌を天まで振り上げ(5)、腰から折れて地面へ叩きつける(9)。押しつけたまま一呼吸おき、体を起こす。s=前の足"""
+    c = cast('daidara_utsu_' + ('r' if s > 0 else 'l'), 20, mask='full', fade=(1, 2))
+    m = _mata(s)
+    A = dict(BASE, hips=(-3, 0, 0), torso=(-4, 0, 0), chest=(-4, 0, 0), look=(-8, 0, 0), **TARE)
+    c.key(0, dict(A, **m))
+    c.key(5, dict(A, **m), hips=(8, -16, 0), hips_pos=(0, -1.9, 2.4), torso=(8, -14, 0), chest=(10, -16, 0), look=(-14, 12, 0), aim_r=(.40, .96, .30), forearm_r=(30, 0, 0), aim_l=(-.70, -.40, -.60), forearm_l=(40, 0, 0), ease='inout_sine')
+    c.key(6.4, dict(A, **m), hips=(10, -18, 0), hips_pos=(0, -1.8, 2.6), torso=(10, -15, 0), chest=(12, -18, 0), look=(-18, 12, 0), aim_r=(.34, .92, .42), forearm_r=(36, 0, 0), aim_l=(-.66, -.36, -.70), forearm_l=(36, 0, 0), ease='inout_sine')
+    U = dict(A, **m)
+    U.update(hips=(-58, 6, 0), hips_pos=(0, -5.8, 1.2), torso=(-22, 10, 0), chest=(-14, 12, 0), look=(-18, 0, 0), aim_r=(-.06, -.98, -.22), forearm_r=(4, 0, 0), aim_l=(-.86, .20, .52), forearm_l=(34, 0, 0), knee_r=16, knee_l=16)
+    c.key(9, U, ease='in_quad')
+    c.key(10.4, U, hips=(-62, 6, 0), hips_pos=(0, -6.4, 1.2), ease='out_quad')
+    c.key(13, U, hips=(-60, 6, 0), ease='inout_sine')
+    c.key(20, dict(A, **m), ease='inout_sine')
+    fp(c, 'r', (0, *FP_OFF_R), (4, (7.6, 1.6, -11.0), (12.4, -8, -3), -20, 'out_quad'), (6.4, (8.2, 5.4, -9.4), (13, -4.4, -2), -30, 'inout_sine'), (9, (2.4, -4.6, -17.6), (7.6, -9.4, -7), -78, 'in_quad'), (10.4, (2.4, -5.4, -18.0), (7.6, -10.2, -7.4), -78, 'out_quad'), (13, (2.8, -5.2, -17.4), (8, -10.6, -7), -74, 'inout_sine'), (19, *FP_OFF_R, 'inout_sine'))
+    fp(c, 'l', (0, *FP_OFF_L), (5, (-9.4, -7.4, -11), (-13.4, -14.6, -3.6), 30, 'inout_sine'), (9, (-11.6, -9.0, -8.4), (-14.6, -15.6, -2), 30, 'in_quad'), (17, *FP_OFF_L, 'inout_sine'))
+    c.cam(rot=[[0, 0, 0, 0], [6, 5, 3, 1, 'inout_sine'], [9, -10, -2, -1, 'in_quad'], [10.4, -7, -1, 0, 'out_quad'], [20, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def utsu_r():
+    return _utsu(1)
+
+
+def utsu_l():
+    return _utsu(-1)
+
+
+def _hiku(s):
+    """両手をぐいと地へ伸ばして掴み(8)、二度こじって引き抜く(14)。頭の上へ担ぎ(20)、弓なりに反って放る(25)。s=前の足"""
+    c = cast('daidara_hiku_' + ('r' if s > 0 else 'l'), 36, mask='full', fade=(1, 2))
+    m = _mata(s)
+    A = dict(BASE, hips=(-3, 0, 0), torso=(-4, 0, 0), chest=(-4, 0, 0), look=(-8, 0, 0), **TARE)
+    c.key(0, dict(A, **m))
+    T = dict(A, **m)
+    T.update(hips=(-52, 0, 0), hips_pos=(0, -5.6, 1.4), torso=(-22, 0, 0), chest=(-14, 0, 0), look=(-10, 0, 0), aim_r=(.02, -.90, -.44), forearm_r=(10, 0, 0), aim_l=(-.02, -.90, -.44), forearm_l=(10, 0, 0), knee_r=16, knee_l=16)
+    c.key(6.5, T, ease='inout_sine')
+    c.key(8, T, hips=(-56, 0, 0), hips_pos=(0, -6.6, 1.4), aim_r=(-.10, -.92, -.40), aim_l=(.10, -.92, -.40), ease='in_quad')
+    c.key(10, T, hips=(-50, 8, 4), hips_pos=(.5, -5.4, 1.8), ease='inout_sine')
+    c.key(12, T, hips=(-54, -8, -4), hips_pos=(-.5, -6.6, 2.0), ease='inout_sine')
+    c.key(14, T, hips=(-26, 0, 0), hips_pos=(0, -3.6, 2.6), torso=(-10, 0, 0), chest=(-2, 0, 0), aim_r=(.06, -.50, -.90), aim_l=(-.06, -.50, -.90), look=(-6, 0, 0), ease='out_expo')
+    K = dict(A, **m)
+    K.update(hips=(8, 0, 0), hips_pos=(0, -2.0, 2.4), torso=(8, 0, 0), chest=(10, 0, 0), look=(-6, 0, 0), aim_r=(.10, 1.0, -.16), forearm_r=(14, 0, 0), aim_l=(-.10, 1.0, -.16), forearm_l=(14, 0, 0))
+    c.key(19, K, ease='inout_sine')
+    c.key(22.6, K, hips=(18, 0, 0), hips_pos=(0, -3.0, 3.0), torso=(14, 0, 0), chest=(18, 0, 0), aim_r=(.12, .80, .56), aim_l=(-.12, .80, .56), forearm_r=(44, 0, 0), forearm_l=(44, 0, 0), look=(-10, 0, 0), ease='inout_sine')
+    c.key(25, K, hips=(-16, 0, 0), hips_pos=(0, -2.6, .4), torso=(-14, 0, 0), chest=(-14, 0, 0), aim_r=(.16, .46, -1), aim_l=(-.16, .46, -1), forearm_r=(4, 0, 0), forearm_l=(4, 0, 0), look=(0, 0, 0), ease='in_quad')
+    c.key(27, K, hips=(-34, 0, 0), hips_pos=(0, -4.2, .4), torso=(-16, 0, 0), chest=(-16, 0, 0), aim_r=(.24, -.60, -.70), aim_l=(-.24, -.60, -.70), forearm_r=(8, 0, 0), forearm_l=(8, 0, 0), look=(12, 0, 0), ease='out_quad')
+    c.key(36, dict(A, **m), ease='inout_sine')
+    both(c, [(0, *FP_OFF_R), (6, (4.4, -5.6, -17.0), (8.4, -11, -7), -20, 'inout_sine'), (8, (2.8, -6.4, -17.0), (8, -11.6, -7), 20, 'in_quad'), (10, (3.2, -5.4, -16.4), (8.4, -11, -6.6), 20, 'inout_sine'), (12, (2.8, -6.8, -16.0), (8.4, -12, -6), 20, 'inout_sine'),
+             (14, (3.6, -3.0, -14.6), (9.4, -10, -5), 10, 'out_expo'), (19, (5.0, 5.8, -9.6), (11.6, -3.6, -3), -10, 'inout_sine'), (22.6, (6.6, 7.6, -6.4), (12.6, -1.6, -1), -10, 'inout_sine'), (25, (4.6, 2.2, -16.4), (9.4, -6, -6), -30, 'in_quad'), (27.4, (4.2, -5.6, -16.4), (9.4, -12, -6), -40, 'out_quad'), (34, *FP_OFF_R, 'inout_sine')])
+    c.cam(rot=[[0, 0, 0, 0], [7, -8, 0, 0, 'inout_sine'], [10, -7, 1.6, 1.6, 'inout_sine'], [12, -8, -1.6, -1.6, 'inout_sine'], [15, 1, 0, 0, 'out_expo'], [22.6, 5, 0, 0, 'inout_sine'], [25.6, -5, 0, 0, 'in_quad'], [36, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def hiku_r():
+    return _hiku(1)
+
+
+def hiku_l():
+    return _hiku(-1)
+
+
+def suwaru():
+    """やれやれと腰に手をやって反り(5)、尻から落ちて「どすん」(12)。両膝に手を置き、大きく息を吐いて縮む(40〜66)。人の大きさで膝を抱えたまま座り、手をついて立つ(84)"""
+    c = cast('daidara_suwaru', 84, mask='full', fade=(2, 6))
+    A = dict(BASE, hips=(-3, 0, 0), torso=(-4, 0, 0), chest=(-4, 0, 0), look=(-8, 0, 0), **TARE)
+    c.key(0, dict(A, **_mata(1)))
+    c.key(5, A, hips=(6, 0, 0), hips_pos=(0, -1.0, 1.0), torso=(10, 0, 0), chest=(12, 0, 0), look=(18, 0, 0), foot_r=(3.6, 0, -1.8, 0, 16), foot_l=(-3.6, 0, 1.0, 0, 16), knee_r=12, knee_l=12, aim_r=(.90, -.30, .30), forearm_r=(80, 0, 0), aim_l=(-.90, -.30, .30), forearm_l=(80, 0, 0), ease='inout_sine', **JI)
+    c.key(9, A, hips=(-20, 0, 0), hips_pos=(0, -4.4, 3.0), torso=(-14, 0, 0), chest=(-10, 0, 0), look=(4, 0, 0), foot_r=(3.8, 0, -3.0, 0, 16), foot_l=(-3.8, 0, -2.0, 0, 16), knee_r=16, knee_l=16, aim_r=(.70, .10, -.80), forearm_r=(20, 0, 0), aim_l=(-.70, .10, -.80), forearm_l=(20, 0, 0), ease='in_quad', **JI)
+    S = dict(A, hips=(6, 0, 0), hips_pos=(0, -9.6, 3.6), torso=(-6, 0, 0), chest=(-8, 0, 0), look=(-4, 0, 0), foot_r=(4.6, 0, -7.0, 0, 18), foot_l=(-4.6, 0, -7.0, 0, 18), knee_r=20, knee_l=20, aim_r=(.62, -.56, -.62), forearm_r=(34, 0, 0), aim_l=(-.62, -.56, -.62), forearm_l=(34, 0, 0), **JI)
+    c.key(12, S, foot_r=(4.8, 2.6, -8.4, 24, 18), foot_l=(-4.8, 2.6, -8.4, 24, 18), chest=(-22, 0, 0), look=(-10, 0, 0), aim_r=(.94, .24, -.30), aim_l=(-.94, .24, -.30), ease='in_quad')
+    c.key(14, S, hips_pos=(0, -8.4, 3.6), foot_r=(4.8, 3.2, -8.6, 26, 18), foot_l=(-4.8, 3.2, -8.6, 26, 18), chest=(-10, 0, 0), aim_r=(.94, .40, -.30), aim_l=(-.94, .40, -.30), ease='out_quad')
+    c.key(17, S, chest=(-18, 0, 0), ease='in_quad')
+    c.key(24, S, chest=(6, 0, 0), torso=(2, 0, 0), look=(12, 0, 0), ease='inout_sine')               # 吸う
+    c.key(38, S, chest=(-20, 0, 0), torso=(-12, 0, 0), look=(-14, 0, 0), ease='inout_sine')          # 吐く
+    c.key(48, S, chest=(-12, 0, 0), torso=(-8, 0, 0), look=(-4, 14, 0), ease='inout_sine')
+    c.key(58, S, chest=(-10, 0, 0), torso=(-6, 0, 0), look=(10, -8, 0), ease='inout_sine')
+    c.key(66, S, chest=(-6, 0, 0), torso=(-4, 0, 0), look=(4, 0, 0), ease='inout_sine')
+    c.key(74, BASE, hips=(-26, -10, 0), hips_pos=(0, -7.0, 1.4), torso=(-14, 0, 0), chest=(-10, 0, 0), look=(4, 0, 0), foot_r=(3.4, 0, 3.0, -20, 20), foot_l=(-3.2, 0, -3.6, 0, 10), knee_r=20, knee_l=20, aim_r=(.5, -.84, -.1), forearm_r=(12, 0, 0), aim_l=(-.3, -.70, -.60), forearm_l=(30, 0, 0), ease='inout_sine', **JI)
+    c.key(84, END, foot_r=(3.0, 0, 3.0, 0, 30), foot_l=(-2.8, 0, -3.4, 0, 6), **OFF_ASI, ease='inout_sine')
+    both(c, [(0, *FP_OFF_R), (6, (9.0, -8.4, -10), (13, -15, -3), 60, 'inout_sine'), (9, (8.4, -4.8, -13), (13, -12, -4), 0, 'in_quad'), (12, (11.8, -3.4, -11), (14.4, -12, -3), 0, 'in_quad'), (17, (7.4, -8.4, -13), (12, -15.6, -5), 40, 'inout_sine'), (24, (7.6, -8.0, -13), (12, -15.2, -5), 40, 'inout_sine'),
+             (38, (7.0, -9.4, -13), (12, -16.4, -5), 40, 'inout_sine'), (60, (7.2, -9.0, -13), (12, -16, -5), 40, 'inout_sine'), off(74)])
+    c.cam(rot=[[0, 0, 0, 0], [5, 4, 0, 0, 'inout_sine'], [9, -3, 0, 0, 'in_quad'], [12, -7, 0, 0, 'in_quad'], [14, 3, 0, 0, 'out_quad'], [17, -2, 0, 0, 'inout_sine'], [24, 2, 0, 0, 'inout_sine'], [38, -2.4, 0, 0, 'inout_sine'], [50, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+ALL = [shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
+       ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru]
 
 
 def clips():

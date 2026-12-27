@@ -51,7 +51,6 @@ public final class IzunaotoshiFx {
     private IzunaotoshiFx() {}
 
     public static void register() {
-        Tuti.oku();
         FxRegistry.register("taijutsu/izunaotoshi/kumu", c -> {
             if (!(c.entity() instanceof LivingEntity me) || !(c.level.getEntity((int) c.param(5, -1)) instanceof LivingEntity e)) return;
             Vec3 b = c.target;
@@ -210,7 +209,7 @@ public final class IzunaotoshiFx {
             if (t == KERI) keri(s, f);
             if (t == TOBU) {
                 Vec3 g = m.me(t);
-                c.emit("dust_kick").ramp(Tuti.iro(c, g)).matte().soft(0.4F).at(g.add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().speed(0.10F, 0.22F).drag(0.86F).life(10, 17).size(0.22F, 0.42F).burst(9);
+                c.emit("dust_kick").ramp(c.dustRamp(g)).matte().soft(0.4F).at(g.add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().speed(0.10F, 0.22F).drag(0.86F).life(10, 17).size(0.22F, 0.42F).burst(9);
             }
             if (t == DAKU) {
                 for (int i = 0; i < kuda.length; i++) kuda[i] = kitsune(4.6F, 0.13F);
@@ -228,7 +227,7 @@ public final class IzunaotoshiFx {
             }
             if (t == ORITATU) {
                 Vec3 g = m.oriru();
-                c.emit("dust_kick").ramp(Tuti.iro(c, g)).matte().soft(0.4F).at(g.add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().speed(0.07F, 0.16F).drag(0.86F).life(9, 15).size(0.2F, 0.36F).burst(7);
+                c.emit("dust_kick").ramp(c.dustRamp(g)).matte().soft(0.4F).at(g.add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().speed(0.07F, 0.16F).drag(0.86F).life(9, 15).size(0.2F, 0.36F).burst(7);
             }
         }
 
@@ -240,7 +239,7 @@ public final class IzunaotoshiFx {
                 d.at(o).face(f).rotZ(90 + tilt).slash(suji.erode(0.06F + 0.94F * er), 0.9F, 1.9F, -80, -80 + 190 * go);
                 d.at(o).face(f).rotZ(90 + tilt).slash(suji.erode(0.2F + 0.8F * er), 2.0F, 2.15F, -60, -60 + 170 * go);
             });
-            c.emit("dust_kick").ramp(Tuti.iro(c, m.teki())).matte().soft(0.4F).at(m.teki().add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().lift(0.06F).speed(0.08F, 0.18F).drag(0.86F).life(10, 16).size(0.2F, 0.4F).burst(8);
+            c.emit("dust_kick").ramp(c.dustRamp(m.teki())).matte().soft(0.4F).at(m.teki().add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().lift(0.06F).speed(0.08F, 0.18F).drag(0.86F).life(10, 16).size(0.2F, 0.4F).burst(8);
             FxScreen.shake(0.35F, 6, o, 14);
         }
 
@@ -273,7 +272,7 @@ public final class IzunaotoshiFx {
     private static void otosu(FxContext c) {
         Vec3 g = c.pos;
         boolean omoi = c.param(0, 0) > 0.5F;
-        FxRamp tuti = Tuti.iro(c, omoi ? c.pos.add(0, -2, 0) : g);
+        FxRamp tuti = c.dustRamp(omoi ? c.pos.add(0, -2, 0) : g);
         FxScreen.shake(0.75F, 13, g, 24);
         c.draw(11, (d, t, age) -> d.warpRing(g.add(0, 0.6, 0), 4.6F, 0.15F + 0.75F * CoreCurve.out(t), 0.18F, 0.7F * (1 - t)));
         FxStyle kaze = FxStyle.brushRing(0.85F, 0.10F).ramp(KAZE).glow(0.15F).lit(0.4F);

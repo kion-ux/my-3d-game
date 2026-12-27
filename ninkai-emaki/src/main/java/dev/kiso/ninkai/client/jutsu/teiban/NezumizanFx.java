@@ -67,7 +67,6 @@ public final class NezumizanFx {
     private NezumizanFx() {}
 
     public static void register() {
-        Tuti.oku();
         Utsushi.init();
         FxRegistry.register("ninpo/nezumizan/fueru", c -> {
             if (!(c.entity() instanceof LivingEntity e)) return;
@@ -299,7 +298,7 @@ public final class NezumizanFx {
             if (!h.tatta) {
                 h.tatta = true;
                 if (h.i % 5 != 0) u.kamaeru(KAMAE[(h.i * 7 + h.i / 4) % 4]);
-                c.emit("dust_kick").ramp(Tuti.iro(c, h.basho)).matte().soft(0.4F).at(h.basho.add(0, 0.08, 0)).ring(0.2F, 0.1F).outward().speed(0.05F, 0.12F).drag(0.86F).life(8, 14).size(0.16F, 0.30F).burst(3);
+                c.emit("dust_kick").ramp(c.dustRamp(h.basho)).matte().soft(0.4F).at(h.basho.add(0, 0.08, 0)).ring(0.2F, 0.1F).outward().speed(0.05F, 0.12F).drag(0.86F).life(8, 14).size(0.16F, 0.30F).burst(3);
             }
             u.ugoku(h.basho, mae, 0, true, MoveState.NONE);
         }
@@ -359,7 +358,7 @@ public final class NezumizanFx {
                 Vec3 p = new Vec3(x, y, z);
                 boolean ji = y - g < 0.1;
                 u.ugoku(p, yaw(p.subtract(now)), 0, ji, ji ? MoveState.NINJA_RUN : MoveState.FLOW_AIR);
-                if (ji && (t + h.i) % 4 == 0) c.emit("dust_kick").ramp(Tuti.iro(c, p)).matte().soft(0.4F).at(p.add(0, 0.06, 0)).sphere(0.1F).dir(now.subtract(p).add(0, 0.1, 0), 24).speed(0.06F, 0.14F).drag(0.86F).life(8, 13).size(0.14F, 0.28F).burst(1);
+                if (ji && (t + h.i) % 4 == 0) c.emit("dust_kick").ramp(c.dustRamp(p)).matte().soft(0.4F).at(p.add(0, 0.06, 0)).sphere(0.1F).dir(now.subtract(p).add(0, 0.1, 0), 24).speed(0.06F, 0.14F).drag(0.86F).life(8, 13).size(0.14F, 0.28F).burst(1);
                 return;
             }
             double an = h.a0 + h.mawari;
@@ -614,7 +613,7 @@ public final class NezumizanFx {
         Stage.shine(() -> g.add(0, 1.6, 0), 20, 0xFFE0A8, 0.8F, 1, 3, 14);
         FxScreen.shake(0.75F, 16, g, 30);
         FxGround near = c.ground(9);
-        FxRamp tuti = Tuti.iro(c, g);
+        FxRamp tuti = c.dustRamp(g);
         FxStyle wa = FxStyle.tile("smoke", "noise").uvA(5, 1).uvB(3, 0.7F).scrollA(0.004F, -0.03F).warp(0.4F).calm(0.55F).ramp(tuti).matte().soft(0.5F).edge(0.02F, 0.35F), sumi = FxStyle.brushRing(0.86F, 0.10F).ramp(SUMI).glow(0).lit(0.4F);
         c.draw(20, (d, t, age) -> {
             float k = 1.2F + 5.6F * CoreCurve.out(t);

@@ -1,0 +1,12 @@
+{
+ "length": 34,
+ "loop": "loop",
+ "mask": "full",
+ "fade": [2,4],
+ "bones": {
+  "hane_r": {"rot":[[0,0.0,0.0,26.0,"inout_sine"],[4,0.0,0.0,-24.0,"inout_sine"],[8,0.0,0.0,24.0,"inout_sine"],[12,0.0,0.0,-24.0,"inout_sine"],[16,0.0,0.0,10.0,"inout_sine"],[26,0.0,0.0,6.0,"inout_sine"],[34,0.0,0.0,26.0,"inout_sine"]]},
+  "hane_l": {"rot":[[0,0.0,0.0,-26.0,"inout_sine"],[4,0.0,0.0,24.0,"inout_sine"],[8,0.0,0.0,-24.0,"inout_sine"],[12,0.0,0.0,24.0,"inout_sine"],[16,0.0,0.0,-10.0,"inout_sine"],[26,0.0,0.0,-6.0,"inout_sine"],[34,0.0,0.0,-26.0,"inout_sine"]]},
+  "saki_r": {"rot":[[0,0.0,0.0,14.0,"inout_sine"],[4,0.0,0.0,-10.0,"inout_sine"],[8,0.0,0.0,16.0,"inout_sine"],[12,0.0,0.0,-10.0,"inout_sine"],[16,0.0,0.0,4.0,"inout_sine"],[26,0.0,0.0,2.0,"inout_sine"],[34,0.0,0.0,14.0,"inout_sine"]]},
+  "saki_l": {"rot":[[0,0.0,0.0,-14.0,"inout_sine"],[4,0.0,0.0,10.0,"inout_sine"],[8,0.0,0.0,-16.0,"inout_sine"],[12,0.0,0.0,10.0,"inout_sine"],[16,0.0,0.0,-4.0,"inout_sine"],[26,0.0,0.0,-2.0,"inout_sine"],[34,0.0,0.0,-14.0,"inout_sine"]]}
+ }
+}

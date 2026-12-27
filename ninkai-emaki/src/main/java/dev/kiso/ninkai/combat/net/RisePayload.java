@@ -17,6 +17,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * 列は (底の位置, 遅れ, 下から順のブロック) で表す。
  */
 public record RisePayload(boolean sink, int riseTicks, List<Column> columns) implements CustomPacketPayload {
+    public RisePayload {
+        columns = List.copyOf(columns); // 通信の側で後から書き出すので、写しを持つ
+    }
+
     public record Column(BlockPos base, int delay, BlockState[] states) {}
 
     public record Cell(BlockPos pos, BlockState state) {}

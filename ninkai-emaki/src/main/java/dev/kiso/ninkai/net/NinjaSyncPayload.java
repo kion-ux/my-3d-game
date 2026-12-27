@@ -16,6 +16,13 @@ public record NinjaSyncPayload(NinjaData data, int chakraDelay, int staminaDelay
         ByteBufCodecs.VAR_INT, NinjaSyncPayload::staminaDelay,
         NinjaSyncPayload::new);
 
+    /** 今の姿の写しを送る。書き出しは通信の側で後から行われるので、生きている記録は渡さない */
+    public static NinjaSyncPayload of(NinjaData live, int chakraDelay, int staminaDelay) {
+        NinjaData copy = new NinjaData();
+        copy.copyFrom(live);
+        return new NinjaSyncPayload(copy, chakraDelay, staminaDelay);
+    }
+
     @Override
     public Type<NinjaSyncPayload> type() {
         return TYPE;

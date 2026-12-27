@@ -433,7 +433,7 @@ public final class NinjaLogic {
         NinjaData d = NinjaData.of(p);
         if (d.dirty == 0) return;
         if ((d.dirty & NinjaData.DIRTY_ALL) != 0) {
-            CoreNet.toPlayer(p, new NinjaSyncPayload(d, d.chakraDelay, d.staminaDelay));
+            CoreNet.toPlayer(p, NinjaSyncPayload.of(d, d.chakraDelay, d.staminaDelay));
         } else {
             if ((d.dirty & NinjaData.DIRTY_VITALS) != 0) CoreNet.toPlayer(p, new VitalsPayload(d.chakra, d.stamina, d.chakraDelay, d.staminaDelay));
             if ((d.dirty & NinjaData.DIRTY_PROGRESS) != 0) CoreNet.toPlayer(p, new ProgressPayload(d.level, d.exp, d.points, d.mon));

@@ -37,10 +37,15 @@ VANILLA = {
 }
 
 TOOLS = ['kunai', 'shuriken', 'senbon', 'oofuusha', 'bakufu', 'bakufu_kunai', 'kemuridama', 'hikaridama', 'makibishi', 'kousen', 'kaginawa', 'migawari_fuda']
-USE = {'oofude': '両手で振るう大筆。連撃のたびに墨を含み、左クリックの長押しで叩きつける。手に持っている間だけ、墨染流の術が使える',
+USE = {'hatashijou': '夜、空の見える広い所で開くと、書かれた名の夜叉がやって来る。負けても手元に戻る',
+       'amayami': '篠突の長刀。篠突に初めて勝つともらえる。長押しの溜めの間に足を止めると輪が閉じ、鯉口が鳴ってから放つと10ブロック先まで一本の線が走る',
+       'oofude': '両手で振るう大筆。連撃のたびに墨を含み、左クリックの長押しで叩きつける。手に持っている間だけ、墨染流の術が使える',
        'hiryuusou': '緋の吹き流しを結んだ槍。突きと回転の連撃。手に持っている間だけ、緋龍流の術が使える',
        'sumi_no_kubimaki': '首に巻く。動くと、墨の帯になって後ろへ流れる',
        'uchikomi_mokujin': '置いて、忍モードで叩くと打ち返してくる稽古の相手。右クリックで手ごわさが三段階に変わり、素手でしゃがみながら右クリックすると片づく'}
+# 文章だけの章。beta.json に同じ名の箇条書きがあれば出す（見出し、目次の短い名）
+CHAPTERS = (('yasha', '七忍夜叉'), ('chikei', '忍びの国'), ('keshin', '化身'), ('mise', '店と行商人'))
+YASHA = ['hatashijou', 'amayami']
 HIDEN = ['oofude', 'sumi_no_kubimaki', 'hiryuusou', 'uchikomi_mokujin']
 BUKI = ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'rokushaku', 'kusarigama', 'tekkoukagi', 'kanasaibou', 'tessen']
 MEI = ['okibi', 'wasurejio', 'nowaki', 'yukiokoshi', 'yamanemuri']
@@ -81,7 +86,8 @@ FIND = [('', 'どの系統でも', '普通のモンスターの部屋、村の�
 COMMANDS = [('/ninkai learn all', 'この版の術をすべて覚える（すぐ試したい時に）'), ('/ninkai learn katon', '系統ごとに覚える。術ひとつなら katon/guren_ohdama のように書く'), ('/ninkai level 60', '忍レベルを決める'),
             ('/ninkai chakra 9999', 'チャクラを満たす'), ('/ninkai cooldown reset', '待ち時間をなくす'), ('/ninkai info', '自分の状態を見る'),
             ('/ninkai mise street', '足もとから北へ、店の並ぶ通りを建てる（平らな所で使う。地面は均される）'), ('/ninkai mise keeper makimono', '目の前に店の主を立たせる。makimono 巻物屋、buki 武器屋、dougu 道具屋、yorozu よろず屋、kusuri 薬屋、chaya 茶屋、gofuku 装束屋、gyoushou 行商人'),
-            ('/ninkai money 1000', '銭を1000文もらう'), ('/ninkai keshin learn', '化身を五つとも覚える'), ('/ninkai keshin full', '化身の気を満たす')]
+            ('/ninkai money 1000', '銭を1000文もらう'), ('/ninkai keshin learn', '化身を五つとも覚える'), ('/ninkai keshin full', '化身の気を満たす'),
+            ('/ninkai yasha come donrou', '果たし状なしで「鞘鳴りの篠突」を呼ぶ'), ('/ninkai yasha clear', '来ている夜叉を帰らせる')]
 
 
 def load(p):
@@ -187,7 +193,7 @@ def blocks(t):
 
 def groups(b):
     """道具の組。まだ入っていない品は出さない"""
-    return [(t, ids) for t, l in (('武器', BUKI), ('銘のある得物', MEI), ('化身の面', OMOTE), ('装束', YOROI), ('面と笠', MEN), ('羽織と外套', HAORI), ('忍具', TOOLS), ('秘伝と稽古の道具', HIDEN), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)) if (ids := here(b, l))]
+    return [(t, ids) for t, l in (('武器', BUKI), ('銘のある得物', MEI), ('七忍夜叉の品', YASHA), ('化身の面', OMOTE), ('装束', YOROI), ('面と笠', MEN), ('羽織と外套', HAORI), ('忍具', TOOLS), ('秘伝と稽古の道具', HIDEN), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)) if (ids := here(b, l))]
 
 
 def here(b, ids):
@@ -257,7 +263,7 @@ def markdown(b, by, info, extra, fill):
         if by[s]:
             L += [f'### {ja}（{key}）', '', '| 術 | 等級 | 印 | はたらき |', '|---|---|---|---|']
             L += [f"| {j['ja']}（{j['yomi']}） | {j['rank']} | {signs(j) or 'なし'} | {j['desc']}{(KIND[j['type']] + '。') if KIND[j['type']] else ''} |" for j in by[s]] + ['']
-    for k, t in (('keshin', '化身'), ('mise', '店と行商人')):
+    for k, t in CHAPTERS:
         if extra.get(k):
             L += [f'## {t}', ''] + ['- ' + fill(x) for x in extra[k]] + ['']
     L += ['## 巻物の見つけ方', '', '| 系統 | 見つかる所 |', '|---|---|'] + [f'| {a} | {c} |' for a, c in found(registered())] + [''] + ['- ' + x for x in extra['find_notes']] + ['']
@@ -336,7 +342,7 @@ def page(b, by, info, extra, fill, out, shots):
     get = f'<a class="get" href="{esc(info["url"])}">ベータ版をダウンロード<small>jar・約{extra["size"]}</small></a>' if info['url'] else ''
     w(f'<header>{hero}<div class="in"><h1><img src="logo.png" width="960" height="300" alt="忍界絵巻"></h1><p>{esc(extra["lead"])}</p>{get}</div></header>')
     w(f'<p class="facts"><span><b>1.21.1</b>Minecraft Java版</span><span><b>21.1.x</b>NeoForge</span><span><b>{info["n"]}</b>使える忍術</span><span><b>{len(TOOLS)}</b>忍具</span><span><b>{info["blocks"]}</b>和の建材</span></p>')
-    w('<nav class="scroll">' + ('<a href="#new">変わったこと</a>' if news(extra, info) else '') + '<a href="#in">入れ方</a><a href="#first">最初の10分</a><a href="#keys">操作</a>' + ('<a href="#souzou">創造の秘具</a>' if here(b, SOUZOU) else '') + '<a href="#jutsu">忍術</a><a href="#find">巻物の場所</a><a href="#keshin">化身</a><a href="#mise">店</a><a href="#tools">武器と忍具</a><a href="#build">建材</a><a href="#more">コマンドと設定</a><a href="#beta">お願い</a></nav><main>')
+    w('<nav class="scroll">' + ('<a href="#new">変わったこと</a>' if news(extra, info) else '') + '<a href="#in">入れ方</a><a href="#first">最初の10分</a><a href="#keys">操作</a>' + ('<a href="#souzou">創造の秘具</a>' if here(b, SOUZOU) else '') + '<a href="#jutsu">忍術</a><a href="#find">巻物の場所</a>' + ''.join(f'<a href="#{k}">{t}</a>' for k, t in CHAPTERS if extra.get(k)) + '<a href="#tools">武器と忍具</a><a href="#build">建材</a><a href="#more">コマンドと設定</a><a href="#beta">お願い</a></nav><main>')
     nw = news(extra, info)
     if nw:
         w('<section id="new">' + ''.join((f'<h2>{esc(t[3:])}</h2>' if t.startswith('## ') else f'<h3>{esc(t[4:])}</h3>') + ('<ul>' + ''.join(f'<li>{esc(fill(i))}</li>' for i in x) + '</ul>' if x else '') for t, x in nw) + '</section>')
@@ -360,7 +366,7 @@ def page(b, by, info, extra, fill, out, shots):
             w('</ul>')
     w('<div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == 'jutsu') + '</div></section>')
     w('<section id="find"><h2>巻物の見つけ方</h2><dl>' + ''.join(f'<div><dt>{esc(a)}</dt><dd>{esc(c)}</dd></div>' for a, c in found(registered())) + '</dl><ul>' + ''.join(f'<li>{esc(x)}</li>' for x in extra['find_notes']) + '</ul></section>')
-    for k, t in (('keshin', '化身'), ('mise', '店と行商人')):
+    for k, t in CHAPTERS:
         if extra.get(k):
             w(f'<section id="{k}"><h2>{t}</h2><ul>' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra[k]) + '</ul><div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == k) + '</div></section>')
     w('<section id="tools"><h2>武器と忍具</h2>' + '<div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == 'tools') + '</div>')

@@ -154,7 +154,7 @@ final class DevDirector {
         bootTicks = 0;
         mc.createWorldOpenFlows().createFreshLevel("nkdev", settings, new WorldOptions(seed, structures, false),
             reg -> reg.registryOrThrow(Registries.WORLD_PRESET)
-                .getHolderOrThrow(flat ? WorldPresets.FLAT : opts.get("type").equals("large") ? WorldPresets.LARGE_BIOMES : WorldPresets.NORMAL)
+                .getHolderOrThrow(flat ? WorldPresets.FLAT : opts.get("type").equals("shinobi") ? dev.kiso.ninkai.world.chikei.ChikeiInit.PRESET : opts.get("type").equals("large") ? WorldPresets.LARGE_BIOMES : WorldPresets.NORMAL)
                 .value().createWorldDimensions(),
             mc.screen);
     }

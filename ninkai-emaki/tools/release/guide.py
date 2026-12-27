@@ -368,7 +368,7 @@ def page(b, by, info, extra, fill, out, shots):
     w('<section id="find"><h2>巻物の見つけ方</h2><dl>' + ''.join(f'<div><dt>{esc(a)}</dt><dd>{esc(c)}</dd></div>' for a, c in found(registered())) + '</dl><ul>' + ''.join(f'<li>{esc(x)}</li>' for x in extra['find_notes']) + '</ul></section>')
     for k, t in CHAPTERS:
         if extra.get(k):
-            w(f'<section id="{k}"><h2>{t}</h2><ul>' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra[k]) + '</ul><div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == k) + '</div></section>')
+            w(f'<section id="{k}"><h2>{t}</h2><ul>' + ''.join(f'<li>{link(fill(x))}</li>' for x in extra[k]) + '</ul><div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == k) + '</div></section>')
     w('<section id="tools"><h2>武器と忍具</h2>' + '<div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == 'tools') + '</div>')
     for title, ids in groups(b):
         w(f'<h3>{title}</h3><ul class="items">')

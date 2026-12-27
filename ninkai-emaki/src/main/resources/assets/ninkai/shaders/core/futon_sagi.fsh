@@ -88,7 +88,8 @@ void main() {
         c = mix(c, vec3(1.0, 0.99, 0.95), smoothstep(0.12, 0.0, e - vErode * 1.04));
     }
     vec3 world = texture(LightMap, (vLight + 0.5) / 16.0).rgb;
-    c *= mix(world, vec3(max(world.r, max(world.g, world.b))), 0.35) * 1.04 + 0.05;
+    // 夜でも白鷺は白い。空の舞台の明るさを、羽が受ける
+    c *= max(mix(world, vec3(max(world.r, max(world.g, world.b))), 0.35), vec3(0.76, 0.81, 0.88)) * 1.04 + 0.05;
     c = mix(c, Kasumi, haze);
     o = vec4(c, 1.0);
 }

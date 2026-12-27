@@ -113,7 +113,7 @@ final class ShirasagiFx {
     }
 
     private static void shibuki(FxContext c, Vec3 p, int n, float lo, float hi) {
-        c.emit("splash_drop").ramp(MIZUIRO).glow(0.05F).lit(0.6F).at(p).sphere(0.2F).upward(40).speed(lo, hi).gravity(0.022F).drag(0.97F).streak(1.2F).life(9, 18).size(0.035F, 0.08F).alpha(Curve.HOLD_FADE).burst(n);
+        c.emit("water_droplet").ramp(MIZUIRO).glow(0.05F).lit(0.6F).at(p).sphere(0.2F).upward(40).speed(lo, hi).gravity(0.022F).drag(0.97F).streak(1.2F).life(9, 18).size(0.035F, 0.08F).alpha(Curve.HOLD_FADE).burst(n);
     }
 
     /** 羽ばたき。見えない掌のような空気の板が落ちる（二つ目は、下から巻き上がる） */

@@ -52,9 +52,9 @@ public final class Fuurin extends Jutsu {
         });
     }
 
-    /** 吊る所。見ている方の3ブロック先、頭より少し上。壁や天井の手前で止める */
+    /** 吊る所。見ている方の3ブロック先の右寄り、頭より少し上（狙う相手を隠さない）。壁や天井の手前で止める */
     private static Vec3 basho(JutsuContext ctx) {
-        Vec3 eye = ctx.eye(), f = ctx.forward(), to = eye.add(f.scale(3.2)).add(0, 1.15, 0);
+        Vec3 eye = ctx.eye(), f = ctx.forward(), to = eye.add(f.scale(3.2)).add(ctx.right().scale(1.25)).add(0, 1.15, 0);
         HitResult w = ctx.level.clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.caster));
         if (w.getType() != HitResult.Type.MISS) to = eye.lerp(w.getLocation(), 0.8);
         HitResult up = ctx.level.clip(new ClipContext(to, to.add(0, 0.9, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.caster));

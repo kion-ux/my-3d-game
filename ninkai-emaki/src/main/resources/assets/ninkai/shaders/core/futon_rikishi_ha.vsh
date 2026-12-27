@@ -76,6 +76,8 @@ void main() {
         e1 = cross(e2, up);
         vKie = smoothstep(26.0, 44.0, Yose.y + 8.0 * I1.w);
     }
+    // 目のすぐ前を舞う葉は、小さくして景色をふさがない
+    show *= smoothstep(0.7, 3.4, length(p + Off));
     float size = I1.x * Mae.z * show;
     vec3 q = (e1 * Pos.y + e2 * Pos.x + up * Pos.z) * size;
     vPos = p + Off + q;

@@ -179,6 +179,8 @@ final class KazamariFx {
 
     private static final class Mari extends BodyFx<JutsuProjectile> implements KazeGl.Scene {
         private final List<Vec3> ato = new ArrayList<>();
+        private List<Vec3> mae = List.of();
+        private Vec3 maeWay = Vec3.ZERO, maeAxis = Vec3.ZERO;
         private final FxStyle o1 = Kaze.brush(KERI, 1.0F, 1, -0.10F), kage = FxStyle.disc().ramp(KAGE).matte().alpha(0.42F);
         private float size, was, turn, wasTurn, push;
         private int hit = -100;
@@ -193,6 +195,13 @@ final class KazamariFx {
         void tsubureru(float power) {
             hit = age;
             push = Mth.clamp(power, 0.2F, 1);
+            if (power < 0.5F) return;
+            mae = new ArrayList<>(ato);
+            mae.add(e.position());
+            maeWay = way;
+            maeAxis = axis;
+            ato.clear();
+            ato.add(e.position());
         }
 
         @Override
@@ -218,18 +227,25 @@ final class KazamariFx {
             // 落ちる場所の影。蹴り直す人のための目印
             double g = Targets.groundY(c.level, at.x, at.y, at.z, 1, 14);
             if (!Double.isNaN(g) && at.y - g > 0.8) d.decal(kage, new Vec3(at.x, g, at.z), r * (0.8F + 0.10F * (float) (at.y - g)), 0, 0.8F);
-            if (ato.size() < 3 || v < 0.25F) return;
-            // 鞠の回りにほどけて残る、三本の撚り
-            Vec3 x = axis, y = way.cross(axis);
-            int n = Math.min(ato.size() - 1, v > 1.2F ? 7 : 10);
+            if (v >= 0.25F) yori(d, ato, at, r, way, axis, v > 1.2F, 0);
+            // 跳ね返る前の撚りは、折れ曲がらずにその場でほどける
+            float b = age + partial - hit;
+            if (b >= 0 && b < 7 && mae.size() > 2) yori(d, mae, mae.get(mae.size() - 1), r * (1 + 0.06F * b), maeWay, maeAxis, true, b / 7);
+        }
+
+        /** 鞠の回りにほどけて残る、三本の撚り */
+        private void yori(FxDraw d, List<Vec3> l, Vec3 at, float r, Vec3 f, Vec3 x, boolean hayai, float toke) {
+            if (l.size() < 3) return;
+            Vec3 y = f.cross(x);
+            int n = Math.min(l.size() - 1, hayai ? 7 : 10);
             for (int k = 0; k < 3; k++) {
                 FxPath p = new FxPath();
                 for (int i = 0; i <= n; i++) {
-                    float u = i / (float) n, a = turn * 0.5F + k * 2.09F - u * (v > 1.2F ? 5F : 2.4F), q = r * (0.95F - 0.45F * u);
-                    Vec3 b = i == 0 ? at : ato.get(ato.size() - i);
-                    p.add(b.add(x.scale(Mth.sin(a) * q)).add(y.scale(Mth.cos(a) * q)), r * (v > 1.2F ? 0.42F : 0.20F) * (float) Math.pow(1 - u, 0.8) * Math.min(1, u * 6 + 0.1F));
+                    float u = i / (float) n, a = turn * 0.5F + k * 2.09F - u * (hayai ? 5F : 2.4F), q = r * (0.95F - 0.45F * u);
+                    Vec3 b = i == 0 ? at : l.get(l.size() - i);
+                    p.add(b.add(x.scale(Mth.sin(a) * q)).add(y.scale(Mth.cos(a) * q)), r * (hayai ? 0.42F : 0.20F) * (float) Math.pow(1 - u, 0.8) * Math.min(1, u * 6 + 0.1F));
                 }
-                d.ribbon(o1.erode(0.12F + 0.25F * k / 3F), p);
+                d.ribbon(o1.erode(Mth.lerp(toke, 0.12F + 0.25F * k / 3F, 1)), p);
             }
         }
 

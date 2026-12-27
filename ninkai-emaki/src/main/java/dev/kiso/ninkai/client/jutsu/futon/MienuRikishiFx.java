@@ -128,10 +128,14 @@ final class MienuRikishiFx {
         // 土が輪になってめくれ、低く走る
         FxStyle wa = FxStyle.tile("smoke", "noise").uvA(9, 1).uvB(6, 1).scrollA(0, -0.04F).ramp(dust).matte().edge(0, 0.45F).edgeSoft(0.2F).soft(0.4F);
         float w = (power > 1 ? 4.6F : 2.5F) * s;
-        c.draw(power > 1 ? 16 : 11, (d, t, age) -> d.groundRing(wa.erode(0.2F + 0.8F * t).alpha(0.9F), c.pos, w * (0.25F + 0.62F * CoreCurve.out(t)), w * (0.42F + 0.75F * CoreCurve.out(t)), 0.75F * power * s * Mth.sin(Mth.PI * Math.min(1, 0.25F + t)) + 0.05F, g));
-        Kaze.dust(c, dust, 0.55F * power).at(c.pos.add(0, 0.15, 0)).ring(1.2F * s, 0.4F).outward().upward(6).speed(0.12F, 0.24F * power).life(9, 17).burst(power > 1 ? 9 : 4);
+        c.draw(power > 1 ? 16 : 11, (d, t, age) -> d.groundRing(wa.erode(0.2F + 0.8F * t).alpha(0.9F), c.pos, w * (0.25F + 0.62F * CoreCurve.out(t)), w * (0.42F + 0.75F * CoreCurve.out(t)), 0.42F * power * s * Mth.sin(Mth.PI * Math.min(1, 0.25F + t)) + 0.05F, g));
+        Kaze.dust(c, dust, 0.42F * power).at(c.pos.add(0, 0.1, 0)).ring(1.4F * s, 0.4F).outward().upward(3).speed(0.14F, 0.26F * power).life(8, 15).burst(power > 1 ? 8 : 3);
         c.emit("rock_pebble").ramp(dust).matte().at(c.pos.add(0, 0.2, 0)).ring(0.9F * s, 0.4F).outward().upward(58).speed(0.14F, 0.34F * power).gravity(0.035F).life(12, 22).size(0.05F, 0.13F).burst(power > 1 ? 16 : 7);
-        fuseru(c, c.pos, c.dir, 1.5F * s, 90, (x, z) -> Math.max(Math.abs(x) - 0.42F, 0) * Math.max(Math.abs(x) - 0.42F, 0) + Math.max(Math.abs(z) - 0.62F, 0) * Math.max(Math.abs(z) - 0.62F, 0) < 0.10F, false);
+        // 沈んだ足跡の縁で、草が外へ倒れる（中は土が見える）
+        fuseru(c, c.pos, c.dir, 1.5F * s, 90, 0.62F, (x, z) -> {
+            float a = Math.max(Math.abs(x) - 0.42F, 0), b = Math.max(Math.abs(z) - 0.62F, 0), q = a * a + b * b;
+            return q > 0.045F && q < 0.17F;
+        }, false);
     }
 
     private interface Kata {
@@ -152,12 +156,12 @@ final class MienuRikishiFx {
     }
 
     /** 型の内側の草だけが、べたりと伏せる */
-    private static void fuseru(FxContext c, Vec3 at, Vec3 f, float size, int life, Kata kata, boolean along) {
+    private static void fuseru(FxContext c, Vec3 at, Vec3 f, float size, int life, float take, Kata kata, boolean along) {
         FxGround g = c.ground(size * 1.3F + 2);
         Vec3 r = new Vec3(-f.z, 0, f.x);
         record Kusa(Vec3 at, float x, float z, float size, float late, FxStyle style) {}
         List<Kusa> all = new ArrayList<>();
-        float step = 0.36F / size;
+        float step = 0.36F * (0.4F + 0.6F * take) / size;
         for (float z = -1.1F; z <= 1.2F; z += step) for (float x = -1.1F; x <= 1.1F; x += step) {
             float px = x + c.rand(-0.3F, 0.3F) * step, pz = z + c.rand(-0.3F, 0.3F) * step;
             if (!kata.in(px, pz)) continue;
@@ -168,7 +172,7 @@ final class MienuRikishiFx {
             if (ramp == null) continue;
             Vec3 way = along ? f.add(r.scale(px * 0.5)) : r.scale(px).add(f.scale(pz + 0.01));
             double l = Math.max(1e-3, way.length());
-            all.add(new Kusa(on, (float) (way.x / l), (float) (way.z / l), c.rand(0.24F, 0.36F), along ? (pz + 1) * 1.1F : 0, Kaze.kusa(ramp, all.size())));
+            all.add(new Kusa(on, (float) (way.x / l), (float) (way.z / l), take * c.rand(0.24F, 0.36F), along ? (pz + 1) * 1.1F : 0, Kaze.kusa(ramp, all.size())));
         }
         if (all.isEmpty()) return;
         c.draw(life, (d, t, age) -> {
@@ -213,7 +217,7 @@ final class MienuRikishiFx {
             Vec3 at = new Vec3(on.x, g.height(on.x, on.z), on.z);
             if (Math.abs(at.y - root.y) > 3) continue;
             FxStyle kata = FxStyle.sprite("rikishi_te").frame(h).ramp(tsuchi(c, at)).matte().lit(1).soft(0);
-            fuseru(c, at, f, big, 110, (x, z) -> tenohira(x, z, -side), true);
+            fuseru(c, at, f, big, 110, 1, (x, z) -> tenohira(x, z, -side), true);
             c.draw(1, 110, (d, t, age) -> {
                 d.decal(kata.erode(CoreCurve.smooth((t - 0.75F) / 0.25F)).alpha(0.80F * CoreCurve.out(age / 2)), at, 1.2F * big, yaw, 1.2F);
             });
@@ -567,7 +571,7 @@ final class MienuRikishiFx {
             lastAme = tick;
             for (int i : new int[]{3, 5, 6, 1, 0}) {
                 Vec3 p = origin.add(b[i * 4], b[i * 4 + 1] + b[i * 4 + 3], b[i * 4 + 2]);
-                c.emit("splash_drop").ramp(FxRamp.stops(0F, 0x5E7886, 0.5F, 0xB6CAD2, 1F, 0xFFFFFF)).lit(0.7F).at(p).sphere(0.4F).upward(50).speed(0.05F, 0.14F).gravity(0.02F).life(5, 10).size(0.03F, 0.06F).burst(3);
+                c.emit("water_droplet").ramp(FxRamp.stops(0F, 0x5E7886, 0.5F, 0xB6CAD2, 1F, 0xFFFFFF)).lit(0.7F).at(p).sphere(0.4F).upward(50).speed(0.05F, 0.14F).gravity(0.02F).life(5, 10).size(0.03F, 0.06F).burst(3);
             }
         }
 

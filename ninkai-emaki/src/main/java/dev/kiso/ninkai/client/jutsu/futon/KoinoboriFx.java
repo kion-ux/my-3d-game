@@ -50,12 +50,14 @@ final class KoinoboriFx {
         FxStyle s = Kaze.brush(Kaze.AIR, 1.4F, 1, -0.12F);
         Vec3 r = new Vec3(-c.dir.z, 0, c.dir.x);
         c.draw(16, (d, t, age) -> {
-            for (int i = 0; i < 3; i++) {
-                float head = CoreCurve.out(t * 1.3F), side = (i - 1) * 1.7F;
+            for (int i = 0; i < 5; i++) {
+                // 布を持ち上げる風。細い筆の線が、巻きながら背の高さを越えていく
+                float head = CoreCurve.out(t * 1.3F - 0.06F * i), side = (i - 2) * 1.05F, tail = CoreCurve.smooth((t - 0.35F) / 0.65F) * 0.8F;
+                if (head <= 0) continue;
                 FxPath path = new FxPath();
-                for (int k = 0; k <= 16; k++) {
-                    float u = head * k / 16F;
-                    path.add(c.pos.add(r.scale(side + 0.5 * Mth.sin(u * 5 + i * 2))).add(c.dir.scale(-2.6 + 1.0 * u)).add(0, 0.1 + 3.6 * u, 0), 0.16F * Mth.sin(Mth.PI * Math.min(1, k / 16F * 1.05F)));
+                for (int k = 0; k <= 22; k++) {
+                    float u = Mth.lerp(k / 22F, tail, 1) * head, an = u * 6.5F + i * 2.1F;
+                    path.add(c.pos.add(r.scale(side * (1 - 0.35 * u) + (0.30 + 0.35 * u) * Mth.sin(an))).add(c.dir.scale(-2.7 + 1.5 * u * u + 0.45 * Mth.cos(an))).add(0, 0.1 + (2.7 + 0.35 * (i % 3)) * u, 0), 0.065F * Mth.sin(Mth.PI * (0.04F + 0.94F * k / 22F)));
                 }
                 d.ribbon(s.erode(0.15F + 0.85F * CoreCurve.smooth((t - 0.4F) / 0.6F)), path);
             }

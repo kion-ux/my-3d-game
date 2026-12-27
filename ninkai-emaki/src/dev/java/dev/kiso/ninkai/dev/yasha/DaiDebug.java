@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** 大鐘坊を、人の指と同じ操作（鍵とマウスだけ）で遊ぶ自動操縦。{@code call dev.kiso.ninkai.dev.yasha.DaiDebug#play on|caught|deaf|off}。caught は伏せ鐘にわざと入る、deaf は何も避けず拍も外す */
+/** 大鐘坊を、人の指と同じ操作（鍵とマウスだけ）で遊ぶ自動操縦。{@code call dev.kiso.ninkai.dev.yasha.DaiDebug#play on|caught|deaf|off}。yoke は初めの輪を見送ってから返す、caught は伏せ鐘にわざと入る、deaf は何も避けず拍も外す */
 public final class DaiDebug {
     private static String mode = "off";
     private static boolean ready, clash, film;
@@ -65,7 +65,7 @@ public final class DaiDebug {
             }
             case -2 -> {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-                cut(at(mid, f, s, -0.4, 0.55, 6.2), mid.add(0, 2.0, 0), at(mid, f, s, -0.2, 0.7, 5.6), mid.add(0, 1.8, 0), 40);
+                cut(at(mid, f, s, -0.4, 1.5, 8.6), mid.add(0, 1.9, 0), at(mid, f, s, -0.2, 1.7, 8.0), mid.add(0, 1.7, 0), 40);
             }
             case 14 -> DevCamera.off();
             default -> {}
@@ -187,12 +187,30 @@ public final class DaiDebug {
             return;
         }
         if (!bell) return;
-        o.keyUp.setDown(d > 2.5 && !duck);
+        o.keyUp.setDown(d > (mode.equals("yoke") ? 3.2 : 2.5) && !duck);
         o.keyDown.setDown(d < 1.7);
-        int step = y.move() == DaiShibai.TSUKU || y.move() == DaiShibai.HYAKU ? per / 2 : per;
-        if (d < 3.4 && Hyoushi.in(now + 3, step) == 0 && now - last > 12) {
+        boolean ring = y.move() == DaiShibai.TSUKU || y.move() == DaiShibai.HYAKU;
+        if (d < (mode.equals("yoke") ? 5.4 : 3.4) && (ring ? tsuku(y, now + 3, per / 2) : Hyoushi.in(now + 3, per) == 0) && now - last > 12) {
             last = now;
             tap(o);
+        }
+    }
+
+    /** その時に、本当に鐘が撞かれるか。一人の世界では台本を覗き、サーバーでは拍だけを頼る。yoke は初めの六つ（半拍で数える）を見送る */
+    private static boolean tsuku(Yasha y, long at, int half) {
+        var s = Minecraft.getInstance().getSingleplayerServer();
+        if (s == null) return Hyoushi.in(at, half) == 0;
+        if (!(s.getLevel(y.level().dimension()).getEntity(y.getId()) instanceof Yasha q) || !(q.shibai() instanceof DaiShibai d)) return false;
+        try {
+            Field f = DaiShibai.class.getDeclaredField("fu"), g = DaiShibai.class.getDeclaredField("first");
+            f.setAccessible(true);
+            g.setAccessible(true);
+            String fu = (String) f.get(d);
+            long t = at - ((Number) g.get(d)).longValue();
+            int i = (int) (t / half);
+            return t >= 0 && t % half == 0 && i < fu.length() && fu.charAt(i) != '.' && (i >= 6 || !mode.equals("yoke"));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
     }
 

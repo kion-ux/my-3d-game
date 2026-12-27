@@ -311,7 +311,8 @@ def dai_wari():
     return c
 
 
-SASAGE = dict(arm_r=(172, 0, 16), forearm_r=(12, 0, 0), arm_l=(172, 0, -16), forearm_l=(12, 0, 0))
+# 上げた腕は、横の傾きが逆に効く。負で外へ開き、顔が袖に隠れない
+SASAGE = dict(arm_r=(172, 0, -14), forearm_r=(12, 0, 0), arm_l=(172, 0, 14), forearm_l=(12, 0, 0))
 
 
 def dai_sasage():
@@ -319,7 +320,7 @@ def dai_sasage():
     c = Clip('player/dai_sasage', 32, loop='loop', fade=(12, 3))
     for i in range(9):
         s = 1 if i % 2 else -1
-        c.set(4 * i, 'inout_sine', look=(8, 0, .8 * s), arm_r=A(172 + 1.0 * s, 0, 16), forearm_r=(12, 0, 0), arm_l=A(172 - 1.0 * s, 0, -16), forearm_l=(12, 0, 0), **B(.6 * s, 6, 0, 4.6 + .25 * s, 0))
+        c.set(4 * i, 'inout_sine', look=(8, 0, .8 * s), arm_r=A(172 + 1.0 * s, 0, -14), forearm_r=(12, 0, 0), arm_l=A(172 - 1.0 * s, 0, 14), forearm_l=(12, 0, 0), **B(.6 * s, 6, 0, 4.6 + .25 * s, 0))
     c.set(0, **HIRA)
     c.ev([0, 'dai:kara'])
     return c
@@ -329,7 +330,7 @@ def dai_saigo():
     """最後の一打。差し上げた鐘を、まるごと打ち下ろす。8 tick"""
     c = Clip('player/dai_saigo', 40, fade=(1, 8))
     c.set(0, look=(8, 0, 0), **SASAGE, **HIRA, **B(0, 6, 0, 4.6, 0))
-    c.set(4, 'inout_sine', look=(16, 0, 0), arm_r=(188, 0, 14), arm_l=(188, 0, -14), **B(0, 24, 0, 2.6, -1.6))
+    c.set(4, 'inout_sine', look=(16, 0, 0), arm_r=(188, 0, -12), arm_l=(188, 0, 12), **B(0, 24, 0, 2.6, -1.6))
     c.set(8, 'in_expo', look=(-10, 0, 0), arm_r=(64, 0, 8), forearm_r=(10, 0, 0), arm_l=(64, 0, -8), forearm_l=(10, 0, 0), **ASHI2, **B(0, -38, 0, 9.0, 4.4))
     c.set(22, 'linear', look=(-10, 0, 0), **B(0, -38, 0, 9.0, 4.4))
     c.set(40, 'inout_sine', look=(0, 0, 0), arm_r=(24, 0, 24), forearm_r=(40, 0, 0), arm_l=(24, 0, -24), forearm_l=(40, 0, 0), **ASHI, **B(0, -10, 0, 5.4, 0))
@@ -339,7 +340,7 @@ def dai_saigo():
 
 def dai_suwaru():
     """別れ: どっかと胡坐をかき、膝を打って笑う。やがて額に手を当て、静かに頭を下げる"""
-    c = Clip('player/dai_suwaru', 120, fade=(6, 8))
+    c = Clip('player/dai_suwaru', 176, fade=(6, 8))
     AG = dict(footw_r=(0,), footw_l=(0,), leg_r=(84, 0, 46), shin_r=(-104, 0, 0), leg_l=(84, 0, -46), shin_l=(-104, 0, 0))
     c.set(0, look=(0, 0, 0), arm_r=(24, 0, 24), forearm_r=(40, 0, 0), arm_l=(24, 0, -24), forearm_l=(40, 0, 0), **AG, **HIRA, **B(0, -10, 0, 5.4, 0))
     c.set(0, footw_r=(1,), footw_l=(1,))
@@ -351,6 +352,9 @@ def dai_suwaru():
     c.set(74, 'inout_sine', look=(0, 0, 0), arm_r=(36, 0, 30), **B(0, -2, 0, 10.4, 0))
     c.set(90, 'inout_sine', look=(-26, 0, 0), arm_r=(44, 0, -10), forearm_r=(70, 0, 0), arm_l=(44, 0, 10), forearm_l=(70, 0, 0), **B(0, -30, 0, 10.6, 0))
     c.set(120, 'inout_sine', look=(-28, 0, 0), **B(0, -32, 0, 10.6, 0))
+    # 顔を上げて、耳を澄ます
+    c.set(136, 'inout_sine', look=(4, 0, 0), arm_r=(36, 0, 24), forearm_r=(44, 0, 0), arm_l=(36, 0, -24), forearm_l=(44, 0, 0), **B(0, -6, 0, 10.4, 0))
+    c.set(176, 'inout_sine', look=(12, 0, 5), **B(0, -2, 0, 10.3, 0))
     c.ev([.5, 'dai:kara'], [16, 'fx:core/land_dust@root'], [16, 'sound:yasha.dai.shiko'], [30, 'sound:yasha.dai.warau'])
     return c
 
@@ -358,12 +362,12 @@ def dai_suwaru():
 def dai_mochiage():
     """登場: 伏せた鐘を、内から片手で押し上げる。笠のように頭の上へ掲げ、にやりと笑う"""
     c = Clip('player/dai_mochiage', 80, fade=(1, 8))
-    c.set(0, look=(-20, 0, 0), arm_r=(150, 0, 20), forearm_r=(100, 0, 0), arm_l=(150, 0, -20), forearm_l=(100, 0, 0), **HIRA, **B(0, -20, 0, 10.5, 0))
+    c.set(0, look=(-20, 0, 0), arm_r=(150, 0, -8), forearm_r=(100, 0, 0), arm_l=(150, 0, 8), forearm_l=(100, 0, 0), **HIRA, **B(0, -20, 0, 10.5, 0))
     c.set(20, 'inout_sine', look=(-16, 0, 0), **B(0, -18, 0, 10.0, 0))
-    c.set(30, 'out_quad', look=(-6, 0, 0), arm_r=(164, 0, 18), forearm_r=(60, 0, 0), arm_l=(164, 0, -18), forearm_l=(60, 0, 0), **B(0, -8, 0, 7.0, 0))
+    c.set(30, 'out_quad', look=(-6, 0, 0), arm_r=(164, 0, -12), forearm_r=(60, 0, 0), arm_l=(164, 0, 12), forearm_l=(60, 0, 0), **B(0, -8, 0, 7.0, 0))
     c.set(46, 'inout_sine', look=(4, 0, 0), **SASAGE, **B(0, 4, 0, 2.0, 0))
-    c.set(58, 'inout_sine', look=(6, 0, 6), arm_r=(174, 0, 12), forearm_r=(8, 0, 0), arm_l=(20, 0, -40), forearm_l=(90, 0, 0), **B(8, 6, -4, 1.4, 0))
-    c.set(80, 'inout_sine', look=(6, 0, 6), arm_r=(174, 0, 12), forearm_r=(8, 0, 0), arm_l=(20, 0, -40), forearm_l=(90, 0, 0), **B(8, 5, -4, 1.6, 0))
+    c.set(58, 'inout_sine', look=(6, 0, 6), arm_r=(174, 0, -10), forearm_r=(8, 0, 0), arm_l=(20, 0, -40), forearm_l=(90, 0, 0), **B(8, 6, -4, 1.4, 0))
+    c.set(80, 'inout_sine', look=(6, 0, 6), arm_r=(174, 0, -10), forearm_r=(8, 0, 0), arm_l=(20, 0, -40), forearm_l=(90, 0, 0), **B(8, 5, -4, 1.6, 0))
     c.ev([0, 'dai:kara'])
     return c
 

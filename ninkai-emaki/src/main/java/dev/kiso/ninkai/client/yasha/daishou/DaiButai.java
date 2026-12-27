@@ -45,14 +45,14 @@ public final class DaiButai extends Butai {
     private static final FxStyle MAKU = FxStyle.tile("smoke", "noise").ramp(TSUCHI).glow(0).bloom(0).lit(0.8F).uvA(14, 1).uvB(9, 1).edge(0, 0.34F).soft(0), FUCHI = FxStyle.tile("fude", "noise").ramp(HIKU).glow(0.45F).bloom(0.4F).uvA(9, 1).uvB(11, 1).edge(0, 0.3F).soft(0),
         OBI = FxStyle.tile("fude", "noise").ramp(TAKA).glow(0.40F).bloom(0.4F).uvA(8, 1).uvB(13, 1).edge(0, 0.30F).soft(0), USU = FxStyle.tile("flow", "noise").ramp(TAKA).glow(0.25F).bloom(0.2F).uvA(10, 1).uvB(7, 1).edge(0, 0.45F).soft(0);
     /** 鐘の内側の鋳肌 */
-    private static final FxStyle HADA = FxStyle.tile("water", "noise").ramp(FxRamp.stops(0F, 0x0C0705, 0.3F, 0x2A190D, 0.55F, 0x5E3818, 0.8F, 0xA46C30, 1F, 0xE4A654)).glow(0.35F).bloom(0).lit(0).uvA(5, 2).uvB(3, 1.4F).solid(true);
+    private static final FxStyle HADA = FxStyle.tile("noise", "noise").heat(1.9F).ramp(FxRamp.stops(0F, 0x0C0705, 0.3F, 0x2A190D, 0.55F, 0x5E3818, 0.8F, 0xA46C30, 1F, 0xE4A654)).glow(0.35F).bloom(0).lit(0).uvA(5, 2).uvB(3, 1.4F).solid(true);
     private static final FxStyle KAGE = FxStyle.tile("noise").ramp(YAMI).glow(0).bloom(0).edge(0, 0.25F).soft(0), KUSARI = FxStyle.tile("noise").ramp(TETSU).glow(0).bloom(0).lit(1).solid(true), HEN = FxStyle.tile("water", "noise").ramp(DOU).glow(0.05F).bloom(0).lit(0.9F).uvA(0.8F, 0.8F).uvB(2, 2).solid(true);
     private static final SkyTone YUU = SkyTone.of(0x2C2244, 0xB2583E, 0xFFBC66).cloud(0.55F, 0x442434, 0xFFAE68).streak(0xFFD08A, 0.10F).glow(0xFFDC9A, 0.95F).land(0xFFCC98, 0.34F, 0.98F).haze(0.30F);
     private static final SkyTone YOI = SkyTone.of(0x100D26, 0x382A56, 0xB8604A).cloud(0.45F, 0x181330, 0x8E5E70).stars(0.40F).streak(0xC87A6A, 0.06F).glow(0xFF9A5C, 0.35F).land(0xBCA8CC, 0.42F, 0.90F).haze(0.30F);
     private static final SkyTone JOYA = SkyTone.of(0x060814, 0x121C36, 0x2E4064).cloud(0.60F, 0x0B1020, 0x6074A0).stars(0.30F).glow(0xDCE8FF, 0.55F).land(0xAEC0E4, 0.46F, 0.88F).haze(0.36F);
     /** 最後の一打の前。雪も止む */
     private static final SkyTone SEI = SkyTone.of(0x020309, 0x070C1C, 0x18243E).cloud(0.10F, 0x05070F, 0x30405E).stars(1F).glow(0xDCE8FF, 0.45F).land(0x9CB0DC, 0.52F, 0.80F).haze(0.20F);
-    private static final SkyTone HATSU = SkyTone.of(0x3E6496, 0xD0A6A8, 0xFFE2A6).cloud(0.34F, 0xA07C90, 0xFFF2CC).streak(0xFFF4D0, 0.14F).glow(0xFFF2C6, 1.15F).land(0xFFE8C8, 0.30F, 1.02F).haze(0.40F);
+    private static final SkyTone HATSU = SkyTone.of(0x34588C, 0xC68E98, 0xFFC884).cloud(0.34F, 0xA07C90, 0xFFF2CC).streak(0xFFF4D0, 0.14F).glow(0xFFE2A0, 0.72F).land(0xFFE8C8, 0.30F, 1.02F).haze(0.40F);
 
     @Nullable private Sky sky;
     @Nullable private Glow rim, face, kaneGlow;
@@ -229,7 +229,7 @@ public final class DaiButai extends Butai {
 
     private void joya() {
         sora(JOYA, 30);
-        Ishidatami.tone(0.44F, 0.50F, 0.68F);
+        Ishidatami.tone(0.50F, 0.57F, 0.76F);
         Ishidatami.snow(true);
         lit = 8;
         Ishidatami.lamps(8);
@@ -356,7 +356,7 @@ public final class DaiButai extends Butai {
         if (full) {
             Vec3 f = forward(), r = new Vec3(-f.z, 0, f.x);
             // 石畳すれすれ。葉だけの境内に、空から
-            l.cut(42).from(CutList.at(h.add(f.scale(6.4)).add(r.scale(-1.6)).add(0, 0.42, 0))).to(CutList.at(h.add(f.scale(5.9)).add(r.scale(-1.5)).add(0, 0.50, 0))).look(CutList.at(h.add(0, 3.1, 0))).lookTo(CutList.at(h.add(0, 1.5, 0))).fov(0.06F, 0.02F).roll(-2, 0).ease(CutList::linear).free();
+            l.cut(42).from(CutList.at(h.add(f.scale(6.4)).add(r.scale(-1.6)).add(0, 1.55, 0))).to(CutList.at(h.add(f.scale(5.7)).add(r.scale(-1.4)).add(0, 0.80, 0))).look(CutList.at(h.add(0, 0.1, 0))).lookTo(CutList.at(h.add(0, 1.7, 0))).fov(0.02F, 0.06F).roll(-2, 0).ease(CutList::linear).free();
             // 挑む者の肩ごしに、黙っている鐘
             l.cut(34).from(l.me(1.0, 2.0, -3.4)).to(l.me(0.85, 1.9, -3.0)).look(CutList.at(h.add(0, 1.5, 0))).fov(-0.42F, -0.48F).ease(CutList::linear);
             // 縁が浮き、裸足が見える
@@ -380,7 +380,7 @@ public final class DaiButai extends Butai {
         l.cut(40).from(() -> at(0.95, 1.25, 2.5)).to(() -> at(0.75, 1.35, 2.1)).look(() -> at(0, 1.45, 0)).fov(-0.16F, -0.22F).free();
         // 二人の背の向こうから、日が昇る
         l.cut(38).from(CutList.at(h.add(sun.scale(-6.2)).add(side.scale(0.9)).add(0, 0.7, 0))).to(CutList.at(h.add(sun.scale(-6.6)).add(side.scale(0.7)).add(0, 1.0, 0))).look(CutList.at(h.add(sun.scale(20)).add(0, 3.6, 0))).lookTo(CutList.at(h.add(sun.scale(20)).add(0, 4.4, 0))).fov(0.10F, 0.04F).ease(CutList::linear).free();
-        l.cut(34).from(() -> at(-0.7, 1.45, 2.3)).to(() -> at(-0.6, 1.5, 2.0)).look(() -> at(0, 1.5, 0)).fov(-0.18F, -0.22F).free();
+        l.cut(34).from(() -> at(-0.9, 1.05, 2.7)).to(() -> at(-0.75, 1.1, 2.35)).look(() -> at(0, 1.42, 0)).fov(-0.18F, -0.22F).free();
         l.out(14).play();
     }
 

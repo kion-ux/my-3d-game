@@ -736,5 +736,450 @@
         "attenuation_distance": 20
       }
     ]
+  },
+  "saton.hari.noboru": {
+    "subtitle": "subtitles.ninkai.saton.hari.noboru",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/noboru",
+        "attenuation_distance": 90
+      }
+    ]
+  },
+  "saton.hari.hiraku": {
+    "subtitle": "subtitles.ninkai.saton.hari.hiraku",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/hiraku",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "saton.hari.atsume": {
+    "subtitle": "subtitles.ninkai.saton.hari.atsume",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/atsume",
+        "attenuation_distance": 90
+      }
+    ]
+  },
+  "saton.hari.hari": {
+    "subtitle": "subtitles.ninkai.saton.hari.hari",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/hari",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "saton.hari.mebuku": {
+    "subtitle": "subtitles.ninkai.saton.hari.mebuku",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/mebuku",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "saton.hari.yuuhi": {
+    "subtitle": "subtitles.ninkai.saton.hari.yuuhi",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/yuuhi",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "saton.hari.sayasaya": {
+    "subtitle": "subtitles.ninkai.saton.hari.sayasaya",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/sayasaya",
+        "attenuation_distance": 70
+      }
+    ]
+  },
+  "saton.hari.oru": {
+    "subtitle": "subtitles.ninkai.saton.hari.oru",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/oru",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "saton.hari.rin": {
+    "subtitle": "subtitles.ninkai.saton.hari.rin",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/rin",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "saton.hari.kudakeru": {
+    "subtitle": "subtitles.ninkai.saton.hari.kudakeru",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/kudakeru",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "saton.hari.ame": {
+    "subtitle": "subtitles.ninkai.saton.hari.ame",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/ame",
+        "attenuation_distance": 90
+      }
+    ]
+  },
+  "saton.hari.hiza": {
+    "subtitle": "subtitles.ninkai.saton.hari.hiza",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/hiza",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.hari.kakera": {
+    "subtitle": "subtitles.ninkai.saton.hari.kakera",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/kakera_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:saton/hari/kakera_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:saton/hari/kakera_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "saton.hari.wareru": {
+    "subtitle": "subtitles.ninkai.saton.hari.wareru",
+    "sounds": [
+      {
+        "name": "ninkai:saton/hari/wareru",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "saton.kane.katamaru": {
+    "subtitle": "subtitles.ninkai.saton.kane.katamaru",
+    "sounds": [
+      {
+        "name": "ninkai:saton/kane/katamaru",
+        "attenuation_distance": 90
+      }
+    ]
+  },
+  "saton.kane.tsuna": {
+    "subtitle": "subtitles.ninkai.saton.kane.tsuna",
+    "sounds": [
+      {
+        "name": "ninkai:saton/kane/tsuna",
+        "attenuation_distance": 70
+      }
+    ]
+  },
+  "saton.kane.ochiru": {
+    "subtitle": "subtitles.ninkai.saton.kane.ochiru",
+    "sounds": [
+      {
+        "name": "ninkai:saton/kane/ochiru",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "saton.kane.tataku": {
+    "subtitle": "subtitles.ninkai.saton.kane.tataku",
+    "sounds": [
+      {
+        "name": "ninkai:saton/kane/tataku_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:saton/kane/tataku_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.kane.kishimu": {
+    "subtitle": "subtitles.ninkai.saton.kane.kishimu",
+    "sounds": [
+      {
+        "name": "ninkai:saton/kane/kishimu",
+        "attenuation_distance": 70
+      }
+    ]
+  },
+  "saton.kane.tsuku1": {
+    "subtitle": "subtitles.ninkai.saton.kane.tsuku1",
+    "sounds": [
+      {
+        "name": "ninkai:saton/kane/tsuku1",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "saton.kane.tsuku2": {
+    "subtitle": "subtitles.ninkai.saton.kane.tsuku2",
+    "sounds": [
+      {
+        "name": "ninkai:saton/kane/tsuku2",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "saton.kane.tsuku3": {
+    "subtitle": "subtitles.ninkai.saton.kane.tsuku3",
+    "sounds": [
+      {
+        "name": "ninkai:saton/kane/tsuku3",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "saton.sunae.egaku": {
+    "subtitle": "subtitles.ninkai.saton.sunae.egaku",
+    "sounds": [
+      {
+        "name": "ninkai:saton/sunae/egaku",
+        "attenuation_distance": 70
+      }
+    ]
+  },
+  "saton.sunae.haru": {
+    "subtitle": "subtitles.ninkai.saton.sunae.haru",
+    "sounds": [
+      {
+        "name": "ninkai:saton/sunae/haru_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:saton/sunae/haru_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:saton/sunae/haru_3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "saton.sunae.tsubu": {
+    "subtitle": "subtitles.ninkai.saton.sunae.tsubu",
+    "sounds": [
+      {
+        "name": "ninkai:saton/sunae/tsubu",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.sunae.harau": {
+    "subtitle": "subtitles.ninkai.saton.sunae.harau",
+    "sounds": [
+      {
+        "name": "ninkai:saton/sunae/harau",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "saton.taki.ana": {
+    "subtitle": "subtitles.ninkai.saton.taki.ana",
+    "sounds": [
+      {
+        "name": "ninkai:saton/taki/ana",
+        "attenuation_distance": 70
+      }
+    ]
+  },
+  "saton.taki.sara": {
+    "subtitle": "subtitles.ninkai.saton.taki.sara",
+    "sounds": [
+      {
+        "name": "ninkai:saton/taki/sara",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.taki.futoi": {
+    "subtitle": "subtitles.ninkai.saton.taki.futoi",
+    "sounds": [
+      {
+        "name": "ninkai:saton/taki/futoi",
+        "attenuation_distance": 70
+      }
+    ]
+  },
+  "saton.taki.dosa": {
+    "subtitle": "subtitles.ninkai.saton.taki.dosa",
+    "sounds": [
+      {
+        "name": "ninkai:saton/taki/dosa",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "saton.taki.kuzure": {
+    "subtitle": "subtitles.ninkai.saton.taki.kuzure",
+    "sounds": [
+      {
+        "name": "ninkai:saton/taki/kuzure",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.shiro.oke": {
+    "subtitle": "subtitles.ninkai.saton.shiro.oke",
+    "sounds": [
+      {
+        "name": "ninkai:saton/shiro/oke",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "saton.shiro.nuku": {
+    "subtitle": "subtitles.ninkai.saton.shiro.nuku",
+    "sounds": [
+      {
+        "name": "ninkai:saton/shiro/nuku",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.shiro.taiko": {
+    "subtitle": "subtitles.ninkai.saton.shiro.taiko",
+    "sounds": [
+      {
+        "name": "ninkai:saton/shiro/taiko",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.shiro.yumi": {
+    "subtitle": "subtitles.ninkai.saton.shiro.yumi",
+    "sounds": [
+      {
+        "name": "ninkai:saton/shiro/yumi",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.shiro.toki": {
+    "subtitle": "subtitles.ninkai.saton.shiro.toki",
+    "sounds": [
+      {
+        "name": "ninkai:saton/shiro/toki",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.shiro.tsutsuku": {
+    "subtitle": "subtitles.ninkai.saton.shiro.tsutsuku",
+    "sounds": [
+      {
+        "name": "ninkai:saton/shiro/tsutsuku_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:saton/shiro/tsutsuku_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:saton/shiro/tsutsuku_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "saton.shiro.nawa": {
+    "subtitle": "subtitles.ninkai.saton.shiro.nawa",
+    "sounds": [
+      {
+        "name": "ninkai:saton/shiro/nawa",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.shiro.banzai": {
+    "subtitle": "subtitles.ninkai.saton.shiro.banzai",
+    "sounds": [
+      {
+        "name": "ninkai:saton/shiro/banzai",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.shiro.tataku": {
+    "subtitle": "subtitles.ninkai.saton.shiro.tataku",
+    "sounds": [
+      {
+        "name": "ninkai:saton/shiro/tataku_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:saton/shiro/tataku_2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "saton.shiro.kuzure": {
+    "subtitle": "subtitles.ninkai.saton.shiro.kuzure",
+    "sounds": [
+      {
+        "name": "ninkai:saton/shiro/kuzure",
+        "attenuation_distance": 70
+      }
+    ]
+  },
+  "saton.tokage.kuzureru": {
+    "subtitle": "subtitles.ninkai.saton.tokage.kuzureru",
+    "sounds": [
+      {
+        "name": "ninkai:saton/tokage/kuzureru",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.tokage.modoru": {
+    "subtitle": "subtitles.ninkai.saton.tokage.modoru",
+    "sounds": [
+      {
+        "name": "ninkai:saton/tokage/modoru",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "saton.tokage.haneru": {
+    "subtitle": "subtitles.ninkai.saton.tokage.haneru",
+    "sounds": [
+      {
+        "name": "ninkai:saton/tokage/haneru_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:saton/tokage/haneru_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:saton/tokage/haneru_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "saton.tokage.wa": {
+    "subtitle": "subtitles.ninkai.saton.tokage.wa",
+    "sounds": [
+      {
+        "name": "ninkai:saton/tokage/wa",
+        "attenuation_distance": 40
+      }
+    ]
   }
 }

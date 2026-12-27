@@ -200,10 +200,15 @@ public final class CameraCinematic {
         return new View(at, yaw, pitch, (float) Mth.lerp(k, c.roll, c.rollTo), (float) Mth.lerp(k, c.fov, c.fovTo));
     }
 
-    /** 置き場所のずらし方: 上へ・横へ（見る点までの距離に対する割合）と、左右の入れ替え */
-    private record Stand(double up, double side, boolean mirror) {
+    /** 置き場所のずらし方: 上へ・横へ（見る点までの距離に対する割合）、左右の入れ替え、見る点への近さ、見る点を中心に回りこむ角度。どれもふさがる時だけ、後ろの方の「寄る・回りこむ」まで試す */
+    private record Stand(double up, double side, boolean mirror, double near, float turn) {
         static final Stand HOME = new Stand(0, 0, false);
-        static final Stand[] TRY = {HOME, new Stand(0.10, 0, false), new Stand(0.05, 0.22, false), new Stand(0.05, -0.22, false), new Stand(0.26, 0, false), new Stand(0, 0, true), new Stand(0.14, 0.45, false), new Stand(0.14, -0.45, false), new Stand(0.14, 0, true), new Stand(0.45, 0, false)};
+        static final Stand[] TRY = {HOME, new Stand(0.10, 0, false), new Stand(0.05, 0.22, false), new Stand(0.05, -0.22, false), new Stand(0.26, 0, false), new Stand(0, 0, true), new Stand(0.14, 0.45, false), new Stand(0.14, -0.45, false), new Stand(0.14, 0, true), new Stand(0.45, 0, false),
+            new Stand(0, 0, false, 0.6, 0), new Stand(0, 0, true, 0.6, 0), new Stand(0.05, 0, false, 0.8, 55), new Stand(0.05, 0, false, 0.8, -55), new Stand(0.05, 0, false, 0.75, 90), new Stand(0.05, 0, false, 0.75, -90)};
+
+        Stand(double up, double side, boolean mirror) {
+            this(up, side, mirror, 1, 0);
+        }
 
         Vec3 move(Vec3 at, Vec3 look, Vec3 who, boolean free) {
             if (this == HOME) return at;
@@ -211,7 +216,7 @@ public final class CameraCinematic {
             double len = d.length();
             if (mirror) {
                 // 術者のそばのカットは体の前後の軸で、空中のカットは見る点と術者を結ぶ軸で、左右を返す
-                Vec3 a = free ? look.subtract(who) : look.subtract(at);
+                Vec3 a = free ? look.subtract(who) : Vec3.directionFromRotation(0, list.yaw);
                 a = new Vec3(a.x, 0, a.z);
                 if (a.lengthSqr() > 1.0E-4) {
                     a = a.normalize();
@@ -221,6 +226,7 @@ public final class CameraCinematic {
             }
             Vec3 r = new Vec3(-d.z, 0, d.x);
             if (r.lengthSqr() > 1.0E-4) at = at.add(r.normalize().scale(side * len));
+            if (near < 1 || turn != 0) at = look.add(at.subtract(look).yRot(turn * Mth.DEG_TO_RAD).scale(Math.max(near, Math.min(1, 2.4 / Math.max(len, 0.1)))));
             return at.add(0, up * len, 0);
         }
     }
@@ -245,7 +251,7 @@ public final class CameraCinematic {
         return best;
     }
 
-    /** at から look を見た画面のうち、手前 7 ブロックまでに物が無い割合 0..1。足もとの地面は数えない */
+    /** at から look を見た画面のうち、手前 7 ブロックまでに物が無い割合 0..1。足もとの地面は数えない。見る点と、画面に入っている術者は、そこまでの線が通っていなければ大きく引く */
     private static double sight(LocalPlayer p, Vec3 at, Vec3 look) {
         if (!p.level().noBlockCollision(null, AABB.ofSize(at, 0.5, 0.4, 0.5))) return 0;
         Vec3 f = look.subtract(at);
@@ -261,7 +267,16 @@ public final class CameraCinematic {
             all += w;
             open += w * (hit.getType() == HitResult.Type.MISS || hit.getDirection() == Direction.UP ? 1 : 0.5 * hit.getLocation().distanceTo(at) / need);
         }
-        return open / all;
+        Vec3 body = p.position().add(0, p.getBbHeight() * 0.7, 0);
+        double line = line(p, at, look);
+        if (body.subtract(at).normalize().dot(f) > 0.8) line = 0.5 * line + 0.5 * line(p, at, body);
+        return open / all * (0.35 + 0.65 * line);
+    }
+
+    /** at から to まで物に遮られていなければ 1。見る物のすぐそば（1.5 ブロック）と地面に当たるのは、遮られたと数えない */
+    private static double line(LocalPlayer p, Vec3 at, Vec3 to) {
+        BlockHitResult hit = p.level().clip(new ClipContext(at, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
+        return hit.getType() == HitResult.Type.MISS || hit.getDirection() == Direction.UP || hit.getLocation().distanceTo(to) < 1.5 ? 1 : 0;
     }
 
     /**

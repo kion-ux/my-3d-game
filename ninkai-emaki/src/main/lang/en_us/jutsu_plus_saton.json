@@ -18,5 +18,18 @@
   "jutsu.ninkai.saton.umoremiyako": "The Buried Capital",
   "jutsu.ninkai.saton.tsurigane": "The Falling Temple Bell",
   "jutsu.ninkai.saton.banki": "Ten Thousand Riders of Sand",
-  "jutsu.ninkai.saton.hari_no_hara": "The Glass Fields"
+  "jutsu.ninkai.saton.hari_no_hara": "The Glass Fields",
+  "jutsu.ninkai.saton.hari_no_hara.yomi": "The Glass Fields",
+  "jutsu.ninkai.saton.hari_no_hara.desc": "Sand that meets fire becomes glass. Glass breaks at a single note.",
+  "jutsu.ninkai.saton.tsurigane.yomi": "The Falling Temple Bell",
+  "jutsu.ninkai.saton.tsurigane.desc": "A bell of iron sand drops over the foe. Now comes the striking of it.",
+  "jutsu.ninkai.saton.sunae.yomi": "The Swept Painting",
+  "jutsu.ninkai.saton.sunae.desc": "Paint a great picture in coloured sand, and sweep it away with the palm the moment it is done.",
+  "jutsu.ninkai.saton.sunanoshiro.yomi": "Sandcastle Garrison",
+  "jutsu.ninkai.saton.sunanoshiro.desc": "A sandcastle a child might have built. The soldiers inside mean business.",
+  "jutsu.ninkai.saton.sunadaki.yomi": "Sandfall",
+  "jutsu.ninkai.saton.sunadaki.desc": "Sand spills from a single point in the sky and buries the foe up to the neck.",
+  "jutsu.ninkai.saton.suna_tokage.yomi": "Sand Lizard Decoy",
+  "jutsu.ninkai.saton.suna_tokage.desc": "Like a lizard that sheds its tail, leave a decoy of sand behind and dash away.",
+  "block.ninkai.hari_no_hana": "Glass Bellflower"
 }

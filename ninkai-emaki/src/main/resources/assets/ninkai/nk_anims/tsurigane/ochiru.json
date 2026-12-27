@@ -1,0 +1,9 @@
+{
+ "length": 12,
+ "loop": "hold",
+ "mask": "full",
+ "fade": [0,2],
+ "bones": {
+  "kane": {"scl":[[0,1.06,0.9,1.06,"smooth"],[2,0.98,1.04,0.98,"out_quad"],[5,1.01,0.99,1.01,"inout_sine"],[9,1.0,1.0,1.0,"inout_sine"]]}
+ }
+}

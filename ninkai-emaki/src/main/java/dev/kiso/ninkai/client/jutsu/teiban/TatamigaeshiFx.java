@@ -146,7 +146,8 @@ public final class TatamigaeshiFx {
                 for (int m = -1; m <= 1; m += 2) {
                     // 隣り合う二枚は、わずかに拍がずれて立つ
                     float an = ang + (a > tatsuAt(k) && a < tatsuAt(k) + 12 ? m * 2.2F * Mth.sin((a - tatsuAt(k)) * 0.8F) : 0);
-                    d.at(jiku[k].add(side.scale(m * HABA * 0.5))).face(f).rotX(-an);
+                    // 模型は軸から手前へ伸びる。倒れきると裏が上になるので、厚みの分だけ持ち上げる
+                    d.at(jiku[k].add(side.scale(m * HABA * 0.5)).add(0, 0.17 * OO * CoreCurve.smooth((an - 90) / 80F), 0)).face(f.scale(-1)).rotX(-an);
                     ita.draw(d, OO, s.erode(Math.max(er, 1 - shiku)));
                 }
             }

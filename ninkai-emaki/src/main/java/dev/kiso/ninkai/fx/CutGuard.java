@@ -68,6 +68,11 @@ public final class CutGuard {
         GUARDS.put(p.getUUID(), g);
     }
 
+    /** 術そのものが術者を運んだ直後に呼ぶ。動いた先から数え直し、「4ブロック以上動く」で抜けないようにする（守る長さは変わらない） */
+    public static void moved(JutsuContext ctx) {
+        if (ctx.caster instanceof ServerPlayer p && GUARDS.get(p.getUUID()) instanceof Guard g) g.from = p.position();
+    }
+
     public static boolean active(Player p) {
         Guard g = GUARDS.get(p.getUUID());
         return g != null && g.on;

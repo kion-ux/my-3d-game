@@ -1,9 +1,12 @@
 package dev.kiso.ninkai.client.jutsu.doujutsu;
 
+import dev.kiso.ninkai.client.jutsu.teiban.NemurinekoFx;
+
 /** 瞳術の演出レシピ登録（クライアント専用） */
 public final class DoujutsuFx {
     private DoujutsuFx() {}
 
     public static void init() {
+        NemurinekoFx.register();
     }
 }

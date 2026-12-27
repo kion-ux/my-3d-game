@@ -1,0 +1,331 @@
+"""忍者物の定番の型（5系統に4つずつ）。それぞれ、その術の道具ひとつを大きく。"""
+from nkicon import *
+from nkicon.more_1 import *
+
+INK = '#120c0c'
+KAKI = ramp('#2e1608 #6e2a0c #b0501a #dc7e2a #f4b050 #fde6a0')
+KE = ramp('#1a100c #3e281a #6c472c #9a6c44 #c89c68 #ecd0a0')
+KEMURI = ramp('#6a6258 #978c7c #bdb29e #dcd2be #f2ebdb #fffdf6')
+
+
+def ha(l, c, ang, L, w, rmp=KAKI, holes=()):
+    """柿の葉: 丸く張って、先だけ尖る。中肋と側脈"""
+    a = np.radians(ang)
+    d, n = np.array((np.cos(a), np.sin(a))), np.array((-np.sin(a), np.cos(a)))
+    t = np.linspace(0, 1, 15)
+    wd = np.interp(t, (0, .15, .42, .7, .9, 1), (.06, .66, 1, .74, .26, 0)) * w / 2
+    P0 = np.array(c) - d * L / 2
+    e = [P0 + d * L * x + n * y for x, y in zip(t, wd)] + [P0 + d * L * x - n * y for x, y in zip(t[::-1], wd[::-1])]
+    m = blob([tuple(p) for p in e])
+    for x, y, r in holes:
+        m = cut(m, disc(tuple(P0 + d * L * x + n * w * y), r))
+    u = ((XX - P0[0]) * d[0] + (YY - P0[1]) * d[1]) / L
+    v = ((XX - P0[0]) * n[0] + (YY - P0[1]) * n[1]) / (w / 2)
+    vein = ((u * 5.4 - np.abs(v) ** 1.3 * 1.1) % 1) < .13
+    tone = .56 + .16 * np.sign(-v) * .5 - .20 * np.abs(v) ** 2 + np.where(vein, .20, 0) + .10 * (noise(9, 4) - .5)
+    l.fill(m, rmp, np.clip(np.where(np.abs(v) < .07, .95, tone), 0, 1), line=1.1, ink=INK)
+    l.fill(line_([tuple(P0 - d * L * .22 + n * 1.2), tuple(P0 + d * 1.5)], [2.2, 1.6]), KE, .4, line=.8, ink=INK)
+
+
+@icon('ninpo/henge')
+def henge():
+    ic = Icon(ink('ninpo', 5, (30, 22), 'wash', -40, power=1.2))
+    k = Layer()
+    smoke(k, [(12, 46, 11), (52, 47, 12), (32, 54, 13), (10, 30, 7), (55, 31, 8)], KEMURI, line=.7, ink='#5a5248', seed=4)
+    ic.put(k)
+    l = Layer()
+    # 煙から出た狸の顔（隈取り・丸い耳・黒い鼻）
+    for x in (17, 47):
+        e = disc((x, 24), 7.4)
+        l.fill(e, KE, inflate(e, 5) * .7, line=1.1, ink=INK)
+        l.fill(disc((x, 25), 4), KE, .10)
+    f = blob([(32, 18), (46, 22), (53, 36), (47, 47), (32, 52), (17, 47), (11, 36), (18, 22)])
+    l.fill(f, KE, np.clip(inflate(f, 13) * .75 + .22, 0, 1), line=1.2, ink=INK)
+    l.fill(blob([(32, 31), (40, 40), (38, 48), (32, 50), (26, 48), (24, 40)]), KEMURI, .82)
+    for s in (-1, 1):
+        l.fill(blob([(32 + s * 5, 32), (32 + s * 13, 30), (32 + s * 18, 38), (32 + s * 13, 43), (32 + s * 7, 39)]), KE, .06)
+        l.fill(oval((32 + s * 10.5, 36.2), 3.6, 3.4), KEMURI, .95)
+        l.fill(disc((32 + s * 10, 36.6), 2.1), KE, .0)
+        l.fill(disc((32 + s * 10 - .8, 35.6), .8), KEMURI, 1)
+    l.fill(oval((32, 41), 3.4, 2.4), KE, .02)
+    l.fill(oval((31, 40.2), 1.1, .6), KEMURI, .7)
+    l.outline(INK, 1.1)
+    ic.put(l, shadow=.35)
+    h = Layer()
+    ha(h, (33, 16), 12, 34, 21, holes=((.66, -.24, 1.7), (.34, .26, 1.3)))
+    h.outline(INK, 1.2)
+    ic.put(h, shadow=.4)
+    ic.sparks([(54, 14, 2), (9, 16, 1)], '#ffffff', '#ffd890')
+    return ic
+
+
+SHU = ramp('#4a120a #82261a #b8402a #de6a48 #f4a884 #fde6d4')
+AIIRO = ramp('#0c1630 #1c3468 #34609c #5c90c0 #a0c4dc #e6f2f6')
+KOKU = ramp('#120a0a #2a1814 #4a2c20 #74503a #a47c5c #dcb890')
+TSUGE = ramp('#4a2a10 #7a4c20 #a87438 #d0a058 #ecc988 #fff2cc')
+
+
+def hito(l, x, y, k, rmp, line=1.0):
+    """右へ駆ける忍びの影絵: 前のめりの胴、後ろへ伸ばした両腕、なびく鉢巻、大きな歩幅"""
+    P = lambda *q: [(x + a * k, y + b * k) for a, b in q]
+    l.fill(line_(P((-1.5, -4.5), (-6, -5.5), (-10, -8.5)), [2.0 * k, 1.7 * k, 1.1 * k]), rmp, .22, line=line, ink=INK)
+    l.fill(line_(P((-2.5, 2), (-6.5, 5.5), (-11, 3.5)), [2.8 * k, 2.2 * k, 1.3 * k]), rmp, .24, line=line, ink=INK)
+    l.fill(line_(P((3.6, -6.5), (-2.4, 2)), [4.8 * k, 3.6 * k]), rmp, .46, line=line, ink=INK)
+    l.fill(line_(P((-2, 2), (4.6, 3.4), (5.6, 8.6)), [3.2 * k, 2.5 * k, 1.6 * k]), rmp, .52, line=line, ink=INK)
+    l.fill(line_(P((1.6, -6.4), (-3.4, -4.2), (-8.4, -4.6)), [2.2 * k, 1.9 * k, 1.1 * k]), rmp, .62, line=line, ink=INK)
+    l.fill(line_(P((4, -11.4), (-2.6, -13.4), (-7, -11.8)), [1.5 * k, 1.1 * k, .4 * k]), rmp, .95)
+    l.fill(disc((x + 6.0 * k, y - 10.6 * k), 3.0 * k), rmp, .50, line=line, ink=INK)
+    l.fill(line_(P((3.4, -11.6), (8.8, -11.2)), [1.1 * k, 1.0 * k]), rmp, .97)
+
+
+@icon('ninpo/nezumizan')
+def nezumizan():
+    ic = Icon(ink('ninpo', 11, (32, 26), 'wash', 20, power=1.1))
+    # 大算盤: 弾かれた玉が、右へゆくほど倍になる
+    s = Layer()
+    for i in range(5):
+        x = 13.5 + i * 9.2
+        s.fill(line_([(x, 8), (x, 33)], [1.3, 1.3]), TSUGE, .62, line=.6, ink=INK)
+        for j in range((0, 1, 2, 3, 4)[i] or 1):
+            y = 29.2 - j * 5.2
+            b = blob([(x - 4.4, y), (x - 1.6, y - 2.4), (x + 1.6, y - 2.4), (x + 4.4, y), (x + 1.6, y + 2.4), (x - 1.6, y + 2.4)])
+            s.fill(b, SHU, np.clip(.62 - (YY - y) * .13 - (XX - x) * .03, 0, 1), line=.8, ink=INK)
+    for y in (6.4, 34.6):
+        s.fill(line_([(6, y), (58, y)], [4.4, 4.4]), KOKU, np.clip(.55 - (YY - y) * .14, 0, 1), line=1, ink=INK)
+    for x in (6.8, 57.2):
+        s.fill(line_([(x, 6), (x, 35)], [3.6, 3.6]), KOKU, .5, line=1, ink=INK)
+        for y in (6.4, 34.6):
+            s.fill(disc((x, y), 2.6), TSUGE, .8, line=.8, ink=INK)
+    s.outline(INK, 1.2)
+    ic.put(s, shadow=.35)
+    # 版ずれの三人: 朱、藍、そして墨の本人
+    a = Layer()
+    hito(a, 14, 50, .95, AIIRO)
+    hito(a, 52, 50, .95, SHU)
+    a.outline(INK, 1)
+    ic.put(a, shadow=.3)
+    h = Layer()
+    hito(h, 33, 49, 1.45, ramp('#0c0a0a #2a2428 #4a424c #746a78 #b0a8b4 #f8f2ea'))
+    h.outline('#f4ead4', 1)
+    h.outline(INK, 1)
+    ic.put(h, shadow=.45)
+    return ic
+
+
+IGUSA = ramp('#33361a #585c28 #858a42 #b0b060 #d6d28c #f4eec4')
+KON = ramp('#0a1022 #182446 #2a3e70 #4a68a4 #8caad0 #dce8f4')
+
+
+@icon('ninpo/tatamigaeshi')
+def tatamigaeshi():
+    ic = Icon(ink('ninpo', 13, (34, 30), 'wash', -10, power=1.1))
+    # 奥の一枚と、手前へしなって立つ一枚
+    for ox, oy, k, t0 in ((13, -4, .82, -.14), (-3, 2, 1.0, 0)):
+        l = Layer()
+        P = lambda x, y: (32 + ox + (x * 1.0 + (1 - y) * 5) * k, 58 + oy - (y * 48 + x * .16) * k)
+        q = [P(-14, 0), P(-14, 1), P(14, 1), P(14, 0)]
+        l.fill(poly([P(14, 0), P(14, 1), P(17.4, .97), P(17.4, .02)]), ramp('#2a2010 #4c3a1c #7a6030 #a88a4c #d0b478 #ecdcac'), .4 + t0, line=1, ink=INK)
+        m = poly(q)
+        l.fill(m, IGUSA, np.clip(.60 + t0 + .11 * np.sign(np.sin(YY * 1.9)) + .10 * (noise(7, 3) - .5) + (32 - XX) * .006, 0, 1), line=1.2, ink=INK)
+        for a, b in ((-14, -10), (10, 14)):
+            l.fill(poly([P(a, 0), P(a, 1), P(b, 1), P(b, 0)]), KON, np.clip(.44 + t0 + .22 * ((YY * .5).astype(int) % 3 == 0), 0, 1), line=.8, ink=INK)
+        l.outline(INK, 1.2)
+        ic.put(l, shadow=.4)
+    # 刺さった矢
+    a = Layer()
+    a.fill(line_([(4, 17), (25, 27)], [1.7, 1.7]), TSUGE, .75, line=1, ink=INK)
+    for d in (-1, 1):
+        a.fill(blob([(3, 16.6), (12, 20.8), (10.6 - d * 1.4, 20.6 + d * 4.6), (1.4 - d * 1.2, 16.4 + d * 4.4)]), KEMURI, .8 if d < 0 else .55, line=.9, ink=INK)
+    a.outline(INK, 1)
+    ic.put(a, shadow=.4)
+    b = Layer()
+    smoke(b, [(9, 58, 7), (22, 60, 6), (47, 60, 8), (59, 57, 6)], KEMURI, line=.7, ink='#5a5248', seed=9)
+    ic.put(b)
+    ic.sparks([(28, 24, 2), (31, 32, 1)], '#fffbe0', '#e8dc9c')
+    return ic
+
+
+KAZE = ramp('#2c4650 #4a7278 #7eaca4 #b4d6c2 #e0f0da #fcfff4')
+
+
+@icon('taijutsu/izunaotoshi')
+def izunaotoshi():
+    """逆さに落ちる二人と、巻きつく管狐"""
+    ic = Icon(ink('taijutsu', 17, (32, 34), 'wash', 80, power=1.2))
+    def maki(l, a, b, front):
+        t = np.linspace(a, b, 26)
+        r = 24 - 13 * t
+        x, y = 32 + r * np.cos(t * 11.5 + .5), 6 + 46 * t
+        l.fill(line_(list(zip(x, y + 4 * np.sin(t * 11.5 + .5))), list(np.interp(t, (0, .2, .8, 1), (1.0, 3.4, 4.4, 3.8)))), KAZE, .74 if front else .34, line=1, ink=INK)
+    b = Layer()
+    maki(b, .02, .27, False)
+    maki(b, .62, .86, False)
+    ic.put(b, shadow=.3)
+    l = Layer()
+    n = ramp('#0c0a0a #2a2428 #4a424c #746a78 #b0a8b4 #f8f2ea')
+    # 落とされる者（朱）と、背から抱える者（墨）
+    l.fill(line_([(38, 12), (36, 24), (34, 38)], [3.4, 5.6, 6.4]), SHU, .46, line=1.1, ink=INK)
+    l.fill(line_([(40, 4), (39, 13)], [2.2, 3.0]), SHU, .32, line=1, ink=INK)
+    l.fill(disc((34, 46.4), 5.4), SHU, .58, line=1.1, ink=INK)
+    l.fill(line_([(26, 10), (25, 22), (26, 34)], [3.4, 5.4, 5.8]), n, .42, line=1.1, ink=INK)
+    l.fill(line_([(22, 4), (25.6, 11)], [2.0, 3.0]), n, .3, line=1, ink=INK)
+    l.fill(line_([(26, 32), (33, 35), (39, 31)], [2.8, 2.6, 2.2]), n, .62, line=1, ink=INK)
+    l.fill(disc((25.4, 42), 4.8), n, .5, line=1.1, ink=INK)
+    l.fill(line_([(21.4, 40.6), (29.4, 41.4)], [1.6, 1.6]), n, .97)
+    l.outline(INK, 1.2)
+    ic.put(l, shadow=.45)
+    f = Layer()
+    maki(f, .27, .55, True)
+    # 先頭の一匹の顔
+    hx, hy = 47, 37
+    f.fill(poly([(hx - 5, hy - 5), (hx + 5, hy - 5), (hx + 6, hy + 2), (hx + 1.5, hy + 12), (hx - 2, hy + 12), (hx - 6, hy + 2)]), KAZE, np.clip(.86 - (XX - hx) * .03, 0, 1), line=1, ink=INK)
+    for d in (-1, 1):
+        f.fill(poly([(hx + d * 2, hy - 4), (hx + d * 9, hy - 9), (hx + d * 6, hy + 1)]), KAZE, .55, line=1, ink=INK)
+        f.fill(line_([(hx + d * 1.8, hy + 3.4), (hx + d * 4, hy + 1.6)], [1.5, 1.2]), KE, 0)
+    f.fill(disc((hx - .2, hy + 11), 1.3), KE, 0)
+    f.outline(INK, 1)
+    ic.put(f, shadow=.35)
+    g = Layer()
+    for x, h in ((8, 6), (17, 4), (52, 5), (59, 7)):
+        g.fill(poly([(x - 4, 64), (x - 1, 64 - h), (x + 4, 64)]), KOKU, .55, line=1, ink=INK)
+    ic.put(g)
+    return ic
+
+
+@icon('fuuin/senmaitsudzuri')
+def senmaitsudzuri():
+    """螺旋に巻き上がる札の帯。下から火が回り、天辺へ燃え上がる"""
+    ic = Icon(ink('fuuin', 23, (32, 38), 'wash', 84, power=1.2))
+    kami = ramp('#3a2414 #8a6a44 #c8ac7c #e8d6ae #f8ecce #fffaea')
+    hi = ramp('#4a0e10 #a82818 #e0561e #f8923a #ffd070 #fff4c8')
+    sumi = ramp('#120c0c #1c1414 #2a2020 #3a2c2c #4c3c3a #6a5852')
+    kai, N = 2.35, 21
+
+    def fuda(l, t):
+        a = t * kai * 2 * np.pi + 2.9
+        x, y, f = 32 + 19 * np.cos(a), 54 - 41 * t, np.sin(a)
+        w, h, k = 1.4 + 3.6 * abs(f), 7.2, 1.4 * np.cos(a)
+        yaku = t < .30
+        q = lambda u, v: (x + u * w, y + v * h + k * u)
+        l.fill(poly([q(-1, -1), q(1, -1), q(1, 1), q(-1, 1)]), hi if yaku else kami, (np.clip(.92 - (y + h - YY) * .045, 0, 1) if yaku else .80 if f > 0 else .26), line=1, ink=INK)
+        if f > .4 and not yaku:
+            l.fill(poly([q(-.45, -.80), q(.45, -.80), q(.45, -.42), q(-.45, -.42)]), SHU, .46)
+            l.fill(line_([q(-.62, -.08), q(.62, -.16), q(-.40, .22), q(.62, .24), q(-.55, .62)], [1.5, 1.2, 1.3, 1.5, .9]), sumi, .2)
+    b, f = Layer(), Layer()
+    for i in range(N):
+        t = i / (N - 1)
+        fuda(f if np.sin(t * kai * 2 * np.pi + 2.9) > 0 else b, t)
+    b.outline(INK, 1)
+    ic.put(b, shadow=.3)
+    m = Layer()
+    m.fill(blob([(20, 62), (17, 50), (23, 41), (25, 30), (30, 36), (33, 17), (38, 33), (43, 30), (43, 42), (48, 50), (44, 62)]), hi, np.clip((YY - 14) / 50, .12, 1), line=1.2, ink=INK)
+    m.fill(blob([(26, 62), (26, 50), (32, 37), (37, 50), (38, 62)]), hi, .98)
+    ic.glow(m.hi, '#ff8a30', 8, .55)
+    ic.put(m)
+    f.outline(INK, 1.2)
+    ic.put(f, shadow=.4)
+    return ic
+
+
+@icon('doujutsu/nemurineko')
+def nemurineko():
+    """丸くなった三毛の木彫り。大あくびと牡丹"""
+    ic = Icon(ink('doujutsu', 31, (32, 36), 'wash', 80, power=1.2))
+    gohun = ramp('#5a4e46 #a89a88 #d8ccb4 #efe6d2 #fbf5e6 #fffdf4')
+    beni = ramp('#4a1a0c #8e4218 #c06a2c #e09a54 #f0bc80 #fbe0b8')
+    kuro = ramp('#0e0c10 #201c22 #38323a #544c58 #787080 #a8a0b0')
+    momo = ramp('#4a1428 #8e2c4c #c4527a #e888a4 #f8bcc8 #ffe6ea')
+    ha = ramp('#12261c #204232 #3a6a4c #64966a #9cc08c #d0e2b0')
+    ki = ramp('#24140a #4a2c16 #7c5230 #ac7c4a #d4a870 #f0d4a0')
+    l = Layer()
+    l.fill(blob([(5, 55), (16, 50), (32, 52), (49, 50), (60, 55), (50, 61), (32, 62), (14, 61)]), ki, np.clip(.62 - (YY - 50) * .03, 0, 1), line=1.2, ink=INK)
+    # 胴
+    l.fill(blob([(14, 50), (12, 38), (20, 26), (34, 21), (49, 26), (56, 38), (54, 51), (34, 55)]), gohun, np.clip(.86 - (YY - 22) * .012, 0, 1), line=1.3, ink=INK)
+    l.fill(blob([(36, 21.6), (48, 25.6), (55, 35), (50, 42), (41, 36)]), beni, np.clip(.72 - (YY - 22) * .012, 0, 1))
+    l.fill(blob([(50, 40), (55.4, 40), (54, 51), (45, 53), (44, 46)]), kuro, .55)
+    # 尾
+    l.fill(line_([(56, 47), (52, 55), (40, 57), (30, 56)], [3.6, 3.8, 3.4, 2.4]), kuro, .62, line=1.2, ink=INK)
+    l.outline(INK, 1.2)
+    ic.put(l, shadow=.4)
+    # 顔: 天を向いた大あくび
+    f = Layer()
+    f.fill(poly([(11, 31), (9, 17), (20, 24)]), kuro, .5, line=1.1, ink=INK)
+    f.fill(poly([(29, 22), (37, 13), (37, 28)]), beni, .6, line=1.1, ink=INK)
+    f.fill(poly([(12.4, 28), (11.4, 20.6), (17, 24.6)]), momo, .55)
+    f.fill(blob([(9, 38), (11, 27), (22, 21), (34, 25), (38, 36), (34, 49), (22, 54), (12, 49)]), gohun, np.clip(.92 - (YY - 22) * .010, 0, 1), line=1.3, ink=INK)
+    f.fill(blob([(10, 36), (12, 27), (19, 23), (20, 30), (15, 36)]), kuro, .56)
+    # 閉じた目
+    f.fill(line_([(13, 33.6), (16, 31.4), (19.6, 33.4)], [1.4, 1.9, 1.2]), kuro, .1)
+    f.fill(line_([(27.4, 32.6), (31, 30.8), (34, 33.4)], [1.4, 1.9, 1.2]), kuro, .1)
+    f.fill(blob([(16, 40), (23.6, 37), (31.4, 39.6), (30, 48), (23.6, 51.4), (17.6, 48.4)]), momo, .10, line=1, ink=INK)
+    f.fill(blob([(19, 46.6), (23.6, 43.6), (28.6, 46.2), (26.6, 49.8), (21, 50)]), momo, .62)
+    f.fill(poly([(18.6, 39.4), (21.4, 38.6), (20.4, 43.4)]), gohun, .98)
+    f.fill(poly([(26, 38.4), (29, 39.2), (27.2, 43.2)]), gohun, .98)
+    f.fill(poly([(21.6, 34.8), (25.6, 34.8), (23.6, 37.4)]), momo, .5)
+    f.outline(INK, 1.2)
+    ic.put(f, shadow=.4)
+    # 牡丹
+    b = Layer()
+    b.fill(line_([(44, 54), (54, 50), (61, 53)], [1.6, 3.6, .8]), ha, .62, line=1, ink=INK)
+    for i, (x, y, r) in enumerate(((49, 52, 4.2), (57, 51, 4.2), (50, 45.6, 4.2), (57, 45, 4.0), (53.4, 49, 4.0))):
+        b.fill(disc((x, y), r), momo, np.clip((.55, .5, .7, .66, .86)[i] - (YY - y) * .04, 0, 1), line=1, ink=INK)
+    b.fill(disc((53.4, 48.6), 1.4), KE, 0)
+    b.outline(INK, 1)
+    ic.put(b, shadow=.35)
+    return ic
+
+
+@icon('kuchiyose/shouryouuma')
+def shouryouuma():
+    """割り箸の脚の胡瓜の馬。黄色い花をくわえ、背に小さな旗指物。うしろは迎え火の夕焼け"""
+    ic = Icon(ink('kuchiyose', 37, (32, 34), 'wash', 80, power=1.2))
+    yuu = ramp('#3a1420 #7c2c2c #c4582e #ee9440 #fcc870 #fff0b8')
+    mi = ramp('#0a2012 #174222 #2c6a30 #56943e #94c25a #d8ee9c')
+    hana = ramp('#7a4a0c #c08418 #f0b82c #fcdc5c #fff0a0 #fffce0')
+    hasi = ramp('#3e2814 #7a5630 #b48a54 #dcb87e #f2d8a6 #fff2d0')
+    nawa = ramp('#4a3416 #7e5e2c #b48c4a #dcb872 #f2dca0 #fff6d4')
+    hata = ramp('#141c34 #26406a #4c78a4 #8cb4cc #c8e2e6 #f8fffa')
+    # 夕日
+    s_ = Layer()
+    s_.fill(disc((36, 31), 21), yuu, np.clip(.94 - (YY - 12) * .020, 0, 1))
+    for y, x0, x1 in ((33, 13, 30), (39, 40, 58), (45, 15, 33)):
+        s_.fill(line_([(x0, y), ((x0 + x1) / 2, y - .8), (x1, y)], [.4, 1.5, .4]), yuu, .22)
+    ic.put(s_, shadow=0)
+    ic.glow(disc((36, 31), 21), '#f8a850', 6, .5)
+    l = Layer()
+    # 脚
+    for (x0, y0), (x1, y1), v in (((26, 42), (22, 59), .46), ((46, 41), (50, 58), .46), ((20, 42), (13, 58), .74), ((40, 43), (40, 60), .74)):
+        l.fill(line_([(x0, y0), (x1, y1)], [3.0, 2.6]), hasi, v, line=1.1, ink=INK)
+        l.fill(line_([((x0 + x1 * 2) / 3 - 1.4, (y0 + y1 * 2) / 3), ((x0 + x1 * 2) / 3 + 1.4, (y0 + y1 * 2) / 3 + .4)], [2.0, 2.0]), ramp('#5a1014 #9c1e20 #d23c30 #ee6c50 #f8a084 #fcd4c0'), .55)
+    # 尾: 枯れた蔓
+    l.fill(line_([(12, 34), (6, 35), (4, 43), (6, 50)], [1.4, 2.6, 2.4, .8]), nawa, .28, line=1, ink=INK)
+    # 旗
+    l.fill(line_([(25, 32), (22, 8)], [1.6, 1.4]), hasi, .6, line=1, ink=INK)
+    l.fill(poly([(22, 8), (9, 10.5), (12.4, 15), (10.4, 21.6), (23.4, 20)]), hata, np.clip(.9 - (XX - 9) * -.004 - (YY - 8) * .03, 0, 1), line=1.1, ink=INK)
+    l.fill(line_([(12, 13.6), (22.6, 12)], [1.2, 1.2]), hata, .22)
+    # 胴と首と頭: 反った一本の胡瓜
+    kei = line_([(10, 36), (20, 39), (33, 39), (42, 34), (46, 25), (51, 19), (59, 21)], [7, 12.5, 14, 13.5, 11, 9.6, 6])
+    l.fill(kei, mi, np.clip(.78 - (YY - 14) * .020 + .10 * np.sin((YY * .9 - XX * .25) * 1.5), 0, 1), line=1.4, ink=INK)
+    l.fill(line_([(14, 34.4), (26, 35.6), (36, 33.4), (42, 26), (48, 17.6)], [.6, 2.0, 2.2, 1.8, .6]), mi, .92)
+    for x, y in ((17, 40.4), (24, 42.4), (31, 42), (38, 39), (30, 38.4), (22, 38.2), (44, 31), (47.6, 25)):
+        l.fill(disc((x, y), 1.0), mi, .98)
+    # 耳と鬣の蔓
+    l.fill(poly([(46.6, 16.4), (45, 7.6), (51.2, 14.4)]), mi, .62, line=1.1, ink=INK)
+    l.fill(line_([(43, 21), (38, 17), (36, 20.6), (39, 22)], [1.4, 1.7, 1.4, .8]), mi, .74, line=.9, ink=INK)
+    l.fill(line_([(39, 28), (33, 24.6), (31.6, 28.4), (34.6, 29.6)], [1.4, 1.7, 1.4, .8]), mi, .74, line=.9, ink=INK)
+    # 縄の手綱と鞍
+    l.fill(line_([(55, 16.6), (54.4, 24)], [1.8, 1.8]), nawa, .66, line=.9, ink=INK)
+    l.fill(line_([(54.6, 23.4), (46, 32), (30, 33.4)], [1.3, 1.3, 1.3]), nawa, .74, line=.9, ink=INK)
+    l.fill(poly([(20, 32), (33, 32.4), (34, 41.6), (20.4, 41)]), hata, np.clip(.72 - (YY - 32) * .03, 0, 1), line=1.1, ink=INK)
+    l.fill(line_([(20.6, 39), (34, 39.6)], [1.4, 1.4]), hata, .95)
+    # 目
+    l.fill(disc((51, 19.6), 1.5), KE, 0)
+    l.fill(disc((50.6, 19), .6), hana, 1)
+    # 口の花
+    for a in (-70, 0, 70, 140, 215):
+        r = np.radians(a)
+        l.fill(blob([(59 + 1.0 * np.cos(r - 1.2), 23.4 + 1.0 * np.sin(r - 1.2)), (59 + 4.6 * np.cos(r - .3), 23.4 + 4.6 * np.sin(r - .3)), (59 + 4.6 * np.cos(r + .3), 23.4 + 4.6 * np.sin(r + .3)), (59 + 1.0 * np.cos(r + 1.2), 23.4 + 1.0 * np.sin(r + 1.2))]), hana, .66, line=.8, ink=INK)
+    l.fill(disc((59, 23.4), 1.3), hana, .2)
+    l.outline(INK, 1.3)
+    ic.put(l, shadow=.45)
+    return ic

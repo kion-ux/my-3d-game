@@ -112,10 +112,10 @@ final class ShougidaoshiFx {
             l.cut(PUSH - 3).from(l.me(1.5, 1.5, -3.2)).to(l.me(2.4, 5.6 * S + 0.8, -5.4)).look(l.me(0, 1.4, 5)).lookTo(l.me(0, 1.0, 7)).fov(0.10F, 0.20F).roll(3, 0);
             // 二: 一枚目を押す手もとから、倒れていく駒の背を追って渦を走る
             l.cut(run + 5).from(() -> chase(0)).to(() -> chase(0)).look(() -> crest(age + 5).add(0, -0.4, 0)).fov(0.16F, 0.34F).roll(-3, 5).ease(CutList::linear).free().wipe(Sakuga.Wipe.KIRI, 5, 0xF2CE8E);
-            // 三: 敵の足もとから、ぐらつく王を見上げる。そのまま目の前へ倒れてくる
+            // 三: 寝た駒の輪の外から、ぐらつく王を見る。敵を挟んで、こちらへ倒れてくる（低く入ると駒の中になる）
             if (oh != null) {
                 Vec3 o = oh.to(), r = new Vec3(-o.z, 0, o.x);
-                l.cut(TEETER + Shougidaoshi.TOPPLE + 7).from(CutList.at(at.add(o.scale(8.0 * S)).add(r.scale(lr * 2.6)).add(0, 0.9, 0))).to(CutList.at(at.add(o.scale(9.0 * S)).add(r.scale(lr * 3.4)).add(0, 1.5, 0))).look(() -> oh.at().add(0, Mth.lerp(CoreCurve.smooth((age - row.king) / 8F), 5.2, 1.6) * S, 0).add(o.scale(Mth.lerp(CoreCurve.smooth((age - row.king) / 8F), 0, 3.4) * S))).fov(0.22F, 0.12F).roll(-5, 1).ease(CutList::linear).free().wipe(Sakuga.Wipe.SUMI, 6, 0xA97F58);
+                l.cut(TEETER + Shougidaoshi.TOPPLE + 7).from(CutList.at(at.add(o.scale(12.0 * S)).add(r.scale(lr * 5 * S)).add(0, 6.4 * S, 0))).to(CutList.at(at.add(o.scale(13.0 * S)).add(r.scale(lr * 5.6 * S)).add(0, 5.4 * S, 0))).look(() -> oh.at().add(0, Mth.lerp(CoreCurve.smooth((age - row.king) / 8F), 5.2, 1.6) * S, 0).add(o.scale(Mth.lerp(CoreCurve.smooth((age - row.king) / 8F), 0, 3.4) * S))).fov(0.22F, 0.12F).roll(-5, 1).ease(CutList::linear).free().wipe(Sakuga.Wipe.SUMI, 6, 0xA97F58);
             }
             // 四: 真上から。渦の形に寝た駒と、真ん中の王
             l.cut(22).from(CutList.at(at.subtract(fwd.scale(8 * S)).add(0, 15 * S + 1, 0))).to(CutList.at(at.subtract(fwd.scale(10 * S)).add(0, 18 * S + 1, 0))).look(CutList.at(at)).fov(0.10F, 0.16F).roll(6, 2).free();

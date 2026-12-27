@@ -7,7 +7,6 @@ import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.yoton.Daifunka;
-import dev.kiso.ninkai.jutsu.pack.yoton.Jigokugama;
 import dev.kiso.ninkai.jutsu.pack.yoton.YouganKyojin;
 import dev.kiso.ninkai.jutsu.pack.yoton.Yougandan;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -25,8 +24,7 @@ public final class YotonPack {
     public static final DeferredHolder<Jutsu, Yougandan> YOUGANDAN = NkJutsu.register(S, "yougandan",
         () -> new Yougandan(Jutsu.props(S, JutsuRank.C, TORA, HITSUJI, UMA).chakra(26).cooldown(60).pose("jutsu_yougandan").ai(5, 20)));
 
-    public static final DeferredHolder<Jutsu, Jigokugama> JIGOKUGAMA = NkJutsu.register(S, "jigokugama",
-        () -> new Jigokugama(Jutsu.props(S, JutsuRank.A, MI, USHI, MI, I, UMA).chakra(56).cooldown(420).pose("jutsu_jigokugama").ai(4, 20)));
+    // 地獄釜は制作中: 見た目ができたら登録する（枝 wt/p-yoton）
 
     private YotonPack() {}
 

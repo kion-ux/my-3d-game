@@ -2983,7 +2983,7 @@
   "type": "INSTANT",
   "chakra": 26,
   "cooldown": 60,
-  "pose": "cast_breath",
+  "pose": "jutsu_yougandan",
   "ai": [
    5,
    20
@@ -3161,7 +3161,7 @@
   "type": "INSTANT",
   "chakra": 56,
   "cooldown": 420,
-  "pose": "cast_grip",
+  "pose": "jutsu_jigokugama",
   "ai": [
    4,
    20
@@ -5462,7 +5462,7 @@
   "type": "INSTANT",
   "chakra": 38,
   "cooldown": 240,
-  "pose": "cast_fist",
+  "pose": "jutsu_dohyou",
   "ai": [
    0,
    8
@@ -5640,7 +5640,7 @@
   "type": "INSTANT",
   "chakra": 56,
   "cooldown": 460,
-  "pose": "cast_point",
+  "pose": "jutsu_shougidaoshi",
   "ai": [
    6,
    32
@@ -5695,7 +5695,7 @@
   "upkeep": 14,
   "chakra": 96,
   "cooldown": 1300,
-  "pose": "cast_grip",
+  "pose": "jutsu_kunibiki",
   "ai": [
    10,
    44
@@ -5965,7 +5965,7 @@
   "upkeep": 12,
   "chakra": 30,
   "cooldown": 160,
-  "pose": "cast_aura",
+  "pose": "jutsu_kurage",
   "ai": [
    0,
    6
@@ -6169,7 +6169,7 @@
   "type": "INSTANT",
   "chakra": 56,
   "cooldown": 460,
-  "pose": "cast_double_palm",
+  "pose": "jutsu_shiraito",
   "ai": [
    4,
    24
@@ -6195,7 +6195,7 @@
   "type": "INSTANT",
   "chakra": 96,
   "cooldown": 1300,
-  "pose": "cast_double_palm",
+  "pose": "jutsu_umiwari",
   "ai": [
    5,
    34
@@ -7673,7 +7673,7 @@
   "type": "INSTANT",
   "chakra": 58,
   "cooldown": 460,
-  "pose": "cast_slash_big",
+  "pose": "jutsu_setsugetsuka",
   "ai": [
    2,
    14
@@ -7728,7 +7728,7 @@
   "charge": 60,
   "chakra": 96,
   "cooldown": 1300,
-  "pose": "cast_sky",
+  "pose": "jutsu_rikka",
   "ai": [
    6,
    38

@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.jutsu.pack.suiton;
 
+import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.Boss;
 import dev.kiso.ninkai.combat.Flood;
 import dev.kiso.ninkai.combat.Hit;
@@ -133,6 +134,7 @@ public final class Umiwari extends Jutsu {
         if (z.ending()) return;
         LivingEntity who = ctx.caster;
         if (!who.isAlive() || who.level() != z.level()) {
+            for (String a : new String[] {"jutsu_umiwari_aruki", "jutsu_umiwari_kashiwade"}) NkAnim.stop(who, a);
             z.finish();
             return;
         }

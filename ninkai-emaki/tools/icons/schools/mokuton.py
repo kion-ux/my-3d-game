@@ -493,3 +493,45 @@ def daijukai():
     ic.put(k)
     ic.sparks([(9, 8, 1), (21, 45, 1), (4, 38, 0)], '#fbffd8', '#a0d850')
     return ic
+
+
+@icon('mokuton/takageta')
+def takageta():
+    # 一本歯の高下駄。朱の鼻緒の台が大きく手前に、歯は節を刻んで地までのびる
+    ic = Icon(ink(SC, 73, (34, 20), 'burst', power=1.05))
+    ic.glow(oval((34, 24), 20, 18), '#c8e070', 16, .55)
+    KI = ramp('#2a1410 #5c3420 #96602e #cc9450 #f0c884 #fff0c4')
+    SHU = ramp('#35091c #7a1420 #b82c22 #e85a34 #ff9a64 #ffd8a0')
+    TI = '#160a08'
+    # 歯（奥へすぼまる一本の柱）
+    h = Layer()
+    h.fill(poly([(25, 33), (43, 33), (38.5, 66), (29.5, 66)]), KI, np.clip(.66 - .042 * (XX - 33) - .004 * (YY - 33), .08, .95), line=1., ink=TI)
+    for y, w in ((40, 8.4), (47.5, 7.4), (55, 6.4)):
+        h.fill(poly([(34 - w - .6, y), (34 + w + .6, y), (34 + w + .2, y + 3.2), (34 - w - .2, y + 3.2)]), SHU, np.clip(.62 - .035 * (XX - 33), .1, .95), line=.8, ink=TI)
+    h.rim('#fff0c0', .45)
+    h.outline(TI, 1.2)
+    ic.put(h, shadow=.3)
+    # 台
+    d = Layer()
+    d.fill(poly([(5, 27), (40, 34), (39, 39.5), (8, 32.5)]), KI, np.clip(.34 - .004 * (XX - 5), .1, .9), line=1., ink=TI)
+    d.fill(poly([(40, 34), (60, 21), (57.6, 26.4), (39, 39.5)]), KI, .20, line=1., ink=TI)
+    d.fill(poly([(5, 27), (26, 15), (60, 21), (40, 34)]), KI, np.clip(.74 + .010 * (24 - YY) - .10 * (np.abs(np.sin(XX * .55 + YY * 1.05)) < .22), 0, .97), line=1., ink=TI)
+    d.rim('#fff6d8', .5)
+    d.outline(TI, 1.2)
+    ic.put(d, shadow=.35)
+    # 鼻緒
+    o = Layer()
+    for p in ([(17.5, 25), (25, 13), (36, 10), (45, 15.5), (50, 22.5)], [(17.5, 25), (29, 23), (38, 21.4), (41.6, 25), (42, 30.6)]):
+        r = Ribbon(p, [4.2, 5.4, 6, 5.6, 4.6])
+        o.fill(r.mask, SHU, inflate(r.mask, 3.2), line=1., ink='#2a0610')
+    o.fill(disc((17.5, 24.8), 3.3), ramp('#0a0608 #1c1418 #3c2e34 #7c6a70'), inflate(disc((17.5, 24.8), 3.3), 3), line=.9, ink='#0a0406')
+    o.rim('#ffe0b0', .5)
+    o.outline('#2a0610', 1.1)
+    ic.put(o, shadow=.3)
+    # 木屑と若葉
+    k = Layer()
+    for x, y, a, L in ((9, 13, 35, 8), (53, 9, -30, 7.4), (52, 44, 60, 8), (13, 46, 130, 8), (20, 57, 20, 6.4), (49, 57, -25, 7)):
+        leaf(k, (x, y), a, L, L * .5, YOUNG, line=.8, ink=INKC)
+    ic.put(k)
+    ic.sparks([(24, 8, 1), (56, 34, 1), (10, 38, 0), (46, 50, 0)], '#ffffff', '#f0e890')
+    return ic

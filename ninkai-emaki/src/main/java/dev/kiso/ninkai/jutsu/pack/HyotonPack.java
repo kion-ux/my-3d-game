@@ -14,7 +14,6 @@ import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoujintou;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoukajun;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyoushin;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Rikka;
-import dev.kiso.ninkai.jutsu.pack.hyoton.Setsugetsuka;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Shimobashiri;
 import dev.kiso.ninkai.jutsu.pack.hyoton.TsuraraOtoshi;
 import dev.kiso.ninkai.jutsu.pack.hyoton.Hyouzoushin;
@@ -57,8 +56,7 @@ public final class HyotonPack {
     public static final DeferredHolder<Jutsu, Rikka> RIKKA = NkJutsu.register(S, "rikka",
         () -> new Rikka(Jutsu.props(S, JutsuRank.S, GASSHO, TORA, TATSU, TORA, NE, MI, U).chakra(96).cooldown(1300).charge(60).pose("jutsu_rikka").ai(6, 38)));
 
-    public static final DeferredHolder<Jutsu, Setsugetsuka> SETSUGETSUKA = NkJutsu.register(S, "setsugetsuka",
-        () -> new Setsugetsuka(Jutsu.props(S, JutsuRank.A, SARU, UMA, HITSUJI, INU, U).chakra(58).cooldown(460).pose("jutsu_setsugetsuka").ai(2, 14)));
+    // 雪月花の太刀は制作中: 絵と止め絵の仕掛けができたら登録する（枝 wt/p-hyoton）
 
     private HyotonPack() {}
 

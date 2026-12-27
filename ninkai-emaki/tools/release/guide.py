@@ -39,13 +39,14 @@ VANILLA = {
 TOOLS = ['kunai', 'shuriken', 'senbon', 'oofuusha', 'bakufu', 'bakufu_kunai', 'kemuridama', 'hikaridama', 'makibishi', 'kousen', 'kaginawa', 'migawari_fuda']
 USE = {'hatashijou': '夜、空の見える広い所で開くと、書かれた名の夜叉がやって来る。負けても手元に戻る',
        'amayami': '篠突の長刀。篠突に初めて勝つともらえる。長押しの溜めの間に足を止めると輪が閉じ、鯉口が鳴ってから放つと10ブロック先まで一本の線が走る',
+       'hyakuhachi': '大鐘坊の大槌。大鐘坊に初めて勝つともらえる。長押しで溜めている間、足もとで拍が鳴る。拍に合わせて放つと響きが二重になり、輪が五歩から八歩へ広がる',
        'oofude': '両手で振るう大筆。連撃のたびに墨を含み、左クリックの長押しで叩きつける。手に持っている間だけ、墨染流の術が使える',
        'hiryuusou': '緋の吹き流しを結んだ槍。突きと回転の連撃。手に持っている間だけ、緋龍流の術が使える',
        'sumi_no_kubimaki': '首に巻く。動くと、墨の帯になって後ろへ流れる',
        'uchikomi_mokujin': '置いて、忍モードで叩くと打ち返してくる稽古の相手。右クリックで手ごわさが三段階に変わり、素手でしゃがみながら右クリックすると片づく'}
 # 文章だけの章。beta.json に同じ名の箇条書きがあれば出す（見出し、目次の短い名）
 CHAPTERS = (('yasha', '七忍夜叉'), ('chikei', '忍びの国'), ('keshin', '化身'), ('mise', '店と行商人'))
-YASHA = ['hatashijou', 'amayami']
+YASHA = ['hatashijou', 'amayami', 'hyakuhachi']
 HIDEN = ['oofude', 'sumi_no_kubimaki', 'hiryuusou', 'uchikomi_mokujin']
 BUKI = ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'rokushaku', 'kusarigama', 'tekkoukagi', 'kanasaibou', 'tessen']
 MEI = ['okibi', 'wasurejio', 'nowaki', 'yukiokoshi', 'yamanemuri']
@@ -87,7 +88,7 @@ COMMANDS = [('/ninkai learn all', 'この版の術をすべて覚える（すぐ
             ('/ninkai chakra 9999', 'チャクラを満たす'), ('/ninkai cooldown reset', '待ち時間をなくす'), ('/ninkai info', '自分の状態を見る'),
             ('/ninkai mise street', '足もとから北へ、店の並ぶ通りを建てる（平らな所で使う。地面は均される）'), ('/ninkai mise keeper makimono', '目の前に店の主を立たせる。makimono 巻物屋、buki 武器屋、dougu 道具屋、yorozu よろず屋、kusuri 薬屋、chaya 茶屋、gofuku 装束屋、gyoushou 行商人'),
             ('/ninkai money 1000', '銭を1000文もらう'), ('/ninkai keshin learn', '化身を五つとも覚える'), ('/ninkai keshin full', '化身の気を満たす'),
-            ('/ninkai yasha come donrou', '果たし状なしで「鞘鳴りの篠突」を呼ぶ'), ('/ninkai yasha clear', '来ている夜叉を帰らせる')]
+            ('/ninkai yasha come donrou', '果たし状なしで「鞘鳴りの篠突」を呼ぶ'), ('/ninkai yasha come komon', '果たし状なしで「鐘の大鐘坊」を呼ぶ'), ('/ninkai yasha clear', '来ている夜叉を帰らせる')]
 
 
 def load(p):

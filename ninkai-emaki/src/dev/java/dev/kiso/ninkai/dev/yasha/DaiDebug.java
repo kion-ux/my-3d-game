@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.dev.yasha;
 
 import com.mojang.logging.LogUtils;
+import dev.kiso.ninkai.dev.DevCamera;
 import dev.kiso.ninkai.dev.clash.ClashDebug;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.entity.yasha.daishou.DaiShibai;
@@ -9,6 +10,7 @@ import dev.kiso.ninkai.entity.yasha.daishou.Tsurigane;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -21,7 +23,7 @@ import net.neoforged.neoforge.common.NeoForge;
 /** 大鐘坊を、人の指と同じ操作（鍵とマウスだけ）で遊ぶ自動操縦。{@code call dev.kiso.ninkai.dev.yasha.DaiDebug#play on|caught|deaf|off}。caught は伏せ鐘にわざと入る、deaf は何も避けず拍も外す */
 public final class DaiDebug {
     private static String mode = "off";
-    private static boolean ready, clash;
+    private static boolean ready, clash, film;
     private static float hp = -1, foeHp = -1;
     private static int move = -1, phase, jump;
     private static long last;
@@ -31,6 +33,7 @@ public final class DaiDebug {
     public static void play(String[] a) {
         mode = a.length > 0 ? a[0] : "on";
         hp = foeHp = -1;
+        film = false;
         if (mode.equals("off")) {
             loose(Minecraft.getInstance().options);
             clash(false);
@@ -38,6 +41,44 @@ public final class DaiDebug {
         if (ready) return;
         ready = true;
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class, e -> tick());
+    }
+
+    /** 最後の一打を撮る。太鼓が一つ鳴るたびに絵が替わり、消えてからは手元、目、そして自分の目 */
+    public static void kazoe(String[] a) {
+        play(new String[] {"on"});
+        film = true;
+    }
+
+    private static void film(Yasha y, LocalPlayer p, long d) {
+        Vec3 a = p.position(), b = y.position(), f = b.subtract(a).multiply(1, 0, 1).normalize(), s = new Vec3(-f.z, 0, f.x), mid = a.lerp(b, 0.5);
+        Minecraft mc = Minecraft.getInstance();
+        switch ((int) d) {
+            case -168 -> cut(at(b, f, s, -2.6, 0.5, 0.9), b.add(0, 4.4, 0), at(b, f, s, -2.2, 0.35, 0.5), b.add(0, 4.7, 0), 24);
+            case -144 -> cut(at(b, f, s, -2.5, 1.7, 0.7), b.add(0, 1.95, 0), at(b, f, s, -1.8, 1.8, 0.5), b.add(0, 2.05, 0), 24);
+            case -120 -> cut(at(a, f, s, -2.3, 1.75, -0.95), b.add(0, 2.3, 0), at(a, f, s, -1.7, 1.7, -0.80), b.add(0, 2.5, 0), 24);
+            case -96 -> cut(at(mid, f, s, 0, 7.5, 9), mid.add(0, 1.2, 0), at(mid, f, s, 0, 6.6, 10), mid.add(0, 1.4, 0), 26);
+            case -70 -> cut(at(a, f, s, 1.25, 0.95, 0.75), a.add(0, 1.0, 0), at(a, f, s, 1.05, 1.0, 0.60), a.add(0, 1.05, 0), 24);
+            case -46 -> cut(at(b, f, s, -1.9, 1.75, -0.35), b.add(0, 1.95, 0), at(b, f, s, -1.45, 1.8, -0.2), b.add(0, 2.02, 0), 18);
+            case -28 -> {
+                DevCamera.off();
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            }
+            case -2 -> {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                cut(at(mid, f, s, -0.4, 0.55, 6.2), mid.add(0, 2.0, 0), at(mid, f, s, -0.2, 0.7, 5.6), mid.add(0, 1.8, 0), 40);
+            }
+            case 14 -> DevCamera.off();
+            default -> {}
+        }
+    }
+
+    private static Vec3 at(Vec3 o, Vec3 f, Vec3 s, double ahead, double up, double side) {
+        return o.add(f.scale(ahead)).add(s.scale(side)).add(0, up, 0);
+    }
+
+    private static void cut(Vec3 from, Vec3 look, Vec3 to, Vec3 then, int ticks) {
+        DevCamera.lookAt(from, look, 0);
+        DevCamera.lookAt(to, then, ticks);
     }
 
     private static void loose(Options o) {
@@ -130,7 +171,9 @@ public final class DaiDebug {
             p.setXRot(8);
         }
         if (y.move() == DaiShibai.SAIGO) {
-            if (now == Hyoushi.next(y.moveAt(), Hyoushi.SAIGO, 84) + 24L * 7 - 3) tap(o);
+            long hit = Hyoushi.next(y.moveAt(), Hyoushi.SAIGO, 84) + 24L * 7;
+            if (film) film(y, p, now - hit);
+            if (now == hit - 3) tap(o);
             return;
         }
         if (in) {

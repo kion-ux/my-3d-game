@@ -182,20 +182,20 @@ public final class Stage {
 
     /** このフレームの空を混ぜ合わせる */
     private static void mix(float partial, Vec3 cam) {
-        float sum = 0, clear = 1;
+        float sum = 0;
         java.util.Arrays.fill(TONE, 0);
         Vec3 g = Vec3.ZERO;
         for (Sky s : SKIES) {
             float w = s.weight(cam, partial);
             if (w <= 0.001F) continue;
             sum += w;
-            clear *= 1 - w;
             for (int i = 0; i < TONE.length; i++) TONE[i] += s.tone.v[i] * w;
             Vec3 at = s.glow == null ? null : s.glow.get();
             g = g.add((at == null ? new Vec3(0, 1, 0) : at.subtract(cam).normalize()).scale(w));
         }
         if (sum > 0) for (int i = 0; i < TONE.length; i++) TONE[i] /= sum;
-        skyWeight = 1 - clear;
+        // 空から空へ移る間に、元の空（月や夕日）が透けないようにする
+        skyWeight = Math.min(1, sum);
         skyGlow = g.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : g.normalize();
     }
 

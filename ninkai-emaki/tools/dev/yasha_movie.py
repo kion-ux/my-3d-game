@@ -79,10 +79,10 @@ def daishoubou():
     L += ['cmd ninkai yasha cue 0', *face(9, 6), 'fast 40', 'FILM', 'cmd ninkai yasha phase 3', 'wait 106', 'CUT']
     # 百八
     L += ['cmd ninkai yasha cue 0', *face(9, 6), 'fast 6', PLAY + 'on', 'cmd ninkai yasha cue 5', 'fast 36', 'view first', 'hud hand', 'FILM', 'wait 56', 'view back', 'hud off', 'cam look 4.4 -56.4 7.4 7.4 -59.2 0.4', 'wait 50', 'CUT', PLAY + 'off', 'cam off']
-    # 太鼓は四つで消える。八つ目を、共に打つ
-    L += ['cmd ninkai yasha cue 0', *face(9, 5), 'fast 30', *face(9, 5), PLAY + 'on', 'cmd ninkai yasha cue 6', 'fast 50', 'cam look 4.6 -59.5 5.8 7.4 -57.9 -0.6', 'FILM', 'wait 96', 'view first', 'cam off', 'hud hand', 'wait 86', 'view back', 'hud off', 'cam look 3.0 -58.8 5.2 7.2 -58.4 0.2', 'wait 30', 'CUT', PLAY + 'off']
-    # 初日の出
-    L += ['fast 24', 'cam look 5.4 -59.2 4.2 8.8 -58.7 0.2', 'FILM', 'wait 76', 'cam look 4.0 -59.0 5.6 9.4 -57.6 -1.4', 'wait 50', 'CUT', 'cam off']
+    # 太鼓は四つで消える。八つ目を、共に打つ。拍ごとのカット割りは DaiDebug#kazoe が持つ
+    L += ['cmd ninkai yasha cue 0', *face(9, 5), 'fast 30', *face(9, 5), 'hud hand', 'call dev.kiso.ninkai.dev.yasha.DaiDebug#kazoe', 'cmd ninkai yasha cue 6', 'fast 50', 'cam look 4.2 -59.6 7.2 7.0 -57.4 -0.6', 'FILM', 'cam glide 60 look 4.6 -59.4 6.4 7.2 -57.2 -0.6', 'wait 232', 'CUT', PLAY + 'off', 'hud off']
+    # 初日の出。カット割りは芝居が自分で持つ
+    L += ['cam off', 'FILM', 'wait 216', 'CUT']
     return L
 
 

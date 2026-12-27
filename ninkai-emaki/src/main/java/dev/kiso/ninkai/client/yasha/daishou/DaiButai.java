@@ -45,7 +45,7 @@ public final class DaiButai extends Butai {
     private static final FxStyle MAKU = FxStyle.tile("smoke", "noise").ramp(TSUCHI).glow(0).bloom(0).lit(0.8F).uvA(14, 1).uvB(9, 1).edge(0, 0.34F).soft(0), FUCHI = FxStyle.tile("fude", "noise").ramp(HIKU).glow(0.45F).bloom(0.4F).uvA(9, 1).uvB(11, 1).edge(0, 0.3F).soft(0),
         OBI = FxStyle.tile("fude", "noise").ramp(TAKA).glow(0.40F).bloom(0.4F).uvA(8, 1).uvB(13, 1).edge(0, 0.30F).soft(0), USU = FxStyle.tile("flow", "noise").ramp(TAKA).glow(0.25F).bloom(0.2F).uvA(10, 1).uvB(7, 1).edge(0, 0.45F).soft(0);
     /** 鐘の内側の鋳肌 */
-    private static final FxStyle HADA = FxStyle.tile("water", "noise").ramp(FxRamp.stops(0F, 0x070403, 0.3F, 0x1E120A, 0.55F, 0x4C2C14, 0.8F, 0x94602A, 1F, 0xDC9C4C)).glow(0.35F).bloom(0).uvA(5, 2).uvB(3, 1.4F).solid(true);
+    private static final FxStyle HADA = FxStyle.tile("water", "noise").ramp(FxRamp.stops(0F, 0x0C0705, 0.3F, 0x2A190D, 0.55F, 0x5E3818, 0.8F, 0xA46C30, 1F, 0xE4A654)).glow(0.35F).bloom(0).lit(0).uvA(5, 2).uvB(3, 1.4F).solid(true);
     private static final FxStyle KAGE = FxStyle.tile("noise").ramp(YAMI).glow(0).bloom(0).edge(0, 0.25F).soft(0), KUSARI = FxStyle.tile("noise").ramp(TETSU).glow(0).bloom(0).lit(1).solid(true), HEN = FxStyle.tile("water", "noise").ramp(DOU).glow(0.05F).bloom(0).lit(0.9F).uvA(0.8F, 0.8F).uvB(2, 2).solid(true);
     private static final SkyTone YUU = SkyTone.of(0x2C2244, 0xB2583E, 0xFFBC66).cloud(0.55F, 0x442434, 0xFFAE68).streak(0xFFD08A, 0.10F).glow(0xFFDC9A, 0.95F).land(0xFFCC98, 0.34F, 0.98F).haze(0.30F);
     private static final SkyTone YOI = SkyTone.of(0x100D26, 0x382A56, 0xB8604A).cloud(0.45F, 0x181330, 0x8E5E70).stars(0.40F).streak(0xC87A6A, 0.06F).glow(0xFF9A5C, 0.35F).land(0xBCA8CC, 0.42F, 0.90F).haze(0.30F);
@@ -179,6 +179,7 @@ public final class DaiButai extends Butai {
                     Hokuto.kindle(who.star());
                     fx(who.position(), UP).after(18, () -> Sakuga.sound("yasha.hoshi", 1));
                 });
+                if (late < 4) c.after(20, this::wakare);
             }
             case LEAVE -> Kyoku.stop(30);
         }
@@ -216,7 +217,7 @@ public final class DaiButai extends Butai {
     private void sora(SkyTone t, int in) {
         if (sky != null) sky.end();
         Vec3 h = who.home();
-        sky = Stage.sky(h.add(0, 8, 0), 120, t, in, -1, 60).glowAt(() -> t == JOYA || t == SEI ? h.add(-20, 60, -34) : h.add(64, t == HATSU ? 13 : 15, -24));
+        sky = Stage.sky(h.add(0, 8, 0), 120, t, in, -1, 70).glowAt(() -> t == JOYA || t == SEI ? h.add(-20, 60, -34) : h.add(64, t == HATSU ? 13 : 15, -24));
     }
 
     private void yoi(int lamps) {
@@ -306,7 +307,7 @@ public final class DaiButai extends Butai {
             if (scene == Scene.FAREWELL && n % 3 != 0) return;
             LocalPlayer p = Minecraft.getInstance().player;
             Vec3 at = (snow && p != null ? p.position() : who.home()).add(who.getRandom().nextGaussian() * 7, 6.5 + who.getRandom().nextDouble() * 3, who.getRandom().nextGaussian() * 7);
-            if (snow) c.emit(yuki).at(at).box(7, 1, 7).dir(new Vec3(0.12, -1, 0.05), 12).speed(0.05F, 0.10F).turbulence(0.004F, 0.4F).life(80, 130).size(0.05F, 0.11F).dieOnHit().burst(5);
+            if (snow) c.emit(yuki).at(at).box(7, 1, 7).dir(new Vec3(0.12, -1, 0.05), 12).speed(0.05F, 0.10F).turbulence(0.004F, 0.4F).life(80, 130).size(0.04F, 0.09F).dieOnHit().burst(5);
             else c.emit(leaf).at(at).dir(new Vec3(0.3, -1, 0.1), 25).speed(0.03F, 0.06F).turbulence(0.010F, 0.5F).drag(0.995F).life(130, 200).size(0.20F, 0.30F).tumble().spin(-4, 4).dieOnHit().burst(1);
         });
     }
@@ -364,6 +365,23 @@ public final class DaiButai extends Butai {
             l.cut(46).from(CutList.at(h.add(f.scale(4.6)).add(r.scale(-2.2)).add(0, 0.40, 0))).to(CutList.at(h.add(f.scale(5.2)).add(r.scale(-2.5)).add(0, 0.55, 0))).look(CutList.at(h.add(0, 2.3, 0))).lookTo(CutList.at(h.add(0, 2.9, 0))).fov(0.06F, 0.12F).roll(-4, -1).free();
         } else l.cut(64).from(() -> at(-2.0, 0.6, 5.6)).to(() -> at(-1.7, 0.8, 6.0)).look(CutList.at(h.add(0, 1.9, 0))).fov(0.06F, 0.10F).free();
         l.out(12).play();
+    }
+
+    // ---- 別れ
+
+    /** 割れた鐘の間に座り、初めて静けさを聴く。日が昇り、最後に、挑んだ者の足音を聴く */
+    private void wakare() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (!alive() || !mine() || p == null) return;
+        Vec3 h = who.position(), sun = new Vec3(64, 0, -24).normalize(), side = new Vec3(-sun.z, 0, sun.x);
+        CutList l = CutList.of(p, JutsuRank.A);
+        l.gaze(2, 14, () -> at(0, 1.3, 0), 0.7F).gaze(44, 14, null, 0);
+        l.cut(42).from(() -> at(-3.3, 0.38, 3.4)).to(() -> at(-3.0, 0.5, 3.1)).look(() -> at(0, 1.25, 0.6)).fov(0.04F, 0F).roll(-2, 0).free();
+        l.cut(40).from(() -> at(0.95, 1.25, 2.5)).to(() -> at(0.75, 1.35, 2.1)).look(() -> at(0, 1.45, 0)).fov(-0.16F, -0.22F).free();
+        // 二人の背の向こうから、日が昇る
+        l.cut(38).from(CutList.at(h.add(sun.scale(-6.2)).add(side.scale(0.9)).add(0, 0.7, 0))).to(CutList.at(h.add(sun.scale(-6.6)).add(side.scale(0.7)).add(0, 1.0, 0))).look(CutList.at(h.add(sun.scale(20)).add(0, 3.6, 0))).lookTo(CutList.at(h.add(sun.scale(20)).add(0, 4.4, 0))).fov(0.10F, 0.04F).ease(CutList::linear).free();
+        l.cut(34).from(() -> at(-0.7, 1.45, 2.3)).to(() -> at(-0.6, 1.5, 2.0)).look(() -> at(0, 1.5, 0)).fov(-0.18F, -0.22F).free();
+        l.out(14).play();
     }
 
     // ---- 段の変わり目

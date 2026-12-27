@@ -345,6 +345,9 @@ public final class Ishidatami {
         for (Ha h : LEAVES) {
             float r = Mth.sqrt(h.x * h.x + h.z * h.z), up = Mth.clamp((k * (float) (HIRO + 3) - r) / 2.4F, 0, 1);
             if (up <= 0) continue;
+            float dx = ox + h.x, dy = oy + h.y, dz = oz + h.z;
+            // 目の前をかすめる葉は描かない
+            if (dx * dx + dy * dy + dz * dz < 1.2F) continue;
             boolean white = h.quick * 0.7F < snow * 1.2F && snow > 0.02F;
             float x = ox + Mth.lerp(pt, h.ox, h.x), y = oy + Mth.lerp(pt, h.oy, h.y), z = oz + Mth.lerp(pt, h.oz, h.z), a = h.yaw, e = Mth.lerp(pt, h.turnO, h.turn), s = h.size * up * (white ? 0.8F : 1);
             l[0] = TONE[0];

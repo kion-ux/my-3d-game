@@ -66,6 +66,8 @@ public final class Sakuga {
     static int wipeAge, wipeTicks = 1, wipeRgb = 0xFFFFFF;
     static float seed;
     static int holdAge, holdTicks;
+    /** 控えが、前に使った時の古い絵のまま */
+    static boolean stale;
     static float holdZoom;
     /** 前の絵を取り込む合図。描画側が下ろす */
     static boolean grab;
@@ -156,6 +158,7 @@ public final class Sakuga {
 
     /** 前の絵を毎フレーム控えておく間（tick）。{@link #wipe} と {@link #hold} は、控えがある間だけ効く */
     public static void arm(int ticks) {
+        if (armed <= 0) stale = true;
         armed = Math.max(armed, ticks);
     }
 

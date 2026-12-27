@@ -68,8 +68,9 @@ public final class SakugaGl {
             if (Sakuga.grab) {
                 Sakuga.grab = false;
                 if (last != null) {
+                    // 控え始めた、その同じ瞬間に止める時は、いまの一枚を使う
                     kept = fit(kept, false);
-                    blit(last, kept, GL11C.GL_COLOR_BUFFER_BIT);
+                    blit(Sakuga.stale ? main() : last, kept, GL11C.GL_COLOR_BUFFER_BIT);
                 } else {
                     Sakuga.wipe = null;
                     Sakuga.holdTicks = 0;
@@ -82,6 +83,7 @@ public final class SakugaGl {
             if (Sakuga.armed()) {
                 last = fit(last, false);
                 blit(main(), last, GL11C.GL_COLOR_BUFFER_BIT);
+                Sakuga.stale = false;
             }
         } catch (RuntimeException ex) {
             LOG.error("ninkai: 作画の描画で問題が起きたため、作画だけを止めます", ex);

@@ -127,8 +127,19 @@ public final class Meisho {
         for (Rock k : land.rocks.near(x0, z0, r)) add(out, new Sight(k.gate ? "岩門" : "岩峰", (int) k.x, k.gate ? bed(land, (int) k.x, (int) k.z) : (int) k.top, (int) k.z, k.gate ? (float) Math.toDegrees(Math.atan2(k.lz, k.lx)) : 0), k.gate ? 40 : 150);
         for (int cz = z0 - r >> 4; cz <= z0 + r >> 4; cz++) {
             for (int cx = x0 - r >> 4; cx <= x0 + r >> 4; cx++) {
-                for (Rows.Tree t : land.rows.in(cx, cz)) add(out, new Sight("大杉", t.x(), (int) land.knot(t.x() >> 2, t.z() >> 2).high, t.z(), 0), 170);
+                for (Rows.Tree t : land.rows.in(cx, cz)) add(out, new Sight(t.sacred() && land.knot(t.x() >> 2, t.z() >> 2).m <= 0 ? "杜" : "大杉", t.x(), (int) land.knot(t.x() >> 2, t.z() >> 2).high, t.z(), 0), 170);
                 for (Falls.Fall f : land.falls.in(cx, cz)) add(out, new Sight("滝", (int) f.x(), (int) land.knot((int) f.x() >> 2, (int) f.z() >> 2).high, (int) f.z(), (float) Math.toDegrees(Math.atan2(f.dx(), -f.dz()))), 60);
+            }
+        }
+        return out;
+    }
+
+    /** まわりの大杉を1本ずつ（根もとの高さ） */
+    public static List<Sight> trees(Land land, int x0, int z0, int r) {
+        List<Sight> out = new ArrayList<>();
+        for (int cz = z0 - r >> 4; cz <= z0 + r >> 4; cz++) {
+            for (int cx = x0 - r >> 4; cx <= x0 + r >> 4; cx++) {
+                for (Rows.Tree t : land.rows.in(cx, cz)) out.add(new Sight("大杉", t.x(), (int) land.knot(t.x() >> 2, t.z() >> 2).high, t.z(), 0));
             }
         }
         return out;

@@ -36,6 +36,16 @@ final class Rows {
         return out;
     }
 
+    /** r ブロックより近くに大杉が立つか */
+    boolean near(int x, int z, int r) {
+        for (int j = Math.floorDiv(z - 316, CELL); j <= Math.floorDiv(z + 316, CELL); j++) {
+            for (int i = Math.floorDiv(x - 316, CELL); i <= Math.floorDiv(x + 316, CELL); i++) {
+                for (Tree t : cell(i, j)) if ((t.x - x) * (t.x - x) + (t.z - z) * (t.z - z) < r * r) return true;
+            }
+        }
+        return false;
+    }
+
     private Tree[] cell(int i, int j) {
         long key = (long) i << 32 | j & 0xFFFFFFFFL;
         Tree[] a = cells.get(key);
@@ -69,6 +79,7 @@ final class Rows {
             }
         }
         if (best <= 0.5 || best < 0.9 && unit(s + 60, ci, cj) > 0.45) return NONE;
+        if (at(bx, bz).m <= 0 && best < 0.9) return grove(s, ci, cj, bx, bz); // 山から離れた平地
         int want = 7 + (int) (unit(s + 61, ci, cj) * 5);
         double x = bx, z = bz, dir = unit(s + 62, ci, cj) < 0.5 ? 1 : -1, off = 0;
         if (river) {
@@ -115,6 +126,26 @@ final class Rows {
             z += tz * step;
         }
         return out.size() < 3 ? NONE : out.toArray(NONE);
+    }
+
+    /** 平地では、しめ縄の御神木を囲む小さな杜にする（1本だけの大杉は場違いに見えるため） */
+    private Tree[] grove(int s, int ci, int cj, double x, double z) {
+        List<Tree> out = new ArrayList<>();
+        int n = 7 + (int) (unit(s + 61, ci, cj) * 5);
+        double turn = unit(s + 62, ci, cj) * Math.PI * 2;
+        for (int t = 0; t <= n; t++) {
+            // 御神木のまわりは少し空け、外へ行くほど低い木がまばらに立つ
+            double a = turn + t * 2.399963, r = t == 0 ? 0 : 9.5 + 3.2 * Math.sqrt(t) + 4 * unit(s + 100 + t, ci, cj);
+            double tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r;
+            Land.Knot k = at(tx, tz);
+            if (k.base <= 63.5 || Math.abs(k.g) < 15 || k.m > 0) {
+                if (t == 0) return NONE;
+                continue;
+            }
+            int high = t == 0 ? 33 + (int) (6 * unit(s + 160, ci, cj)) : 27 - (int) (r * 0.35) + (int) (7 * unit(s + 160 + t, ci, cj));
+            out.add(new Tree((int) Math.floor(tx), (int) Math.floor(tz), high, t == 0));
+        }
+        return out.size() < 5 ? NONE : out.toArray(NONE);
     }
 
     private static double clampAbs(double v, double m) {

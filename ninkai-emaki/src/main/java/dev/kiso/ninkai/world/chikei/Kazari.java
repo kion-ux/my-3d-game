@@ -18,7 +18,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.material.Fluids;
 
-/** 忍びの国の飾り。1チャンクに1回: 大杉の並木、岩の松、崖の苔と根と蔦、崖の足元の礫、滝、高い峰の雪。ほかの世界では何もしない。 */
+/** 忍びの国の飾り。1チャンクに1回: 大杉の並木、岩の松、崖の苔と根と蔦、崖の足元の礫、滝、高い峰の雪。ほかの世界では {@link Hitori} だけを、設定で許された時に呼ぶ。 */
 public final class Kazari extends Feature<NoneFeatureConfiguration> {
     public Kazari() {
         super(NoneFeatureConfiguration.CODEC);
@@ -28,8 +28,8 @@ public final class Kazari extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c) {
         WorldGenLevel l = c.level();
         Land land = LandSculpt.of(l.getLevel().getChunkSource().randomState());
-        if (land == null) return false;
         int cx = c.origin().getX() >> 4, cz = c.origin().getZ() >> 4;
+        if (land == null) return ChikeiConfig.hitori() && Hitori.place(l, cx, cz, c.random());
         RandomSource r = c.random();
         Ki ki = new Ki(l, r);
         for (Rows.Tree t : land.rows.in(cx, cz)) {
@@ -48,11 +48,12 @@ public final class Kazari extends Feature<NoneFeatureConfiguration> {
 
     /** 山肌の杉林。濃い所と、開けた所を作る */
     private static void woods(WorldGenLevel l, Tile t, Ki ki, RandomSource r) {
-        double thick = Nami.at(t.land.seed + 98, t.x0 + 8, t.z0 + 8, 74) + 0.30;
-        int n = (int) (Nami.clamp(thick, 0, 0.8) * 11);
+        double thick = Nami.at(t.land.seed + 98, t.x0 + 8, t.z0 + 8, 74) + 0.46;
+        int n = (int) (Nami.clamp(thick, 0.17, 0.9) * 13);
         for (int k = 0; k < n; k++) {
             int i = r.nextInt(256), x = t.x0 + (i & 15), z = t.z0 + (i >> 4);
-            if (t.m[i] < 0.35F || t.high[i] > 176) continue;
+            if (t.m[i] < 0.35F || t.high[i] > 188 || t.land.rows.near(x, z, 9)) continue; // 大杉の並木の間は、飛び抜けられるように空けておく
+            if (t.valley(i) && r.nextInt(7) != 0) continue; // 谷底も、両岸の壁と流れが見通せるように
             BlockPos at = new BlockPos(x, l.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z), z);
             if (!SiteMask.blocks(at) && cedarLand(l, at) && !crowded(l, at)) ki.sugi(at);
         }
@@ -66,7 +67,7 @@ public final class Kazari extends Feature<NoneFeatureConfiguration> {
     }
 
     /** 村などの敷地には植えない */
-    private static boolean crowded(WorldGenLevel l, BlockPos at) {
+    static boolean crowded(WorldGenLevel l, BlockPos at) {
         if (!(l instanceof net.minecraft.server.level.WorldGenRegion region)) return false;
         var m = l.getLevel().structureManager().forWorldGenRegion(region);
         return m.getStructureWithPieceAt(at, StructureTags.VILLAGE).isValid();

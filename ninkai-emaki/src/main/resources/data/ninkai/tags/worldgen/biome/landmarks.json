@@ -1,0 +1,9 @@
+{
+ "values": [
+  "#minecraft:is_taiga",
+  "#minecraft:is_hill",
+  "minecraft:meadow",
+  "minecraft:grove",
+  "minecraft:cherry_grove"
+ ]
+}

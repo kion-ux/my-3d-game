@@ -268,6 +268,7 @@ public final class Land {
             case RIDGES -> ridges(k, x, z);
             case MOIST -> 0.26 * k.m; // 山は霧が多く、森になりやすい
             case DAMP -> k.m > 0.3 ? 0.27 : 2;
+            case COOL -> lerp(step(0.05, 0.35, k.m), 2, 0.17); // 山は涼しい。密林や荒れ地にはせず、杉の似合う森にする
         };
     }
 

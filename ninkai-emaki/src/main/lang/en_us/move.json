@@ -98,6 +98,7 @@
   "ninkai.configuration.move_server.wirePegChakra": "Chakra per air peg / enemy pull",
   "ninkai.configuration.move_server.wirePegs": "Air pegs",
   "ninkai.configuration.move_server.wallMoves": "Wall moves",
+  "ninkai.configuration.move_server.leafPass": "Burst through leaves",
   "ninkai.configuration.move_server.waterChakra": "Water chakra cost",
   "ninkai.configuration.move_server.wallStamina": "Wall stamina cost",
   "ninkai.configuration.move_server.fall": "Falling",

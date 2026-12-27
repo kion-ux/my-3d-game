@@ -3,6 +3,7 @@ package dev.kiso.ninkai.mobility.wire;
 import net.minecraft.util.Mth;
 import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.mobility.Mobility;
+import dev.kiso.ninkai.mobility.LeafPass;
 import dev.kiso.ninkai.mobility.MobilityConfig;
 import dev.kiso.ninkai.mobility.MobilityInit;
 import dev.kiso.ninkai.mobility.WallProbe;
@@ -114,7 +115,7 @@ public final class WireServer {
     private static boolean open(ServerPlayer p, Vec3 to) {
         for (double y : new double[] {WireRules.GRIP, 0.4, 2.2}) {
             Vec3 from = p.position().add(0, y, 0);
-            BlockHitResult r = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            BlockHitResult r = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, LeafPass.PIERCE));
             if (r.getType() == HitResult.Type.MISS || r.getLocation().distanceToSqr(to) < 2.5 * 2.5) return true;
         }
         return false;

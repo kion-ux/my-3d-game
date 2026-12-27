@@ -23,10 +23,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -82,6 +87,7 @@ public final class MoveFx {
             boolean first = p == self && Minecraft.getInstance().options.getCameraType().isFirstPerson();
             double sx = p.getX() - p.xo, sz = p.getZ() - p.zo, speed = Math.sqrt(sx * sx + sz * sz);
             Vec3 v = new Vec3(sx, p.getY() - p.yo, sz);
+            if (v.lengthSqr() > 0.09) rustle(p, v);
             switch (s.move) {
                 case NINJA_RUN, SHIKKU -> {
                     DashFx.running(p, v, speed, first);
@@ -467,6 +473,20 @@ public final class MoveFx {
         });
         c.emit("leaf_1").tint(0x6F8A3A, 0x8FA34A, 0xB99A4C).matte().tumble().at(mid).sphere(0.5F).speed(0.05F, 0.16F).gravity(0.006F).drag(0.92F).turbulence(0.01F, 0.7F)
             .life(24, 40).size(0.07F, 0.11F).burst(9);
+    }
+
+    /** 葉くぐり: 茂みへ飛び込んだ所と抜けた所で、葉が散って鳴る */
+    private static void rustle(Player p, Vec3 v) {
+        BlockPos now = BlockPos.containing(p.getX(), p.getY() + 0.9, p.getZ()), was = BlockPos.containing(p.xo, p.yo + 0.9, p.zo);
+        BlockState a = p.level().getBlockState(now), b = p.level().getBlockState(was);
+        boolean in = a.getBlock() instanceof LeavesBlock, out = b.getBlock() instanceof LeavesBlock;
+        if (!in && !out) return;
+        BlockParticleOption leaf = new BlockParticleOption(ParticleTypes.BLOCK, in ? a : b);
+        var r = p.getRandom();
+        for (int i = in && out ? 2 : 9; i > 0; i--) {
+            p.level().addParticle(leaf, p.getX() + (r.nextDouble() - 0.5) * 1.3, p.getY() + r.nextDouble() * 1.8, p.getZ() + (r.nextDouble() - 0.5) * 1.3, v.x * 3, v.y * 2 + 0.5, v.z * 3);
+        }
+        if (in != out) p.level().playLocalSound(p.getX(), p.getY() + 1, p.getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.PLAYERS, in ? 0.55F : 0.35F, 0.8F + 0.25F * r.nextFloat(), false);
     }
 
     private static void reappear(FxContext c) {

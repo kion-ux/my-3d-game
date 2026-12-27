@@ -43,6 +43,7 @@ public final class Omote extends SurfaceRules {
                 if (t.plain) return rest.tryApply(x, y, z);
                 Holder<Biome> b = a.ninkai$biome().get();
                 BlockState s = b.is(BiomeTags.IS_BADLANDS) ? null : t.bare(x, y, z, b.is(Biomes.DESERT) || b.is(Biomes.BEACH));
+                if (s == null && !b.is(BiomeTags.IS_BADLANDS) && !b.is(Biomes.DESERT) && !b.is(Biomes.BEACH)) s = t.edge(x, y, z, b.value());
                 return s != null ? s : rest.tryApply(x, y, z);
             };
         }

@@ -15,5 +15,9 @@
  "generator.ninkai.shinobi_no_kuni.about": "山なみと峡谷、岩峰と大杉の国。間にはなだらかな里の土地が広がる。鉤糸で飛ぶのに向く",
  "ninkai.configuration.section.ninkai.world.client.toml": "世界づくり",
  "ninkai.configuration.section.ninkai.world.client.toml.title": "世界づくり",
- "ninkai.configuration.world_client.preselect": "新しい世界で「忍びの国」をはじめから選んでおく"
+ "ninkai.configuration.section.ninkai.world.common.toml": "土地",
+ "ninkai.configuration.section.ninkai.world.common.toml.title": "土地",
+ "ninkai.configuration.world_common.landmarks": "ふつうの世界にも一本杉と立岩を置く",
+ "ninkai.configuration.world_client.preselect": "新しい世界で「忍びの国」をはじめから選んでおく",
+ "ninkai.configuration.world_client.asagiri": "朝霧（明け方の谷の霧）"
 }

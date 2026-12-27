@@ -108,6 +108,24 @@ public final class NinkaiHud {
         return Hud.headerBottom;
     }
 
+    /** 画面上の中央に自前の帯を出す時、その下端を毎フレーム知らせる（0=無し）。題字や崩しの札がその下へよける */
+    public static void reserveTop(float bottom) {
+        reserved = bottom;
+    }
+
+    static float reserved;
+    static final List<Predicate<LivingEntity>> OWN = new ArrayList<>();
+
+    /** 自前の帯を持つ相手。頭の上の名札は出さない */
+    public static void unlabelled(Predicate<LivingEntity> who) {
+        OWN.add(who);
+    }
+
+    /** 左上の並びの一段目の下端 */
+    public static float headerRow() {
+        return Hud.headerRowBottom;
+    }
+
     public static float headerRight() {
         return Hud.headerRight;
     }

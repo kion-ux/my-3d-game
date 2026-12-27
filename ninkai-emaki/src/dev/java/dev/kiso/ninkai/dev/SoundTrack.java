@@ -23,6 +23,8 @@ final class SoundTrack {
     private final PrintWriter events, listener, loops;
     /** 鳴り続けている音。1コマごとに大きさと場所を書く */
     private final Map<SoundInstance, Integer> live = new LinkedHashMap<>();
+    /** 撮っていない間も覚えておく、鳴り続けている音。次の撮影は、初めからこれを含める */
+    private static final java.util.Set<SoundInstance> RINGING = new java.util.LinkedHashSet<>();
     private int next;
     private final Path files;
     private final double fps;
@@ -34,6 +36,8 @@ final class SoundTrack {
         events = new PrintWriter(Files.newBufferedWriter(out.resolve(name + ".sounds.tsv")));
         listener = new PrintWriter(Files.newBufferedWriter(out.resolve(name + ".listener.tsv")));
         loops = new PrintWriter(Files.newBufferedWriter(out.resolve(name + ".loops.tsv")));
+        RINGING.removeIf(i -> !Minecraft.getInstance().getSoundManager().isActive(i));
+        RINGING.forEach(this::write);
         NeoForge.EVENT_BUS.addListener(this::played);
     }
 
@@ -53,6 +57,11 @@ final class SoundTrack {
     private void played(PlaySoundEvent e) {
         SoundInstance s = e.getSound();
         if (s == null) return;
+        if (s.isLooping()) RINGING.add(s);
+        write(s);
+    }
+
+    private void write(SoundInstance s) {
         Minecraft mc = Minecraft.getInstance();
         ResourceLocation path = null;
         float volume = 1F, pitch = 1F, range = 16F;

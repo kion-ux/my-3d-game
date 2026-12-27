@@ -1,0 +1,21 @@
+{
+  "yasha.hataki": {
+    "subtitle": "subtitles.ninkai.yasha.hataki",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/hataki",
+        "volume": 0.9,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "yasha.hoshi": {
+    "subtitle": "subtitles.ninkai.yasha.hoshi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/hoshi",
+        "attenuation_distance": 64
+      }
+    ]
+  }
+}

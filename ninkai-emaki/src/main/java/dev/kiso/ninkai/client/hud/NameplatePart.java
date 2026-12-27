@@ -30,6 +30,7 @@ final class NameplatePart {
     static void tick() {
         LivingEntity t = HudConfig.NAMEPLATE.get() && Hud.mode > 0F ? TargetWatch.main() : null;
         if (t != null && t != LockOn.target() && !interesting(t)) t = null;
+        for (int i = 0; i < NinkaiHud.OWN.size() && t != null; i++) if (NinkaiHud.OWN.get(i).test(t)) t = null;
         if (t != null) {
             hold = 1.2F;
             if (t != target) {

@@ -151,7 +151,7 @@ final class SunadakiFx {
     private static void yama(FxContext c, Vec3[] soko, float peak) {
         // 細かな粒のむらだけを残して均す。形は頂点の明暗で見せる
         FxStyle hada = FxStyle.tile("noise").uvA(13, 13).calm(0.90F).ramp(TSUMORI).glow(0).bloom(0).lit(0.9F).soft(0).edgeSoft(0.10F);
-        FxStyle chiri = FxStyle.tile("noise").uvA(26, 2).ramp(TSUMORI).glow(0).bloom(0).lit(0.9F).soft(0).edge(0.02F, 0.6F).edgeSoft(0.12F);
+        FxStyle chiri = FxStyle.tile("noise").uvA(44, 3).calm(0.5F).heat(0.9F).ramp(TSUMORI).glow(0).bloom(0).lit(0.9F).soft(0).edge(0.02F, 0.6F).edgeSoft(0.12F);
         FxGround[] g = {null};
         float[] take = new float[(M + 1) * (M + 1)];
         int life = DOSA + UMARU + KUZURE - TODOKU;
@@ -179,7 +179,7 @@ final class SunadakiFx {
                 n.erode = Math.max(k > 1.16F ? 1 : 0, smooth((end - 0.35F - 0.4F * SunaNami.hash(m)) / 0.3F));
             });
             // 裾にこぼれた薄い砂
-            if (g[0] != null && end < 1) d.groundRing(chiri.alpha(0.85F).erode(0.42F + 0.58F * end), o, wide * 0.90F, wide * 1.24F, 0.03F, g[0]);
+            if (g[0] != null && end < 1) d.groundRing(chiri.alpha(0.8F).erode(0.30F + 0.70F * end), o, wide * 0.92F, wide * 1.13F, 0.03F, g[0]);
         });
         // 斜面を転げる粒。埋まっている間もときどき崩れる
         c.every(life - KUZURE, t -> {

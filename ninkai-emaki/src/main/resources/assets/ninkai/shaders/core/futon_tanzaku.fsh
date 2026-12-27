@@ -28,6 +28,6 @@ void main() {
         c = vUv.z < 1.5 ? vec3(0.86, 0.80, 0.68) : mix(Iro, vec3(1.0), 0.25 + 0.6 * smoothstep(0.86, 0.93, dot(n, normalize(SunDir + v))));
     }
     float l = dot(n, SunDir), k = 0.62 + 0.12 * n.y + 0.30 * abs(l);
-    vec3 world = texture(LightMap, (LightOne + 0.5) / 16.0).rgb;
+    vec3 world = max(texture(LightMap, (LightOne + 0.5) / 16.0).rgb, vec3(0.42, 0.44, 0.47)); // 夜も形が読めるだけの、ほのかな明るさ
     o = vec4(c * k * (world * 1.04 + 0.04), 1.0);
 }

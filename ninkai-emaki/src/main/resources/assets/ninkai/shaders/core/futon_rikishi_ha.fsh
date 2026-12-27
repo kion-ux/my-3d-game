@@ -20,6 +20,6 @@ void main() {
     vec3 n = normalize(gl_FrontFacing ? vNrm : -vNrm), base = Iro[int(vIro)].rgb;
     float k = clamp(t.r * (0.66 + 0.34 * n.y) + 0.10 + (gl_FrontFacing ? 0.0 : 0.10), 0.0, 1.0);
     vec3 c = k < 0.5 ? mix(base * vec3(0.30, 0.34, 0.42), base, k * 2.0) : mix(base, mix(base, vec3(1.0, 0.97, 0.82), 0.62), k * 2.0 - 1.0);
-    vec3 world = texture(LightMap, (LightOne + 0.5) / 16.0).rgb;
+    vec3 world = max(texture(LightMap, (LightOne + 0.5) / 16.0).rgb, vec3(0.40, 0.42, 0.42)); // 夜も形が読めるだけの、ほのかな明るさ
     o = vec4(c * (world * 0.96 + 0.05), 1.0);
 }

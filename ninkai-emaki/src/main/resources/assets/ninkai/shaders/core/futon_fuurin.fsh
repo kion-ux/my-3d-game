@@ -21,7 +21,7 @@ vec4 paint(vec3 p) {
 
 void main() {
     vec3 l = normalize(vLoc), d = normalize(l - Me), v = normalize(-vPos), n = normalize(vNrm);
-    vec3 world = texture(LightMap, (LightOne + 0.5) / 16.0).rgb;
+    vec3 world = max(texture(LightMap, (LightOne + 0.5) / 16.0).rgb, vec3(0.44, 0.47, 0.52)); // 夜も形が読めるだけの、ほのかな明るさ
     bool front = dot(l, d) < 0.0;
     float ndv = abs(dot(n, v)), rim = 1.0 - ndv;
     // 後ろの景色。縁ほど強く曲がる

@@ -75,7 +75,7 @@ void main() {
     vec2 uv = gl_FragCoord.xy / ScreenSize, bend = np.xy / np.w * 0.5 + 0.5 - uv;
     uv = clamp(uv - bend * k * (0.10 + 0.85 * rim * rim), vec2(0.003), vec2(0.997));
     vec3 c = texture(Scene, uv).rgb;
-    vec3 world = texture(LightMap, (LightOne + 0.5) / 16.0).rgb;
+    vec3 world = max(texture(LightMap, (LightOne + 0.5) / 16.0).rgb, vec3(0.40, 0.43, 0.46)); // 夜も形が読めるだけの、ほのかな明るさ
     // 風の筋。体の丸みに沿って流れる
     float an = atan(n.x, n.z) / 6.2832;
     vec4 f = texture(Tiles, vec3(an * 2.0 + Time * 0.014, p.y * 0.30 + 0.12 * sin(p.y * 2.0), Layers.x));

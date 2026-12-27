@@ -36,6 +36,6 @@ void main() {
         c = mix(c, vec3(0.30, 0.38, 0.44), 0.55);
         k *= 0.70;
     }
-    vec3 world = texture(LightMap, (LightOne + 0.5) / 16.0).rgb;
+    vec3 world = max(texture(LightMap, (LightOne + 0.5) / 16.0).rgb, vec3(0.46, 0.49, 0.54)); // 夜も形が読めるだけの、ほのかな明るさ
     o = vec4(c * k * (world * 1.02 + 0.04), 1.0);
 }

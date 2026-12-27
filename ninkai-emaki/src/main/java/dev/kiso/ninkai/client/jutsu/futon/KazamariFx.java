@@ -180,7 +180,9 @@ final class KazamariFx {
     private static final class Mari extends BodyFx<JutsuProjectile> implements KazeGl.Scene {
         private final List<Vec3> ato = new ArrayList<>();
         private List<Vec3> mae = List.of();
-        private Vec3 maeWay = Vec3.ZERO, maeAxis = Vec3.ZERO;
+        private Vec3 maeWay = Vec3.ZERO, maeAxis = Vec3.ZERO, go = Vec3.ZERO;
+        private int kire = -100, made;
+        private float machi;
         private final FxStyle o1 = Kaze.brush(KERI, 1.0F, 1, -0.10F), kage = FxStyle.disc().ramp(KAGE).matte().alpha(0.42F);
         private float size, was, turn, wasTurn, push;
         private int hit = -100;
@@ -193,22 +195,35 @@ final class KazamariFx {
         }
 
         void tsubureru(float power) {
-            hit = age;
-            push = Mth.clamp(power, 0.2F, 1);
-            if (power < 0.5F) return;
+            // 知らせは絵の鞠より1〜2tick早く着く。跳ね返るのを見てから潰す
+            machi = Mth.clamp(power, 0.2F, 1);
+            made = age + 3;
+        }
+
+        /** 向きが急に変わった。そこまでの撚りを置いていく */
+        private void kiru() {
             mae = new ArrayList<>(ato);
-            mae.add(e.position());
             maeWay = way;
             maeAxis = axis;
+            kire = age;
+            Vec3 last = ato.get(ato.size() - 1);
             ato.clear();
-            ato.add(e.position());
+            ato.add(last);
         }
 
         @Override
         protected void update() {
             was = size;
             size += (e.fxScale() - size) * 0.45F;
-            Vec3 v = e.velocity();
+            Vec3 v = e.velocity(), step = ato.isEmpty() ? Vec3.ZERO : e.position().subtract(ato.get(ato.size() - 1));
+            boolean kaesu = go.lengthSqr() > 0.02 && step.lengthSqr() > 0.01 && step.normalize().dot(go.normalize()) < 0.35;
+            if (kaesu && ato.size() > 2) kiru();
+            if (machi > 0 && (kaesu || age >= made)) {
+                hit = age;
+                push = machi;
+                machi = 0;
+            }
+            go = step;
             ato.add(e.position());
             if (ato.size() > 12) ato.remove(0);
             wasTurn = turn;
@@ -229,7 +244,7 @@ final class KazamariFx {
             if (!Double.isNaN(g) && at.y - g > 0.8) d.decal(kage, new Vec3(at.x, g, at.z), r * (0.8F + 0.10F * (float) (at.y - g)), 0, 0.8F);
             if (v >= 0.25F) yori(d, ato, at, r, way, axis, v > 1.2F, 0);
             // 跳ね返る前の撚りは、折れ曲がらずにその場でほどける
-            float b = age + partial - hit;
+            float b = age + partial - kire;
             if (b >= 0 && b < 7 && mae.size() > 2) yori(d, mae, mae.get(mae.size() - 1), r * (1 + 0.06F * b), maeWay, maeAxis, true, b / 7);
         }
 

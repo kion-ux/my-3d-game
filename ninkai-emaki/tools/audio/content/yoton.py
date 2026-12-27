@@ -358,3 +358,112 @@ def _(k):
     up = tvf(noise(s, q + 1, .6), 260, np.interp(T(s), [0, .07, .22, s], [500, 900, 2900, 600]), res=5) * env(s, (0, 0), (.06, .3), (.18, 1), (.6, .2), (s, 0)) * 1.3
     fall = mix(s, *[(bp(noise(.14, q + 5 + i, .4), 380, 2400) * hit(.14, .001, .03), .55 + .11 * i + .05 * (i % 3), .9 - .08 * i) for i in range(7)])
     return drive(squash(dobo + up, .8) + fall + awa(s, np.array([30., 24., 12., 3.]), q + 3, 170, 560) * hit(s, .02, .7) * 1.3, 1.9)
+
+
+# ---------------------------------------------------------------- 地獄釜
+
+def tetsu(s, seed, base=150, tau=.7, hard=1.0):
+    """厚い鋳鉄を叩いた音。ごわん、と短く濁る"""
+    return metal(s, base, seed, tau, .55 * hard, 9) * .8 + metal(s, base * 1.93, seed + 1, tau * .4, .5 * hard, 7) * .35 + bp(noise(s, seed + 2, .4), 300, 2600) * hit(s, .0008, .02) * 1.2 * hard
+
+
+def ki(s, seed, f=150):
+    """分厚い木の蓋が当たる音"""
+    return sine(glide(s, f * 1.5, f, .02)) * hit(s, .0008, .07) * 1.2 + sine(glide(s, f * 2.9, f * 2.76, .02)) * hit(s, .0008, .035) * .5 + bp(noise(s, seed, .5), 260, 1900) * hit(s, .0006, .022) * 1.8
+
+
+@sound('yoton.jigokugama.sizumu', ja='地面が沈む', en='The ground caves in', dist=70)
+def _(k):
+    s = 1.5
+    t = T(s)
+    suck = tvf(noise(s, 5701, .8), 160, np.interp(t, [0, .3, .8, s], [1600, 700, 260, 180]), res=4) * env(s, (0, 0), (.06, 1), (.5, .6), (s, 0)) * 1.3
+    return reverb(drive(mix(s, (ohdaiko(1.2, 5702, 56), 0, 1.0), (suck, 0, 1), (usu(s, 5703, 66, 11) * env(s, (0, 0), (.08, 1), (.8, .5), (s, 0)), 0, 1.1)) + ishi(s, np.interp(t, [0, .08, .5, s], [0, 80, 50, 0]), 5704, 260, 2200) * .8, 1.7), 1.2, .12)
+
+
+@sound('yoton.jigokugama.agaru', ja='大釜がせり上がる', en='A great cauldron grinds up from the earth', dist=110)
+def _(k):
+    s = 2.2
+    t = T(s)
+    suri = tvf(noise(s, 5711, .7), 320, np.interp(t, [0, .45, .6, s], [900, 2400, 700, 300]), res=6) * wobble(s, 17, .6, 5712) * env(s, (0, 0), (.05, .8), (.42, 1), (.52, 0), (s, 0)) * 1.4
+    return reverb(drive(squash(mix(s, (usu(s, 5713, 60, 13) * env(s, (0, .3), (.4, 1), (.6, .3), (1.2, 0), (s, 0)), 0, 1.3), (suri, 0, 1), (ohdaiko(1.5, 5714, 62), .44, .8), (tetsu(1.7, 5715, 118, 1.0, 1.4), .44, 1.7)), .7), 1.6) + ishi(s, np.interp(t, [0, .3, .5, 1.0, s], [30, 90, 70, 10, 0]), 5716) * .6, 1.8, .18, hi=3000)
+
+
+@sound('yoton.jigokugama.me', ja='釜の鬼が目を開く', en='The demons on the cauldron wake', dist=90)
+def _(k):
+    s = 2.4
+    kata = mix(s, *[(tetsu(.5, 5720 + 3 * i, 260 + 40 * i, .12, 1.3), 0 + .075 * i, 1.7) for i in range(3)])
+    warau = sum(koe(s, 5730 + 7 * i, [(0, p), (.40, p * 1.10), (.75, p), (1.2, p * .92), (1.7, p * .8), (s, p * .7)], [(0, 'o'), (.3, 'a'), (1.4, 'o'), (s, 'n')]) for i, p in enumerate((58, 87, 71)))
+    gate = np.clip(.30 + .85 * np.sin(2 * np.pi * 4.3 * np.maximum(0, T(s) - .30)), 0, 1)
+    return reverb(drive(kata + warau * gate * env(s, (0, 0), (.28, 0), (.40, 1), (1.3, .8), (2.0, .2), (s, 0)) * .85, 1.7), 2.0, .22, hi=2800)
+
+
+@sound('yoton.jigokugama.guttu', ja='大釜がぐつぐつ煮える', en='The cauldron boils', loop=True, dist=60)
+def _(k):
+    s = 3.2
+    return loop(awa(s, 13, 5740, 110, 420) * 1.6 + juu(s, 5741) * .22 + bp(noise(s, 5742, .8), 120, 480) * wobble(s, 3, .5, 5743) * .6 + usu(s, 5744, 64, 4) * .25, .5)
+
+
+@sound('yoton.jigokugama.te', ja='鬼の手が縁を越えて伸びる', en='A demon arm reaches over the rim', var=2, dist=60)
+def _(k):
+    s = 1.0
+    q = 5750 + 11 * k
+    kusari = mix(s, *[(tetsu(.2, q + i, 420 + 60 * (i % 3), .05, 1.2), .03 + .062 * i + .01 * (i % 2), .30 + .05 * i) for i in range(6)])
+    return drive(whoosh(s, q + 8, 180, 900, .38) * 1.2 + thump(s, 150, 80, .03, .06) * .7 + awa(s, 20, q + 9, 140, 480) * env(s, (0, 1), (.4, .4), (s, 0)) + kusari + juu(s, q + 10) * swell(s, .3, 1.5, 2) * .4, 1.6)
+
+
+@sound('yoton.jigokugama.tukamu', ja='鬼の手が掴む', en='A demon hand clamps shut', var=2, dist=60)
+def _(k):
+    s = 1.0
+    q = 5770 + 11 * k
+    return reverb(drive(squash(thump(s, 170, 58, .04, .14) * 1.4 + tetsu(s, q, 128 + 10 * k, .22, 1.2) * 1.2 + bp(noise(s, q + 4, .5), 260, 1700) * hit(s, .001, .05) * 1.6, .8) + juu(s, q + 5) * env(s, (0, 0), (.04, 1), (s, 0), curve=1.8), 1.8), .8, .10)
+
+
+@sound('yoton.jigokugama.futa', ja='大蓋が閉まる', en='The great lid slams shut', dist=110)
+def _(k):
+    s = 2.0
+    return reverb(drive(squash(mix(s, (ki(.8, 5790, 92), 0, 1.7), (ohdaiko(1.5, 5791, 58), 0, 1.4), (tetsu(1.8, 5792, 104, .8), .004, 1.3), (ki(.4, 5794, 128), .13, .7), (ki(.3, 5795, 140), .20, .35)), .75), 1.7), 1.7, .18, hi=3200)
+
+
+@sound('yoton.jigokugama.fuki', ja='蓋の隙間から噴く', en='Steam screams from under the lid', dist=80)
+def _(k):
+    # 蓋が閉まってから爆ぜる直前まで、上ずっていく
+    s = 1.2
+    t = T(s)
+    up = np.interp(t, [0, .5, 1.05, s], [500, 900, 2300, 2700])
+    return reverb(drive(tvf(noise(s, 5801, .5), up * .7, up * 1.7, res=5) * env(s, (0, 0), (.15, .3), (1.05, 1), (1.12, .9), (s, 0)) * 1.2 + sine(up * .62 * (1 + .012 * np.sin(2 * np.pi * 23 * t))) * env(s, (0, 0), (.4, .05), (1.05, .30), (s, 0)) + awa(s, np.array([10., 20., 40.]), 5802, 120, 460) * 1.2 * env(s, (0, .4), (1.05, 1), (s, 0)), 1.5), .8, .08)
+
+
+@sound('yoton.jigokugama.gata', ja='蓋ががたりと跳ねる', en='The lid rattles', var=3, dist=70)
+def _(k):
+    s = .8
+    q = 5810 + 9 * k
+    return drive(squash(mix(s, (ki(.4, q, 118 + 9 * k), 0, 1.0), (tetsu(.6, q + 1, 170 + 14 * k, .14, 1.2), .012, .9), (ki(.3, q + 4, 150), .075, .6), (tetsu(.3, q + 5, 230, .06), .08, .4), (juu(.6, q + 6) * hit(.6, .02, .2), .01, .8)), .8), 1.7)
+
+
+@sound('yoton.jigokugama.bakuha', ja='地獄の釜の蓋が開く', en="Hell's cauldron blows its lid", dist=160)
+def _(k):
+    s = 3.4
+    t = T(s)
+    gobo = awa(s, np.interp(np.linspace(0, 1, 9), [0, .2, 1], [50, 26, 2]), 5830, 90, 380) * env(s, (0, .6), (.1, 1), (1.6, .4), (s, 0)) * 1.4
+    return reverb(drive(squash(mix(s, (bakuhatu(s, 5831, 1.25), 0, 1.5), (ohdaiko(2.0, 5832, 46), 0, 1.5), (tetsu(3.0, 5833, 78, 1.5), .012, 1.5), (ki(.7, 5836, 80), .01, 1.0), (gobo, 0, 1)), .65) + ishi(s, np.interp(t, [0, .2, .7, 1.8, s], [0, 80, 60, 14, 0]), 5837) * .6 + juu(s, 5838) * env(s, (0, 0), (.3, .7), (1.8, .3), (s, 0)) * .7, 1.7), 2.6, .20, hi=3000)
+
+
+@sound('yoton.jigokugama.futa_otiru', ja='落ちた大蓋がわんわんと回る', en='The great lid lands and spins to rest', dist=90)
+def _(k):
+    s = 2.6
+    # 銭のように回り、間が詰まって、ぱたりと止む
+    at, gap, L = 0.30, .22, []
+    while gap > .034:
+        L.append((at, gap))
+        at += gap
+        gap *= .86
+    wan = mix(s, *[(ki(.3, 5850 + i, 130 + 3.0 * i) + tetsu(.3, 5880 + i, 180 + 4 * i, .10) * .6, a, .30 + 1.6 * g) for i, (a, g) in enumerate(L) if a < s - .3])
+    return reverb(drive(squash(mix(s, (ki(.8, 5846, 84), 0, 1.6), (ohdaiko(1.3, 5847, 60), 0, 1.1), (tetsu(1.2, 5848, 120, .4), 0, .9)), .8) + wan + ishi(s, np.interp(T(s), [0, .02, .4, s], [0, 70, 6, 0]), 5849) * .6, 1.6), 1.2, .12)
+
+
+@sound('yoton.jigokugama.kaeru', ja='大釜が土へ帰る', en='The cauldron sinks back into the earth', dist=80)
+def _(k):
+    s = 2.0
+    t = T(s)
+    tameiki = koe(s, 5871, [(0, 66), (.4, 60), (s, 44)], [(0, 'a'), (.6, 'o'), (s, 'n')]) * env(s, (0, 0), (.15, .8), (.7, .5), (1.4, 0), (s, 0))
+    return reverb(drive(usu(s, 5872, 58, 9) * env(s, (0, 0), (.2, 1), (1.3, .7), (s, 0)) * 1.3 + tameiki + tvf(noise(s, 5873, .7), 140, 700, res=4) * swell(s, .8, 1.5, 1.5) + ishi(s, np.interp(t, [0, .3, 1.4, s], [0, 40, 30, 0]), 5874, 240, 1900) * .6, 1.6), 1.4, .14)

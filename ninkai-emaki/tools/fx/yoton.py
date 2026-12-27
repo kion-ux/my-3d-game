@@ -7,6 +7,8 @@
   you_nagare … 伸びて流れる熔岩。u が流れの向き。黒い殻の切れ端が筋になって運ばれる
   you_kuti   … 殻の割れ口。v=0 が表（黒い）、v=1 が底（灼けている）
   hai        … 舞い落ちる灰の片（1枚絵）
+  kama_ude   … 地獄釜の鬼の腕。捩れた鋳鉄の筋と、灼けた合わせ目。u が肩から手首
+  kama_ato   … 地獄釜が帰った跡（1枚絵）
   you_funen  … 噴煙。u が風の向き。下から火に照らされた塊が、横へ千切れて流れる
 彫刻 fx_mesh/yoton（x y z u v 陰 を4頂点で1面）
   kazan      … 大噴火の山。殻の板に分かれ、割れ目から中の熔岩が覗く
@@ -137,6 +139,54 @@ def hai():
         out[f // 4 * S:f // 4 * S + S, f % 4 * S:f % 4 * S + S] = np.stack([box(tone * m) / np.maximum(q, 1e-3), np.zeros((S, S)), np.clip(1 - box(d), .05, 1), np.where(q > .45, 1, 0)], -1)
     Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(os.path.join(FX, 'hai.png'), optimize=True)
     json.dump({'cols': 4, 'rows': 2, 'frames': 8, 'fps': 9, 'loop': True, 'mode': 'ramp', 'filter': 'nearest'}, open(os.path.join(FX, 'hai.json'), 'w'), separators=(',', ':'))
+
+
+def kama_ude():
+    """地獄釜の鬼の腕。捩れた鋳鉄の筋が束になり、束の間だけが灼けている。u=肩から手首、v=周"""
+    r = np.random.default_rng(411)
+    w = fbm(r, 4, 5, 4) * .06
+    ph = Y * 6 + X * 2 + w * 5
+    k = ph - np.floor(ph)
+    ident = np.floor(ph).astype(int) % 6
+    body = np.sin(np.clip(k, 0, 1) * np.pi) ** .7
+    fine = .5 + .5 * np.sin((Y * 24 + X * 5 + w * 9) * 2 * np.pi)
+    grain = norm(fbm(r, 18, 26, 3, .6))
+    h = .07 + .24 * body * (.8 + .06 * ident) + .05 * fine * body + .10 * (grain - .5)
+    h += .05 * smooth(np.sin((X * 8 + fbm(r, 3, 3, 3) * .4) * 2 * np.pi), .75, 1)      # 節の輪
+    live = norm(fbm(r, 5, 3, 4))
+    seam = np.minimum(k, 1 - k)
+    hot = (seam < .10 + .07 * live) & (live > .40)
+    h = np.where(hot, .56 + .34 * np.clip(1 - seam / .15, 0, 1) * live, h)
+    h = np.round(np.clip(h, .02, 1) * 40) / 40
+    return tile('kama_ude', h, even(live * .6 + body * .4 + .3 * grain), 1)
+
+
+def kama_ato():
+    """地獄釜の跡（地面へ落とす1枚絵）。鍔の輪の凹み、中の焼け、三方の角の跡、残り火"""
+    n = 256
+    r = np.random.default_rng(412)
+    y, x = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1
+    q = lambda f: f[:n, :n] if f.shape[0] >= n else np.kron(f, np.ones((n // f.shape[0],) * 2))[:n, :n]
+    n1, n2 = q(norm(fbm(r, 4, 4, 4))), q(norm(fbm(r, 11, 11, 4)))
+    d, a = np.hypot(x, y) + (n1 - .5) * .05, np.arctan2(x, y)
+    inside = smooth(.80 - d, 0, .05)
+    groove = np.exp(-((d - .78) / .045) ** 2)
+    outer = np.exp(-((d - .88) / .05) ** 2)
+    f1, f2, *_ = worley(np.random.default_rng(413), 7, .95)
+    crack = q(np.clip(1 - (f2 - f1) / .06, 0, 1))
+    h = .20 + .14 * (n2 - .5) + .10 * outer - .16 * groove - .05 * inside
+    ember = np.maximum(crack * inside * smooth(n1, .45, .62), groove * smooth(n1, .52, .66) * .9)
+    h = np.where(ember > .45, .54 + .30 * ember, h)
+    al = np.clip(inside * (.72 + .25 * n2) + groove + outer * smooth(n2, .35, .6) * .8, 0, 1)
+    for k in range(3):                                                    # 噴きこぼれた筋
+        b = np.angle(np.exp(1j * (a - k * 2 * np.pi / 3)))
+        s_ = smooth(.17 - np.abs(b) + (n1 - .5) * .12, 0, .05) * smooth(d, .74, .80) * smooth(.99 - d, 0, .06)
+        al = np.maximum(al, s_)
+        h = np.where((s_ > .5) & (groove < .5), .16 + .12 * n2, h)
+    al *= smooth(1.0 - d, 0, .05)
+    out = np.stack([np.clip(h, 0, 1), smooth(h, .5, .6), np.clip(.15 + .7 * n2 + .15 * (1 - inside), .05, 1), np.where(al > .35, np.clip(al * 1.2, 0, 1), 0)], -1)
+    Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(os.path.join(FX, 'kama_ato.png'), optimize=True)
+    json.dump({'mode': 'ramp', 'filter': 'nearest'}, open(os.path.join(FX, 'kama_ato.json'), 'w'), separators=(',', ':'))
 
 
 # ---------------------------------------------------------------- 彫刻
@@ -428,7 +478,7 @@ if __name__ == '__main__':
     out = sys.argv[sys.argv.index('--view') + 1] if '--view' in sys.argv else None
     if out:
         args = [a for a in args if a != out]
-    jobs = {'you_hada': you_hada, 'you_nagare': you_nagare, 'you_kuti': you_kuti, 'you_funen': you_funen, 'hai': hai, 'kazan': kazan, 'dan_1': lambda: dan('dan_1', 5), 'dan_2': lambda: dan('dan_2', 11, 8), 'dan_3': lambda: dan('dan_3', 23, 10)}
+    jobs = {'you_hada': you_hada, 'you_nagare': you_nagare, 'you_kuti': you_kuti, 'you_funen': you_funen, 'hai': hai, 'kama_ude': kama_ude, 'kama_ato': kama_ato, 'kazan': kazan, 'dan_1': lambda: dan('dan_1', 5), 'dan_2': lambda: dan('dan_2', 11, 8), 'dan_3': lambda: dan('dan_3', 23, 10)}
     for k, f in jobs.items():
         if not args or k in args:
             o = f()

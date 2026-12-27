@@ -542,7 +542,7 @@ def kama_kao(m, tag, ang, mood):
             return V(x * S * g, y * S + UP, kz(x, y) - out * S)
         # 頬と顎の張り
         dome(K, Z(10.4, 6.6, .2), (g * .42, -.02, -1), 6.0, 5.4, face, bulge=3.4, seg=6, density=3, name='hoo')
-        dome(K, Z(6.6, 1.6, .0), (g * .22, -.4, -1), 6.2, 3.8, lo, bulge=3.1, seg=5, density=3, name='ago')
+        dome(K, Z(10.2, 1.2, .0), (g * .30, -.4, -1), 4.6, 3.6, lo, bulge=2.2, seg=5, density=3, name='ago')
         # 角。縁を越えて立つ
         K.tube([Z(7.4, 15.4, -.6), Z(8.8, 18.6, 2.6), Z(11.4, 22.6, 3.6), Z(11.2, 27.4, 2.2), Z(9.0, 31.0, .2)], [3.4, 3.0, 2.3, 1.5, .05], hi + strokes(5, .12, .5) + yake(41.0, 31.0, .56), segs=8, n=11, density=3, name='tuno')
         for q, (yy, rr) in enumerate(((16.4, 3.6), (18.2, 3.4))):

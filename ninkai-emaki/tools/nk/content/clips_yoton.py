@@ -102,5 +102,88 @@ def jutsu_yougandan():
     return c
 
 
+def jutsu_jigokugama():
+    """地獄釜: 腰を落として釜の耳を掴み(4)、満身の力で引き揚げる(8〜17)。鬼の手に合わせて右・左・右と掴み寄せ(33・38・43)、
+    頭上から大蓋を叩き閉め(56)、跳ねる蓋を押さえ込む(〜82)。爆ぜて両腕ごと撥ね飛ばされ(84)、袖で顔を庇って踏みとどまる。"""
+    c = cast('jutsu_jigokugama', 112, fade=(1, 8))
+    W = dict(STAND, foot_r=(5.2, 0, 1.6, 0, 34), foot_l=(-5.2, 0, -1.6, 0, 34), knee_r=26, knee_l=26, reachw_r=1, reachw_l=1)
+    c.key(0, W, SEAL, hips_pos=(0, -1.4, 0), chest=(2, 0, 0), head=(2, 0, 0), foot_r=(3.0, 0, 1.4, 0, 18), foot_l=(-3.0, 0, -1.4, 0, 14), knee_r=12, knee_l=12)
+    # 掴む
+    D = dict(W, hips=(-22, 0, 0), torso=(-18, 0, 0), chest=(-14, 0, 0), head=(38, 0, 0), reach_r=(6.4, 7.4, -7.4), reach_l=(-6.4, 7.4, -7.4), elbow_r=30, elbow_l=30)
+    c.key(4, D, hips_pos=(0, -7.0, 1.6), ease='inout_quad')
+    c.key(8, D, hips_pos=(0, -7.6, 2.0), chest=(-18, 0, 0), head=(42, 0, 0), ease='inout_sine')
+    # 引き揚げる。重い物は、腰から先に上がる
+    c.key(12, D, hips=(-12, 0, 0), hips_pos=(0, -5.4, 2.6), torso=(-8, 0, 0), chest=(-6, 0, 0), head=(26, 0, 0), reach_r=(6.8, 10.6, -7.6), reach_l=(-6.8, 10.6, -7.6), elbow_r=38, elbow_l=38, ease='in_quad')
+    c.key(17, W, hips=(8, 0, 0), hips_pos=(0, -2.6, 2.4), torso=(8, 0, 0), chest=(14, 0, 0), head=(4, 0, 0), reach_r=(7.4, 19.0, -7.8), reach_l=(-7.4, 19.0, -7.8), elbow_r=44, elbow_l=44, ease='out_cubic')
+    c.key(21, W, hips=(4, 0, 0), hips_pos=(0, -3.0, 1.6), torso=(4, 0, 0), chest=(8, 0, 0), head=(4, 0, 0), reach_r=(7.6, 17.6, -7.4), reach_l=(-7.6, 17.6, -7.4), elbow_r=42, elbow_l=42, ease='inout_sine')
+    # 掴み寄せる: 伸ばした腕を、鬼の手が掴むと同時に腰へ引く
+    B = dict(W, foot_r=(5.0, 0, 3.4, 0, 36), foot_l=(-4.6, 0, -3.6, 0, 12))
+
+    def nobasu(t, g, ease='out_cubic'):
+        q, o = ('r', 'l') if g > 0 else ('l', 'r')
+        c.key(t, B, hips=(-6, 12 * g, 0), hips_pos=(0, -3.4, -.8), torso=(-5, 8 * g, 0), chest=(-8, 16 * g, 0), head=(12, -30 * g, 0), ease=ease,
+              **{f'reach_{q}': (3.6 * g, 21.6, -13.4), f'reach_{o}': (-7.6 * g, 13.6, -.4), f'elbow_{q}': 8, f'elbow_{o}': 40})
+
+    def yoseru(t, g, ease='in_cubic'):
+        q, o = ('r', 'l') if g > 0 else ('l', 'r')
+        c.key(t, B, hips=(2, -14 * g, 0), hips_pos=(0, -4.2, 1.4), torso=(3, -9 * g, 0), chest=(4, -18 * g, 0), head=(4, 32 * g, 0), ease=ease,
+              **{f'reach_{q}': (7.8 * g, 13.4, 1.2), f'reach_{o}': (-5.0 * g, 19.0, -9.4), f'elbow_{q}': 46, f'elbow_{o}': 18})
+    nobasu(26, 1)
+    nobasu(31, 1, 'inout_sine')
+    yoseru(33.6, 1)
+    nobasu(36, -1)
+    yoseru(38.6, -1)
+    nobasu(41, 1)
+    yoseru(43.6, 1)
+    # 大蓋。両手で頭の上から
+    c.key(51, W, hips=(8, 0, 0), hips_pos=(0, -.9, 1.4), torso=(9, 0, 0), chest=(16, 0, 0), head=(8, 0, 0), reach_r=(6.0, 33.0, -2.6), reach_l=(-6.0, 33.0, -2.6), elbow_r=30, elbow_l=30, ease='inout_quad')
+    c.key(53.4, W, hips=(10, 0, 0), hips_pos=(0, -.7, 1.7), torso=(11, 0, 0), chest=(19, 0, 0), head=(9, 0, 0), reach_r=(6.2, 33.6, -1.4), reach_l=(-6.2, 33.6, -1.4), elbow_r=32, elbow_l=32, ease='out_sine')
+    P = dict(W, foot_r=(5.8, 0, 2.6, 0, 36), foot_l=(-5.8, 0, -2.4, 0, 34), knee_r=30, knee_l=30, hips=(-18, 0, 0), torso=(-12, 0, 0), chest=(-12, 0, 0), head=(28, 0, 0), elbow_r=24, elbow_l=24)
+    c.key(56, P, hips_pos=(0, -6.2, -1.2), reach_r=(5.0, 11.4, -10.0), reach_l=(-5.0, 11.4, -10.0), ease='in_cubic')
+    c.key(58, P, hips_pos=(0, -6.8, -1.4), chest=(-15, 0, 0), reach_r=(5.0, 10.6, -10.0), reach_l=(-5.0, 10.6, -10.0), ease='out_cubic')
+    # 押さえ込む。蓋が跳ねるたびに腕が浮き、体ごとのし掛かり直す
+    for i, t in enumerate((63, 69, 74, 78, 81)):
+        k = 1 + .32 * i
+        if t < 78:
+            c.key(t - 1, P, hips_pos=(0, -6.6, -1.4), chest=(-14, 0, 0), reach_r=(5.0, 10.8, -10.0), reach_l=(-5.0, 10.8, -10.0), ease='inout_sine')
+        c.key(t + .8, P, hips_pos=(0, -5.8 + .5 * k, -1.0 + .3 * k), hips=(-16, 2 * k * (-1) ** i, 0), chest=(-10 + 3 * k, 0, 2 * k * (-1) ** i), head=(28 - 3 * k, 0, 0), reach_r=(5.2, 11.2 + 2.0 * k, -9.8), reach_l=(-5.2, 11.2 + 1.7 * k, -9.8), ease='out_cubic')
+    c.tremble(.7, 9, 16, bones=('chest', 'head'))
+    c.tremble(.9, 59, 72, bones=('chest', 'head'))
+    c.tremble(1.6, 72, 83.4, bones=('chest', 'head'))
+    c.key(83.2, P, hips_pos=(0, -6.0, -1.0), chest=(-12, 0, 0), head=(26, 0, 0), reach_r=(5.0, 12.6, -10.0), reach_l=(-5.0, 12.6, -10.0), ease='in_quad')
+    # 撥ね飛ばされる
+    H = dict(W, foot_r=(5.4, 0, 5.4, 6, 34), foot_l=(-4.4, 0, -3.0, -14, 14), knee_r=20, knee_l=14)
+    c.key(85.4, H, hips=(12, -8, 0), hips_pos=(0, -2.8, 3.4), torso=(14, -4, 0), chest=(22, -8, 0), head=(-6, 8, 0), reach_r=(12.6, 29.0, -1.0), reach_l=(-12.0, 30.4, -2.4), elbow_r=16, elbow_l=16, ease='out_cubic')
+    # 袖で顔を庇い、腰を落として堪える
+    G = dict(W, foot_r=(5.6, 0, 7.0, 0, 36), foot_l=(-4.6, 0, -2.4, 0, 14), knee_r=26, knee_l=20)
+    c.key(90, G, hips=(-14, -20, 0), hips_pos=(0, -6.2, 1.4), torso=(-10, -6, 0), chest=(-10, -8, 0), head=(22, 26, 0), reach_r=(9.6, 10.6, 2.0), reach_l=(-1.6, 25.6, -9.0), elbow_r=40, elbow_l=52, ease='inout_quad')
+    c.key(98, G, hips=(-13, -20, 0), hips_pos=(0, -5.8, 1.2), torso=(-9, -6, 0), chest=(-8, -8, 0), head=(20, 26, 0), reach_r=(9.6, 10.8, 1.8), reach_l=(-2.0, 24.8, -9.0), elbow_r=40, elbow_l=50, ease='inout_sine')
+    c.key(112, STANCE, reach_r=(6.0, 14.0, -3.0), reach_l=(-6.2, 14.0, -4.6), reachw_r=0, reachw_l=0, elbow_r=0, elbow_l=0, ease='inout_sine')
+    c.lag(head=.3)
+    # 一人称: 下から引き揚げ、交互に掴み寄せ、頭上から閉めて押さえる
+    for q, g in (('r', 1), ('l', -1)):
+        def V_(x, y, z, tw, dx=6.0, dy=-5.2, dz=6.4):
+            return (x * g, y, z), ((x + dx) * g, y + dy, z + dz), tw
+        k = [(0, *SEAL_FP[g]), (4, *V_(6.4, -10.6, -11.4, 60), 'inout_quad'), (8, *V_(6.2, -11.0, -11.6, 60), 'inout_sine'), (12, *V_(6.4, -9.4, -11.8, 60), 'in_quad'), (17, *V_(6.8, -5.2, -12.4, 60), 'out_cubic'), (21, *V_(7.2, -6.6, -11.8, 60), 'inout_sine')]
+        out, in_ = V_(4.4, -4.8, -14.4, 88), V_(9.6, -9.4, -8.6, 40)
+        mid = V_(7.6, -8.2, -11.0, 60)
+        if g > 0:
+            k += [(26, *out, 'out_cubic'), (31, *out, 'inout_sine'), (33.6, *in_, 'in_cubic'), (36, *mid, 'inout_sine'), (38.6, *mid, 'inout_sine'), (41, *out, 'out_cubic'), (43.6, *in_, 'in_cubic')]
+        else:
+            k += [(26, *in_, 'out_cubic'), (33.6, *mid, 'inout_sine'), (36, *out, 'out_cubic'), (38.6, *in_, 'in_cubic'), (43.6, *mid, 'inout_sine')]
+        k += [(51, *V_(8.6, 5.4, -11.8, 60, dy=-7.4), 'inout_quad'), (53.4, *V_(8.8, 6.0, -11.2, 60, dy=-7.4), 'out_sine'), (56, *V_(5.0, -7.2, -13.2, 88), 'in_cubic'), (58, *V_(5.0, -8.0, -13.2, 88), 'out_cubic')]
+        for i, t in enumerate((63, 69, 74, 78, 81)):
+            j = 1 + .32 * i
+            if t < 78:
+                k += [(t - 1, *V_(5.0, -7.8, -13.2, 88), 'inout_sine')]
+            k += [(t + .8, *V_(5.2 + .2 * i, -7.6 + 1.3 * j, -13.0, 84), 'out_cubic')]
+        k += [(83.2, *V_(5.2, -7.0, -13.2, 88), 'in_quad'), (85.4, *V_(13.4, 1.2, -9.0, 40), 'out_cubic')]
+        k += [(90, *V_(12.0, -12.0, -8.0, 50), 'inout_quad')] if g > 0 else [(90, *V_(5.4, -5.0, -11.0, 20, dx=7.0, dy=-4.4), 'inout_quad'), (98, *V_(6.4, -6.4, -11.0, 20, dx=7.0, dy=-4.4), 'inout_sine')]
+        c.view(q, k + [(110, *V_(12.0, -17.0, -9.0, 80, dx=3, dy=-3, dz=5), 'inout_sine')])
+    c.cam(rot=[[0, 0, 0, 0], [4, -2.0, 0, 0, 'inout_quad'], [17, 2.4, 0, .6, 'out_cubic'], [24, 0, 0, 0, 'inout_sine'], [31, 0, 0, 0], [33.6, .6, 1.4, 1.2, 'in_cubic'], [38.6, .6, -1.4, -1.2, 'in_cubic'], [43.6, .6, 1.4, 1.2, 'in_cubic'], [52, 2.6, 0, 0, 'inout_quad'], [56, -2.6, 0, 0, 'in_cubic'], [62, -1.0, 0, 0, 'inout_sine'], [83, -1.0, 0, 0], [85.4, 3.0, 0, -1.6, 'out_cubic'], [98, 0, 0, 0, 'inout_sine']],
+          pos=[[0, 0, 0, 0], [4, 0, -3.4, -.4, 'inout_quad'], [8, 0, -3.8, -.4, 'inout_sine'], [17, 0, -.8, .4, 'out_cubic'], [51, 0, .4, .4, 'inout_quad'], [56, 0, -3.0, -.8, 'in_cubic'], [83, 0, -2.6, -.6], [85.4, 0, -.6, 1.6, 'out_cubic'], [92, 0, -2.6, .8, 'inout_quad'], [110, 0, 0, 0, 'inout_sine']])
+    return c
+
+
 def clips():
-    return {f.__name__: f() for f in (funka_osu, funka_tatsu, jutsu_yougandan)}
+    return {f.__name__: f() for f in (funka_osu, funka_tatsu, jutsu_yougandan, jutsu_jigokugama)}

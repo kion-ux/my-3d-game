@@ -32,6 +32,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -69,8 +70,8 @@ public final class Haniwa extends PathfinderMob implements TraceableEntity {
 
     /** 起き上がる動きの速さ。模型の動き（66 tick）をこの速さで流す */
     public static final float HAYASA = 1.25F;
-    /** 目がのぞく / 跳ね上がる / 降り立つ / 首をかしげる（起き始めてからの tick） */
-    public static final int NOZOKU = 8, HANERU = 20, ORITATSU = 30, KASHIGE = 45;
+    /** 目がのぞく / 跳ね上がる / 降り立つ / 首をかしげる / 向き直る（起き始めてからの tick） */
+    public static final int NOZOKU = 8, HANERU = 20, ORITATSU = 30, KASHIGE = 42, MUKINAORU = 47;
     /** 欠けの段。体力の割合がこれを下回るたびに一つ欠ける */
     private static final float[] KAKERU = {0.80F, 0.62F, 0.45F, 0.28F, 0.14F};
     private static final int INOCHI = 800;
@@ -84,6 +85,7 @@ public final class Haniwa extends PathfinderMob implements TraceableEntity {
     /** 次の動作まで / 声まで / 潜れるまで */
     private int yasumi, koeMade = 160, moguruMade;
     private int tsumari;
+    private float mukinaori;
     private boolean migi, hatsugoe;
     @Nullable private Vec3 deru;
 
@@ -107,9 +109,11 @@ public final class Haniwa extends PathfinderMob implements TraceableEntity {
         h.refreshDimensions();
         h.setHealth(h.getMaxHealth());
         float yaw = (float) (Mth.atan2(-f.x, f.z) * Mth.RAD_TO_DEG);
-        h.moveTo(at.pos().x, at.pos().y, at.pos().z, yaw, 0);
-        h.setYBodyRot(yaw);
-        h.setYHeadRot(yaw);
+        // はじめは主と向き合って起きる。首をかしげてから、敵のほうへ向き直る
+        h.mukinaori = yaw;
+        h.moveTo(at.pos().x, at.pos().y, at.pos().z, Mth.wrapDegrees(yaw + 180), 0);
+        h.setYBodyRot(h.getYRot());
+        h.setYHeadRot(h.getYRot());
         h.hatsugoe = true;
         h.hajimeru(Waza.OKIRU);
         h.wakeru(h.getBoundingBox().inflate(0.4));
@@ -139,7 +143,9 @@ public final class Haniwa extends PathfinderMob implements TraceableEntity {
 
     /** いまの動作が始まってからの tick */
     public int keika() {
-        return (int) (level().getGameTime() - (entityData.get(UGOKI) >>> 3) & 0xFFFFFFF);
+        // クライアントの時計は少し遅れていることがある。まだ来ていない時刻は 0 とみなす
+        int t = (int) (level().getGameTime() - (entityData.get(UGOKI) >>> 3) & 0xFFFFFFF);
+        return t > 0x7FFFFFF ? 0 : t;
     }
 
     /** 動作が替わったことを知るための値 */
@@ -201,6 +207,17 @@ public final class Haniwa extends PathfinderMob implements TraceableEntity {
         if (!gone.isEmpty()) Terrain.by(ctx).lasting(260).spreadSpeed(64).debris(6, 0.2F).paint(position(), gone);
     }
 
+    /** 首と胴は一つ。止まっている間も、体の向きを遅らせない */
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                yBodyRot = getYRot();
+            }
+        };
+    }
+
     // ------------------------------------------------------------ 考える
 
     private void hajimeru(Waza w) {
@@ -221,7 +238,10 @@ public final class Haniwa extends PathfinderMob implements TraceableEntity {
     private void muku(Vec3 to, float max) {
         Vec3 d = to.subtract(position());
         if (d.horizontalDistanceSqr() < 0.01) return;
-        float yaw = Mth.approachDegrees(getYRot(), (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), max);
+        kaku(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), max));
+    }
+
+    private void kaku(float yaw) {
         setYRot(yaw);
         setYBodyRot(yaw);
         setYHeadRot(yaw);
@@ -250,6 +270,10 @@ public final class Haniwa extends PathfinderMob implements TraceableEntity {
             setDeltaMovement(getDeltaMovement().multiply(0.3, 1, 0.3));
             if (w.atari > 0 && t < w.atari - 5 && emono != null && emono.isAlive()) muku(emono.position(), 7);
             if (t == w.atari && w.atari > 0) ataru(w);
+            if (hatsugoe && t >= MUKINAORU || w == Waza.KOE && t < 6 && nokori > INOCHI - 70) {
+                float d = Mth.wrapDegrees(mukinaori - getYRot());
+                kaku(getYRot() + (d > 150 || d < -26 ? -26 : Math.min(26, d)));
+            }
             if (w == Waza.NAGU && t == 6) NkSounds.play(level(), position().add(0, 3 * getScale(), 0), "saton.haniwa.nuku", 1.5F, 1);
             if (w == Waza.NAGU && t == w.atari - 3) NkSounds.play(level(), position().add(0, 2, 0), "saton.haniwa.nagu", 3F, 1);
             if (t >= w.owari) owaru(w);

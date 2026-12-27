@@ -9,6 +9,8 @@
   --hurt      途中で的が反撃する代わりに、しゃがんで抜ける操作を1回入れる（抜けた後の画面の確認）
   --follow 150  放ってから150tick後に追撃を出す
   --setup f   台本の命令を足す（地形・的）。1行1命令
+  --sneak N   溜め・持続の N tick 目から 18 tick だけしゃがむ（しゃがむと働きの変わる術）
+  --play f    放ったあとの操作の台本（乗り物・術装の撮影用）。1行1命令
 """
 import argparse
 import json
@@ -43,12 +45,16 @@ def script(o, jobs):
                 L.append(f'cmd summon husk {o.dist + (i > 0) * 2 + .5} {g} {(0, 2.5, -2.5, 5, -5)[i % 5] + .5} {{Rotation:[90f,0f],PersistenceRequired:1b,attributes:[{{id:"minecraft:generic.movement_speed",base:0.0d}},{{id:"minecraft:generic.max_health",base:300d}}],Health:300f}}')
             L += ['view first' if v == 'fp' else 'view back', 'hud on', 'look -90 2', 'fast 40', f'film start {j["file"]}.{v} {20 if o.draft else 60}', 'wait 6', D + 'press ' + j['id']]
             if j['type'] in ('CHARGE', 'CHANNEL'):
-                L += [f'wait {j["lead"] + (max(o.hold, 60) if j["type"] == "CHANNEL" else o.hold)}', D + 'release']
+                h = j['lead'] + (max(o.hold, 60) if j['type'] == 'CHANNEL' else o.hold)
+                if o.sneak and o.sneak + 20 < h: L += [f'wait {o.sneak}', 'key down key.sneak', 'wait 18', 'key up key.sneak', f'wait {h - o.sneak - 18}', D + 'release']
+                else: L += [f'wait {h}', D + 'release']
             else:
                 L += ['wait 2', D + 'release', f'wait {max(1, j["lead"] - 2)}']
             if o.follow:
                 L += [f'wait {o.follow}', D + 'follow']
-            L += [f'wait {o.len // 3}', 'key down key.sneak', 'wait 4', 'key up key.sneak', f'wait {o.len - o.len // 3 - 4}'] if o.hurt else [f'wait {o.len - o.follow}']
+            if o.play:
+                L += [x.strip() for x in open(o.play) if x.strip()]
+            L += [f'wait {o.len // 3}', 'key down key.sneak', 'wait 4', 'key up key.sneak', f'wait {o.len - o.len // 3 - 4}'] if o.hurt else [f'wait {max(1, o.len - o.follow - (sum(int(x.split()[1]) for x in open(o.play) if x.startswith("wait ")) if o.play else 0))}']
             L += ['film stop', D + 'cancel', 'fast 40']
     return '\n'.join(L + ['quit']) + '\n'
 
@@ -88,12 +94,13 @@ def main():
     a.add_argument('out')
     a.add_argument('ids', nargs='+')
     a.add_argument('--views', default='tp,fp')
-    for k, v in dict(len=190, hold=20, dist=14, time=6000, mobs=4, each=4, to=170, follow=0).items():
+    for k, v in dict(len=190, hold=20, dist=14, time=6000, mobs=4, each=4, to=170, follow=0, sneak=0).items():
         a.add_argument('--' + k, type=int, default=v)
     a.add_argument('--from', dest='first', type=int, default=-26)
     for k in ('draft', 'hurt'):
         a.add_argument('--' + k, action='store_true')
     a.add_argument('--setup')
+    a.add_argument('--play')
     a.add_argument('--size')
     o = a.parse_args()
     if not os.environ.get('NK_CHILD'):  # 4分で終わらなければ一度戻る。同じコマンドで続きを待てる

@@ -45,20 +45,16 @@ final class SunaKyojinFx {
 
     static void register(IEventBus bus) {
         bus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(Haniwa.TYPE.get(), HaniwaRenderer::new));
-        reg("okiru", SunaKyojinFx::okiru);
-        reg("maku", SunaKyojinFx::maku);
-        reg("tataku", SunaKyojinFx::tataku);
-        reg("koe", SunaKyojinFx::koe);
-        reg("nagu", SunaKyojinFx::nagu);
-        reg("moguru", SunaKyojinFx::moguru);
-        reg("kake", SunaKyojinFx::kake);
-        reg("kuzure", SunaKyojinFx::kuzure);
-        reg("moru", SunaKyojinFx::moru);
-        reg("ashi", SunaKyojinFx::ashi);
-    }
-
-    private static void reg(String part, FxRegistry.Recipe r) {
-        FxRegistry.register("saton/suna_kyojin/" + part, r);
+        FxRegistry.register("saton/suna_kyojin/okiru", SunaKyojinFx::okiru);
+        FxRegistry.register("saton/suna_kyojin/maku", SunaKyojinFx::maku);
+        FxRegistry.register("saton/suna_kyojin/tataku", SunaKyojinFx::tataku);
+        FxRegistry.register("saton/suna_kyojin/koe", SunaKyojinFx::koe);
+        FxRegistry.register("saton/suna_kyojin/nagu", SunaKyojinFx::nagu);
+        FxRegistry.register("saton/suna_kyojin/moguru", SunaKyojinFx::moguru);
+        FxRegistry.register("saton/suna_kyojin/kake", SunaKyojinFx::kake);
+        FxRegistry.register("saton/suna_kyojin/kuzure", SunaKyojinFx::kuzure);
+        FxRegistry.register("saton/suna_kyojin/moru", SunaKyojinFx::moru);
+        FxRegistry.register("saton/suna_kyojin/ashi", SunaKyojinFx::ashi);
     }
 
     private static float smooth(float t) {
@@ -70,7 +66,7 @@ final class SunaKyojinFx {
     }
 
     private static FxStyle suna() {
-        return FxStyle.tile("noise", "flow").uvA(5, 1.2F).uvB(3, 2).warp(0.25F).calm(0.45F).ramp(SUNA).glow(0).bloom(0).lit(0.75F).soft(0.25F).edgeSoft(0.4F);
+        return FxStyle.tile("noise", "flow").uvA(5, 1.2F).uvB(3, 2).warp(0.25F).calm(0.45F).ramp(SUNA).glow(0).bloom(0).lit(0.75F).soft(0).solid(true).edgeSoft(0.4F);
     }
 
     // ------------------------------------------------------------ 砂の丘
@@ -189,26 +185,27 @@ final class SunaKyojinFx {
         Stage.shine(() -> at.add(f.scale(-9)).add(0, 6, 0), 40, 0xFFC884, 0.9F, 6, OWARI - 10, 14);
         if (c.mine()) {
             Stage.quiet(OWARI);
+            // 吸いきった一枚で止まり、鳴った瞬間が影絵になる
+            c.after(HIBIKU - 5, () -> Stage.hush(5));
+            c.after(HIBIKU - 2, () -> Sakuga.hold(2, 0.05F));
             c.after(HIBIKU, () -> Stage.kage(TSUCHI_KAGE, kao));
-            c.after(HIBIKU - 3, () -> Stage.hush(3));
         }
         if (!(c.entity() instanceof LivingEntity e)) return;
         // 主から見た丘の場所を、右・前に直す
         Vec3 o = at.subtract(c.pos);
         double r = o.x * -f.z + o.z * f.x, z = o.dot(f), y = o.y;
         CutList l = CutList.of(e, JutsuRank.A);
-        // 丘と目が合う。奥に、地に手を突いた主
-        l.cut(HANERU).from(l.me(r + 1.7, y + 0.75, z + 5.6 * s + 0.6)).to(l.me(r + 1.2, y + 0.95, z + 4.4 * s + 0.5)).look(l.me(r - 0.3, y + 1.45 * s, z)).fov(-0.04F, -0.14F).roll(-3, 0);
-        // 主の肩ごしに、伸び上がる背
+        // 丘と目が合う。主の肩の高さから
+        l.cut(HANERU).from(l.me(1.5, 0.85, 0.2)).to(l.me(1.2, 0.95, 1.2)).look(l.me(r - 0.2, y + 1.35 * s, z)).fov(-0.04F, -0.14F).roll(-3, 0);
+        // 主の背ごしに、こちらを向いて伸び上がる
         l.cut(ORITATSU + 2 - HANERU).from(l.me(-1.5, 0.45, -2.4)).to(l.me(-1.9, 0.35, -3.0)).look(l.me(r, y + 2.6 * s, z)).lookTo(l.me(r, y + 4.4 * s, z)).fov(0.16F, 0.26F).roll(6, 1);
         // 身震いと、首をかしげる顔
-        l.cut(KOE + 2 - ORITATSU - 2).from(l.me(r - 1.9 * s, y + 5.0 * s, z + 5.0 * s)).to(l.me(r - 1.5 * s, y + 5.3 * s, z + 4.2 * s)).look(l.me(r, y + 5.3 * s, z)).fov(0, -0.10F).roll(3, 0).wipe(Sakuga.Wipe.HARAI, 6, 0xEBC48E);
+        l.cut(KOE + 2 - ORITATSU - 2).from(l.me(r - 1.9 * s, y + 5.0 * s, z - 5.0 * s)).to(l.me(r - 1.5 * s, y + 5.3 * s, z - 4.2 * s)).look(l.me(r, y + 5.3 * s, z)).fov(0, -0.10F).roll(3, 0).wipe(Sakuga.Wipe.HARAI, 6, 0xEBC48E);
         // 吸いこんで、鳴る。足もとから口を見上げる
         l.cut(HIBIKU + 5 - KOE - 2).from(l.me(r + 3.2 * s, y + 0.9 * s, z + 5.2 * s)).to(l.me(r + 2.5 * s, y + 0.8 * s, z + 4.4 * s)).look(l.me(r, y + 4.2 * s, z)).lookTo(l.me(r, y + 4.8 * s, z + 0.4)).fov(0.14F, 0.04F).roll(-8, -3);
         // 並んで立つ二つの背
         l.cut(OWARI - HIBIKU - 5).from(l.me(r + 4.6, y + 1.5, -4.2)).to(l.me(r + 5.2, y + 1.7, -5.2)).look(l.me(r * 0.6, y + 2.9 * s, z + 1.5)).fov(0.12F, 0.18F).roll(-2, 0).wipe(Sakuga.Wipe.YABURE, 7, 0xF4E2BE);
         l.out(9);
-        if (c.mine()) c.after(HIBIKU + 1, () -> Sakuga.hold(2, 0.05F));
         l.gaze(3, 7, () -> at.add(0, 1.5 * s, 0), 0.9F).gaze(HANERU, 7, kao, 0.75F, -2, 0.3F).gaze(ORITATSU + 12, 8, kao, 0.6F, 3, 0).gaze(HIBIKU - 4, 5, () -> at.add(f.scale(9)).add(0, 1.6, 0), 0.7F, 0, 0.2F).gaze(OWARI - 8, 9, null, 0);
         l.play();
     }
@@ -254,11 +251,11 @@ final class SunaKyojinFx {
             });
             for (int i = 0; i < 3; i++) wa(c, at, g, 1.4F * s, (10 - 1.6F * i) * s, (1.6F - 0.35F * i) * s, i * 3, 20);
             // 鳴り止んだあとも地に残る、砂紋の輪
-            FxStyle mon = FxStyle.ring(0.93F, 0.05F).ramp(SUNA).heat(1.35F).glow(0).bloom(0).lit(0.9F).edgeSoft(0.4F);
-            c.draw(86, (d, t, age) -> {
-                for (int i = 0; i < 6; i++) {
-                    float goal = (1.9F + 1.35F * i) * s, q = goal * CoreCurve.out((age - i) / 8F), gone = smooth((age - 50 - 4 * i) / 26F);
-                    if (q > 0.2F && gone < 1) d.decal(mon.a(1 - 0.30F * s / goal, 0.13F * s / goal).alpha(0.95F).erode(gone), at, q * 1.05F, 0, 2);
+            FxStyle mon = FxStyle.tile("noise", "flow").uvA(9, 1).uvB(5, 1).ramp(SUNA).heat(0.95F).glow(0).bloom(0).lit(0.9F).calm(0.4F).edge(0, 0.5F).edgeSoft(0.4F);
+            c.draw(58, (d, t, age) -> {
+                for (int i = 0; i < 5; i++) {
+                    float goal = (1.9F + 1.5F * i) * s, q = goal * CoreCurve.out((age - i) / 8F), gone = smooth((age - 22 - 4 * i) / 20F);
+                    if (q > 0.2F && gone < 1) d.groundRing(mon.erode(0.10F + 0.9F * gone), at, q, q + 0.42F * s, 0.10F * s, g);
                 }
             });
             kemuri(c, at, 2.4F * s, 14, 1.0F * s, 0);

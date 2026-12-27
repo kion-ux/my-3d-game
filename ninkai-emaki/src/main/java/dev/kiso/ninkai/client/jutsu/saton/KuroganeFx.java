@@ -44,10 +44,10 @@ final class KuroganeFx {
     private static final Kage HI_KAGE = Kage.of(0xE8641C, 0x0C0608, 0xFFF0C0, 1).then(0x0C0608, 0xFFB050, 0xFFFFFF, 1);
     private static final Kage KURO_KAGE = Kage.of(0xEDEAE2, 0x0A0A10, 0xFFFFFF, 2).flip(1);
 
-    private static final FxRamp TETSU = FxRamp.stops(0F, 0x04040A, 0.18F, 0x12131C, 0.34F, 0x2A2E3A, 0.52F, 0x596272, 0.72F, 0xA9B6C4, 0.88F, 0xE6EEF4, 1F, 0xFFFFFF);
-    private static final FxRamp AKA = FxRamp.stops(0F, 0x2A0604, 0.18F, 0x8A1C08, 0.38F, 0xE24E12, 0.60F, 0xFF9A30, 0.80F, 0xFFDC86, 1F, 0xFFFBE8);
+    static final FxRamp TETSU = FxRamp.stops(0F, 0x04040A, 0.18F, 0x12131C, 0.34F, 0x2A2E3A, 0.52F, 0x596272, 0.72F, 0xA9B6C4, 0.88F, 0xE6EEF4, 1F, 0xFFFFFF);
+    static final FxRamp AKA = FxRamp.stops(0F, 0x2A0604, 0.18F, 0x8A1C08, 0.38F, 0xE24E12, 0.60F, 0xFF9A30, 0.80F, 0xFFDC86, 1F, 0xFFFBE8);
     private static final FxRamp SABI_IRO = FxRamp.stops(0F, 0x1C0C08, 0.3F, 0x54281A, 0.55F, 0x8E4A26, 0.8F, 0xC07A40, 1F, 0xE0AC6C);
-    private static final FxRamp SATETSU = FxRamp.stops(0F, 0x08080E, 0.4F, 0x23242E, 0.75F, 0x5A6070, 1F, 0xB8C2CE);
+    static final FxRamp SATETSU = FxRamp.stops(0F, 0x08080E, 0.4F, 0x23242E, 0.75F, 0x5A6070, 1F, 0xB8C2CE);
     private static final FxRamp YUGE = FxRamp.stops(0F, 0x6E7680, 0.4F, 0xB4BCC4, 0.75F, 0xE8ECEE, 1F, 0xFFFFFF);
     private static final int HI = 0xFF8A3A;
     private static final Vec3 UP = new Vec3(0, 1, 0);

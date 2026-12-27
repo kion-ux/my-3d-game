@@ -71,6 +71,8 @@ public final class Shoujikage extends Jutsu {
                 Vec3 p = ctx.ground(at.add(f.scale(r)).add(0, 0.4, 0), 1.4, 3);
                 if (p != null && Math.abs(p.y - at.y) < 1.8 && Mobility.blink(who, p.add(0, 0.02, 0), (float) (Mth.atan2(-f.x, f.z) * Mth.RAD_TO_DEG), 4, 0)) break;
             }
+            // 自分の足で座敷を出たのは、守りが破られたのとは違う。出た所から改めて守り、まだカットの最中なら本人の画面が応える
+            CutGuard.offer(ctx, OWARI - AKI);
         });
         ctx.later(CHIN + 2, () -> {
             for (LivingEntity e : naka) if (e.isAlive() && e.position().distanceTo(at) < han * 2 + 4) Hit.of(ctx).share(0.55F).heavy().plain().from(at.subtract(f)).dir(f.scale(-1)).knockback(0.15).effect(NkEffects.STAGGER, 40).apply(e);

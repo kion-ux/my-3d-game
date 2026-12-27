@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.jutsu.eiton;
 
 import static dev.kiso.ninkai.jutsu.pack.eiton.Shoujikage.*;
 
+import dev.kiso.ninkai.client.camera.CameraCinematic;
 import dev.kiso.ninkai.client.camera.CutList;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxCapture;
@@ -17,6 +18,7 @@ import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.fx.stage.SkyTone;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
+import dev.kiso.ninkai.fx.CutGuard;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.sound.NkSounds;
 import java.util.ArrayList;
@@ -26,6 +28,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3f;
 
 /**
@@ -188,7 +191,7 @@ final class ShoujikageFx {
         oto(c, at, han, taka);
         shimai(c, me, at, f, han, naka);
         if (c.mine()) Stage.quiet(OWARI - 6);
-        cuts(me, at, f, r, han, taka);
+        cuts(c, me, at, f, r, han, taka);
     }
 
     /** 障子紙 1枚。灯に近い所ほど明るい */
@@ -321,7 +324,7 @@ final class ShoujikageFx {
 
     // ------------------------------------------------------------ カット割り
 
-    private static void cuts(LivingEntity e, Vec3 at, Vec3 f, Vec3 r, float han, float taka) {
+    private static void cuts(FxContext c, LivingEntity e, Vec3 at, Vec3 f, Vec3 r, float han, float taka) {
         CutList l = CutList.of(e, JutsuRank.B);
         double z = han - 2.65;
         int s = l.side(at, han + 6.5, 2.2, 0);
@@ -337,5 +340,9 @@ final class ShoujikageFx {
         l.out(8);
         l.gaze(5, 6, () -> at.add(0, 1.35 * taka, 0), 0.85F).gaze(SAN, 4, () -> at.add(0, 1.6 * taka, 0), 0.9F, 2, 0).gaze(AKI - 1, 4, null, 0).gaze(CHIN + 2, 7, () -> at.add(0, 0.9, 0), 0.8F).gaze(OWARI - 5, 7, null, 0);
         l.play();
+        // 出た所から、改めて守ってもらう
+        c.after(AKI + 2, () -> {
+            if (e == Minecraft.getInstance().player && CameraCinematic.cutting()) PacketDistributor.sendToServer(new CutGuard.CutPayload(true));
+        });
     }
 }

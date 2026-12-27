@@ -35,8 +35,8 @@ import org.joml.Vector3f;
 /**
  * 樹獅子・青嵐の見た目。
  * 題: 五月の風と獅子舞。朱塗りの木彫りの頭が、青葉を葺いた長い幕を引き、幕の中を根の足が駆ける。
- * 流れ: 術者の背で根が土を割る(0-5) → 獅子が躍り出て(5-15)、術者の頭を軽く噛む(16) → S字に舞い、三度噛む(30・40・50、三度目は影絵)
- *       → 弧を描いて伸び上がり、振り返って見得(63) → 幕の葉が一枚残らず剥がれ、青葉の嵐になって風下へ流れる(74-)。
+ * 流れ: 術者の背で根が土を割る(0-10) → 獅子が躍り出て(10-20)、術者の頭を軽く噛む(21) → S字に舞い、三度噛む(35・45・55、三度目は影絵)
+ *       → 弧を描いて伸び上がり、振り返って見得(68) → 幕の葉が一枚残らず剥がれ、青葉の嵐になって風下へ流れる(79-)。
  * 見せ場: 術者の後ろに口を開けて立つ獅子の1枚と、高みから睨む見得の1枚。一人称は、金の歯が視界の上下から噛み合う1枚。
  */
 final class JujishiFx {
@@ -79,14 +79,15 @@ final class JujishiFx {
         Vec3 at = c.pos, way = flat(c.dir), side = way.cross(UP);
         FxStyle crack = FxStyle.sprite("rock_crack_2").ramp(FxRamp.stops(0F, 0x0C0806, 0.5F, 0x2A1C12, 1F, 0x5A4430)).matte();
         float yaw = Te.hash((int) at.x * 7 + 3) * 360;
-        c.draw(5, (d, t, age) -> d.decal(crack.frameAt(0.2F + 0.75F * t), at, 1.2F + 2.4F * CoreCurve.out(t), yaw, 1.6F));
-        c.after(5, () -> c.decal(crack.frameAt(0.95F), at, 3.6F, yaw, 90));
+        c.draw(DERU, (d, t, age) -> d.decal(crack.frameAt(0.2F + 0.75F * t), at, 1.2F + 2.4F * CoreCurve.out(t), yaw, 1.6F));
+        c.after(DERU, () -> c.decal(crack.frameAt(0.95F), at, 3.6F, yaw, 90));
         roots(c, at);
-        c.every(5, i -> {
-            c.debris(at.add(0, 0.2, 0), UP, 60, 0.16F + 0.04F * i, 3 + i, 0.16F);
-            c.emit("smoke_poof").ramp(Te.DUST).matte().soft(0.6F).at(at.add(0, 0.15, 0)).ring(0.6F + 0.4F * i, 0.4F).outward().speed(0.06F, 0.16F).lift(0.03F).drag(0.88F).life(10, 18).size(0.4F, 0.8F).rotation(-40, 40).burst(3);
+        c.every(DERU, i -> {
+            if (i % 2 != 0) return;
+            c.debris(at.add(0, 0.2, 0), UP, 60, 0.14F + 0.02F * i, 3 + i / 2, 0.16F);
+            c.emit("smoke_poof").ramp(Te.DUST).matte().soft(0.6F).at(at.add(0, 0.15, 0)).ring(0.6F + 0.2F * i, 0.4F).outward().speed(0.06F, 0.16F).lift(0.03F).drag(0.88F).life(10, 18).size(0.4F, 0.8F).rotation(-40, 40).burst(3);
         });
-        c.after(5, () -> {
+        c.after(DERU, () -> {
             Te.burst(c, at, 2.8F, 24);
             FxGround g = c.ground(9);
             FxStyle dust = FxStyle.tile("smoke", "noise").uvA(8, 0.8F).uvB(11, 1).warp(0.3F).ramp(Te.DUST).matte().alpha(0.8F).edgeSoft(0.4F);
@@ -125,13 +126,13 @@ final class JujishiFx {
             }
             return k;
         });
-        c.draw(66, (d, t, age) -> {
+        c.draw(72, (d, t, age) -> {
             m.iro.set(hi);
             m.time = age;
-            m.grow[0] = 1.1F * CoreCurve.out((age - 1) / 6);
-            m.crumble[0] = CoreCurve.smooth((age - 44) / 20);
+            m.grow[0] = 1.1F * CoreCurve.out((age - 2) / 10);
+            m.crumble[0] = CoreCurve.smooth((age - 50) / 20);
         });
-        c.after(66, m::kill);
+        c.after(72, m::kill);
     }
 
     private static void cuts(FxContext c, LivingEntity who, Vec3 me, Vec3 way, Vec3 side, Vec3 focus) {
@@ -150,7 +151,7 @@ final class JujishiFx {
         // 三: 根もとから見上げる見得。そのまま葉の嵐をかぶる
         l.cut(CHIRU + 10 - KAMI3 - 6).from(() -> bow(who, focus, way, 7.0, 2.6, 0.5)).to(() -> bow(who, focus, way, 9.4, 3.4, 0.8)).look(() -> focus.add(0, 4.6, 0).lerp(lion.get(), 0.55)).fov(0.16F, 0.22F).roll(-6, 4).ease(CutList::out).free().wipe(Sakuga.Wipe.HARAI, 6, 0xCFEB8E);
         l.out(9);
-        l.gaze(3, 7, () -> me.add(way.scale(1.6)).add(0, 3.4, 0), 0.85F, 3, -0.1F).gaze(YAKU + 2, 7, () -> focus.add(0, 3, 0), 0.75F).gaze(KAMI1 - 3, 6, lion::get, 0.55F, 4, 0).gaze(KAMI2 - 2, 6, lion::get, 0.6F, -4, 0).gaze(KAMI3 - 2, 5, lion::get, 0.7F).gaze(KAMI3 + 5, 8, lion::get, 0.85F, 0, 0.15F).gaze(CHIRU + 8, 9, null, 0);
+        l.gaze(DERU + 1, 7, () -> me.add(way.scale(1.8)).add(0, 3.0, 0), 0.85F, 3, -0.1F).gaze(YAKU + 3, 6, () -> focus.add(0, 3, 0), 0.75F).gaze(KAMI1 - 3, 6, lion::get, 0.55F, 4, 0).gaze(KAMI2 - 2, 6, lion::get, 0.6F, -4, 0).gaze(KAMI3 - 2, 5, lion::get, 0.7F).gaze(KAMI3 + 5, 8, lion::get, 0.85F, 0, 0.15F).gaze(CHIRU + 8, 9, null, 0);
         l.play();
         if (!c.mine()) return;
         c.after(KAMI3 - 4, () -> Stage.hush(4));

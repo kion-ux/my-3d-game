@@ -14,7 +14,6 @@ import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import java.util.function.Function;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -83,7 +82,6 @@ final class TsurushibariFx {
         float wide = foe.getBbWidth() * 0.56F + 0.13F, high = foe.getBbHeight();
         maku(c, foe, c.target, wide, high, SHIBARU, foe.getId());
         FxScreen.shake(0.22F, 5, c.target, 12);
-        Entity me = c.targetEntity();
         // 吸い上げた力は、根を伝って術者へ
         FxStyle life = FxStyle.glow().ramp(INOCHI).glow(1).bloom(0.7F);
         for (int n = 1; n <= 4; n++) c.after(n * SUU, () -> {

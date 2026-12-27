@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class JujishiAoarashi extends Jutsu {
     /** 発動からの tick: 地が割れる / 厄除けのひと噛み / 三度の噛みつき / 見得 / 散る */
-    public static final int DERU = 5, YAKU = 16, KAMI1 = 30, KAMI2 = 40, KAMI3 = 50, MIE = 63, CHIRU = 74;
+    public static final int DERU = 10, YAKU = 21, KAMI1 = 35, KAMI2 = 45, KAMI3 = 55, MIE = 68, CHIRU = 79;
     /** 獅子頭の大きさ（模型 16px を何ブロックにするか）と、首から口までの隔たり、走る時の首の高さ */
     public static final float SIZE = 2.1F;
     public static final double KUCHI = 3.9, TAKASA = 3.5;
@@ -59,9 +59,10 @@ public final class JujishiAoarashi extends Jutsu {
         // 術者の背から。壁を背にしていたら、すぐ足もとから
         Vec3 back = me.subtract(m.way.scale(5.2)), hole = Targets.clear(ctx.level, me.add(0, 1.2, 0), back.add(0, 1.2, 0), ctx.caster) ? ctx.groundOr(back.add(0, 1, 0), 3, 5) : me.subtract(m.way.scale(1.5));
         CutGuard.offer(ctx, CHIRU + 14);
-        ctx.sound("mokuton.jujishi_aoarashi.hayashi", 2.4F, 1F);
-        ctx.fx("wareru", hole).dir(m.way).target(m.focus).range(128).send();
-        ctx.later(3, () -> {
+        // 囃子と舞いは、目元の帯が開ける頃に始まる
+        ctx.later(DERU - 5, () -> ctx.sound("mokuton.jujishi_aoarashi.hayashi", 2.4F, 1F));
+        ctx.fx("wareru", hole).entity(ctx.caster).dir(m.way).target(m.focus).range(128).send();
+        ctx.later(DERU - 2, () -> {
             if (ctx.caster.isAlive() && !CastManager.isBusy(ctx.caster) && !ctx.caster.swinging) ctx.anim("shishimai");
         });
         ctx.later(DERU, () -> {
@@ -69,10 +70,10 @@ public final class JujishiAoarashi extends Jutsu {
             Terrain.by(ctx).lasting(180).noRim().debris(16, 0.5F).crater(hole, 1.9, 0.9);
             for (LivingEntity e : ctx.enemies(hole, 3.2)) Hit.of(ctx).share(0.12F).from(hole).knockback(0.8).launch(0.5).apply(e);
             m.from = hole.add(0, -4.6, 0);
-            m.v0 = new Vec3(0, 26, 0).subtract(m.way.scale(4));
+            m.v0 = new Vec3(0, 34, 0).subtract(m.way.scale(7));
             // 口が術者の頭をくわえる所へ、上から降りてくる
-            m.to = me.subtract(m.way.scale(KUCHI - 0.7)).add(0, 3.3, 0);
-            m.v1 = m.way.scale(5).add(0, -13, 0);
+            m.to = me.subtract(m.way.scale(KUCHI - 0.8)).add(0, 4.15, 0);
+            m.v1 = m.way.scale(11).add(0, -5.4, 0);
             m.start = 0;
             m.end = YAKU - DERU;
             JutsuSerpent.make(ctx, "mokuton/jujishi_aoarashi/shishi").length(NAGASA).radius(2.2F).headOnly().scale(SIZE).life(CHIRU - DERU + 1).fade(7).onTick(s -> mau(ctx, m, s)).start(m.from, new Vec3(0, 1, 0));
@@ -201,7 +202,7 @@ public final class JujishiAoarashi extends Jutsu {
         }
         // 食べた災いは、術者の力になる
         if (eaten > 0) ctx.caster.heal(Math.min(6, 2 * eaten));
-        ctx.fx("kamu", at).dir(dir).params(n, eaten).range(128).send();
+        ctx.fx("kamu", at).entity(ctx.caster).dir(dir).params(n, eaten).range(128).send();
         ctx.soundAt(at, "mokuton.jujishi_aoarashi.kamu", 3F, 0.94F + 0.06F * n);
     }
 

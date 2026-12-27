@@ -58,7 +58,7 @@ public final class Jusou extends Jutsu {
             len[i] = (float) r;
             tip[i] = from.add(d.scale(r));
         }
-        ctx.fx("nobiru", from).dir(look).params(len).range(96).send();
+        ctx.fx("nobiru", from).entity(ctx.caster).dir(look).params(len).range(96).send();
         ctx.sound("mokuton.jusou.nobiru", 1.6F, 1F);
         ctx.later(1, () -> ctx.anim("jusou"));
         List<LivingEntity> pierced = new ArrayList<>();

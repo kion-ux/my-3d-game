@@ -467,7 +467,356 @@ def nyudou_clips():
     return out
 
 
-BEASTS = {'yougan_nyudou': (yougan_nyudou, nyudou_clips, None, KARA)}
+# ================================================================ 地獄釜
+TETU_R = [0, 0x07080C, .14, 0x16181F, .28, 0x33363F, .42, 0x747782, .50, 0x5A2018, .60, 0xA01C08, .72, 0xE04C10, .85, 0xFFA83C, 1, 0xFFF2C8]
+KI_R = [0, 0x0B0706, .14, 0x21140E, .28, 0x4E3322, .42, 0x9A7450, .50, 0x5A2018, .60, 0xA01C08, .72, 0xE04C10, .85, 0xFFA83C, 1, 0xFFF2C8]
+
+
+@layer
+def tetu(c, tone=.40, arare=0.0, pitch=2.1, seed=0, rough=.16):
+    """鋳た鉄の肌。arare>0 で、南部鉄のような霰の粒を並べる"""
+    c.base(IWA)
+    c.tone[:] = tone + (fbm(c.W, .55, 70 + seed, 3) - .5) * rough + (fbm(c.W, 2.2, 71 + seed, 2) - .5) * .10
+    c.tone -= .10 * smoothstep(.62, .74, fbm(c.W, .16, 72 + seed, 2))      # 鋳むら
+    if arare:
+        a = np.arctan2(c.P[..., 0], -c.P[..., 2]) * np.hypot(c.P[..., 0], c.P[..., 2])
+        v = c.P[..., 1] / pitch
+        row = np.floor(v)
+        u = a / pitch + (row % 2) * .5
+        x, y = u - np.floor(u) - .5, v - row - .5
+        d = np.hypot(x, y)
+        k = smoothstep(.40, .30, d)
+        c.tone += arare * (k * (.55 - 1.1 * (x * .5 - y * .9)) - .30 * smoothstep(.30, .42, d) * (d < .5))
+
+
+@layer
+def yake(c, y0, y1, v=.60):
+    """下から灼ける: y0 の高さで一番熱く、y1 で冷えた鉄に戻る"""
+    k = np.clip((y1 - c.P[..., 1]) / (y1 - y0), 0, 1) + (fbm(c.W, .4, 33, 3) - .5) * .5
+    heat(c, v + .22 * np.clip(k - .72, 0, 1), k > .72)
+
+
+KAMA_R = [(25.4, 28.4), (21.0, 29.2), (16.0, 30.8), (10.0, 31.4), (5.0, 30.6), (1.0, 29.4), (-6.0, 26.0)]     # (高さ, 半径)
+
+
+def kama_z(x, y):
+    a = np.array(KAMA_R[::-1])
+    r = np.interp(y, a[:, 0], a[:, 1])
+    return -math.sqrt(max(1, r * r - x * x))
+
+
+def mabuta(bone, e0, en, r, mat, up=True, wide=1.12, density=4):
+    """目玉に被さる殻。骨を x に回すと開く"""
+    g, c0, side = [], e0 + en * (-r * .34), norm(np.cross(V(0, 1, 0), en))
+    for i in range(6):
+        a = math.radians((104 - 104 * i / 5) if up else (-95 + 72 * i / 5))
+        row = []
+        for j in range(9):
+            b = math.radians(-80 + 160 * j / 8)
+            row.append(c0 + (side * math.sin(b) * wide + (en * math.cos(a) + V(0, 1, 0) * math.sin(a)) * math.cos(b)) * r)
+        g.append(row)
+    G = np.array(g)
+    if np.cross(G[3, 4] - G[2, 4], G[2, 5] - G[2, 4]) @ (G[2, 4] - c0) < 0:
+        G = G[:, ::-1]
+    bone.surface(G, mat, two_sided=True, smooth=False, density=density, name='mabuta')
+
+
+def kama_kao(m, tag, ang, mood):
+    """釜の胴に鋳込んだ鬼の顔。mood: 0 怒 1 笑 2 泣。口は熔岩の吹き出し口になる"""
+    K = m.bone('kao_' + tag, 'kama', (0, 0, 0), rot=(0, ang, 0))
+    face = tetu(.44, seed=3 + mood) + planes(.34)
+    hi = tetu(.52, seed=5 + mood) + planes(.36)
+    lo = tetu(.30, seed=7 + mood) + planes(.30)
+    S, UP = 1.2, 3.4                                                   # 顔の大きさと、鍔からの高さ
+    dy = (-1.8, 2.4, -2.6)[mood]                                       # 口の端
+
+    def kz(x, y):
+        return kama_z(x * S, y * S + UP)
+
+    def P(x, y, z):
+        return V(x * S, y * S + UP, z)
+    for g in (-1, 1):
+        t = 'r' if g < 0 else 'l'
+
+        def Z(x, y, out=0.0):
+            return V(x * S * g, y * S + UP, kz(x, y) - out * S)
+        # 頬と顎の張り
+        dome(K, Z(10.4, 6.6, .2), (g * .42, -.02, -1), 6.0, 5.4, face, bulge=3.4, seg=6, density=3, name='hoo')
+        dome(K, Z(6.6, 1.6, .0), (g * .22, -.4, -1), 6.2, 3.8, lo, bulge=3.1, seg=5, density=3, name='ago')
+        # 角。縁を越えて立つ
+        K.tube([Z(7.4, 15.4, -.6), Z(8.8, 18.6, 2.6), Z(11.4, 22.6, 3.6), Z(11.2, 27.4, 2.2), Z(9.0, 31.0, .2)], [3.4, 3.0, 2.3, 1.5, .05], hi + strokes(5, .12, .5) + yake(41.0, 31.0, .56), segs=8, n=11, density=3, name='tuno')
+        for q, (yy, rr) in enumerate(((16.4, 3.6), (18.2, 3.4))):
+            K.torus(tuple(Z(7.9 + .8 * q, yy, .9 + 1.3 * q)), rr, .65, hi, segs=10, ring=4, axis='y', density=3, name='tunowa')
+        # 目
+        E0 = Z(6.6, 11.0, .3)
+        en = norm(V(g * .26, -.05, -1))
+        dome(K, E0, en, 4.7, 3.5, base(.05), bulge=.3, seg=5, density=4, name='kubo', roll=-10 * g)
+        dome(K, E0 + en * .3, en, 3.5, 2.9, eye_mat(iris=.80, pupil=.24, white=.90, look=(-.16 * g, -.10)), bulge=1.8, seg=6, density=5, name='eye')
+        lid_ = m.bone(f'mabuta_{tag}{t}', 'kao_' + tag, tuple(E0 + en * -1.0))
+        mabuta(lid_, E0, en, 4.4, tetu(.40, seed=9) + planes(.34) + add(lambda c: .14 * smoothstep(.82, .98, c.V)))
+        # 眉。怒り・笑い・泣き
+        B = m.bone(f'mayu_{tag}{t}', 'kao_' + tag, tuple(Z(7, 14, .4)))
+        by_ = ((12.2, 14.2, 16.2, 14.8), (13.6, 16.6, 16.4, 12.4), (16.6, 15.6, 13.6, 10.8))[mood]
+        B.tube([Z(1.4, by_[0], 1.2), Z(4.8, by_[1], 2.3), Z(9.4, by_[2], 2.0), Z(13.6, by_[3], .2)], [2.0, 2.8, 2.4, .6], hi, segs=7, n=8, density=3, name='mayu')
+        # 上唇と牙
+        U = [Z(0, 6.0, 1.6), Z(4.2, 6.2 + dy * .1, 1.9), Z(8.8, 5.4 + dy * .55, 1.0), Z(12.2, 4.4 + dy, -.2)]
+        K.tube(U, [1.7, 1.7, 1.4, .6], hi, segs=7, n=8, density=3, name='kuti')
+        K.horn([Z(6.6, 5.8 + dy * .3, 1.4), Z(7.2, 3.0 + dy * .3, 2.4), Z(6.6, .4 + dy * .3, 2.0)], 1.5, base(.86, IWA) + planes(.3) + strokes(3, .10, .6), segs=6, n=4, density=3, name='kiba')
+    # 鼻
+    dome(K, P(0, 8.4, kz(0, 8.4) - 3.1), (0, -.12, -1), 3.6, 2.8, hi, bulge=2.9, seg=6, density=4, name='hana')
+    for g in (-1, 1):
+        dome(K, P(3.0 * g, 7.8, kz(3, 7.8) - 1.7), (g * .4, -.15, -1), 2.6, 2.2, hi + shade_at(tuple(P(2.6, 6.9, kz(3, 7) - 4.3)), 1.2, -.5), bulge=2.2, seg=4, density=4, name='hana')
+    K.tube([P(0, 14.6, kz(0, 14.6) + .4), P(0, 11.6, kz(0, 11.6) - 1.0), P(0, 8.8, kz(0, 9) - 2.9)], [2.4, 1.9, 2.0], hi, segs=7, n=5, density=3, name='hanasuji')
+    # 口の奥。灼けた穴
+    rows = []
+    for i in range(4):
+        v, row = i / 3, []
+        for j in range(11):
+            x = -11.0 + 22.0 * j / 10
+            top = 6.0 + dy * min(1, abs(x) / 11.5) ** 1.6
+            y = top - v * (5.6 * (1 - (x / 11.4) ** 2) ** .5 + .3)
+            row.append(P(x, y, kz(x, y) - .4))
+        rows.append(row)
+    G = np.array(rows)
+    if np.cross(G[1, 5] - G[0, 5], G[0, 6] - G[0, 5])[2] > 0:
+        G = G[:, ::-1]
+    K.surface(G, netu(.68, .97, 'u'), two_sided=False, smooth=False, density=3, name='nodo')
+    # 下顎。骨 ago を x に回すと開く
+    A = m.bone('ago_' + tag, 'kao_' + tag, (0, 4.0 * S + UP, -25.0))
+    for g in (-1, 1):
+        def Z(x, y, out=0.0):
+            return V(x * S * g, y * S + UP, kz(x, y) - out * S)
+        lip = [Z(0, 1.2, 2.0), Z(4.4, 1.3 + dy * .1, 2.0), Z(8.6, 2.4 + dy * .5, 1.0), Z(11.6, 3.8 + dy * .9, -.3)]
+        A.tube(lip, [2.0, 1.9, 1.4, .6], hi, segs=7, n=8, density=3, name='sita')
+        A.horn([Z(4.2, 1.6, 1.8), Z(4.5, 4.2, 2.6), Z(4.0, 6.2, 2.4)], 1.2, base(.86, IWA) + planes(.3) + strokes(3, .10, .6), segs=6, n=4, density=3, name='kiba')
+        A.taper(tuple(Z(1.4, 1.4, 2.6) - V(1.2, 0, 0)), tuple(Z(1.4, 3.4, 1.0) + V(1.2, 0, 0)), base(.78, IWA) + planes(.34), top=(.85, .8), density=3, name='ha')
+    dome(A, P(0, -.6, kz(0, -.6) - .5), (0, -.3, -1), 6.6, 3.2, lo, bulge=2.8, seg=6, density=3, name='otogai')
+    m.locator('kuti_' + tag, 'kao_' + tag, (0, 3.4 * S + UP, -34.4))
+    m.locator('me_' + tag, 'kao_' + tag, (0, 11.0 * S + UP, -33.6))
+
+
+def jigokugama():
+    """竈の土から縁を出した鉄の大釜。胴に 怒・笑・泣 の三つの鬼の顔を鋳込み、角が縁を越えて立つ。顔の間に、鎖のような鐶が揺れる。
+    原点は土の面の真ん中、正面 -Z が怒の顔。半径 31px の胴、36px の鍔。"""
+    m = Model('jutsu/jigokugama', density=2, seed=71, max_size=1024)
+    k = m.bone('kama', None, (0, 0, 0))
+    k.lathe([(r, y) for y, r in KAMA_R], tetu(.34, .20, 2.4) + planes(.28) + yake(-3.5, 6, .56), segs=30, smooth=False, density=2, name='dou')
+    # 口の縁
+    k.lathe([(27.0, 22.4), (27.2, 25.0), (28.6, 26.6), (30.6, 26.6), (31.6, 25.2), (31.0, 23.4), (28.9, 22.4)], tetu(.50, seed=2) + planes(.36), segs=30, smooth=False, density=2, name='fuchi')
+    # 内側。底へ行くほど灼ける
+    k.lathe([(22.0, -8.0), (25.4, -3.0), (27.2, 4.0), (27.4, 13.0), (27.0, 22.4)], tetu(.26, seed=4) + yake(-1.0, 18, .58), segs=26, smooth=False, density=2, name='uti')
+    # 鍔。土に座る
+    k.lathe([(29.6, 2.6), (35.4, 2.2), (36.6, 1.2), (36.2, .0), (29.8, -1.0)], tetu(.42, seed=6) + planes(.34), segs=30, smooth=False, density=2, name='tuba')
+    for t, a, md in (('a', 0, 0), ('b', 120, 1), ('c', 240, 2)):
+        kama_kao(m, t, a, md)
+    # 鐶
+    for i, a in enumerate((60, 180, 300)):
+        H = m.bone(f'mimi_{i}', 'kama', (0, 0, 0), rot=(0, a, 0))
+        H.taper((-3.2, 14.6, kama_z(0, 17) - 3.6), (3.2, 19.4, kama_z(0, 17) + 1), tetu(.5, seed=8) + planes(.36), top=(.8, .8), density=3, name='mimi')
+        W = m.bone(f'kan_{i}', f'mimi_{i}', (0, 16.4, kama_z(0, 17) - 3.2), dyn=dict(stiff=.30, damp=.86, grav=-.03, drag=.2, limit=[34, 6, 22]))
+        W.torus((0, 10.6, kama_z(0, 17) - 3.2), 5.8, 1.2, tetu(.48, seed=10) + planes(.34), segs=16, ring=6, axis='z', density=3, name='kan')
+    return m
+
+
+FACES = ('a', 'b', 'c')
+
+
+def kama_clips():
+    """deru: せり上がる間は目を閉じ、18 で開き、大口を開けて笑う。niru: 煮る輪。fusa: 蓋の下で耐える輪。haku: 噴きこぼれて、萎む"""
+    out = []
+
+    def kao(c, t, ease, lid_, jaw, brow=0.0, by=0.0, only=FACES):
+        for f in only:
+            c.k(t, ease, **{f'mabuta_{f}r': (lid_, 0, 0), f'mabuta_{f}l': (lid_, 0, 0), f'ago_{f}': (jaw, 0, 0), f'mayu_{f}r': (0, 0, brow), f'mayu_{f}l': (0, 0, -brow), f'mayu_{f}r_pos': (0, by, 0), f'mayu_{f}l_pos': (0, by, 0)})
+    SHUT, TOJI = -44, 15                                                # 瞼を閉じる / 口を結ぶ（ago は負で開く）
+    c = Raw('jigokugama/deru', 30, 'hold', (0, 4))
+    kao(c, 0, 'smooth', SHUT, TOJI, 0, -.8)
+    kao(c, 15, 'smooth', SHUT, TOJI, 0, -.8)
+    for i, f in enumerate(FACES):
+        kao(c, 16.5 + 1.5 * i, 'linear', SHUT, TOJI, 0, -1.2, (f,))
+        kao(c, 19 + 1.5 * i, 'out_cubic', 62, TOJI - 2, -8, 1.2, (f,))
+        kao(c, 22 + 1.5 * i, 'in_quad', 34, TOJI, 8, -.4, (f,))
+        kao(c, 25 + 1.5 * i, 'out_cubic', 30, -40, 10, .8, (f,))
+    kao(c, 30, 'smooth', 26, -30, 6, .2)
+    out.append(c)
+    c = Raw('jigokugama/niru', 24, 'loop', (5, 4))
+    for t, j, b in ((0, -26, .2), (6, -36, .9), (12, -22, 0), (18, -34, .7), (24, -26, .2)):
+        kao(c, t, 'smooth', 26 + b * 8, j, 6, b)
+    out.append(c)
+    # 蓋の下: 口を結び、目を剥いて震える
+    c = Raw('jigokugama/fusa', 8, 'loop', (3, 3))
+    for t in range(0, 9, 2):
+        g = 1 if t % 4 == 0 else -1
+        kao(c, t, 'linear', 66, TOJI - 2 + g * 2, 12 + g * 2, 1.4 + .4 * g)
+    out.append(c)
+    c = Raw('jigokugama/haku', 40, 'hold', (1, 6))
+    kao(c, 0, 'smooth', 66, TOJI, 14, 1.4)
+    kao(c, 2, 'out_cubic', 74, -52, -6, 2.2)
+    kao(c, 16, 'smooth', 54, -46, -4, 1.6)
+    kao(c, 30, 'smooth', -6, -30, -8, 0)
+    kao(c, 40, 'smooth', -26, -18, -10, -.6)
+    out.append(c)
+    return out
+
+
+def jigokugama_futa():
+    """分厚い木の蓋。幅広の板三枚を、二本の桟と鉄の箍で締める。裏は焦げて、縁から火が覗く。原点は裏の真ん中"""
+    m = Model('jutsu/jigokugama_futa', density=2, seed=73, max_size=512)
+    f = m.bone('futa', None, (0, 0, 0))
+
+    @layer
+    def itame(c, tone=.36, seed=0):
+        """板の木目"""
+        c.base(IWA)
+        x = c.P[..., 0] * .9 + 2.2 * fbm(np.stack([c.P[..., 0] * .16, c.P[..., 2] * .045, 0 * c.U + seed], -1), 1, 80 + seed, 3)
+        c.tone[:] = tone + .16 * np.sin(x * 2.4) + (fbm(np.stack([c.P[..., 0] * 1.6, c.P[..., 2] * .10, 0 * c.U], -1), 1, 81, 2) - .5) * .22
+    R_, H = 30.4, 4.2
+    ed = [-10.2, 10.2]
+    for i, (a, b) in enumerate(((-R_, ed[0]), (ed[0], ed[1]), (ed[1], R_))):
+        B = m.bone(f'ita_{i}', 'futa', (0, 0, 0))
+        a, b = a + (.35 if i else 0), b - (.35 if i < 2 else 0)
+        n = 9
+        xs = np.linspace(a, b, n)
+        ln = [max(.4, math.sqrt(max(0, R_ * R_ - x * x))) for x in xs]
+        w = itame(.38 + .05 * (i == 1), i) + planes(.22)
+        top = np.array([[(x, H, -l + 2 * l * k / 6) for x, l in zip(xs, ln)] for k in range(7)])
+        bot = np.array([[(x, 0, -l + 2 * l * k / 6) for x, l in zip(xs, ln)] for k in range(7)])
+        fr = np.array([[(x, y, -l) for x, l in zip(xs, ln)] for y in (H, 0)])
+        bk = np.array([[(x, y, l) for x, l in zip(xs, ln)] for y in (H, 0)])
+
+        def put(G, n_, mat, nm):
+            q = np.cross(G[1, 4] - G[0, 4], G[0, 5] - G[0, 4])
+            B.surface(G if q @ V(*n_) > 0 else G[:, ::-1], mat, two_sided=False, smooth=False, density=2, name=nm)
+        put(top, (0, 1, 0), w + add(lambda c: -.12 * smoothstep(.75, 1, np.abs(c.V * 2 - 1))), 'ita')
+        put(bot, (0, -1, 0), koge(), 'ura')
+        put(fr, (0, 0, -1), w + yake(-1.2, 3.4, .56), 'kiwa')
+        put(bk, (0, 0, 1), w + yake(-1.2, 3.4, .56), 'kiwa')
+    for x in ed:                                                          # 合わせ目の奥の火
+        l = math.sqrt(R_ * R_ - x * x) - 1.5
+        G = np.array([[(x + d, H - 1.6, z) for d in (-.6, .6)] for z in np.linspace(-l, l, 9)])
+        f.surface(G if np.cross(G[1, 0] - G[0, 0], G[0, 1] - G[0, 0])[1] > 0 else G[:, ::-1], netu(.60, .90, 'u'), two_sided=False, smooth=False, density=2, name='hima')
+    f.lathe([(30.4, 3.8), (31.8, 3.6), (31.8, 1.2), (30.4, 1.0)], tetu(.42, seed=12) + planes(.3), segs=30, smooth=False, density=2, name='taga')
+    for z in (-11.5, 11.5):
+        f.taper((-25.5, H, z - 3.0), (25.5, H + 5.4, z + 3.0), wood_bar(z), top=(.985, .82), density=2, name='san')
+        for x in (-21, 0, 21):
+            dome(f, (x, H + 5.3, z), (0, 1, 0), 1.7, 1.7, tetu(.55, seed=13) + planes(.3), up=(0, 0, -1), bulge=1.1, seg=4, density=3, name='byou')
+    return m
+
+
+@layer
+def wood_bar(c, z=0.0):
+    c.base(IWA)
+    c.tone[:] = .46 + (fbm(np.stack([c.P[..., 0] * .10, c.P[..., 1] * 1.4, c.P[..., 2] * 1.4 + z], -1), 1, 83, 3) - .5) * .34 + .10 * np.sin(c.P[..., 1] * 2.2 + 2 * fbm(c.P, .08, 5, 2))
+    c.tone += .16 * c.WN[..., 1]
+
+
+@layer
+def koge(c):
+    """焦げた裏。亀甲に割れた炭と、その奥の火"""
+    f1, f2, k = worley3(c.W / 4.2, 5.5)
+    e = f2 - f1
+    c.base(IWA)
+    c.tone[:] = .16 + .12 * np.random.default_rng(3).random(997)[k % 997] + .10 * smoothstep(.05, .3, e)
+    heat(c, .60 + .24 * (1 - e / .09), (e < .09) & (fbm(c.W, .1, 90, 2) > .40))
+
+
+def oni_te():
+    """縁から生える、灼けた鉄の鬼の手。原点は手首、指は正面 -Z、甲が上。爪は灼けている"""
+    m = Model('jutsu/oni_te', density=3, seed=77, max_size=512)
+    te = m.bone('te', None, (0, 0, 0))
+    kawa = iwa(4.0, .33, .34, width=.05, seed=21) + planes(.30)
+    rings_z = lambda b, secs, mat, segs=12, **k: loft_z(b, secs, mat, segs, **k)
+    # 甲: 手首 → 指の付け根
+    rings_z(te, [(3.0, 3.4, 2.9, 0), (0.0, 3.5, 2.9, 0), (-3.0, 4.6, 2.9, .3), (-7.0, 5.7, 2.8, .4), (-10.4, 5.6, 2.3, .2), (-11.8, 4.4, 1.5, 0)], kawa, 14, name='kou')
+    for i, x in enumerate((-4.2, -1.4, 1.4, 4.2)):                      # 甲の腱と拳の節
+        te.tube([(x * .55, 2.9, -1.0), (x * .85, 3.3, -6.0), (x, 2.5, -10.2)], [.5, .8, .9], iwa(3.0, .40, .10, seed=30 + i) + planes(.3), segs=5, n=5, density=3, name='suji')
+        dome(te, (x, 1.7, -10.4), (0, .7, -.5), 1.6, 1.6, tetu(.52, seed=20 + i) + planes(.3), bulge=1.5, seg=4, density=3, name='fushi')
+    te.torus((0, 0, 2.0), 4.3, 1.15, tetu(.46, seed=25) + planes(.32), segs=14, ring=6, axis='z', density=3, name='kase')
+    for g in (-1, 1):
+        te.taper((g * 4.3 - .9, -1.0, .8), (g * 4.3 + .9, 1.0, 3.2), tetu(.54, seed=26) + planes(.3), density=3, name='kase')
+    tume = base(.70, IWA) + planes(.3) + tume_yake()
+    for i, (x, L_, sp) in enumerate(((-4.3, .86, 9), (-1.45, 1.0, 3), (1.45, .97, -3), (4.3, .80, -9))):
+        a = m.bone(f'yubi{i}a', 'te', (x, .4, -10.6), rot=(0, sp, 0))
+        b = m.bone(f'yubi{i}b', f'yubi{i}a', (x, .4, -10.6 - 6.0 * L_))
+        c = m.bone(f'yubi{i}c', f'yubi{i}b', (x, .4, -10.6 - 10.8 * L_))
+        z = -10.6
+        kw = iwa(3.0, .36, .30, seed=40 + i) + planes(.30)
+        loft_z(a, [(z + .8, 1.5, 1.5, 0, x, .4), (z - 1.4 * L_, 1.65, 1.6, 0, x, .4), (z - 4.0 * L_, 1.4, 1.35, 0, x, .4), (z - 6.0 * L_, 1.65, 1.6, 0, x, .4)], kw, 8, name='yubi')
+        loft_z(b, [(z - 5.8 * L_, 1.65, 1.65, 0, x, .4), (z - 8.0 * L_, 1.3, 1.25, 0, x, .4), (z - 10.8 * L_, 1.5, 1.45, 0, x, .4)], kw, 8, name='yubi')
+        loft_z(c, [(z - 10.6 * L_, 1.5, 1.45, 0, x, .4), (z - 12.6 * L_, 1.25, 1.2, 0, x, .3), (z - 13.6 * L_, .8, .8, 0, x, .2)], kw, 8, name='yubi')
+        c.horn([(x, .9, z - 12.0 * L_), (x, 1.0, z - 15.0 * L_), (x, -.8, z - 17.4 * L_)], 1.15, tume, segs=6, n=5, density=3, name='tume')
+    a = m.bone('oya_a', 'te', (-4.6, -.6, -3.4), rot=(0, 46, 0))
+    b = m.bone('oya_b', 'oya_a', (-4.6, -.6, -9.2))
+    kw = iwa(3.0, .36, .30, seed=48) + planes(.30)
+    loft_z(a, [(-2.2, 1.7, 1.7, 0, -4.6, -.6), (-5.4, 2.0, 1.9, 0, -4.6, -.6), (-9.2, 1.7, 1.6, 0, -4.6, -.6)], kw, 8, name='oya')
+    loft_z(b, [(-9.0, 1.7, 1.65, 0, -4.6, -.6), (-11.6, 1.45, 1.4, 0, -4.6, -.6), (-13.2, .9, .9, 0, -4.6, -.7)], kw, 8, name='oya')
+    b.horn([(-4.6, 0, -11.8), (-4.6, .1, -14.6), (-4.6, -1.6, -16.8)], 1.25, tume, segs=6, n=5, density=3, name='tume')
+    m.locator('hira', 'te', (0, -3.6, -9.0))
+    return m
+
+
+@layer
+def tume_yake(c):
+    """爪の先が灼けて明るい"""
+    v = c.V if c.V.shape[0] > 1 else c.U
+    heat(c, .58 + .34 * np.clip(v - .45, 0, 1) / .55, v > .45)
+
+
+def loft_z(b, secs, mat, segs=10, **k):
+    """奥行きに積む塊。secs=[(z, 半幅, 半分の高さ, 角張り[, 中心x, 中心y])…] 奥から手前(-Z)へ"""
+    g = []
+    for sc in secs:
+        z, hw, hh, sq = sc[:4]
+        cx, cy = (sc[4], sc[5]) if len(sc) > 4 else (0, 0)
+        q = 2 + 7 * sq
+        row = []
+        for i in range(segs + 1):
+            a = 2 * math.pi * i / segs
+            x, y = math.cos(a), math.sin(a)
+            f = (abs(x) ** q + abs(y) ** q) ** (-1 / q)
+            row.append((cx + x * f * hw, cy + y * f * hh, z))
+        g.append(row)
+    G = np.array(g, float)
+    mid = V(np.mean(G[1, :-1, 0]), np.mean(G[1, :-1, 1]), G[1, 0, 2])
+    if np.cross(G[1, 0] - G[0, 0], G[0, 1] - G[0, 0]) @ (G[0, 0] - V(np.mean(G[0, :-1, 0]), np.mean(G[0, :-1, 1]), G[0, 0, 2])) < 0:
+        G = G[:, ::-1]
+    end = np.repeat(np.array([[np.mean(G[-1, :-1], 0) + V(0, 0, -.4)]]), G.shape[1], 1)
+    G = np.concatenate([G, end])
+    return b.surface(G, mat, two_sided=False, **{'smooth': False, 'density': 3, **k})
+
+
+def te_clips():
+    """hiraku: 握った指を、爪を立てて開く。nigiru: 獲物を握り込む。tukamu: 縁に指を掛ける。osu: 掌で押さえて震える"""
+    out = []
+
+    def yubi(c, t, ease, a, b, c_, oya=(0, 0), sp=0.0, only=range(4), wave=0.0):
+        for i in only:
+            k = wave * (i - 1.5)
+            c.k(t, ease, **{f'yubi{i}a': (a + k, sp * (1.5 - i), 0), f'yubi{i}b': (b + k * .6, 0, 0), f'yubi{i}c': (c_ + k * .4, 0, 0)})
+        c.k(t, ease, oya_a=(oya[0], 0, 0), oya_b=(oya[1], 0, 0))
+    c = Raw('oni_te/hiraku', 12, 'hold', (0, 2))
+    yubi(c, 0, 'smooth', -62, -74, -50, (-30, -50))
+    yubi(c, 5, 'smooth', -30, -50, -40, (-14, -34), 3, wave=6)
+    yubi(c, 9, 'out_cubic', 30, -14, -30, (22, -14), 10)
+    yubi(c, 12, 'smooth', 24, -20, -34, (18, -18), 9)
+    out.append(c)
+    c = Raw('oni_te/nigiru', 6, 'hold', (1, 2))
+    yubi(c, 0, 'smooth', 24, -20, -34, (18, -18), 9)
+    yubi(c, 2, 'in_quad', -44, -48, -36, (-26, -34), 2)
+    yubi(c, 6, 'out_cubic', -50, -56, -42, (-32, -40), 1, wave=3)
+    out.append(c)
+    c = Raw('oni_te/tukamu', 40, 'loop', (4, 4))
+    for t, k in ((0, 0), (10, 5), (20, 0), (30, -5), (40, 0)):
+        yubi(c, t, 'smooth', -34 + k * .4, -52, -34, (-10, -20), 4, wave=k)
+    out.append(c)
+    c = Raw('oni_te/osu', 6, 'loop', (2, 2))
+    for t, k in ((0, 1), (1.5, -1), (3, 1), (4.5, -1), (6, 1)):
+        yubi(c, t, 'linear', 8 + 2 * k, -20 - 2 * k, -26, (8, -16), 9)
+    out.append(c)
+    return out
+
+
+BEASTS = {'yougan_nyudou': (yougan_nyudou, nyudou_clips, None, KARA), 'jigokugama': (jigokugama, kama_clips, None, TETU_R), 'jigokugama_futa': (jigokugama_futa, lambda: [], None, KI_R), 'oni_te': (oni_te, te_clips, None, TETU_R)}
 if __name__ == '__main__':
     B.BEASTS = BEASTS
     B.main(sys.argv[1:])

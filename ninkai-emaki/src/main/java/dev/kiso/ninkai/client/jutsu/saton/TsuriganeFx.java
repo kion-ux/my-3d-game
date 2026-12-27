@@ -250,16 +250,13 @@ final class TsuriganeFx {
 
     /** 暗闇。縁の下から光が差し、撞かれるたびに壁が白く震える */
     private static void naka(FxContext c, Ba b) {
-        FxStyle kabe = FxStyle.tile("noise").uvA(5, 2).calm(0.3F).ramp(FxRamp.stops(0F, 0x000001, 0.5F, 0x08080B, 0.85F, 0x1A1712, 1F, 0x3A3020)).glow(0).bloom(0).lit(0).soft(0).solid(true);
-        FxStyle fuchi = FxStyle.tile("noise", "flow").uvA(9, 1).uvB(4, 1).scrollB(0.01F, 0).ramp(HIKARI).glow(1).bloom(1.1F).soft(0).edge(0, 0.42F), suji = FxStyle.strip().ramp(HIKARI).glow(1).bloom(0.4F).soft(0.3F).edge(0.02F, 0), yuka = FxStyle.ring(0.95F, 0.16F).ramp(HIKARI).glow(1).bloom(0.4F);
-        FxStyle akari = FxStyle.tile("noise").uvA(5, 1).calm(0.6F).ramp(FxRamp.stops(0F, 0x1A120A, 0.5F, 0x6A4A24, 1F, 0xC89A58)).glow(0.35F).bloom(0.2F).lit(0).soft(0).edge(0, 0.5F).edgeSoft(0.9F);
+        FxStyle kabe = FxStyle.tile("noise").uvA(7, 3).calm(0.72F).ramp(FxRamp.stops(0F, 0x000001, 0.25F, 0x0A090B, 0.5F, 0x33241A, 0.75F, 0x8C6334, 1F, 0xE0B06C)).glow(0).bloom(0).lit(0).soft(0).solid(true);
+        FxStyle fuchi = FxStyle.tile("noise", "flow").uvA(9, 1).uvB(4, 1).scrollB(0.01F, 0).ramp(HIKARI).glow(1).bloom(1.1F).soft(0).edge(0, 0.42F), suji = FxStyle.strip().ramp(HIKARI).glow(1).bloom(0.4F).soft(0.3F).edge(0.42F, 0.30F).edgeSoft(0.8F), yuka = FxStyle.ring(0.95F, 0.16F).ramp(HIKARI).glow(1).bloom(0.4F);
         FxStyle furue = FxStyle.tile("flow", "noise").uvA(12, 1).uvB(5, 1).ramp(OTO).glow(1).bloom(0.8F).soft(0).edge(0, 0.4F);
         c.draw(OCHI + 1, TSUKU[2] - OCHI - 1, (d, t, a) -> {
             if (!inside(b)) return;
             float age = a + OCHI + 1, gata = 0;
             Vec3 q = b.at.add(0, -0.05, 0);
-            // 模型の内壁の手前に、もう一枚の闇
-            d.at(q).cylinder(kabe, 2.30F, 1.55F, 6.2F);
             for (int n = 0; n < 2; n++) {
                 float u = age - TSUKU[n];
                 if (u < 0 || u > 14) continue;
@@ -270,8 +267,12 @@ final class TsuriganeFx {
                 }
             }
             float iki = 0.85F + 0.15F * Mth.sin(age * 0.3F) + gata * 0.6F;
-            // 壁の裾がぼうっと明るみ、囚われた影が黒く浮く
-            d.at(q.add(0, -1.4, 0)).cylinder(akari.alpha((0.6F + 0.3F * gata) * iki), 2.30F, 1.85F, 3.4F);
+            // 裾は縁の光でぼうっと明るみ、囚われた影が黒く浮く。上は闇
+            float hono = 1.35F * iki;
+            d.at(q.add(0, -1, 0)).lathe(kabe, 36, 12, (u, v, m) -> {
+                float y = 7.2F * v * v;
+                m.set(2.36F - 0.12F * Math.max(0, y - 1), y, 1, 0.12F + hono * (float) Math.exp(-Math.max(0, y - 1) * 1.15F));
+            });
             d.at(q).cylinder(fuchi.alpha(0.95F * iki), 2.26F, 2.25F, 0.10F + 0.05F * gata);
             d.decal(yuka.alpha(0.55F * iki), q, 2.45F, 0, 1);
             // 縁の隙から床を這う光の筋
@@ -444,7 +445,7 @@ final class TsuriganeFx {
         // 一: 敵の足もとから見上げる。頭の真上で、鐘が組み上がり、綱が切れ、落ちてくる
         l.cut(OCHI + 3).from(CutList.at(k.add(side.scale(5.8)).add(b.f.scale(-3.4)).add(0, 0.5, 0))).to(CutList.at(k.add(side.scale(6.6)).add(b.f.scale(-4.4)).add(0, 0.7, 0))).look(CutList.at(k.add(0, b.hang * 0.62 + 1.6, 0))).lookTo(CutList.at(k.add(0, 3.0, 0))).ease(CutList::in).roll(5, 0).fov(0.18F, 0.10F).free();
         // 二: 鐘の中。縁の光と、外で軋む綱。一撞き目を、内から聞く
-        l.cut(TSUKU[0] + 5 - OCHI - 3).from(CutList.at(k.add(b.back.scale(-1.55)).add(side.scale(0.5)).add(0, 0.55, 0))).to(CutList.at(k.add(b.back.scale(-1.5)).add(side.scale(0.2)).add(0, 0.75, 0))).look(CutList.at(k.add(b.back.scale(0.8)).add(0, 1.0, 0))).lookTo(CutList.at(k.add(b.back.scale(1.0)).add(0, 1.5, 0))).ease(CutList::linear).roll(-3, 3).fov(0.20F, 0.10F).free().wipe(Sakuga.Wipe.SUMI, 5, 0x08080A);
+        l.cut(TSUKU[0] + 5 - OCHI - 3).from(CutList.at(k.add(b.back.scale(-1.95)).add(side.scale(0.2)).add(0, 0.20, 0))).to(CutList.at(k.add(b.back.scale(-1.9)).add(side.scale(0.45)).add(0, 0.45, 0))).look(CutList.at(k.add(b.back.scale(0.4)).add(side.scale(-1.6)).add(0, 0.75, 0))).lookTo(CutList.at(k.add(b.back.scale(0.5)).add(side.scale(-1.35)).add(0, 1.25, 0))).ease(CutList::linear).roll(-3, 3).fov(0.26F, 0.18F).free().wipe(Sakuga.Wipe.SUMI, 5, 0x08080A);
         // 三: 外。綱を引く術者と、鐘と撞木を横から。二撞き目
         Vec3 mid = b.foot.lerp(k, 0.55);
         double wide = Mth.clamp(b.foot.distanceTo(k), 7, 14);

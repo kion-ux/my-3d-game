@@ -4,6 +4,7 @@ import static dev.kiso.ninkai.jutsu.pack.eiton.Hoshinomi.*;
 
 import dev.kiso.ninkai.client.camera.CutList;
 import dev.kiso.ninkai.client.fx.Curve;
+import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxEngine;
@@ -21,7 +22,11 @@ import dev.kiso.ninkai.sound.NkSounds;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -53,7 +58,19 @@ final class HoshinomiFx {
 
     private HoshinomiFx() {}
 
+    /** 自分が起こした巨人。一人称で星の海へ寄るために使う */
+    @Nullable
+    private static Kyojin yoru;
+
+    static void init() {
+        NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFov.class, e -> {
+            if (yoru != null && (yoru.who.level() != Minecraft.getInstance().level || FxEngine.ticks() - yoru.start > OWARI + 8)) yoru = null;
+            if (yoru != null && yoru.hiku > 0.002F && e.usedConfiguredFov()) e.setFOV(e.getFOV() * (1 - 0.46F * yoru.hiku * Minecraft.getInstance().options.fovEffectScale().get().floatValue()));
+        });
+    }
+
     static void register() {
+        init();
         FxRegistry.register("eiton/hoshinomi/kyojin", HoshinomiFx::kyojin);
     }
 
@@ -63,7 +80,9 @@ final class HoshinomiFx {
         final LivingEntity who;
         final Vec3 moto, at, f, ne;
         final float k, start;
-        float now, chiru, age;
+        float now, chiru, age, hiku;
+        /** 立ち上がる場所は、すくう場所よりどれだけ後ろか */
+        static final double USHIRO = 20;
 
         Kyojin(LivingEntity who, Vec3 moto, Vec3 at, Vec3 f, float k) {
             super("jutsu/yoru_kyojin");
@@ -90,17 +109,24 @@ final class HoshinomiFx {
         boolean ugoku(float t, Vec3 cam) {
             float dt = Mth.clamp(t - start - age, 0, 3);
             age = t - start;
-            if (age > OWARI + 6) return false;
+            if (age > OWARI + 6) {
+                if (yoru == this) yoru = null;
+                return false;
+            }
             // 立ち切る前に術者が倒れたら、影は千切れて消える
             boolean gone = who == null || who.isRemoved() || !who.isAlive();
             if (gone && age < SUKUU || chiru > 0) chiru += dt / 14;
-            if (chiru >= 1) return false;
+            if (chiru >= 1) {
+                hiku = 0;
+                return false;
+            }
             kake = chiru;
             Vec3 me = gone ? moto : who.getPosition(Kage.partial());
             // 立つ: 足元を軸に、仰向けから起きる。足元はすくう所へ手が届く位置へ移る
             float up = CoreCurve.clamp((age - OKIRU) / (TATSU - OKIRU - 2F)), tilt = 90 * (1 - up * up * (3 - 2 * up)), go = CoreCurve.smooth((age - OKIRU) / 26F), back = CoreCurve.smooth((age - HANATSU - 6) / 20F);
             Vec3 last = me.subtract(f.scale(21 * k));
-            ashi = moto.lerp(ne, go).lerp(last, back);
+            // 立ち上がるのは影の先。膝をつく時に、一歩踏み込んで覆いかぶさる
+            ashi = moto.lerp(ne.subtract(f.scale(USHIRO * k * (1 - CoreCurve.smooth((age - HIZA - 5) / 16F)))), go).lerp(last, back);
             YoruGl.oku(sugata, f, tilt, 8 * k);
             karada = age >= OKIRU;
             float drink = CoreCurve.smooth((age - TATSU) / 20F);
@@ -127,7 +153,14 @@ final class HoshinomiFx {
             }
             // 胸の近くにある目は、星の海の中にいる
             nakaR = 21 * k;
+            // 自分の目からも、振り仰いだまま星の海へ引き込まれる
+            boolean fp = FxAnchor.firstPerson(who);
+            hiku = fp && !gone ? CoreCurve.smooth((age - IRERU - 3) / 7F) * (1 - CoreCurve.smooth((age - HANATSU + 3) / 4F)) : 0;
             naka = age > IRERU - 6 && age < HANATSU + 1 ? 1 - CoreCurve.smooth((float) ((cam.distanceTo(mune()) - 28 * k) / (4 * k))) : 0;
+            if (fp) {
+                naka = hiku;
+                if (naka > 0.98F) karada = false;
+            }
             return true;
         }
 
@@ -159,6 +192,7 @@ final class HoshinomiFx {
         float k = Mth.clamp(c.param(0, 1), 0.1F, 1);
         Kyojin g = new Kyojin(me, c.pos, at, f, k);
         boolean mado = YoruGl.usable();
+        if (c.mine()) yoru = g;
         if (mado) YoruGl.add(g);
         else KyojinKae.kaku(c, g);
         Stage.sky(at, 300, YUU, 30, KAZASU - 24, 26).glowAt(at.add(f.scale(-200)).add(0, 20, 0));
@@ -208,8 +242,15 @@ final class HoshinomiFx {
         }
         c.after(TATSU - 2, () -> {
             FxRamp dust = c.dustRamp(g.ne);
-            c.emit("smoke_sand").ramp(dust).matte().at(g.ne).ring(7 * g.k, 2).outward().speed(0.3F * g.k, 0.8F * g.k).drag(0.90F).life(20, 38).size(1.4F * g.k, 3.4F * g.k).sizeCurve(Curve.POP).erode(Curve.of(0, 0, 0.45F, 0.1F, 1, 1)).burst(26);
+            Vec3 tatsu = chi(c, g.ne.subtract(g.f.scale(Kyojin.USHIRO * g.k)), g.ne.y);
+            c.emit("smoke_sand").ramp(dust).matte().at(tatsu).ring(7 * g.k, 2).outward().speed(0.3F * g.k, 0.8F * g.k).drag(0.90F).life(20, 38).size(1.4F * g.k, 3.4F * g.k).sizeCurve(Curve.POP).erode(Curve.of(0, 0, 0.45F, 0.1F, 1, 1)).burst(26);
             FxScreen.shake(0.30F, 10, g.ne, 90);
+        });
+        // 踏み込んだ一歩が地を打つ
+        c.after(HIZA + 19, () -> {
+            FxRamp dust = c.dustRamp(g.ne);
+            c.emit("smoke_sand").ramp(dust).matte().at(g.ne).ring(8 * g.k, 2).outward().speed(0.4F * g.k, 1.0F * g.k).drag(0.90F).life(20, 40).size(1.6F * g.k, 3.8F * g.k).sizeCurve(Curve.POP).erode(Curve.of(0, 0, 0.45F, 0.1F, 1, 1)).burst(26);
+            FxScreen.shake(0.42F, 10, g.ne, 90);
         });
     }
 
@@ -461,9 +502,10 @@ final class HoshinomiFx {
         // 一: 真上から。小さな術者の背から、星の詰まった影が走る
         l.cut(14).from(l.me(5 * k, 15 * k + 3, 7 * k)).to(l.me(9 * k, 36 * k + 3, -8 * k)).look(l.me(0, 0, -5 * k)).lookTo(l.me(0, 0, -27 * k)).roll(-10, -3).fov(-0.02F, 0.10F).free();
         // 二: 的の向こうの低い所から。敵の肩越しに、術者の背後で夜が起き上がる
-        l.cut(28).from(l.aim(at, lr * 4.5, 1.3, -20 * k - 3)).to(l.aim(at, lr * 7.5, 1.6, -25 * k - 3)).look(() -> e.position().add(0, 12 * k, 0)).lookTo(CutList.at(g.ne.add(0, 25 * k, 0))).roll(5, 0).fov(-0.02F, 0.14F).free().wipe(Sakuga.Wipe.SUMI, 7, 0x11163F);
+        Vec3 tatsu = g.ne.subtract(f.scale(Kyojin.USHIRO * k));
+        l.cut(28).from(l.aim(at, lr * 2.6, 0.9, -4.6)).to(l.aim(at, lr * 4.4, 0.7, -8.5)).look(() -> e.position().add(0, 7 * k, 0)).lookTo(CutList.at(tatsu.add(0, 29 * k, 0))).roll(5, -1).fov(0.04F, 0.20F).free().wipe(Sakuga.Wipe.SUMI, 7, 0x11163F);
         // 三: 遠い横から全景。木々を足元に、星を吸う
-        l.cut(24).from(l.aim(at, lr * 66 * k, 7 * k, 22 * k)).to(l.aim(at, lr * 58 * k, 10 * k, 12 * k)).look(CutList.at(g.ne.add(0, 33 * k, 0))).lookTo(CutList.at(g.ne.add(f.scale(4 * k)).add(0, 32 * k, 0))).fov(0.06F, 0.02F).free().wipe(Sakuga.Wipe.HARAI, 8, 0x2B3C8A);
+        l.cut(24).from(l.aim(at, lr * 66 * k, 7 * k, 40 * k)).to(l.aim(at, lr * 58 * k, 10 * k, 30 * k)).look(CutList.at(tatsu.add(0, 33 * k, 0))).lookTo(CutList.at(tatsu.add(f.scale(5 * k)).add(0, 32 * k, 0))).fov(0.06F, 0.02F).free().wipe(Sakuga.Wipe.HARAI, 8, 0x2B3C8A);
         // 四: 狙われた者の目の高さから。顔のない頭と両手が降りてくる
         l.cut(26).from(l.aim(at, -lr * 2.4, 1.1, -7)).to(l.aim(at, -lr * 1.6, 0.9, -8.5)).look(() -> g.kao().lerp(at.add(0, 1.5, 0), 0.22)).lookTo(() -> g.kao().lerp(at.add(0, 1.5, 0), 0.52)).roll(-4, 3).fov(0.18F, 0.26F).free().wipe(Sakuga.Wipe.YABURE, 8, 0xF0E4CC);
         // 五: 横から。土ごとすくい、胸まで運ぶ
@@ -474,8 +516,8 @@ final class HoshinomiFx {
         // 七: 開けた側の引き。膝をついた巨人の胸から、地へ星が降る
         int ls = l.side(at, 30 * k, 6 * k, -6 * k, at.add(0, 16 * k, 0));
         l.cut(22).from(l.aim(at, ls * 31 * k, 5 * k + 1, -11 * k)).to(l.aim(at, ls * 34 * k, 6 * k + 1, -13 * k)).look(CutList.at(at.subtract(f.scale(8 * k)).add(0, 17 * k, 0))).lookTo(CutList.at(at.subtract(f.scale(5 * k)).add(0, 12 * k, 0))).fov(0.12F, 0.06F).free();
-        // 八: 術者の前の低い所から。頭の上に掌がかざされる
-        l.cut(12).from(l.me(-2.6, 1.2, 5.2)).to(l.me(-2.2, 1.1, 4.6)).look(() -> e.position().add(0, 1.6, 0).lerp(g.hone("tanagokoro_r", 21, 15), 0.22)).lookTo(() -> e.position().add(0, 1.8, 0).lerp(g.hone("tanagokoro_r", 21, 15), 0.34)).roll(4, 0).fov(0.14F, 0.20F).wipe(Sakuga.Wipe.HIKARI, 6, 0xFFE7B8);
+        // 八: 少し離れた低い所から。小さな術者の頭の上に、大きな掌が屋根のようにかざされる
+        l.cut(12).from(l.me(-lr * 9 * k - lr * 2, 1.3, 11 * k + 2)).to(l.me(-lr * 7.6 * k - lr * 2, 1.2, 10 * k + 2)).look(() -> e.position().add(0, 1.2, 0).lerp(g.hone("tanagokoro_r", 21, 15), 0.52)).lookTo(() -> e.position().add(0, 1.2, 0).lerp(g.hone("tanagokoro_r", 21, 15), 0.60)).roll(4, 0).fov(0.20F, 0.24F).free().wipe(Sakuga.Wipe.HIKARI, 6, 0xFFE7B8);
         // 九: 引き。体の中を朝が昇り、影が足元へ帰る
         l.cut(26).from(l.me(lr * 34 * k + lr * 6, 6 * k + 1, 26 * k)).to(l.me(lr * 27 * k + lr * 6, 5 * k + 1, 23 * k)).look(() -> e.position().add(f.scale(-12 * k)).add(0, 17 * k, 0)).lookTo(() -> e.position().add(f.scale(-7 * k)).add(0, 13 * k, 0)).fov(0.10F, 0.04F).free();
         l.out(10);

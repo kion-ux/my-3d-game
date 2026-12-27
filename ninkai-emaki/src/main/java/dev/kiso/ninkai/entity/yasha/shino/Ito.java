@@ -7,11 +7,15 @@ import net.minecraft.world.phys.Vec3;
  * 止まった雨の中に引かれる斬り筋。種が同じなら、当てる側と見せる側で同じ線になる。
  * 筋は縦に立つ面で、中心 at のそばを yaw の向きに貫く。厚み {@link #WIDE} の内にいれば斬られる。
  */
-public record Ito(Vec3 at, Vec3 dir, float tilt) {
+public record Ito(Vec3 at, Vec3 dir, float tilt, double half) {
     /** 筋からこれより離れていれば当たらない（ブロック） */
     public static final double WIDE = 0.62;
     /** 筋の長さの半分 */
     public static final double LONG = 11;
+
+    public Ito(Vec3 at, Vec3 dir, float tilt) {
+        this(at, dir, tilt, LONG);
+    }
 
     public static Ito[] draw(Vec3 center, int seed, int n) {
         RandomSource r = RandomSource.create(seed * 341873128712L + 7);
@@ -30,6 +34,6 @@ public record Ito(Vec3 at, Vec3 dir, float tilt) {
     public boolean crosses(Vec3 p, double wide) {
         Vec3 q = p.subtract(at);
         double along = q.x * dir.x + q.z * dir.z, side = Math.abs(q.x * dir.z - q.z * dir.x);
-        return Math.abs(along) < LONG && side < WIDE + wide * 0.5;
+        return Math.abs(along) < half && side < WIDE + wide * 0.5;
     }
 }

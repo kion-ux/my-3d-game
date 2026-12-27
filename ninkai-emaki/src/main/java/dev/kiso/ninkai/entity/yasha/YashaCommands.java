@@ -10,7 +10,7 @@ import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** /ninkai yasha come 星 [quick|honki] | phase 1..4 | clear （権限2） */
+/** /ninkai yasha come 星 [quick|honki] | phase 1..4 | light 星|all | forget | clear （権限2） */
 final class YashaCommands {
     private YashaCommands() {}
 
@@ -32,6 +32,12 @@ final class YashaCommands {
                 k.who.shibai().cue(IntegerArgumentType.getInteger(c, "n"));
                 return 1;
             })))
+            .then(Commands.literal("light").then(Commands.literal("all").executes(c -> light(c, Hoshi.FULL)))
+                .then(Commands.argument("star", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Hoshi.ALL).map(Hoshi::getSerializedName), b)).executes(c -> {
+                    Hoshi h = Hoshi.of(StringArgumentType.getString(c, "star"));
+                    return h == null || !(c.getSource().getEntity() instanceof ServerPlayer p) ? 0 : light(c, YashaRecord.of(p).lit() | h.bit());
+                })))
+            .then(Commands.literal("forget").executes(c -> light(c, 0)))
             .then(Commands.literal("clear").executes(c -> {
                 int n = 0;
                 for (Kurai k : Kurai.all()) {
@@ -40,6 +46,12 @@ final class YashaCommands {
                 }
                 return n;
             }))));
+    }
+
+    private static int light(CommandContext<CommandSourceStack> c, int stars) {
+        if (!(c.getSource().getEntity() instanceof ServerPlayer p)) return 0;
+        YashaRecord.of(p).light(p, stars);
+        return 1;
     }
 
     private static int come(CommandContext<CommandSourceStack> c, boolean full, boolean serious) {

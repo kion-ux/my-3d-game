@@ -1,6 +1,7 @@
 """七忍夜叉の得物の絵"""
+import numpy as np
 from soubi_mei_art import ken
-from sprite import R, Sprite, ramp
+from sprite import K, R, XX, YY, Sprite, ramp
 
 ITEMS = {}
 
@@ -18,3 +19,58 @@ def amayami():
     s.dots([tuple(int(q) for q in a.p(u, .6)) for u in (17, 24.5, 32)], '#e8fbff')
     s.dots([tuple(int(q) for q in a.p(8.6, v)) for v in (-1.9, 1.9)], '#7fc4d8')
     return s.edge()
+
+
+# ------------------------------------------------------------ 七星の果たし状
+# 星の色（暗, 主, 明）。client/yasha/Hokuto の TINT と同じ並び
+HOSHI = {
+    'donrou': '#12303e #3e8fae #9fe0ff', 'komon': '#4a3010 #b8842e #ffd08a', 'rokuson': '#4a1424 #b84460 #ff9eb8', 'mongoku': '#2a2050 #7460bc #c8b6ff',
+    'rentei': '#54200c #cc5a1e #ffa45c', 'mugoku': '#183c26 #4c9866 #a8e8b8', 'hagun': '#22242e #767c90 #f2f6ff',
+}
+
+
+def letter(star=None):
+    """細く折り畳んだ立て文。墨の七つ星のうち、名指した星だけが色を持ち、同じ色の封が結ばれている"""
+    s = Sprite()
+    i = list(HOSHI).index(star) if star else -1
+    c = ramp(HOSHI[star]) if star else ramp('#2a2630 #5c5664 #a8a2ac')
+    o = np.array([4.6, 26.2])
+    e1, e2 = np.array([20.4, -20.4]), np.array([6.6, 6.6])
+
+    def p(u, v):
+        return tuple(o + e1 * u + e2 * (v - .5))
+    M = np.linalg.inv(np.stack([e1, e2], 1))
+    U = M[0, 0] * (XX - o[0]) + M[0, 1] * (YY - o[1])
+    V = M[1, 0] * (XX - o[0]) + M[1, 1] * (YY - o[1]) + .5
+    # 立て文: 斜めに巻き込んだ和紙。巻き終わりの縁が端から端へ斜めに走り、上の端は折り返して帯に挟む
+    s.fill(K.poly([p(-.05, .30), p(.98, -.08), p(1.07, .62), p(.04, 1.06)]), R.WASHI, .34)
+    body = K.poly([p(0, .04), p(1.04, .04), p(1.0, 1), p(-.04, 1)])
+    s.fill(body, R.WASHI, .90 - .16 * V + (K.noise(2.4, 11, 2) - .5) * .10, clean=False)
+    edge = .16 + .30 * U
+    s.fill(K.both(body, (V < edge).astype(np.float32)), R.WASHI, .66, inside=True, thr=.5)
+    s.fill(K.both(body, (np.abs(V - edge) < .055).astype(np.float32)), R.WASHI, .24, inside=True, thr=.4)
+    # 胴に走る一筆の墨と、七つの星
+    q = [(.585, .52), (.61, .86), (.50, .90), (.47, .62), (.36, .56), (.25, .50), (.13, .66)]
+    k = K.Ribbon([p(*x) for x in q], [.55] * 7)
+    s.fill(k.mask, ramp('#17141e #2c2834 #4a4652'), .35, inside=True, thr=.42)
+    for n, x in enumerate(q):
+        a = p(*x)
+        if n == i:
+            s.fill(K.disc(a, 2.1) if hasattr(K, 'disc') else (np.hypot(XX - a[0], YY - a[1]) < 2.0).astype(np.float32), c, .62, inside=True, thr=.4)
+            s.dots([(int(a[0]), int(a[1]))], '#ffffff')
+        else:
+            s.dots([(int(a[0]), int(a[1]))], '#17141e')
+    # 封の結び。色は星の色、結び目は朱の印
+    for u in (.775, .83):
+        s.fill(K.both(body, (np.abs(U - u) < .020).astype(np.float32)), c, .74 - .3 * V, inside=True, thr=.35)
+    a = p(.80, .52)
+    for d in ((3.4, -1.0), (1.0, 3.4), (4.4, 2.4)):
+        r = K.Ribbon([a, (a[0] + d[0] * .6 + .6, a[1] + d[1] * .6 - .5), (a[0] + d[0], a[1] + d[1])], [.9, .8, .4])
+        s.fill(r.mask, c, .82, line=.5)
+    s.fill((np.hypot(XX - a[0], YY - a[1]) < 2.1).astype(np.float32), R.SHU, .70 - (XX - a[0] + YY - a[1]) * .08, line=.6)
+    return s.edge()
+
+
+ITEMS['hatashijou'] = letter
+for _h in HOSHI:
+    ITEMS['hatashijou_' + _h] = (lambda h: lambda: letter(h))(_h)

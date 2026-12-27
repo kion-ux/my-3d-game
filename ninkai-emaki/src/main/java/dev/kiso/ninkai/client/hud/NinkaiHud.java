@@ -108,6 +108,13 @@ public final class NinkaiHud {
         return Hud.headerBottom;
     }
 
+    /** 画面上の中央に自前の帯を出す時、その下端を毎フレーム知らせる（0=無し）。題字や崩しの札がその下へよける */
+    public static void reserveTop(float bottom) {
+        reserved = bottom;
+    }
+
+    static float reserved;
+
     public static float headerRight() {
         return Hud.headerRight;
     }

@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "AWA",
+  "WSW",
+  " W "
+ ],
+ "key": {
+  "A": {
+   "item": "ninkai:youkai_no_akashi"
+  },
+  "W": {
+   "item": "ninkai:washi"
+  },
+  "S": {
+   "item": "ninkai:shuniku"
+  }
+ },
+ "result": {
+  "id": "ninkai:hatashijou",
+  "count": 1
+ }
+}

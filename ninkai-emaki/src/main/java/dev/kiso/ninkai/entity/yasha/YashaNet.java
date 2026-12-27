@@ -33,7 +33,31 @@ public final class YashaNet {
         }
     }
 
+    /** 勝った知らせ（サーバー → 本人） */
+    public record Won(int star, boolean first) implements CustomPacketPayload {
+        public static final Type<Won> TYPE = new Type<>(NkId.of("yasha_won"));
+        static final StreamCodec<ByteBuf, Won> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Won::star, ByteBufCodecs.BOOL, Won::first, Won::new);
+
+        @Override
+        public Type<Won> type() {
+            return TYPE;
+        }
+    }
+
+    /** 灯した星（サーバー → 本人） */
+    public record Stars(int lit) implements CustomPacketPayload {
+        public static final Type<Stars> TYPE = new Type<>(NkId.of("yasha_stars"));
+        static final StreamCodec<ByteBuf, Stars> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Stars::lit, Stars::new);
+
+        @Override
+        public Type<Stars> type() {
+            return TYPE;
+        }
+    }
+
     /** クライアントが差し込む */
+    public static Consumer<Stars> lit = m -> {};
+    public static Consumer<Won> victory = m -> {};
     public static Consumer<Say> heard = m -> {};
 
     private YashaNet() {}
@@ -42,9 +66,19 @@ public final class YashaNet {
         PacketDistributor.sendToPlayer(to, new Say(who.getId(), key));
     }
 
+    static void won(ServerPlayer to, Hoshi h, boolean first) {
+        PacketDistributor.sendToPlayer(to, new Won(h.ordinal(), first));
+    }
+
+    static void stars(ServerPlayer to) {
+        PacketDistributor.sendToPlayer(to, new Stars(YashaRecord.of(to).lit()));
+    }
+
     static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("1");
         r.playToClient(Say.TYPE, Say.CODEC, (m, c) -> heard.accept(m));
+        r.playToClient(Won.TYPE, Won.CODEC, (m, c) -> victory.accept(m));
+        r.playToClient(Stars.TYPE, Stars.CODEC, (m, c) -> lit.accept(m));
         r.playToServer(Skip.TYPE, Skip.CODEC, (m, c) -> {
             if (!(c.player() instanceof ServerPlayer p)) return;
             Kurai k = Kurai.of(p);

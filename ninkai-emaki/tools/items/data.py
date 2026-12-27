@@ -240,6 +240,8 @@ def loot():
     inject('mob_boss', [E + e for e in ('elder_guardian', 'warden', 'wither')], [pool(1, scroll('', 'a', 'a', 3), scroll('', 's', 's', 2)), pool(1, it('zenisashi', 1, 3))], True)
     import soubi_data
     soubi_data.loot()
+    import yasha_data
+    yasha_data.loot()
     write(f'{DATA}/neoforge/loot_modifiers/global_loot_modifiers.json', {'replace': False, 'entries': GLM})
 
 
@@ -274,5 +276,8 @@ def main(names):
     import soubi_data
     soubi_data.models()
     soubi_data.recipes()
+    import yasha_data
+    yasha_data.models()
+    yasha_data.recipes()
     soubi_data.tags()
     print(f'[items] レシピ {len(MADE)} 戦利品 {len(GLM)}')

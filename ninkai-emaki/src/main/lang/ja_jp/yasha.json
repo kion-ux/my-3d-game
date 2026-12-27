@@ -34,5 +34,22 @@
  "yasha.ninkai.shinotsuki.win": "晴れた日に、\nまたおいで。",
  "yasha.ninkai.shinotsuki.alone": "……雨宿りか。\n待つのは慣れている。",
  "yasha.ninkai.shinotsuki.wakare1": "雨、\n上がる。",
- "yasha.ninkai.shinotsuki.wakare2": "いい静けさを、\nありがとう。"
+ "yasha.ninkai.shinotsuki.wakare2": "いい静けさを、\nありがとう。",
+ "item.ninkai.hatashijou": "七星の果たし状",
+ "item.ninkai.hatashijou.mumei": "名はまだ浮かんでいない。手にした者の星を待っている。",
+ "item.ninkai.hatashijou.hoshi": "%1$s の星　%2$s",
+ "item.ninkai.hatashijou.meyasu": "忍レベル %s が目安",
+ "item.ninkai.hatashijou.honki": "一度勝った相手。次は、本気で来る。",
+ "item.ninkai.hatashijou.tsukaikata": "夜、空の見える広い所で使う。負けても手元に戻る。",
+ "item.ninkai.hatashijou.mada": "その名は、滲んで読めない。まだ来る時ではない。",
+ "item.ninkai.hatashijou.muttsu": "六つの星が灯るまで、その名は来ない。",
+ "item.ninkai.hatashijou.tatakai": "近くで、もう果たし合いが始まっている。",
+ "item.ninkai.hatashijou.sora": "星の見える、空の下で開こう。",
+ "item.ninkai.hatashijou.yoru": "星は、夜にしか読めない。",
+ "item.ninkai.hatashijou.semai": "ここは狭い。もっと開けた所へ。",
+ "yasha.ninkai.tomoru": "%s の星が灯った",
+ "yasha.ninkai.futatabi": "%s に、また勝った",
+ "yasha.ninkai.kazu": "七つのうち、%1$s つ",
+ "yasha.ninkai.hokuto": "北斗を継ぐ者",
+ "yasha.ninkai.hokushin": "七つの星が揃い、北辰があなたの上に立つ"
 }

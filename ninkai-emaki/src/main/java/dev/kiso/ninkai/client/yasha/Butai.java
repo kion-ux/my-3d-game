@@ -38,6 +38,11 @@ public abstract class Butai {
     /** 芸が始まった（0 は素に戻った） */
     protected void move(int m, int late) {}
 
+    /** 体力の帯を出してよいか */
+    protected boolean obi() {
+        return scene == Scene.FIGHT || scene == Scene.SHIFT || scene == Scene.BOW;
+    }
+
     protected void tick() {}
 
     /** 消えた・遠ざかった */

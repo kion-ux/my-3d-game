@@ -15,6 +15,11 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import dev.kiso.ninkai.ninja.NinjaLogic;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,7 +49,9 @@ public final class Kurai {
     private final Set<UUID> members = new HashSet<>(), skips = new HashSet<>(), lost = new HashSet<>();
     private final Map<UUID, int[]> crouch = new HashMap<>();
     private int away, shiftTo, eff, clock;
-    private boolean over;
+    private boolean over, won;
+    /** 果たし状を燃やした者。命令で呼んだ時は null */
+    @Nullable private UUID owner;
 
     private Kurai(ServerLevel level, Yakusha role, Vec3 center) {
         this.level = level;
@@ -78,6 +85,12 @@ public final class Kurai {
         if (!level.addFreshEntity(y)) return null;
         ALL.put(y.getUUID(), k);
         return k;
+    }
+
+    /** この一戦は、この人の果たし状で始まった */
+    void paid(ServerPlayer p) {
+        owner = p.getUUID();
+        YashaRecord.of(p).lend(role.star);
     }
 
     private static float yaw(Vec3 from, Vec3 to) {
@@ -175,7 +188,10 @@ public final class Kurai {
             case BURN -> {
                 if (t == BURN - 10) s.setting();
                 if (here.isEmpty()) dismiss();
-                else if (t >= BURN) to(Yasha.Scene.ARRIVAL);
+                else if (t >= BURN) {
+                    for (ServerPlayer p : here) YashaRecord.of(p).see(role.star);
+                    to(Yasha.Scene.ARRIVAL);
+                }
             }
             case ARRIVAL -> {
                 s.arriving(t);
@@ -201,6 +217,7 @@ public final class Kurai {
             }
             case FAREWELL -> {
                 s.farewell(t);
+                if (t == role.farewellTicks() - 40) reward();
                 if (t >= role.farewellTicks()) close();
             }
             case LEAVE -> {
@@ -327,9 +344,30 @@ public final class Kurai {
 
     void won(LivingEntity by) {
         if (who.scene() != Yasha.Scene.FIGHT) return;
+        won = true;
         calm();
         who.setMove(0, 0);
         to(Yasha.Scene.FAREWELL);
+    }
+
+    /** 星が灯り、褒美が渡る。初めてなら得物、二度目からは証と巻物。稽古（平和な世界）では、星も品も無い */
+    private void reward() {
+        if (who.sparring()) return;
+        for (ServerPlayer p : present()) {
+            YashaRecord r = YashaRecord.of(p);
+            boolean first = !r.lit(role.star);
+            List<ItemStack> gifts = new ArrayList<>();
+            if (first) {
+                r.light(p, r.lit() | role.star.bit());
+                gifts.add(role.reward());
+            }
+            LootParams q = new LootParams.Builder(level).withParameter(LootContextParams.THIS_ENTITY, who).withParameter(LootContextParams.ORIGIN, who.position()).withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().playerAttack(p))
+                .withOptionalParameter(LootContextParams.LAST_DAMAGE_PLAYER, p).withLuck(who.serious() ? 2 : p.getLuck()).create(LootContextParamSets.ENTITY);
+            if (!first) gifts.addAll(level.getServer().reloadableRegistries().getLootTable(role.loot()).getRandomItems(q));
+            for (ItemStack i : gifts) p.getInventory().placeItemBackInInventory(i);
+            NinjaLogic.addExp(p, role.star.level * (first ? 60 : who.serious() ? 34 : 20));
+            YashaNet.won(p, role.star, first);
+        }
     }
 
     /** 相手が去る */
@@ -346,6 +384,12 @@ public final class Kurai {
         over = true;
         ALL.remove(who.getUUID());
         who.discard();
+        if (owner != null && level.getServer().getPlayerList().getPlayer(owner) instanceof ServerPlayer p) {
+            YashaRecord r = YashaRecord.of(p);
+            // 勝てば果たし状は灰のまま。それ以外は手元に戻る（倒れている者には、起き上がった時に）
+            if (won && !who.sparring()) r.settle();
+            else r.giveBack(p);
+        }
     }
 
     /** 見せ場なしで今すぐ終える（命令・世界が閉じる時） */

@@ -62,7 +62,7 @@ public final class Ame {
             v = new float[n];
             s = new float[n];
             for (int i = 0; i < n; i++) {
-                u[i] = (float) ((r.nextFloat() * 2 - 1) * Ito.LONG);
+                u[i] = (float) ((r.nextFloat() * 2 - 1) * ito.half());
                 v[i] = r.nextFloat() * (0.4F + 0.6F * r.nextFloat()) * 3.4F + 0.05F;
                 s[i] = r.nextFloat();
             }
@@ -264,7 +264,7 @@ public final class Ame {
         Ito i = s.ito;
         float cut = t - s.life, open = Mth.clamp(t / 10F, 0, 1);
         for (int q = 0; q < s.u.length; q++) {
-            float in = Mth.clamp((open * 1.3F * (float) Ito.LONG - Math.abs(s.u[q])) / 2F, 0, 1);
+            float in = Mth.clamp((open * 1.3F * (float) i.half() - Math.abs(s.u[q])) / 2F, 0, 1);
             if (in <= 0) continue;
             float side = (s.v[q] - 1.2F) * i.tilt() * 0.35F, x = (float) (i.at().x + i.dir().x * s.u[q] - i.dir().z * side - c.x), y = (float) (i.at().y + s.v[q] - c.y), z = (float) (i.at().z + i.dir().z * s.u[q] + i.dir().x * side - c.z);
             float dist = Mth.sqrt(x * x + y * y + z * z), a = in * Mth.clamp((dist - 0.4F) / 0.6F, 0, 1), size = 0.034F + 0.030F * s.s[q];

@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.entity.yasha;
 
+import dev.kiso.ninkai.entity.yasha.shino.Amayami;
 import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.combat.melee.MeleeMove;
 import dev.kiso.ninkai.combat.melee.MeleeStyle;
@@ -29,9 +30,12 @@ public final class YashaItems {
     /** 篠突の長刀「雨止み」 */
     public static final DeferredItem<Buki> AMAYAMI = blade("amayami", 9, 1.5, 0.35, () -> YashaItems.AMAYAMI_STYLE);
 
+    /** 七星の果たし状 */
+    public static final DeferredItem<HatashijouItem> HATASHIJOU = letter();
+
     static final MeleeStyle AMAYAMI_STYLE = MeleeStyles.register(MeleeStyle.of("amayami").priority(20).item(AMAYAMI).like(BukiStyles.KATANA).edge("item_r:5,31").whoosh("buki.swing_katana").color(0xDCEFF6)
         .charged(MeleeMove.charged("sword_tame", Hit.Style.SLASH).power(2.1).reach(5.4).arc(110).step(1.0).track(9).crowd(1).knockback(0.15).launch(0.05).stamina(9).whoosh("yasha.shino.nuku"))
-        .build());
+        .hooks(new Amayami()).build());
 
     private YashaItems() {}
 
@@ -47,6 +51,12 @@ public final class YashaItems {
             }
         }, new Item.Properties().attributes(a.build()).rarity(Rarity.EPIC).fireResistant());
         NkTabs.TOOLS.add(i::toStack);
+        return i;
+    }
+
+    private static DeferredItem<HatashijouItem> letter() {
+        DeferredItem<HatashijouItem> i = NkItems.ITEMS.registerItem("hatashijou", HatashijouItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.RARE).fireResistant());
+        NkTabs.TOOLS.add(() -> HatashijouItem.of(Hoshi.DONROU));
         return i;
     }
 

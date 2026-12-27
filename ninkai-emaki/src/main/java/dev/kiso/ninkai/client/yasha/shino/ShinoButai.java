@@ -57,6 +57,7 @@ public final class ShinoButai extends Butai {
     }
 
     static void register() {
+        AmayamiFx.register();
         FxRegistry.register("yasha/shino/ito", c -> {
             int n = Math.round(c.param(1, 3)), life = Math.round(c.param(2, 68));
             for (Ito i : Ito.draw(c.pos, Math.round(c.param(0, 0)), n)) {
@@ -72,7 +73,7 @@ public final class ShinoButai extends Butai {
             fumi(c, c.pos, 0.45F * k);
         }));
         FxRegistry.register("yasha/shino/owari", c -> {
-            if (YashaClient.butai(c.entity()) instanceof ShinoButai b) b.owari(Math.round(c.param(0, 13)));
+            if (YashaClient.stage(c.entity()) instanceof ShinoButai b) b.owari(Math.round(c.param(0, 13)));
         });
         FxRegistry.register("yasha/shino/fumi", c -> fumi(c, c.pos, 1));
     }
@@ -125,6 +126,12 @@ public final class ShinoButai extends Butai {
             }
             case LEAVE -> Ame.rain(0);
         }
+    }
+
+    /** 最後の一太刀の間は、帯も消える。見る物は相手だけ */
+    @Override
+    protected boolean obi() {
+        return super.obi() && move != ShinoShibai.OWARI;
     }
 
     @Override
@@ -511,15 +518,15 @@ public final class ShinoButai extends Butai {
 
     /** 筋の面そのもの。粒の間に、ごく薄く光の膜が張り、斬れる瞬間に一本の白になる */
     private static void suji(FxContext c, Ito i, int life) {
-        Vec3 a = i.at().add(i.dir().scale(-Ito.LONG)), b = i.at().add(i.dir().scale(Ito.LONG));
+        Vec3 a = i.at().add(i.dir().scale(-i.half())), b = i.at().add(i.dir().scale(i.half()));
         FxGround g = c.ground(13);
         c.draw(life + 14, (d, t, age) -> {
             float in = CoreCurve.out(age / 12F), cut = age - life, warn = Mth.clamp((cut + 12) / 12F, 0, 1);
-            Vec3 m = i.at(), p = m.add(i.dir().scale(-Ito.LONG * in)), q = m.add(i.dir().scale(Ito.LONG * in));
+            Vec3 m = i.at(), p = m.add(i.dir().scale(-i.half() * in)), q = m.add(i.dir().scale(i.half() * in));
             if (cut < 0) {
                 float side = i.tilt() * 0.35F;
                 d.at(m).cloth(MAKU.alpha((0.09F + 0.10F * warn) * in), 24, 5, (u, v, n) -> {
-                    double s = (u * 2 - 1) * Ito.LONG * in, h = v * 2.9 - 0.05, w = (h - 1.2) * side;
+                    double s = (u * 2 - 1) * i.half() * in, h = v * 2.9 - 0.05, w = (h - 1.2) * side;
                     n.set((float) (i.dir().x * s - i.dir().z * w), (float) h, (float) (i.dir().z * s + i.dir().x * w));
                 });
             }

@@ -1,5 +1,12 @@
 package dev.kiso.ninkai.client.yasha;
 
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.renderer.item.ItemProperties;
+import dev.kiso.ninkai.util.NkId;
+import dev.kiso.ninkai.entity.yasha.YashaItems;
+import dev.kiso.ninkai.entity.yasha.HatashijouItem;
+import dev.kiso.ninkai.client.hud.NinkaiHud;
 import dev.kiso.ninkai.client.camera.CameraCinematic;
 import dev.kiso.ninkai.client.model.NkClipEvents;
 import dev.kiso.ninkai.client.model.NkWearables;
@@ -30,12 +37,6 @@ public final class YashaClient {
     private static final Map<Hoshi, Kao> FACES = new EnumMap<>(Hoshi.class);
     private static final Map<Integer, Butai> STAGES = new HashMap<>();
 
-    /** その夜叉の舞台。見えていなければ null */
-    @javax.annotation.Nullable
-    public static Butai butai(@javax.annotation.Nullable net.minecraft.world.entity.Entity who) {
-        return who == null ? null : STAGES.get(who.getId());
-    }
-
     private YashaClient() {}
 
     public static void init(IEventBus modBus, ModContainer container) {
@@ -56,9 +57,24 @@ public final class YashaClient {
         Hokuto.init();
         Mizukagami.init(modBus);
         Kyoku.init();
+        HoshiObi.init(modBus);
+        YashaNet.lit = m -> Hokuto.lit(m.lit());
+        YashaNet.victory = m -> {
+            Hoshi h = Hoshi.at(m.star());
+            NinkaiHud.notice(NinkaiHud.Seal.TITLE, Component.translatable(m.first() ? "yasha.ninkai.tomoru" : "yasha.ninkai.futatabi", h.title()), Component.translatable("yasha.ninkai.kazu", Integer.bitCount(Hokuto.mine()), Hoshi.ALL.length));
+            if (m.first() && Hokuto.mine() == Hoshi.FULL) NinkaiHud.notice(NinkaiHud.Seal.TITLE, Component.translatable("yasha.ninkai.hokuto"), Component.translatable("yasha.ninkai.hokushin"));
+        };
+        HatashijouItem.viewer = Hokuto::mine;
+        modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(() -> ItemProperties.register(YashaItems.HATASHIJOU.get(), NkId.of("hoshi"), (stack, level, holder, seed) -> {
+            Hoshi h = HatashijouItem.star(stack);
+            return h == null ? 0 : (h.ordinal() + 1) / 10F;
+        })));
         Serifu.init();
         bus.addListener(ClientTickEvent.Post.class, e -> tick(Minecraft.getInstance()));
-        bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
+        bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+            clear();
+            Hokuto.lit(0);
+        });
         // 登場の間は動けない。X か左シフトで飛ばせる
         bus.addListener(MovementInputUpdateEvent.class, e -> {
             if (!watching()) return;
@@ -84,9 +100,17 @@ public final class YashaClient {
         return false;
     }
 
+    /** その夜叉の舞台。見えていなければ null */
     @Nullable
-    public static Butai stage(Entity y) {
-        return STAGES.get(y.getId());
+    public static Butai stage(@Nullable Entity y) {
+        return y == null ? null : STAGES.get(y.getId());
+    }
+
+    /** 自分が居合わせている舞台 */
+    @Nullable
+    static Butai nearest() {
+        for (Butai b : STAGES.values()) if (b.alive() && b.mine()) return b;
+        return null;
     }
 
     private static void tick(Minecraft mc) {
@@ -119,6 +143,7 @@ public final class YashaClient {
         Hokuto.clear();
         Mizukagami.clear();
         Kyoku.clear();
+        HoshiObi.clear();
         Serifu.clear();
     }
 }

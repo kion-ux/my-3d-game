@@ -34,5 +34,22 @@
  "yasha.ninkai.shinotsuki.win": "Come again on a clear day.",
  "yasha.ninkai.shinotsuki.alone": "...Sheltering? I am used to waiting.",
  "yasha.ninkai.shinotsuki.wakare1": "The rain lifts.",
- "yasha.ninkai.shinotsuki.wakare2": "Thank you for such a fine silence."
+ "yasha.ninkai.shinotsuki.wakare2": "Thank you for such a fine silence.",
+ "item.ninkai.hatashijou": "Challenge of the Seven Stars",
+ "item.ninkai.hatashijou.mumei": "No name has surfaced yet. It waits for the star of whoever holds it.",
+ "item.ninkai.hatashijou.hoshi": "Star %1$s - %2$s",
+ "item.ninkai.hatashijou.meyasu": "For ninja level %s or so",
+ "item.ninkai.hatashijou.honki": "You have beaten this one before. Next time they come in earnest.",
+ "item.ninkai.hatashijou.tsukaikata": "Use at night, in the open, under the sky. Returned if you lose.",
+ "item.ninkai.hatashijou.mada": "The name is blurred. It is not time yet.",
+ "item.ninkai.hatashijou.muttsu": "That name comes only once six stars are lit.",
+ "item.ninkai.hatashijou.tatakai": "A duel is already under way nearby.",
+ "item.ninkai.hatashijou.sora": "Open it under the sky, where the stars can see.",
+ "item.ninkai.hatashijou.yoru": "Stars can only be read at night.",
+ "item.ninkai.hatashijou.semai": "Too cramped here. Find open ground.",
+ "yasha.ninkai.tomoru": "The star %s is lit",
+ "yasha.ninkai.futatabi": "%s, beaten once more",
+ "yasha.ninkai.kazu": "%1$s of seven",
+ "yasha.ninkai.hokuto": "Heir to the Dipper",
+ "yasha.ninkai.hokushin": "All seven burn, and the pole star stands above you"
 }

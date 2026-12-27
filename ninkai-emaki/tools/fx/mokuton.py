@@ -5,6 +5,9 @@
 
 fx_mesh/mokuton/juhi    樹皮。縦に裂けた板が重なる。R=高さ
 fx_mesh/mokuton/maku    樹獅子の幕に葺く青葉 8 種と、下地の葉陰。固有の色を持つ
+fx_mesh/mokuton/take    竹の稈・筍の皮・切り口・笹の枝。固有の色を持つ
+fx_mesh/mokuton/nemu    合歓の木肌・羽の葉・花の刷毛・花の糸。固有の色を持つ
+fx_mesh/mokuton/sakura  枝垂れ桜の花の枝・房・花びら・木肌。固有の色を持つ
 fx_mesh/mokuton/konoha  葉の房が 4×2。桜 青葉 紅葉 ちぎれた葉 / 合歓の羽 合歓の花 竹の葉 若葉。R=明暗 B=欠ける順 A=形
 """
 import math
@@ -234,6 +237,257 @@ def ramp3(t, c):
     return np.stack([np.interp(t, np.linspace(0, 1, len(c)), c[:, k]) for k in range(3)], -1)
 
 
+def yaiba_ha(im, x0, y0, an, L, w, cols, rng):
+    """笹の葉を1枚。根元が細くすぼまり、先は針のように尖る。中の筋で裏表に折れて見える"""
+    d = ImageDraw.Draw(im)
+    dx, dy = math.cos(an), math.sin(an)
+    nx, ny = -dy, dx
+    bend = rng.uniform(-.10, .16) * L
+    P = []
+    for i in range(9):
+        t = i / 8
+        q = w * (math.sin(math.pi * min(1, t * 1.25 + .06) ** .8) if t < .7 else (1 - t) / .3 * .92) * (1 if t > .04 else .3)
+        P.append((x0 + dx * L * t, y0 + dy * L * t + bend * t * t, max(0, q)))
+    up = [(x + nx * q, y + ny * q) for x, y, q in P]
+    dn = [(x - nx * q, y - ny * q) for x, y, q in P]
+    mid = [(x, y) for x, y, _ in P]
+    a, b, c = cols
+    d.polygon(up + mid[::-1], fill=a)
+    d.polygon(mid + dn[::-1], fill=b)
+    d.line(mid[:-1], fill=c, width=1)
+
+
+def sasa(seed, kind):
+    """笹の一枝 64×64。根元は下の中央"""
+    n, S = 64, 4
+    rng = np.random.default_rng(seed)
+    im = Image.new('RGBA', (n * S, n * S), (60, 104, 36, 0))
+    G = [((44, 88, 34), (74, 128, 42), (140, 176, 82)), ((62, 116, 38), (104, 160, 52), (186, 210, 112)), ((86, 142, 44), (142, 190, 66), (220, 232, 146)), ((34, 70, 34), (56, 104, 40), (112, 150, 74))]
+    col = lambda k: tuple((*c, 255) for c in G[k])
+    d = ImageDraw.Draw(im)
+    tw = [(32, 63), (32.6, 48), (31, 34), (33, 20)] if kind < 2 else [(32, 63), (30, 50), (33, 37), (31, 27)]
+    d.line([(x * S, y * S) for x, y in tw], fill=(112, 128, 52, 255), width=int(1.3 * S))
+    # 枝の節ごとに、指をひらいた手のような四、五枚
+    fans = {0: [(.30, 3), (.62, 4), (1, 5)], 1: [(.42, 4), (.80, 4), (1, 4)], 2: [(.2, 3), (.48, 4), (.74, 4), (1, 5)]}[kind]
+    for f, (u, m) in enumerate(fans):
+        k = u * (len(tw) - 1)
+        i = min(len(tw) - 2, int(k))
+        x, y = (tw[i][j] + (tw[i + 1][j] - tw[i][j]) * (k - i) for j in (0, 1))
+        s = 1 if f % 2 else -1
+        for j in range(m):
+            q = (j / (m - 1) - .5) if u >= 1 else (j / (m - 1))
+            an = -math.pi / 2 + (q * 2.5 if u >= 1 else s * (.55 + 1.5 * q)) + rng.uniform(-.1, .1)
+            L = rng.uniform(19, 27) * (1 - .25 * abs(q)) * (.92 if kind == 2 else 1)
+            yaiba_ha(im, x * S, y * S, an, L * S, rng.uniform(2.1, 2.9) * S, col([3, 0, 1, 2][(j + f + int(rng.integers(0, 2))) % 4]), rng)
+    a = np.asarray(im.convert('RGBA')).astype(float) / 255
+    al = a[..., 3:4]
+    q = lambda z: z.reshape(n, S, n, S, -1).mean((1, 3))
+    A = q(al)
+    C = q(a[..., :3] * al) / np.maximum(A, 1e-4)
+    C[A[..., 0] < .02] = (.24, .40, .16)
+    return np.concatenate([C, (A > .42).astype(float)], -1)
+
+
+def take():
+    """竹。左上=稈(節から節まで、横は一回り) その右=筍の皮と切り口 残り=笹の枝が三つ"""
+    n = 128
+    out = np.zeros((n, n, 4))
+    out[..., :3] = (.30, .46, .18)
+    rng = np.random.default_rng(42)
+    # 稈: 縦に細い繊維、節の下は白い粉、節は黒い輪
+    y, x = np.mgrid[0:64, 0:32].astype(float)
+    fib = np.repeat(rng.random((1, 32)), 64, 0) * .5 + np.repeat(np.repeat(rng.random((8, 32)), 8, 0), 1, 1) * .5
+    v = .52 + .16 * (fib - .5) + .10 * np.sin(x / 32 * 2 * math.pi + 1) * .4
+    v += np.where(rng.random((64, 32)) < .02, -.12, 0)
+    g = ramp3(np.clip(v, 0, 1), (0x22461E, 0x5C8E34, 0xB0CC68))
+    kona = np.clip(1 - np.abs(y - 6) / 7, 0, 1) * (.55 + .25 * fib)            # 節のすぐ下（絵では上端）の白い粉
+    g += (np.array((205, 218, 186)) / 255 - g) * kona[..., None] * .8
+    ki = np.clip((y - 40) / 40, 0, 1) * .5                                       # 根元側はやや黄ばむ
+    g += (np.array((164, 168, 74)) / 255 - g) * ki[..., None]
+    for yy, k in ((0, .42), (1, .70), (62, .74), (63, .34)):
+        g[yy] *= k
+    out[0:64, 0:32, :3], out[0:64, 0:32, 3] = g, 1
+    # 筍の皮: 黒い斑の散った茶の皮が重なる
+    y, x = np.mgrid[0:64, 0:16].astype(float)
+    v = .5 + .35 * (((y + 4 * np.abs((x % 8) - 4)) % 16) / 16 - .5) + .12 * (rng.random((1, 16)) - .5)
+    g = ramp3(np.clip(v, 0, 1), (0x3A241A, 0x865C36, 0xD6B070))
+    g[rng.random((64, 16)) < .10] *= .45
+    out[0:64, 32:48, :3], out[0:64, 32:48, 3] = g, 1
+    # 切り口: 淡い身、外は青い皮、中は空
+    y, x = np.mgrid[0:16, 0:16] - 7.5
+    r = np.hypot(x, y) / 8
+    g = ramp3(np.clip(.95 - .25 * np.abs(r - .72) * 3, 0, 1), (0x786E3C, 0xDED094, 0xFCF4CE))
+    g[r < .46] = np.array((70, 62, 38)) / 255
+    g[r > .92] = np.array((96, 140, 58)) / 255
+    out[0:16, 48:64, :3], out[0:16, 48:64, 3] = g, 1
+    out[0:64, 64:128], out[64:128, 64:128], out[64:128, 0:64] = sasa(5, 0), sasa(11, 1), sasa(23, 2)
+    im = Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA')
+    im.save(os.path.join(ROOT, 'take.png'))
+    return im
+
+
+def suji(n, S, lines, lum=1.0):
+    """細い糸の束を 1 ドットの線で描く。lines=[(点の並び, 根の色, 先の色, 先の粒の色)]"""
+    out = np.zeros((n, n, 4))
+    for pts, c0, c1, dot in lines:
+        P = np.array(pts, float)
+        L = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+        for d in np.arange(0, L[-1], .5):
+            x, y, t = np.interp(d, L, P[:, 0]), np.interp(d, L, P[:, 1]), d / L[-1]
+            if 0 <= int(y) < n and 0 <= int(x) < n:
+                out[int(y), int(x)] = (*(np.array(c0) * (1 - t) + np.array(c1) * t) / 255 * lum, 1)
+        x, y = P[-1]
+        if 0 <= int(y) < n and 0 <= int(x) < n:
+            out[int(y), int(x)] = (*np.array(dot) / 255, 1)
+    return out
+
+
+def nemu():
+    """合歓。左上=木肌(横は一回り) 右上=羽の葉の一枝(左が付け根) 左下=上から見た花の刷毛 右下=横から見た花の刷毛 中ほど=こぼれた花の糸と蕾"""
+    n = 128
+    out = np.zeros((n, n, 4))
+    out[:64, :, :3], out[64:, :, :3] = (.24, .42, .22), (.97, .66, .74)
+    rng = np.random.default_rng(64)
+    # 木肌: 灰みの薄い茶。横長の皮目が点々とある
+    y, x = np.mgrid[0:64, 0:32].astype(float)
+    v = .50 + .22 * (pick(lattice(rng, 8, 3, 64), x * 2, y) - .5) + .14 * (np.repeat(rng.random((1, 32)), 64, 0) - .5)
+    for _ in range(34):
+        cx, cy, w = rng.integers(0, 32), rng.integers(1, 63), rng.integers(1, 4)
+        for k in range(-w, w + 1):
+            v[cy, (cx + k) % 32] += .26
+            v[cy + 1, (cx + k) % 32] -= .16
+    g = ramp3(np.clip(v, 0, 1), (0x3A2E28, 0x84705C, 0xCDBB9C))
+    out[:64, :32, :3], out[:64, :32, 3] = g, 1
+    # 羽の葉: 細い軸の両側に、鎌の形の小葉が対に並ぶ
+    im = np.zeros((24, 96, 4))
+    im[..., :3] = (.24, .42, .22)
+    PAL = [((38, 84, 52), (70, 128, 66), (142, 188, 96)), ((48, 100, 58), (92, 150, 74), (176, 212, 118))]
+    for k in range(23):
+        x0 = 3 + 4 * k
+        L = 10.4 * math.sin(math.pi * min(1, (k + 2.2) / 25) ** .75) + 1
+        for s in (1, -1):
+            c = PAL[(k + (s > 0)) % 2]
+            for q in range(int(L) + 1):
+                yy = 12 + q if s > 0 else 11 - q
+                xx = x0 + int(q * q * .022)
+                w = 3 if q < L - 2 else 2 if q < L - .6 else 1
+                for j in range(w):
+                    if 0 <= yy < 24 and xx + j < 96:
+                        im[yy, xx + j] = (*np.array(c[2] if j == 0 and s < 0 or j == 0 and q < 3 else c[1] if j < 2 else c[0]) / 255, 1)
+    im[11:13, 0:94] = (*np.array((150, 156, 88)) / 255, 1)
+    out[0:24, 32:128] = im
+    # 花の刷毛: 根は乳白、先へ薄紅、先に金の粒
+    WH, PK, RO, KIN = (255, 248, 240), (250, 150, 178), (232, 84, 132), (255, 236, 170)
+    lines = []
+    for i in range(46):
+        a = math.radians(rng.uniform(-82, 82))
+        L = min(rng.uniform(40, 54) * (1 - .10 * abs(a)), 30 / max(.2, abs(math.sin(a))))
+        b = rng.uniform(-.16, .16)
+        lines.append(([(32 + math.sin(a + b * t * t) * L * t, 60 - math.cos(a + b * t * t) * L * t) for t in np.linspace(.05, 1, 7)], WH, RO if i % 3 else PK, KIN))
+    out[64:, 64:] = np.where(suji(64, 1, lines)[..., 3:] > 0, suji(64, 1, lines), out[64:, 64:])
+    lines = []
+    for i in range(54):
+        a, b = i * 2.39996, rng.uniform(-.25, .25)
+        L = rng.uniform(20, 30)
+        lines.append(([(32 + math.cos(a + b * t) * L * t, 32 + math.sin(a + b * t) * L * t) for t in np.linspace(.04, 1, 6)], WH, RO if i % 3 else PK, KIN))
+    q = suji(64, 1, lines)
+    out[64:, :64] = np.where(q[..., 3:] > 0, q, out[64:, :64])
+    # こぼれた糸 32×8 と、蕾 16×16
+    q = np.zeros((8, 32, 4))
+    q[..., :3] = (.97, .66, .74)
+    for x in range(2, 30):
+        yy = int(round(4 + 2.4 * math.sin(x * .16 + .4)))
+        t = (x - 2) / 27
+        q[yy, x] = (*(np.array(WH) * (1 - t) + np.array(RO) * t) / 255, 1)
+    q[int(round(4 + 2.4 * math.sin(30 * .16 + .4))) - 1:, 29:31, 3] = q[int(round(4 + 2.4 * math.sin(30 * .16 + .4))) - 1:, 29:31, 3] * 0
+    q[3:5, 29:31] = (*np.array(KIN) / 255, 1)
+    out[32:40, 32:64] = q
+    im = Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA')
+    im.save(os.path.join(ROOT, 'nemu.png'))
+    return im
+
+
+def ouka(out, cx, cy, r, an, lum, rng, squash=1.0):
+    """五弁の桜を一輪。花びらの先は割れ、芯は紅、蕊は黄。lum=明るさ 0..1"""
+    H, W = out.shape[:2]
+    y, x = np.mgrid[0:H, 0:W].astype(float)
+    dx, dy = x - cx, (y - cy) / squash
+    d, a = np.hypot(dx, dy) / r, np.arctan2(dy, dx) - an
+    k = (a / (2 * math.pi / 5)) % 1 - .5
+    edge = (1 - .55 * np.abs(k * 2) ** 2.4) * np.where(np.abs(k) < .10, .84 + 1.6 * np.abs(k), 1)
+    m = d < edge
+    v = np.clip(lum + .30 * (d - .4) - .5 * np.abs(k) ** 1.5 + .10 * np.cos(np.round(a / (2 * math.pi / 5)) * 1.7) - .10 * dy / r, 0, 1)
+    c = ramp3(v, (0xC4557E, 0xF08DAE, 0xFBC3D3, 0xFFEFF3))
+    core = np.clip(1 - d / .42, 0, 1)[..., None]
+    c = c * (1 - core * .8) + np.array((214, 60, 104)) / 255 * core * .8
+    out[m] = np.concatenate([c, np.ones((H, W, 1))], -1)[m]
+    if r > 3.4:
+        for j in range(5):
+            q = an + j * 2 * math.pi / 5 + .6
+            X, Y = int(round(cx + math.cos(q) * r * .36)), int(round(cy + math.sin(q) * r * .36 * squash))
+            if 0 <= X < W and 0 <= Y < H:
+                out[Y, X] = (1, .90, .62, 1)
+
+
+def sakura():
+    """枝垂れ桜。左=花の連なる枝(縦に繰り返せる) 中上=花の房 右上=花びら一枚と花一輪 中下=桜の木肌"""
+    n = 128
+    out = np.zeros((n, n, 4))
+    out[..., :3] = (.95, .62, .72)
+    rng = np.random.default_rng(310)
+    # 花の連なる枝 32×128。上下がつながるように、三つ重ねて描いて真ん中を取る
+    t = np.zeros((384, 32, 4))
+    t[..., :3] = (.95, .62, .72)
+    for y in range(384):
+        x = 16 + 1.6 * math.sin(y * 2 * math.pi / 64)
+        t[y, int(x) - 1:int(x) + 1] = (.30, .19, .17, 1)
+    F = [(rng.uniform(5.5, 26.5), rng.uniform(0, 128), rng.uniform(3.6, 5.4), rng.uniform(0, 6.28), rng.uniform(.30, .72), rng.uniform(.7, 1)) for _ in range(58)]
+    F.sort(key=lambda f: f[4])
+    for f in F:
+        for k in range(3):
+            y0 = f[1] + 128 * k
+            a, b = max(0, int(y0 - 8)), min(384, int(y0 + 9))
+            ouka(t[a:b], f[0], y0 - a, f[2], f[3], f[4], rng, f[5])
+    out[:, :32] = t[128:256]
+    # 花の房 64×64
+    q = np.zeros((64, 64, 4))
+    q[..., :3] = (.95, .62, .72)
+    F = []
+    for _ in range(74):
+        a, r = rng.uniform(0, 6.28), 25 * math.sqrt(rng.random())
+        F.append((32 + math.cos(a) * r, 32 + math.sin(a) * r * .86, rng.uniform(4.2, 6.6), rng.uniform(0, 6.28), np.clip(.62 - .012 * math.sin(a) * r * 1.2 + rng.uniform(-.16, .16), .12, .85), rng.uniform(.7, 1)))
+    F.sort(key=lambda f: f[4])
+    for f in F:
+        ouka(q, f[0], f[1], f[2], f[3], f[4], rng, f[5])
+    out[:64, 32:96] = q
+    # 花びら 16×16、花 32×32
+    y, x = np.mgrid[0:16, 0:16] - 7.5
+    d = np.hypot(x / 5.6, (y + .4) / 7.2)
+    m = (d < 1) & ~((np.abs(x) < 1.3) & (y < -5.0)) & (np.abs(x) < 1.4 + (7.4 - y) * .62)
+    c = ramp3(np.clip(.78 - .06 * (y + 2) - .05 * np.abs(x), 0, 1), (0xD8668E, 0xF6A2BC, 0xFFD6E2, 0xFFF6F8))
+    p = np.zeros((16, 16, 4))
+    p[..., :3] = (.97, .70, .79)
+    p[m] = np.concatenate([c, np.ones((16, 16, 1))], -1)[m]
+    out[:16, 96:112] = p
+    q = np.zeros((32, 32, 4))
+    q[..., :3] = (.97, .70, .79)
+    ouka(q, 15.5, 15.5, 14.5, -math.pi / 2, .66, rng)
+    out[16:48, 96:128] = q
+    # 木肌 32×64: 濃い茶に、横へ走る皮目
+    y, x = np.mgrid[0:64, 0:32].astype(float)
+    v = .42 + .26 * (pick(lattice(rng, 8, 4, 64), x * 2, y) - .5) + .10 * (np.repeat(rng.random((1, 32)), 64, 0) - .5)
+    for _ in range(26):
+        cx, cy, w = rng.integers(0, 32), rng.integers(1, 63), rng.integers(2, 7)
+        for k in range(-w, w + 1):
+            v[cy, (cx + k) % 32] += .30
+            v[cy + 1, (cx + k) % 32] -= .18
+    g = ramp3(np.clip(v, 0, 1), (0x1E1214, 0x553A36, 0xA68478))
+    out[64:, 32:64, :3], out[64:, 32:64, 3] = g, 1
+    im = Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA')
+    im.save(os.path.join(ROOT, 'sakura.png'))
+    return im
+
+
 def maku():
     """16×32 の葉が横に 8 枚（縦=付け根→先）。0-2 若葉 3-4 日に透けた葉 5 紅の差した新芽 6 影の葉 7 下地（葉陰。縦にくり返す）"""
     H, W = 32, 16
@@ -276,6 +530,7 @@ def maku():
 
 if __name__ == '__main__':
     a, b, m = juhi(), konoha(), maku()
+    take(), nemu(), sakura()
     if len(sys.argv) > 1:
         W = Image.new('RGB', (1100, 1120), (120, 150, 180))
         t = Image.merge('RGB', [a.getchannel('R')] * 3)

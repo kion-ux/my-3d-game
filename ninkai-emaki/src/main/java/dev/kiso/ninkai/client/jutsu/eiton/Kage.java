@@ -54,6 +54,11 @@ final class Kage {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, RenderLivingEvent.Post.class, Kage::ato);
     }
 
+    /** 姿を写し取っている最中か */
+    static boolean utsushiteiru() {
+        return utsushiteiru;
+    }
+
     static void shizumeru(Entity e, Fukasa f) {
         SHIZUMI.put(e.getId(), f);
     }

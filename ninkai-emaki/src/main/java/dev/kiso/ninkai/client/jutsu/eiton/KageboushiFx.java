@@ -90,7 +90,7 @@ final class KageboushiFx {
         public void render(FxDraw d, float partial) {
             Entity w = who();
             if (w == null || w.isRemoved() || w.isInvisible()) return;
-            float t = age + partial, now = ima(c.level, partial), out = 1 - e.fade(partial), sei = sei(c.level, partial);
+            float t = age + partial, now = ima(c.level, partial), out = e.fade(partial), sei = sei(c.level, partial);
             koma.addFirst(new Koma(t, Kage.utsushi(w, partial), w.getPosition(partial), w.getViewYRot(partial)));
             while (koma.size() > 2 && koma.getLast().t < t - 13) koma.removeLast();
             Fumikomi[] deru = DERU.get(w.getId());

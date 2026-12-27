@@ -19,7 +19,7 @@ public final class Kageba extends Jutsu {
     public static final int[] MA = {0, 3, 8};
     private static final float[] WARI = {0.28F, 0.28F, 0.52F};
     /** 刀身の長さ */
-    public static final float[] TAKE = {3.0F, 3.0F, 5.0F};
+    public static final float[] TAKE = {3.9F, 3.9F, 6.6F};
 
     public Kageba(Properties p) {
         super(p);
@@ -44,7 +44,7 @@ public final class Kageba extends Jutsu {
                 ctx.fx("ha", p).dir(ctx.forward()).scale(size).params(k, yami).send();
                 ctx.soundAt(p, k == 2 ? "eiton.kageba.oodachi" : "eiton.kageba.nuku", k == 2 ? 1.8F : 1.2F, 1F);
                 ctx.later(1, () -> {
-                    for (LivingEntity t : ctx.enemies(p.add(0, 0.6, 0), k == 2 ? 2.4 : 1.7)) Hit.of(ctx).share(WARI[k] * yami).from(p).slash().knockback(k == 2 ? 0.45 : 0.05).launch(k == 2 ? 0.62 : 0.10).apply(t);
+                    for (LivingEntity t : ctx.enemies(p.add(0, 0.6, 0), k == 2 ? 2.8 : 2.0)) Hit.of(ctx).share(WARI[k] * yami).from(p).slash().knockback(k == 2 ? 0.45 : 0.05).launch(k == 2 ? 0.62 : 0.10).apply(t);
                 });
             });
         }

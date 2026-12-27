@@ -508,3 +508,260 @@ def _(k):
     trees = mix(s, *[(wood(.4, 260 + 60 * i, 7200 + i, .06), .5 + .42 * i, .5) for i in range(5)])
     grit = grains(s, np.interp(t, [0, .4, 1.8, 3.4, s], [60, 420, 380, 110, 0]), 7250, 300, 3600, (.002, .018)) * .7
     return reverb(drive(roar + rocks + trees + grit, 1.6), 1.2, .14, hi=3000)
+
+
+# ---------------------------------------------------------------- 国引き
+def tsuna(s, seed, lo=70, hi=190, up=1.0):
+    """太い綱が軋む: 撚りが滑って、ぎしぎしと刻む"""
+    t = T(s)
+    r = rng(seed)
+    f = np.interp(t, [0, s * .6, s], [lo, hi, hi * .8]) * up
+    tick = (np.sin(2 * np.pi * np.cumsum(f * (1 + .25 * lp(noise(s, seed), 9))) / SR) > .93).astype(float)
+    tick = np.diff(tick, prepend=0).clip(0) * r.uniform(.5, 1, len(t))
+    body = np.zeros(len(t))
+    for q, g in ((420, 1.0), (760, .8), (1330, .5), (2400, .3)):
+        body += bp(tick, q * .86, q * 1.16) * g * 9
+    return body + bp(noise(s, seed + 1, .4), 900, 4200) * np.convolve(tick, np.ones(180) / 60, 'same') * .5
+
+
+def ooh(s, f0, seed, a=(430, 820, 2350), b=(720, 1150, 2500), at=.3, brk=1.0):
+    """腹から出す大勢の掛け声。母音は a から b へ開く"""
+    t = T(s)
+    r = rng(seed)
+    y = np.zeros(len(t))
+    for i in range(7):
+        det = r.uniform(.965, 1.035) * (1 if i % 3 else .5 if i else 1)
+        f = f0 * det * (1 + .05 * np.exp(-t / .05) + .012 * np.sin(2 * np.pi * (5 + r.random()) * t + i * 2) - .12 * np.clip((t - s * .55) / (s * .45), 0, 1))
+        y += np.roll(saw(f, seed=seed + i), n(r.uniform(0, .022)))
+    y = y / 7 + noise(s, seed + 40, .5) * .10
+    mv = np.clip((t - at * .5) / at, 0, 1)
+    out = np.zeros(len(t))
+    for k, (p, q, g, w) in enumerate(zip(a, b, (1, .8, .28), (.16, .13, .10))):
+        out += (bp(y, p * (1 - w), p * (1 + w)) * (1 - mv) + bp(y, q * (1 - w), q * (1 + w)) * mv) * g * 3
+    return out * brk
+
+
+def wadaiko(s, seed, f=74, g=1.0):
+    """胴の深い大太鼓"""
+    return (modes(s, np.array([1, 1.59, 2.14, 2.65, 3.3]) * f * 1.6, [.50, .30, .2, .13, .08], [1, .75, .5, .35, .2], seed, bend=.4, bend_tau=.03) + sine(glide(s, f * 1.9, f, .04)) * hit(s, .001, .34) * 1.0 + bp(noise(s, seed + 1), 500, 2800) * hit(s, .0004, .014)) * g
+
+
+def nami(s, seed, lo=240, hi=1500):
+    """寄せる波"""
+    t = T(s)
+    return tvf(noise(s, seed, .7), 130, np.interp(t, [0, s * .35, s], [lo, hi, lo * 1.4]), slope=12) * env(s, (0, 0), (s * .35, 1), (s, 0), curve=1.6)
+
+
+def kamome(seed, up=1.0):
+    """鴎の一声"""
+    s = .34
+    t = T(s)
+    f = np.interp(t, [0, .05, .14, s], [980, 1480, 1310, 860]) * up
+    y = saw(f, seed=seed) * .5 + sine(f * 2.01) * .3
+    return bp(y, 900, 5200) * env(s, (0, 0), (.03, 1), (.18, .7), (s, 0)) * (1 + .4 * np.sin(2 * np.pi * 46 * t))
+
+
+@sound('doton.kunibiki.nageru', ja='太い綱が唸って飛ぶ', en='A great rope whirls and flies', dist=56)
+def _(k):
+    s = 1.7
+    w = mix(s, *[(whoosh(.30, 8000 + i, 180 + 30 * i, 1100 + 240 * i, .5, .7, .5), .02 + .125 * i, .45 + .10 * i) for i in range(4)])
+    thr = whoosh(1.0, 8010, 260, 3600, .16, .5, .5)
+    run = tsuna(1.1, 8011, 240, 90) * env(1.1, (0, 0), (.06, 1), (.6, .6), (1.1, 0)) * .5 + bp(noise(1.1, 8012, .3), 1200, 5200) * env(1.1, (0, 0), (.05, .5), (1.1, 0)) * .30
+    return reverb(drive(mix(s, (w, 0, 1), (thr, .47, 1.3), (run, .54, .8), (thump(.5, 150, 60, .05, .12), .48, .9)), 1.4), .8, .12)
+
+
+@sound('doton.kunibiki.kakaru', ja='沖の陸に綱が掛かる', en='The rope catches distant land', dist=130)
+def _(k):
+    s = 2.8
+    far = lp(thump(2.0, 120, 33, .08, .55) * 1.8 + rumble(2.0, 8051, 50, 420) * env(2.0, (0, 0), (.04, 1), (2.0, 0), curve=2) * 1.1, 1500)
+    pin = modes(1.4, np.array([96, 191, 288, 402, 517]), [.5, .36, .24, .16, .10], [1, .8, .55, .35, .2], 8052, bend=.22, bend_tau=.08) * .9 + bp(noise(1.4, 8053), 700, 3600) * hit(1.4, .0006, .02)
+    return reverb(drive(mix(s, (far, 0, 1.2), (crack(1.0, 8054, 1.9), .0, .55), (pin, .10, .8), (tsuna(.8, 8055, 160, 60) * env(.8, (0, 0), (.03, 1), (.8, 0)), .10, .7)), 1.5), 2.2, .30, hi=2400)
+
+
+@sound('doton.kunibiki.hiku', ja='「国来」と綱を引く', en='Heave! The rope strains', var=3, dist=56)
+def _(k):
+    s = 1.25
+    v = ooh(.62, 118 * (1 + .03 * k), 8100 + 30 * k, at=.16) * env(.62, (0, 0), (.05, 1), (.34, .85), (.62, 0))
+    cr = tsuna(.7, 8110 + 30 * k, 60, 210, 1 + .08 * k) * env(.7, (0, .2), (.18, 1), (.45, .7), (.7, 0))
+    feet = grains(s, np.interp(T(s), [0, .14, .22, .6, s], [0, 40, 260, 60, 0]), 8120 + 30 * k, 260, 2400, (.003, .014)) * .5
+    return reverb(drive(mix(s, (v, .10, 1.15), (cr, .06, .75), (wadaiko(1.0, 8130 + k, 72), .24, 1.0), (thump(.5, 140, 48, .05, .14), .24, .7)) + feet, 1.5), .9, .13)
+
+
+@sound('doton.kunibiki.hyoushi', ja='拍が合う', en='In time with the heave', dist=24)
+def _(k):
+    s = .5
+    return reverb(wood(.30, 880, 8160, .05) * .9 + mix(s, (wood(.25, 1320, 8161, .035), .012, .5))[:n(.30)], .5, .2)
+
+
+@sound('doton.kunibiki.ugoku', ja='国が海を滑る', en='The land slides across the sea', var=3, dist=130)
+def _(k):
+    s = 2.0
+    t = T(s)
+    r = rng(8200 + k)
+    low = rumble(s, 8201 + 10 * k, 50, np.interp(t, [0, .3, s], [300, 760, 220])) * env(s, (0, 0), (.16, 1), (.7, .6), (s, 0)) * 1.3
+    groan = lp(saw(np.interp(t, [0, .3, 1.1, s], [44, 63, 52, 40]) * (1 + .03 * k), seed=8203 + k), 420) * env(s, (0, 0), (.2, .7), (1.2, .4), (s, 0)) * .9
+    birds = mix(s, *[(kamome(8210 + 7 * k + i, r.uniform(.9, 1.2)), r.uniform(.15, 1.4), r.uniform(.06, .15)) for i in range(5)])
+    return reverb(drive(low + groan + nami(s, 8204 + k, 300, 2100) * .9, 1.4) + birds, 1.6, .22, hi=3800)
+
+
+@sound('doton.kunibiki.nami', ja='霧の海が鳴る', en='A sea of fog, breaking softly', loop=True, dist=60)
+def _(k):
+    s = 8.0
+    r = rng(8300)
+    y = mix(s, *[(nami(3.0, 8301 + i, 220, 1300 + 200 * (i % 3)), 1.02 * i, .55 + .2 * (i % 2)) for i in range(6)])
+    y += tvf(noise(s, 8310, 1.1), 70, 420) * .45
+    y += mix(s, *[(kamome(8320 + i, r.uniform(.88, 1.18)), t0, g) for i, (t0, g) in enumerate(((1.0, .06), (1.36, .05), (3.7, .035), (5.5, .06), (5.8, .045), (6.2, .03)))])
+    return loop(y, 1.0)
+
+
+@sound('doton.kunibiki.semaru', ja='岬が霧を割って迫る', en='The headland bears down through the fog', dist=130)
+def _(k):
+    s = 1.1
+    t = T(s)
+    up = np.clip(t / .72, 0, 1) ** 1.6
+    rise = rumble(s, 8400, 60, 300 + 2400 * up) * (.25 + 1.3 * up) + tvf(noise(s, 8401, .6), 200, 500 + 3200 * up, slope=16, res=4) * up * 1.1
+    v = ooh(s, 128, 8402, at=.5) * (.35 + .8 * up)
+    drums = mix(s, *[(wadaiko(.5, 8410 + i, 80 + 3 * i), x, .40 + .09 * i) for i, x in enumerate((0, .20, .36, .48, .57, .65, .71))])
+    return drive((rise + v * .9) * env(s, (0, .2), (.72, 1), (.80, .06), (s, 0)) + drums * env(s, (0, 1), (.8, 1), (.98, 0), (s, 0)), 1.5)
+
+
+@sound('doton.kunibiki.shoutotsu', ja='国が乗り上げる', en='Land runs aground upon land', dist=160)
+def _(k):
+    s = 4.2
+    t = T(s)
+    slam = thump(2.6, 210, 32, .07, .6) * 2.0 + bp(noise(2.6, 8500, .5), 180, 3200) * hit(2.6, .0008, .15) * 1.9 + modes(2.6, np.array([88, 133, 197, 296, 441, 670]), [.65, .5, .4, .3, .2, .1], [1, 1, .9, .7, .5, .3], 8501, bend=.18)
+    grind = tvf(noise(s, 8502, .8), 90, np.interp(t, [0, .2, 1.0, s], [900, 2600, 1100, 200]), slope=14) * wobble(s, 26, .8, 8503) * env(s, (0, 0), (.08, 1), (.9, .7), (1.7, .1), (s, 0)) * 1.2
+    sea = nami(2.8, 8504, 500, 4200) * 1.2
+    y = mix(s, (slam, 0, 1), (wadaiko(1.8, 8505, 62, 1.2), .002, 1), (crack(1.0, 8510, 1.9), .01, .9), (crack(1.0, 8520, 1.7), .16, .7), (crack(1.0, 8530, 1.5), .37, .6), (crack(1.0, 8540, 1.8), .62, .5), (sea, .12, .8), (wood(.5, 210, 8550, .08), .24, .6), (wood(.5, 160, 8551, .09), .52, .5))
+    return reverb(drive(y + grind + rumble(s, 8560, 60, 600) * env(s, (0, 0), (.1, .8), (1.4, .5), (s, 0)) + grains(s, np.interp(t, [0, .2, 1.4, s], [60, 340, 150, 0]), 8561, 280, 3000, (.003, .018)) * .6, 1.8), 1.9, .18, hi=2700)
+
+
+@sound('doton.kunibiki.kuzure', ja='崖が崩れ落ちる', en='The cliffs give way', dist=100)
+def _(k):
+    s = 3.2
+    t = T(s)
+    r = rng(8600)
+    roar = rumble(s, 8601, 80, np.interp(t, [0, .5, 1.4, s], [500, 1900, 1100, 240])) * env(s, (0, 0), (.3, .9), (1.5, .6), (s, 0)) * 1.1
+    rocks = mix(s, *[((clack(.45, 8610 + 7 * i, r.uniform(170, 420)) if i % 3 else crack(.9, 8610 + 7 * i, r.uniform(1.0, 1.8)) * .9), float(np.clip(r.normal(.9, .6), .02, 2.3)), r.uniform(.3, .8)) for i in range(20)])
+    return reverb(drive(roar + rocks + grains(s, np.interp(t, [0, .4, 1.4, s], [40, 340, 160, 0]), 8650, 300, 3400, (.002, .018)) * .6, 1.6), 1.2, .14, hi=3000)
+
+
+@sound('doton.kunibiki.iwa', ja='岩が落ちて弾む', en='A fallen rock bounces', var=3, dist=32)
+def _(k):
+    s = .9
+    return drive(mix(s, (thump(.5, 170, 52, .04, .13), 0, 1.2), (crack(.8, 8700 + 11 * k, 1.2), 0, .8), (clack(.35, 8701 + 11 * k, 250 + 30 * k), .20 + .03 * k, .5), (clack(.3, 8702 + 11 * k, 330), .38, .3)), 1.5)
+
+
+@sound('doton.kunibiki.kui', ja='大杭が地から突き立つ', en='A great stake drives up from the earth', dist=48)
+def _(k):
+    s = 1.2
+    return reverb(drive(mix(s, (crack(1.0, 8750, 1.1), 0, .8), (wood(.6, 150, 8751, .10), .02, 1.2), (wood(.5, 235, 8752, .07), .02, .7), (thump(.7, 150, 46, .05, .20), .01, 1.1)), 1.5), .7, .12)
+
+
+@sound('doton.kunibiki.shimeru', ja='綱が杭を締め上げる', en='Rope tightens round the stake', dist=32)
+def _(k):
+    s = .8
+    return drive(tsuna(s, 8780, 60, 260) * env(s, (0, .1), (.16, 1), (.34, .6), (s, 0)) * 1.1 + mix(s, (wood(.4, 190, 8781, .07), .17, .8), (thump(.3, 170, 70, .03, .08), .17, .6)), 1.4)
+
+
+@sound('doton.kunibiki.shizumaru', ja='海が静まり、岬が霧に還る', en='The sea falls quiet', dist=60)
+def _(k):
+    s = 4.0
+    b = bell(392, 3.2, 8800)
+    return reverb(nami(s, 8801, 200, 1100) * .8 + mix(s, (b, .10, .28), (kamome(8802, .9), 1.5, .05), (kamome(8803, 1.0), 1.85, .035)) + rumble(s, 8804, 50, 260) * env(s, (0, .5), (s, 0)) * .3, 1.8, .25)
+
+
+# ---------------------------------------------------------------- 将棋倒し
+def koma(s, base, seed, size=1.0):
+    """石の駒が石を打つ「パチリ」: 乾いた高い当たりのすぐ下に、重い石の鳴り"""
+    y = modes(s, np.array([1, 1.62, 2.41, 3.77, 5.6]) * base, np.array([.085, .06, .036, .018, .010]) * size, [1, .8, .7, .5, .35], seed, bend=.04)
+    return drive(y + bp(noise(s, seed + 1), 1100, 6500) * hit(s, .0003, .006) * 1.5 + sine(glide(s, 190 / size, 74 / size, .03)) * hit(s, .001, .075 * size) * .8, 1.6)
+
+
+@sound('doton.shougidaoshi.pachi', ja='石の駒が打たれる「パチリ」', en='A stone piece is played', var=4, dist=48)
+def _(k):
+    return reverb(koma(.6, 520 + 34 * k, 9000 + 9 * k), .5, .14)
+
+
+@sound('doton.shougidaoshi.ou', ja='王の駒が据わる', en='The king is set down', dist=72)
+def _(k):
+    s = 1.6
+    return reverb(mix(s, (koma(1.0, 230, 9050, 2.2), 0, 1.0), (thump(1.0, 160, 42, .06, .26), 0, 1.1), (crack(.9, 9051, 1.3), .01, .35)), 1.1, .18)
+
+
+@sound('doton.shougidaoshi.osu', ja='最初の一枚を押す', en='The first piece is pushed', dist=24)
+def _(k):
+    s = .7
+    rub = bp(noise(.35, 9060, .4), 300, 2200) * env(.35, (0, 0), (.08, .6), (.35, 0)) * .5
+    return mix(s, (rub, 0, 1), (koma(.4, 430, 9061, .7), .12, .5))
+
+
+@sound('doton.shougidaoshi.kata', ja='駒が駒を倒す「カタ」', en='Piece topples piece', var=4, dist=56)
+def _(k):
+    s = .8
+    return reverb(mix(s, (koma(.6, 390 + 26 * k, 9100 + 11 * k, 1.3), 0, 1.0), (clack(.4, 9101 + 11 * k, 250 + 18 * k), .012, .6), (thump(.5, 165, 58, .035, .12), .10, .75), (grains(.6, np.interp(T(.6), [0, .1, .6], [60, 200, 0]), 9102 + 11 * k, 400, 3200, (.002, .012)), .08, .35)), .5, .10)
+
+
+@sound('doton.shougidaoshi.gura', ja='王がぐらつき、止まる', en='The king rocks... and stands', dist=72)
+def _(k):
+    s = 1.0
+    t = T(s)
+    rock = mix(s, *[(clack(.4, 9150 + 5 * i, 165 + 14 * i, 1), x, g) for i, (x, g) in enumerate(((0, 1.0), (.18, .85), (.34, .6), (.45, .4), (.52, .22)))])
+    groan = lp(saw(np.interp(t, [0, .5, s], [58, 46, 44]), seed=9160), 500) * env(s, (0, .4), (.2, .6), (.52, 0), (s, 0)) * .7
+    return drive(rock + groan, 1.4)
+
+
+@sound('doton.shougidaoshi.taoreru', ja='王が倒れる', en='The king falls', dist=120)
+def _(k):
+    s = 3.0
+    t = T(s)
+    slam = thump(2.0, 190, 34, .06, .48) * 1.9 + bp(noise(2.0, 9200, .5), 220, 3800) * hit(2.0, .0006, .10) * 1.8 + modes(2.0, np.array([104, 168, 247, 372, 561, 840]), [.5, .42, .3, .2, .12, .07], [1, .9, .8, .6, .4, .3], 9201, bend=.12)
+    y = mix(s, (slam, 0, 1), (crack(1.0, 9210, 1.7), .004, .9), (crack(1.0, 9220, 1.4), .11, .5), (koma(.8, 260, 9230, 1.8), .24, .5), (koma(.6, 330, 9231, 1.4), .40, .32), (koma(.5, 420, 9232, 1.0), .52, .2))
+    return reverb(drive(y + rumble(s, 9240, 70, 600) * env(s, (0, 0), (.08, .7), (.9, .3), (s, 0)) + grains(s, np.interp(t, [0, .15, .9, s], [60, 300, 90, 0]), 9241, 300, 3200, (.003, .016)) * .5, 1.7), 1.5, .16, hi=3000)
+
+
+# ---------------------------------------------------------------- 土俵
+@sound('doton.dohyou.agaru', ja='土俵が盛り上がる', en='A sumo ring heaves up', dist=56)
+def _(k):
+    s = 1.5
+    t = T(s)
+    lift = rumble(s, 9400, 60, 480) * env(s, (0, 0), (.28, 1), (.62, .5), (s, 0)) * 1.2
+    grit = grains(s, np.interp(t, [0, .1, .6, s], [60, 260, 90, 0]), 9401, 300, 2600, (.003, .016)) * .6
+    # 俵が順に収まる、藁の詰まった鈍い音
+    y = [(thump(.3, 210 - 5 * i, 92, .02, .05) + bp(noise(.3, 9410 + i, .3), 500, 2600) * hit(.3, .002, .03) * .8, .42 + .042 * i, .34 + .012 * i) for i in range(14)]
+    return reverb(drive(mix(s, (lift + grit, 0, 1), (wadaiko(1.1, 9402, 70), .40, .55), *y), 1.5), .8, .10)
+
+
+@sound('doton.dohyou.shio', ja='塩がまかれる', en='A fistful of salt is thrown', dist=24)
+def _(k):
+    s = .8
+    t = T(s)
+    fling = bp(noise(s, 9420, .1), 1600, 7500) * env(s, (0, 0), (.05, 1), (.22, .12), (s, 0)) * .7
+    return fling + grains(s, np.interp(t, [0, .16, .3, .6, s], [0, 60, 520, 160, 0]), 9421, 3000, 9500, (.001, .004)) * .55
+
+
+@sound('doton.dohyou.shiko', ja='四股を踏む「どすこい」', en='A mighty sumo stomp', var=3, dist=72)
+def _(k):
+    s = 1.5
+    foot = thump(1.2, 150 - 6 * k, 38, .05, .26) * 1.7 + bp(noise(1.2, 9440 + 7 * k, .5), 160, 2200) * hit(1.2, .0006, .05) * 1.3 + slap(1.2, 9441 + 7 * k, .35)
+    voice = lp(ooh(.62, 118 - 5 * k, 9445 + 11 * k, (480, 860, 2400), (640, 1080, 2500), .12), 3400) * env(.62, (0, 0), (.03, 1), (.34, .8), (.62, 0))
+    dust = grains(s, np.interp(T(s), [0, .05, .5, s], [0, 260, 60, 0]), 9447 + 7 * k, 500, 3800, (.002, .010)) * .4
+    return reverb(drive(mix(s, (foot, 0, 1), (wadaiko(1.2, 9442 + 7 * k, 62 - 2 * k), .004, .8), (voice, .07, .34), (dust, .02, 1)), 1.6), .9, .12)
+
+
+@sound('doton.dohyou.nokoru', ja='俵に足が掛かる', en='Heels catch on the straw', var=2, dist=20)
+def _(k):
+    s = .4
+    return thump(s, 170, 80, .02, .06) + bp(noise(s, 9470 + k, .3), 700, 3600) * env(s, (0, 0), (.02, 1), (.20, .2), (s, 0)) * .8
+
+
+@sound('doton.dohyou.nanori', ja='軍配が上がる', en='The war fan declares a winner', dist=80)
+def _(k):
+    s = 2.6
+    t = T(s)
+    swish = bp(noise(.4, 9480, .2), 500, 3800) * env(.4, (0, 0), (.16, 1), (.4, 0)) * .7
+    ki = lambda sd: modes(.5, np.array([1180, 1905, 2730, 4100]), [.06, .04, .02, .012], [1, .7, .5, .3], sd, bend=.02) + bp(noise(.5, sd + 1), 1800, 7000) * hit(.5, .0003, .006)
+    crowd = ooh(1.9, 150, 9490, (560, 980, 2450), (760, 1240, 2600), .5) * env(1.9, (0, 0), (.35, 1), (1.0, .8), (1.9, 0))
+    hall = bp(noise(1.9, 9496, .5), 420, 2600) * env(1.9, (0, 0), (.4, 1), (1.9, 0)) * .5
+    drum = [(wadaiko(.8, 9500 + i, 78, 1), x, g) for i, (x, g) in enumerate(((.42, .9), (.62, .5), (.78, .5), (.92, .55), (1.04, .6), (1.15, .65), (1.25, 1.0)))]
+    return reverb(drive(mix(s, (swish, 0, 1), (ki(9481), .34, .6), (ki(9483), 1.25, .5), (crowd + hall, .45, .40), *drum), 1.4), 1.2, .16)

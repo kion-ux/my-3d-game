@@ -9,6 +9,7 @@
   "jutsu.ninkai.doton.ishibashi": "Arch of Stone",
   "jutsu.ninkai.doton.kochuu": "Inside the Jar",
   "jutsu.ninkai.doton.dohyou": "The Ring",
+  "jutsu.ninkai.doton.dohyou.desc": "A sumo ring rises around you and three mighty stomps toss everyone inside; no one may leave until they are struck clean over the straw.",
   "jutsu.ninkai.doton.komainu": "Guardian Lions A and Un",
   "jutsu.ninkai.doton.ishigaki": "Warrior's Rebuff",
   "jutsu.ninkai.doton.iwaoozuchi": "The Boulder Maul",
@@ -16,7 +17,10 @@
   "jutsu.ninkai.doton.tenshu": "Fall of the Castle Keep",
   "jutsu.ninkai.doton.oonamazu": "The Great Catfish",
   "jutsu.ninkai.doton.shougidaoshi": "Shogi Dominoes",
+  "jutsu.ninkai.doton.shougidaoshi.desc": "Giant stone shogi pieces rise in a spiral around your foes; push the first, and they topple one after another until the king comes down.",
   "jutsu.ninkai.doton.shoudou": "The Geode",
   "jutsu.ninkai.doton.kunibiki": "Pulling the Land",
+  "jutsu.ninkai.doton.kunibiki.desc": "Cast a great rope over a headland beyond the fog, then haul the whole coast in on top of your enemies.",
+  "jutsu.ninkai.doton.kunibiki.follow": "Heave on the beat",
   "jutsu.ninkai.doton.shimanuki": "Uprooting the Island"
 }

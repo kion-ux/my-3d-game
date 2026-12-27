@@ -34,10 +34,13 @@ final class Iwakumi {
     private final float[][][] loose;
     /** 組んだままの面。素材ごと */
     private final float[][] whole = new float[KUTI][];
+    /** ここから先の塊は「組んだまま全部」に入れない（松のように、一つずつ動かす物） */
+    final int still;
 
-    private Iwakumi(float[][] heart, float[][][] faces) {
+    private Iwakumi(float[][] heart, float[][][] faces, int still) {
         this.heart = heart;
         this.faces = faces;
+        this.still = still;
         loose = new float[faces.length][KUTI + 1][];
         for (int g = 0; g < faces.length; g++) for (int m = 0; m <= KUTI; m++) if (faces[g][m] != null) {
             float[] f = loose[g][m] = faces[g][m].clone();
@@ -45,10 +48,11 @@ final class Iwakumi {
         }
         for (int m = 0; m < KUTI; m++) {
             int n = 0, at = 0;
-            for (float[][] g : faces) n += g[m] == null ? 0 : g[m].length;
+            for (int i = 0; i < still; i++) n += faces[i][m] == null ? 0 : faces[i][m].length;
             if (n == 0) continue;
             whole[m] = new float[n];
-            for (float[][] g : faces) if (g[m] != null) {
+            for (int i = 0; i < still; i++) if (faces[i][m] != null) {
+                float[][] g = faces[i];
                 System.arraycopy(g[m], 0, whole[m], at, g[m].length);
                 at += g[m].length;
             }
@@ -73,10 +77,10 @@ final class Iwakumi {
                 for (int k = 0; k < f.length; k++) f[k] = v.get(k).getAsInt() / (k % 6 < 3 ? 512F : 255F);
                 faces[q.get("g").getAsInt()][q.get("m").getAsInt()] = f;
             }
-            return new Iwakumi(heart, faces);
+            return new Iwakumi(heart, faces, o.has("loose") ? o.get("loose").getAsInt() : heart.length);
         } catch (Exception e) {
             Ninkai.LOG.error("岩組 {} が読めない", name, e);
-            return new Iwakumi(new float[0][], new float[0][][]);
+            return new Iwakumi(new float[0][], new float[0][][], 0);
         }
     }
 

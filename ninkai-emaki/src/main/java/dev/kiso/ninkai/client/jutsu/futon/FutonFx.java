@@ -17,5 +17,9 @@ public final class FutonFx {
         ShinkuukenFx.register();
         NagiFx.register();
         ShirasagiFx.register();
+        MienuRikishiFx.register();
+        KoinoboriFx.register();
+        KazamariFx.register();
+        FuurinFx.register();
     }
 }

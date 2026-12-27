@@ -10,7 +10,11 @@ import dev.kiso.ninkai.jutsu.pack.futon.Daitoppuu;
 import dev.kiso.ninkai.jutsu.pack.futon.Hanafubuki;
 import dev.kiso.ninkai.jutsu.pack.futon.Kamaitachi;
 import dev.kiso.ninkai.jutsu.pack.futon.Kazenori;
+import dev.kiso.ninkai.jutsu.pack.futon.Fuurin;
+import dev.kiso.ninkai.jutsu.pack.futon.Kazamari;
+import dev.kiso.ninkai.jutsu.pack.futon.Koinobori;
 import dev.kiso.ninkai.jutsu.pack.futon.Kuudan;
+import dev.kiso.ninkai.jutsu.pack.futon.MienuRikishi;
 import dev.kiso.ninkai.jutsu.pack.futon.Nagi;
 import dev.kiso.ninkai.jutsu.pack.futon.Ohougi;
 import dev.kiso.ninkai.jutsu.pack.futon.RasenKazaguruma;
@@ -55,6 +59,18 @@ public final class FutonPack {
 
     public static final DeferredHolder<Jutsu, Shirasagi> SHIRASAGI = NkJutsu.register(S, "shirasagi",
         () -> new Shirasagi(Jutsu.props(S, JutsuRank.A, USHI, U, UMA, U, TORI).chakra(54).cooldown(440).pose("shirasagi").ai(4, 28)));
+
+    public static final DeferredHolder<Jutsu, MienuRikishi> MIENU_RIKISHI = NkJutsu.register(S, "mienu_rikishi",
+        () -> new MienuRikishi(Jutsu.props(S, JutsuRank.B, NE, HITSUJI, TATSU, TORI).chakra(40).cooldown(260).pose("mienu_rikishi").ai(2, 16)));
+
+    public static final DeferredHolder<Jutsu, Koinobori> KOINOBORI = NkJutsu.register(S, "koinobori",
+        () -> new Koinobori(Jutsu.props(S, JutsuRank.C, USHI, HITSUJI, TORI).chakra(26).cooldown(110).pose("koinobori").ai(3, 18)));
+
+    public static final DeferredHolder<Jutsu, Kazamari> KAZAMARI = NkJutsu.register(S, "kazamari",
+        () -> new Kazamari(Jutsu.props(S, JutsuRank.C, UMA, TATSU, TORI).chakra(26).cooldown(90).pose("kazamari").ai(2, 18)));
+
+    public static final DeferredHolder<Jutsu, Fuurin> FUURIN = NkJutsu.register(S, "fuurin",
+        () -> new Fuurin(Jutsu.props(S, JutsuRank.D, TORA, TORI).chakra(14).cooldown(60).pose("fuurin").ai(0, 16)));
 
     private FutonPack() {}
 

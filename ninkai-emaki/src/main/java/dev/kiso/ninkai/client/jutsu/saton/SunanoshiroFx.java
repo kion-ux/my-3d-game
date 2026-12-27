@@ -62,10 +62,10 @@ final class SunanoshiroFx {
         Vec3 at = c.pos;
         NkSounds.play(c.level, at.add(0, 0.5, 0), "saton.shiro.oke", 2F, 1);
         // 手の下へ砂が集まって、桶の形に締まる
-        FxStyle hada = FxStyle.tile("noise", "flow").uvA(4, 2).uvB(3, 1).ramp(SUNA).glow(0).bloom(0).lit(0.9F).soft(0).solid(true).edgeSoft(0.1F);
+        FxStyle hada = FxStyle.tile("noise").uvA(9, 3).calm(0.68F).ramp(SUNA).glow(0).bloom(0).lit(0.9F).soft(0).solid(true).edgeSoft(0.1F);
         c.draw(NUKU + 1, (d, t, age) -> {
             float k = CoreCurve.out(age / 9F), pon = age > NUKU - 3 ? 1 - 0.16F * Mth.sin((age - NUKU + 3) / 3F * Mth.PI) : 1;
-            d.at(at).lathe(hada.erode(1 - k), 20, 6, (u, v, m) -> m.set(OOKISA * (v > 0.86F ? 1.05F * (1 - v) / 0.14F : 1.35F - 0.30F * v), OOKISA * Math.min(v, 0.86F) * 0.9F * k * pon, 1, 0.5F + 0.2F * v + 0.05F * Mth.sin(u * 40)));
+            d.at(at).lathe(hada.erode(1 - k), 20, 6, (u, v, m) -> m.set(OOKISA * (v > 0.86F ? 1.05F * (1 - v) / 0.14F : 1.35F - 0.30F * v), OOKISA * Math.min(v, 0.86F) * 0.9F * k * pon, 1, 0.82F + 0.26F * v + 0.05F * Mth.sin(u * 40)));
         });
         c.emit("sand_grain").ramp(SUNA).lit(0.8F).at(at.add(0, 0.05, 0)).ring(2.6F, 0.7F).outward().speed(-0.26F, -0.12F).lift(0.03F).gravity(0.012F).life(8, 13).size(0.03F, 0.07F).pickFrame().rate(8, 9);
     }

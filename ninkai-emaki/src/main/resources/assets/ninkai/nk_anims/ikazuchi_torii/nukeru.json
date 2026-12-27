@@ -1,0 +1,13 @@
+{
+ "length": 30,
+ "loop": "hold",
+ "mask": "full",
+ "fade": [0,0],
+ "bones": {
+  "nawa": {"rot":[[0,0.0,0.0,0.0,"smooth"],[1.2,-74.0,0.0,0.0,"out_expo"],[4,-96.0,0.0,0.0,"inout_sine"],[8,-40.0,0.0,0.0,"inout_sine"],[14,-8.0,0.0,0.0,"inout_sine"]]},
+  "kasagi": {"pos":[[0,0.0,0.0,0.0,"smooth"],[1.2,0.0,5.5,-2.5,"out_expo"],[4,0.0,-0.8,0.0,"inout_sine"],[8,0.0,0.3,0.0,"inout_sine"],[14,0.0,0.0,0.0,"inout_sine"]]},
+  "hashira_r": {"rot":[[0,0.0,0.0,0.0,"smooth"],[1.2,-5.0,0.0,-7.0,"out_expo"],[4,1.5,0.0,2.0,"inout_sine"],[8,-0.5,0.0,-0.6,"inout_sine"],[14,0.0,0.0,0.0,"inout_sine"]]},
+  "hashira_l": {"rot":[[0,0.0,0.0,0.0,"smooth"],[1.2,-5.0,0.0,7.0,"out_expo"],[4,1.5,0.0,-2.0,"inout_sine"],[8,-0.5,0.0,0.6,"inout_sine"],[14,0.0,0.0,0.0,"inout_sine"]]},
+  "nuki": {"pos":[[0,0.0,0.0,0.0,"smooth"],[1.2,0.0,2.0,-3.0,"out_expo"],[4,0.0,-0.4,0.0,"inout_sine"],[8,0.0,0.2,0.0,"inout_sine"],[14,0.0,0.0,0.0,"inout_sine"]]}
+ }
+}

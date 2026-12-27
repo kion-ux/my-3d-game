@@ -1,7 +1,7 @@
 """雷遁"""
 from dsp import *
 from nksound import sound
-from parts import bell, drop, metal, smack, thump, whoosh
+from parts import bell, drop, koto, metal, paper, smack, thump, whoosh
 
 
 def tear(s, seed, dens=900, tau=.05, hi=11000):
@@ -618,3 +618,328 @@ def _(k):
     stones = grains(s, np.interp(x, [0, .15, .5, 2.2, s], [0, 160, 110, 6, 0]), 4230, 280, 3200, (.002, .024), (.2, 1)) * .9
     rest = sum(mix(s, (tear(.4, 4240 + 9 * i, 600, .04), at, .34 - .05 * i)) for i, at in enumerate((1.35, 1.75, 2.3, 2.9)))
     return carry(drive(squash(first + run + stones + mix(s, (thunder(3.6, 4250, 1.4), .02, .85)), .6), 1.4) + rest + mix(s, (naki(2.2, 4260, 21, 980, .7, .10), .55, .42)), .35, 230)
+
+
+# ================================================================ 天元・雷の一局
+# 碁の音で組む: 盤の線は箏の駆け上がり、石は榧の盤を打つ「パチン」、片づけは碁笥の中の石
+def patin(s, seed, size=1.0):
+    """榧の盤に石を打つ: 石の硬い当たり、盤の厚い胴、裏のへその響き"""
+    f = 1.0 / size
+    click = modes(s, np.array([2150, 3420, 4980, 6900]) * f ** .6, [.016, .011, .008, .005], [1, .7, .5, .3], seed) + smack(s, seed + 1, 1200, 6800, .006, 2.4)
+    ita = modes(s, np.array([238, 402, 655, 910, 1310]) * f, np.array([.15, .10, .07, .05, .035]) * size ** .5, [1, .85, .7, .5, .35], seed + 2, bend=.12, bend_tau=.02)
+    heso = sine(glide(s, 150 * f, 74 * f, .06)) * hit(s, .001, .16 * size)
+    return click * 1.25 + ita * 1.5 + heso * 1.2
+
+
+@sound('raiton.tengen.hiraku', ja='足元から十九の路が走る', en='Nineteen lines race out from the feet', dist=64)
+def _(k):
+    s = 2.4
+    clap = bp(noise(.3, 2000, .3), 500, 4200) * hit(.3, .0006, .022) * 1.6 + thump(.3, 260, 150, .03, .05)
+    parts = [(clap, 0, .9)]
+    # 十九本の線: 平調子を駆け上がる箏。だんだん速く
+    sc = [0, 1, 5, 7, 8]
+    for i in range(19):
+        f = 146.8 * 2 ** ((sc[i % 5] + 12 * (i // 5)) / 12)
+        at = .10 + .62 * (i / 18) ** .85
+        parts.append((koto(f, 1.3, 2010 + i, .6) * hit(1.3, .0005, .55), at, .34 + .016 * i))
+        parts.append((tear(.16, 2040 + i, 420, .02), at, .16))
+    run = tvf(noise(1.0, 2070, .5), 260, np.interp(T(1.0), [0, .7, 1], [700, 5200, 1500]), res=3) * swell(1.0, .68, 1.6, 2.2) * 1.3
+    parts += [(run, .04, .8), (bell(880, 1.4, 2080, .7), .82, .20), (bell(1318, 1.4, 2081, .6), .86, .14)]
+    return reverb(drive(mix(s, *parts), 1.3), 1.5, .20)
+
+
+@sound('raiton.tengen.sensu', ja='扇がぱっと開く', en='A folding fan snaps open', dist=32)
+def _(k):
+    s = .5
+    pat = mix(s, (smack(.05, 2119, 800, 5000, .006, 2), 0, .5), *[(bp(noise(.05, 2100 + i, .2), 900, 6200) * hit(.05, .0004, .006) + modes(.05, [980 + 60 * i, 2300], [.010, .006], [1, .5], i), .02 + .055 * (i / 13) ** .8, .35 + .05 * i) for i in range(14)])
+    snap = smack(.3, 2120, 700, 5200, .012, 3) + thump(.3, 330, 200, .02, .03)
+    return mix(s, (pat, 0, 1), (snap, .078, 1.5), (paper(.3, 2125, 120) * hit(.3, .002, .07), .08, .5), (whoosh(.3, 2130, 400, 2600, .3), .03, .5))
+
+
+@sound('raiton.tengen.te', ja='雲の上から碁石が打たれる', en='A stone is played from above the clouds', var=3, dist=96, dens=3.0)
+def _(k):
+    s = 2.6
+    body = patin(1.2, 2210 + 20 * k, 1.5 + .12 * k)
+    low = drive(sine(glide(1.2, 176, 52, .09)) * hit(1.2, .001, .22) * 1.6 + bp(noise(1.2, 2230 + k, .8), 160, 1400) * hit(1.2, .001, .09) * 1.5, 2.0)
+    ring = koto([146.8, 164.8, 196.0][k], 1.8, 2240 + k, .4) * .5
+    return reverb(mix(s, (hp(body, 120), 0, 3.2), (hp(low, 60), 0, .30), (hp(thunder(1.9, 2250 + 30 * k, .55), 170), .012, .62), (ring, .05, .8), (tear(.8, 2260 + 9 * k, 160, .28), .06, .7)), 1.3, .16)
+
+
+@sound('raiton.tengen.kakomi', ja='囲んだ目が雷で満ちる', en='Lightning floods the captured points', dist=80, dens=3.0)
+def _(k):
+    s = 2.4
+    t = T(s)
+    up = np.interp(t, [0, .12, .5, s], [0, 1, .5, 0])
+    hum = drive(sum(saw(f, s, 2300 + i) for i, f in enumerate((73.4, 110.4, 146.6))) * wobble(s, 44, .7, 2310), 3) * up * .55
+    fire = tvf(noise(s, 2320, .5), 240, 900 + 5200 * up, res=3) * up * 1.3
+    pops = mix(s, *[(tear(.4, 2330 + i, 900, .035), .02 + .022 * i, .55) for i in range(9)])
+    gong = modes(s, 98 * np.array([1, 1.48, 2.1, 2.9, 3.7]), [.9, .6, .4, .28, .2], [1, .7, .5, .35, .2], 2350)
+    return reverb(drive(mix(s, (hum, 0, 1), (fire, 0, 1), (pops, 0, 1), (gong, 0, .55)), 1.6), 1.4, .18)
+
+
+@sound('raiton.tengen.ama', ja='雲が割れ、天の手が降りてくる', en='The clouds part and a hand descends from heaven', dist=128)
+def _(k):
+    s = 2.1                                                     # 打つ直前の無音へ渡すので、尾は切る
+    t = T(s)
+    # 絹の袖が空をなでる長い風、低い笙のような和音、遠い鈴
+    kinu = tvf(noise(s, 2400, .6), 180, np.interp(t, [0, .5, 1.2, s], [500, 1900, 900, 2600]), res=2.5) * np.interp(t, [0, .45, 1.1, 1.9, s], [0, 1, .5, .9, 0]) * 1.5
+    sho = sum(np.tanh(1.6 * sine(np.full(len(t), f)) + .7 * sine(np.full(len(t), f * 2.003))) * a for f, a in ((293.7, .5), (440, .42), (587.3, .34), (659.3, .3), (880, .18))) * np.interp(t, [0, .5, 1.6, s - .06, s], [0, .35, .8, 1, 0]) * wobble(s, 5, .18, 2410)
+    low = sine(glide(s, 62, 44, 1.0)) * np.interp(t, [0, .6, 1.9, s], [0, .9, .7, 0])
+    rin = mix(s, (bell(1174.7, 1.4, 2420, .9), .12, .35), (bell(1568, 1.2, 2421, .8), .80, .28))
+    ticks = grains(s, 10 + 130 * (t / s) ** 2.4, 2430, 1500, 6500, (.0006, .005)) * .7
+    return drive(mix(s, (kinu, 0, 1), (sho, 0, .60), (low, 0, .28), (rin, 0, 1), (ticks, 0, 1)), 1.3)
+
+
+@sound('raiton.tengen.uchi', ja='天元に最後の石が打たれる', en='The last stone strikes the center of heaven', dist=192, dens=3.4)
+def _(k):
+    s = 6.0
+    big = patin(2.0, 2500, 2.6)
+    low = drive(sine(glide(2.4, 170, 36, .15)) * hit(2.4, .001, .60, .04) * 2.4 + bp(noise(2.4, 2510, .8), 130, 1300) * hit(2.4, .001, .22) * 2.0, 2.4)
+    # 盤の端まで順に立つ三百六十一の柱: 駆け上がる弦と放電
+    run = []
+    for i in range(10):
+        f = 110 * 2 ** ([0, 7, 12, 17, 19, 24, 29, 31, 36, 41][i] / 12)
+        run += [(koto(f, 1.6, 2520 + i, .7) * hit(1.6, .0005, .7), .10 + .052 * i, .9), (tear(.5, 2540 + i, 700, .06), .10 + .052 * i, .5)]
+    deb = grains(3.4, np.interp(T(3.4), [0, .3, .9, 3.4], [0, 70, 100, 0]), 2560, 900, 5200, (.002, .03)) * .55   # 金箔と小石が降る
+    gong = modes(4.5, 58.3 * np.array([1, 1.52, 2.03, 2.71, 3.4, 4.2, 5.6]), [2.2, 1.6, 1.2, .8, .6, .4, .3], [1, .7, .6, .45, .3, .22, .15], 2570)
+    return mix(s, (hp(big, 90), 0, 4.2), (low, .004, .42), (hp(thunder(s, 2580, 1.7), 110), .012, .9), (mix(2.6, *run), 0, .85), (hp(gong, 80), .01, .7), (deb, .5, 1.1), (hp(thunder(2.6, 2590, 1.0), 120), .70, .45))
+
+
+@sound('raiton.tengen.goke', ja='碁石が碁笥へ戻る', en='The stones return to their bowls', dist=32)
+def _(k):
+    s = 2.8
+    r = rng(2600)
+    parts = [(paper(.4, 2601, 120) * hit(.4, .003, .12), 0, .35)]
+    for i in range(8):
+        at = .52 + .15 * i
+        for j in range(3):   # 落ちて、ふたつ転がる
+            f = r.uniform(.86, 1.18)
+            parts.append((modes(.22, np.array([1720, 2840, 4300, 5900]) * f, [.018, .012, .008, .005], [1, .7, .45, .3], 2610 + i * 3 + j) + modes(.22, np.array([410, 690]) * f, [.030, .02], [1, .6], i) * .8, at + [0, .055, .095][j] + r.uniform(0, .012), [1, .45, .25][j]))
+    futa = modes(.4, [320, 560, 980, 1540], [.05, .035, .02, .012], [1, .7, .5, .3], 2650) * 1.4
+    return reverb(mix(s, *parts, (futa, 2.05, 1.2), (whoosh(.5, 2660, 300, 1500, .4), .1, .25)), .7, .14)
+
+
+# ================================================================ 雷鳥居・千里矢
+@sound('raiton.ikazuchi_torii.tatsu', ja='雷の鳥居が地に刺さる', en='A gate of lightning stabs into the ground', var=3, dist=64)
+def _(k):
+    s = 1.3
+    # 二本の柱（ダン・ダン）、横へ走る貫、最後に縄が張る
+    parts = []
+    for i, at in enumerate((0, .055)):
+        parts += [(smack(.4, 2700 + 9 * k + i, 420, 4600, .012, 3), at, 1.2), (modes(.8, np.array([186, 322, 540, 905]) * (1 + .05 * i + .03 * k), [.20, .13, .08, .04], [1, .8, .5, .3], 2710 + k + i), at, .75), (tear(.45, 2720 + 5 * k + i, 1100, .05), at, .9)]
+    parts += [(tear(.35, 2740 + k, 1500, .09, 9000) * np.interp(T(.35), [0, .06, .35], [.2, 1, .3]), .11, .55), (koto([392, 440, 349.2][k], 1.0, 2750 + k, .7), .17, .55), (thump(.4, 210, 84, .05, .08), 0, .45)]
+    return reverb(mix(s, *parts), .8, .14)
+
+
+@sound('raiton.ikazuchi_torii.nageru', ja='苦無を全身で投げる', en='A kunai is hurled with the whole body', dist=40)
+def _(k):
+    s = .8
+    cloth = whoosh(.42, 2760, 260, 2400, .55)
+    ring = modes(.6, [2350, 3720, 5480], [.16, .10, .06], [1, .5, .3], 2761)
+    return mix(s, (cloth, 0, 1.1), (paper(.3, 2762, 160) * hit(.3, .03, .06), .02, .5), (smack(.2, 2763, 900, 6000, .008, 3), .145, 1.2), (ring, .148, .35), (whoosh(.5, 2764, 900, 5200, .16), .15, .9), (tear(.4, 2765, 900, .07), .15, .5))
+
+
+@sound('raiton.ikazuchi_torii.kuguru', ja='苦無が鳥居をくぐり、輪が開く', en='The kunai passes a gate and a ring bursts open', var=3, dist=64)
+def _(k):
+    s = .9
+    f = [523.3, 587.3, 659.3][k]
+    zip_ = tvf(noise(.22, 2770 + k, .4), glide(.22, 6200, 900, .05), glide(.22, 9000, 2200, .05), res=2) * hit(.22, .001, .045) * 1.6
+    return reverb(mix(s, (zip_, 0, 1.1), (smack(.3, 2775 + k, 700, 5200, .010, 3), .004, 1), (koto(f, .8, 2780 + k, .8) * hit(.8, .0005, .30), .004, .9), (tear(.4, 2785 + k, 1200, .05), .01, .7), (bp(noise(.5, 2790 + k, .6), 240, 900) * hit(.5, .002, .10), .004, .9)), .7, .12)
+
+
+@sound('raiton.ikazuchi_torii.ataru', ja='髪一筋の光が胸を抜ける', en='A hair-thin light passes through the heart', dist=48)
+def _(k):
+    s = .75                                                     # このあとの無音のために短く切る
+    chi = smack(.08, 2800, 1800, 8000, .003, 2)
+    rin = bell(1975.5, .7, 2801, .35) * .8 + bell(2960, .7, 2802, .25) * .35
+    ma = bp(noise(.6, 2803, .3), 420, 1500) * np.interp(T(.6), [0, .01, .08, .6], [0, 1, .15, 0]) * .8
+    return mix(s, (chi, 0, 1.3), (rin, .002, .8), (ma, 0, .8), (tear(.3, 2804, 500, .03), 0, .4)) * np.interp(T(s), [0, .55, s], [1, 1, 0])
+
+
+@sound('raiton.ikazuchi_torii.hajike', ja='鳥居が爆ぜる', en='A gate bursts apart', var=3, dist=96, dens=3.0)
+def _(k):
+    s = 1.6
+    body = drive(bp(noise(.7, 2820 + k, .7), 230, 1900) * hit(.7, .001, .10) * 2.2 + sine(glide(.7, 240, 90, .05)) * hit(.7, .001, .12), 2.2)
+    wood = modes(.9, np.array([268, 455, 790, 1310, 2050]) * (1 + .06 * k), [.16, .11, .07, .045, .03], [1, .8, .6, .4, .25], 2830 + k)
+    shards = mix(1.2, *[(modes(.18, np.array([1900, 3300, 5100]) * (1 + .1 * (i % 4)), [.02, .013, .008], [1, .6, .4], 2840 + 7 * k + i), .05 + .05 * i, .5 - .04 * i) for i in range(9)])
+    return reverb(mix(s, (body, 0, 1.3), (wood, .002, .9), (smack(.3, 2850 + k, 600, 5600, .012, 3), 0, 1.2), (tear(.9, 2855 + k, 900, .16), .004, .9), (shards, 0, .7)), .9, .14)
+
+
+@sound('raiton.ikazuchi_torii.oitsuku', ja='置き去りにされた音が、いま追いつく', en='The sound that was left behind catches up', dist=176, dens=3.4)
+def _(k):
+    s = 4.6
+    # 遠くから一気に近づく裂け目 → 空気の壁 → 長い尾
+    rush = tvf(noise(.30, 2870, .5), glide(.30, 500, 2600, .16), glide(.30, 1800, 8200, .16), res=2) * np.interp(T(.30), [0, .24, .30], [.05, 1, .2])
+    wall = drive(bp(noise(1.6, 2871, .8), 190, 2300) * hit(1.6, .0008, .20, .03) * 2.8 + sine(glide(1.6, 210, 58, .08)) * hit(1.6, .001, .26) * 1.2, 2.6)
+    crack = mix(1.2, *[(tear(.6, 2875 + i, 1300, .07), .028 * i, 1 - .14 * i) for i in range(5)])
+    yahane = mix(2.4, *[(koto(f, 1.8, 2885 + i, .7), .05 * i, .6) for i, f in enumerate((196, 293.7, 392, 587.3))])
+    return mix(s, (rush, 0, .5), (wall, .06, 1.25), (smack(.5, 2880, 500, 5200, .016, 3), .06, 1.5), (crack, .06, .9), (hp(thunder(4.3, 2881, 1.35), 110), .08, .85), (yahane, .10, .5), (hp(thunder(2.4, 2882, .8), 130), .9, .35))
+
+
+# ================================================================ 雷受け傘
+def _abura(s, seed, lo=500, hi=3600, grain=140):
+    """油紙の張る・こすれる音"""
+    return bp(paper(s, seed, grain), lo, hi)
+
+
+@sound('raiton.raigasa.hiraku', ja='番傘が開く', en='A paper parasol snaps open', dist=32)
+def _(k):
+    s = .8
+    hone = [(modes(.10, np.array([620, 1180, 2100]) * (1 + .04 * (i % 5)), [.02, .012, .008], [1, .6, .3], 3000 + i), .01 + .012 * i, .32) for i in range(9)]
+    haru = bp(noise(.3, 3010, .4), 180, 1500) * hit(.3, .002, .045) * 1.8 + sine(glide(.3, 190, 120, .04)) * hit(.3, .002, .06) * .9
+    return reverb(mix(s, (whoosh(.22, 3011, 300, 2600, .7), 0, .8), *hone, (haru, .13, 1.2), (_abura(.35, 3012) * hit(.35, .002, .07), .13, .9), (tear(.3, 3013, 900, .05), .15, .4)), .5, .08)
+
+
+@sound('raiton.raigasa.loop', ja='傘が回る', en='A parasol turns', loop=True, dist=20)
+def _(k):
+    s = 1.6
+    t = T(s)
+    ma = np.zeros(len(t))
+    for i in range(8):                                              # 骨が風を切る: 一巡り八つ
+        p = ((t / s * 8 - i) % 8)
+        ma += np.exp(-((np.minimum(p, 8 - p)) / .30) ** 2)
+    kaze = bp(noise(s, 3020, .5), 260, 1300) * (.25 + .75 * ma) * .6
+    take_ = bp(noise(s, 3021, .2), 1500, 4200) * np.clip(ma - .75, 0, 1) * .5
+    hum = (sine(np.full(len(t), 120.0)) * .10 + sine(np.full(len(t), 241.25)) * .05) * (.8 + .2 * np.sin(2 * np.pi * t / s * 4))
+    return kaze + take_ + hum
+
+
+@sound('raiton.raigasa.uke', ja='油紙が攻めを受け流す', en='Oiled paper sheds a blow', var=3, dist=32)
+def _(k):
+    s = .55
+    tai = (bp(noise(.3, 3030 + k, .5), 240, 1900) * hit(.3, .001, .035) * 1.6 + sine(glide(.3, [300, 270, 330][k], 170, .03)) * hit(.3, .001, .07))
+    return reverb(mix(s, (tai, 0, 1.2), (_abura(.3, 3034 + k) * hit(.3, .001, .06), .004, .8), (whoosh(.32, 3037 + k, 3000, 700, .3), .03, .6), (tear(.35, 3040 + k, 1300, .07), .02, .55)), .5, .08)
+
+
+@sound('raiton.raigasa.tamaru', ja='雷の雫が溜まる', en='A drop of lightning gathers', var=2, dist=20)
+def _(k):
+    s = .6
+    f = [880, 987.8][k]
+    shizuku = sine(glide(.16, f * .72, f * 1.5, .05)) * hit(.16, .003, .035)
+    return reverb(mix(s, (shizuku, 0, .8), (bell(f * 2, .5, 3050 + k, .16), .04, .4), (tear(.2, 3052 + k, 2200, .03, 9000), .03, .35)), .7, .16)
+
+
+@sound('raiton.raigasa.hanatsu', ja='傘が唸って回り、玉を弾き飛ばす', en='The parasol whirls and flings the lightning back', dist=64)
+def _(k):
+    s = 1.3
+    t = T(1.0)
+    f = np.interp(t, [0, .10, .20, .30, 1.0], [6, 4, 38, 34, 9])   # ひねって溜め、一気に回って緩む
+    fase = np.cumsum(f) / len(t)
+    uta = bp(noise(1.0, 3060, .5), 260, 2300) * (.2 + .8 * (.5 + .5 * np.cos(2 * np.pi * fase)) ** 3) * np.interp(t, [0, .12, .20, .5, 1], [.15, .2, 1.3, .8, 0])
+    hana = [(tear(.4, 3070 + i, 700 + 160 * i, .06), .20 + .018 * i, .42) for i in range(6)]
+    ton = drive(bp(noise(.4, 3078, .6), 200, 1500) * hit(.4, .001, .06) * 1.8 + sine(glide(.4, 220, 95, .05)) * hit(.4, .001, .10), 1.6)
+    return reverb(mix(s, (uta, 0, 1.2), (ton, .20, 1.1), (smack(.25, 3079, 700, 5200, .010, 3), .20, .9), (_abura(.3, 3080) * hit(.3, .002, .06), .20, .6), *hana), .6, .10)
+
+
+@sound('raiton.raigasa.hajike', ja='雷の玉が弾ける', en='A bead of lightning bursts', var=3, dist=48)
+def _(k):
+    s = .7
+    pon = bp(noise(.3, 3090 + k, .6), 320, 2600) * hit(.3, .001, .04) * 1.8 + sine(glide(.3, [420, 380, 460][k], 150, .03)) * hit(.3, .001, .06)
+    return reverb(mix(s, (drive(pon, 1.6), 0, 1.2), (smack(.18, 3094 + k, 900, 6200, .007, 3), 0, .9), (tear(.5, 3097 + k, 1000, .09), .004, .8)), .5, .09)
+
+
+@sound('raiton.raigasa.tojiru', ja='パチンと傘をたたむ', en='The parasol clicks shut', dist=32)
+def _(k):
+    s = .7
+    pachi = modes(.16, [780, 1490, 2650, 3900], [.03, .02, .012, .008], [1, .8, .5, .3], 3100)
+    shizuku = [(sine(glide(.08, 900 + 210 * i, 1500 + 260 * i, .03)) * hit(.08, .002, .018), .24 + .045 * i, .22) for i in range(4)]
+    return reverb(mix(s, (_abura(.14, 3101) * np.interp(T(.14), [0, .10, .14], [.1, 1, 0]), 0, .7), (pachi, .10, 1.3), (smack(.1, 3102, 1200, 6000, .004, 2), .10, .9), (whoosh(.22, 3103, 500, 2600, .5), .17, .6), *shizuku), .6, .12)
+
+
+# ================================================================ 雷でんでん
+def _den(s, seed, f=196, up=1.0):
+    """でんでん太鼓の皮: 小さく張った皮と、玉の当たる硬い音。尻に静電気"""
+    kawa = modes(.5, np.array([f, f * 1.59, f * 2.14, f * 2.92]) * up, [.085, .06, .04, .025], [1, .75, .5, .3], seed)
+    tama = modes(.08, [1450 * up, 2650 * up, 4100 * up], [.010, .007, .005], [1, .7, .4], seed + 1)
+    return mix(s, (kawa, 0, 1.2), (tama, 0, .8), (bp(noise(.12, seed + 2, .4), 500, 2600) * hit(.12, .001, .016), 0, .7), (tear(.22, seed + 3, 2000, .045, 9000), .006, .45))
+
+
+@sound('raiton.dendendaiko.den', ja='でんでん太鼓が鳴る', en='A rattle-drum beats', var=2, dist=24)
+def _(k):
+    return reverb(_den(.6, 3200 + 7 * k, [205, 216][k]), .5, .10)
+
+
+@sound('raiton.dendendaiko.dededen', ja='デデンと雷が両側で鳴る', en='Thunder answers the drum on both sides', dist=56)
+def _(k):
+    s = 1.3
+    ora = drive(bp(noise(.5, 3220, .6), 170, 1500) * hit(.5, .001, .07) * 1.9 + sine(glide(.5, 230, 88, .05)) * hit(.5, .001, .13), 1.8)
+    ato = [(tear(.5, 3230 + i, 700, .09), .01 + .035 * i, .5) for i in range(3)]
+    return reverb(mix(s, (_den(.9, 3221, 172), 0, 1.0), (ora, .002, 1.1), (smack(.25, 3224, 700, 5600, .010, 3), 0, .9), *ato), .8, .14)
+
+
+# ================================================================ 稲妻車
+@sound('raiton.inazuma_guruma.tobu', ja='丸まって跳ぶ', en='Someone leaps and curls up', dist=24)
+def _(k):
+    s = .8
+    return mix(s, (whoosh(.30, 3300, 240, 1500, .5), .06, .9), (thump(.3, 170, 80, .04, .06), .09, .7), (whoosh(.34, 3301, 700, 3400, .6), .16, .7), (tear(.5, 3302, 900, .14, 8000) * np.interp(T(.5), [0, .22, .5], [.1, 1, .2]), .10, .8))
+
+
+@sound('raiton.inazuma_guruma.loop', ja='雷の車輪が唸る', en='A wheel of lightning growls along', loop=True, dist=48)
+def _(k):
+    s = 1.2
+    t = T(s)
+    n = 22                                                           # 一回りに歯が十一。二回り
+    fase = (t / s * n) % 1
+    ha = np.exp(-fase * 7)
+    kamu = bp(noise(s, 3310, .5), 380, 2600) * ha * 1.1
+    uta = drive((np.sign(np.sin(2 * np.pi * t / s * 132)) * .16 + sine(np.full(len(t), 220 / s * 1.0)) * .14) * (.6 + .4 * ha), 1.4)
+    hibana = bp(noise(s, 3311, .1), 3200, 9000) * (.10 + .30 * ha * (np.sin(2 * np.pi * t / s * 5) > .2))
+    return kamu + bp(uta, 90, 2400) + hibana
+
+
+@sound('raiton.inazuma_guruma.kezuru', ja='歯が削る', en='Teeth of lightning grind', var=3, dist=40)
+def _(k):
+    s = .5
+    ha = mix(.3, *[(smack(.09, 3320 + 7 * k + i, 800, 5200, .005, 2), .022 * i, .9 - .12 * i) for i in range(5)])
+    kin = modes(.25, np.array([1720, 2900, 4480]) * (1 + .06 * k), [.035, .022, .014], [1, .6, .4], 3340 + k)
+    return reverb(mix(s, (ha, 0, 1.2), (kin, .004, .35), (bp(noise(.2, 3344 + k, .5), 260, 1700) * hit(.2, .001, .04) * 1.7, 0, 1.0), (tear(.3, 3347 + k, 1300, .07), .01, .6)), .4, .07)
+
+
+@sound('raiton.inazuma_guruma.haneru', ja='車輪が弾けて跳ね上がる', en='The wheel bursts and flings its rider up', dist=48)
+def _(k):
+    s = 1.0
+    hane = sine(glide(.35, 150, 420, .10)) * hit(.35, .002, .09)
+    chiru = [(modes(.14, np.array([2100, 3500, 5200]) * (1 + .09 * (i % 4)), [.02, .013, .008], [1, .6, .4], 3360 + i), .04 + .035 * i, .34 - .03 * i) for i in range(8)]
+    return reverb(mix(s, (smack(.25, 3350, 600, 5200, .010, 3), 0, 1.1), (hane, 0, .7), (tear(.6, 3351, 800, .11), .004, .9), (whoosh(.5, 3352, 400, 2600, .3), .06, .9), *chiru), .6, .11)
+
+
+@sound('raiton.inazuma_guruma.kakato', ja='雷の踵が落ちる', en='A thunderous heel drops', dist=80)
+def _(k):
+    s = 1.5
+    don = drive(bp(noise(.6, 3370, .7), 140, 1300) * hit(.6, .001, .09) * 2.0 + sine(glide(.6, 200, 62, .05)) * hit(.6, .001, .15) * 1.1, 2.0)
+    ishi = mix(1.0, *[(bp(noise(.08, 3380 + i, .5), 500, 2600) * hit(.08, .001, .014), .10 + .06 * i + .015 * (i % 3), .55 - .05 * i) for i in range(9)])
+    return reverb(mix(s, (don, 0, 1.3), (smack(.3, 3371, 500, 5600, .012, 3), 0, 1.1), (tear(.8, 3372, 700, .15), .006, .9), (ishi, 0, .7)), .8, .13)
+
+
+# ================================================================ 稲光・影焼き
+@sound('raiton.inabikari.pachin', ja='指が鳴り、光が弾ける', en='Fingers snap and the world goes white', dist=64)
+def _(k):
+    s = 1.5
+    yubi = mix(.12, (modes(.10, [1180, 2050, 3300], [.016, .010, .007], [1, .7, .4], 3400), 0, 1.0), (bp(noise(.05, 3401, .3), 900, 5200) * hit(.05, .0008, .006), 0, 1.2))
+    # 光: 音の抜けた一瞬のあと、薄い膜の張るような高い余韻と、乾いた遠雷
+    maku = (bell(2637, 1.1, 3402, .5) * .35 + bell(3951, 1.1, 3403, .35) * .18) * np.interp(T(1.1), [0, .05, .3, 1.1], [0, 1, .5, 0])
+    kawaki = mix(.9, *[(smack(.2, 3405 + i, 500, 4600, .008, 2), at, g) for i, (at, g) in enumerate(((0, 1.0), (.035, .7), (.09, .5), (.17, .32)))])
+    to = drive(bp(noise(.9, 3410, .7), 120, 760) * hit(.9, .01, .22), 1.3)
+    return reverb(mix(s, (yubi, 0, 1.4), (maku, .015, .8), (kawaki, .02, .9), (to, .05, .7)), 1.0, .16)
+
+
+@sound('raiton.inabikari.yaku', ja='影が焼き付く', en='Shadows burn into the ground', dist=32)
+def _(k):
+    s = 1.8
+    t = T(s)
+    r = np.random.default_rng(3420)
+    juu = bp(noise(s, 3421, .3), 1400, 6400) * np.interp(t, [0, .04, .25, 1.0, s], [0, 1, .45, .12, 0])
+    hibi = np.zeros(len(t))
+    for a in np.sort(r.uniform(.05, 1.5, 34)):
+        i = int(a * len(t) / s); m = min(len(t) - i, 260)
+        hibi[i:i + m] += r.uniform(.3, 1) * np.exp(-np.arange(m) / 40) * r.choice([-1, 1])
+    return reverb(mix(s, (juu, 0, .9), (bp(hibi, 700, 5200), 0, 1.1), (sine(glide(.5, 160, 90, .1)) * hit(.5, .01, .12), 0, .5)), .5, .08)
+
+
+@sound('raiton.inabikari.utsu', ja='影を打たれ、本人が痛む', en='A struck shadow hurts its owner', var=3, dist=40)
+def _(k):
+    s = .9
+    niku = bp(noise(.3, 3430 + k, .6), 180, 1500) * hit(.3, .001, .04) * 1.9 + sine(glide(.3, [240, 220, 262][k], 100, .04)) * hit(.3, .001, .08)
+    ura = np.flip(bell([1318, 1244, 1396][k], .4, 3435 + k, .12)) * .5            # 逆さの鈴: 影の側から届く
+    return reverb(mix(s, (ura, 0, .5), (drive(niku, 1.7), .04, 1.2), (smack(.2, 3440 + k, 600, 5000, .008, 3), .04, .9), (tear(.5, 3444 + k, 900, .08), .045, .7)), .7, .12)
+

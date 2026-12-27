@@ -53,8 +53,8 @@ final class DaijukaiFx {
     // 森の光: 日 / 天 / 地 / 靄 / 影 / 樹皮3段
     private static final Mori.Iro I_YOAKE = Mori.Iro.of(0xFFC69A, 0.55F, 0x5E6E9E, 0x2C3048, 0x4A5480, 0.006F, 0x767CA0, 0x17100F, 0x4C372C, 0x957A5E).cover(0.5F, 0, 0.10F);
     private static final Mori.Iro I_HARU = Mori.Iro.of(0xFFF0D6, 0.95F, 0xA8B8DC, 0x86707A, 0xD8CCE0, 0.0042F, 0x7C86AC, 0x1A1110, 0x5A4036, 0xB09178).cover(0.55F, 0, 0.20F);
-    private static final Mori.Iro I_NATSU = Mori.Iro.of(0xFFF6CE, 1.35F, 0x9CC8B4, 0x5E7E48, 0x7CBC9C, 0.0060F, 0x5A807A, 0x100D0A, 0x4A3626, 0x9C7C56).cover(1F, 0, 1.0F);
-    private static final Mori.Iro I_AKI = Mori.Iro.of(0xFFB060, 1.30F, 0xAE7C8C, 0x8E4A2C, 0xD8773C, 0.0065F, 0x6E4456, 0x140C0C, 0x54362A, 0xB4845A).cover(0.35F, 0, 0.75F);
+    private static final Mori.Iro I_NATSU = Mori.Iro.of(0xFFF6CE, 1.35F, 0x9CC8B4, 0x5E7E48, 0x7CBC9C, 0.0060F, 0x8CB8A6, 0x100D0A, 0x4A3626, 0x9C7C56).cover(1F, 0, 1.0F);
+    private static final Mori.Iro I_AKI = Mori.Iro.of(0xFFB060, 1.30F, 0xAE7C8C, 0x8E4A2C, 0xD8773C, 0.0065F, 0xA0727C, 0x140C0C, 0x54362A, 0xB4845A).cover(0.35F, 0, 0.75F);
     private static final Mori.Iro I_FUYU = Mori.Iro.of(0xE8EEFA, 0.35F, 0xB4BECC, 0xA8AEBA, 0xE4E8EE, 0.0070F, 0xB2BACA, 0x050508, 0x151418, 0x3E3B40).cover(0, 1F, 0.0F);
     private static final Mori.Iro I_YORU = Mori.Iro.of(0x9CB4F0, 0.42F, 0x2C3A68, 0x141A34, 0x18214A, 0.007F, 0x6A74A0, 0x0C0B10, 0x2C2A38, 0x5E5E78).cover(0.5F, 0, 0.12F);
 
@@ -551,20 +551,23 @@ final class DaijukaiFx {
             l.cut(HARU + 2 - OCHI - 1).from(CutList.at(tane.add(side.scale(0.75)).add(fwd.scale(-1.15)).add(0, 0.42, 0))).to(CutList.at(tane.add(side.scale(0.95)).add(fwd.scale(0.1)).add(0, 0.70, 0))).look(CutList.at(tane.add(fwd.scale(0.9)).add(0, 0.30, 0))).lookTo(CutList.at(hero.add(0, 2.6, 0))).fov(0, 0.12F).ease(CutList::in).free();
             // 三: 春。幹が天へ裂け伸び、日と月が駆ける
             l.cut(HANA - HARU - 3).from(see(5.5, 0.9, -3.5)).to(see(8.0, 2.2, -10.5)).look(CutList.at(hero.add(0, 4, 0))).lookTo(CutList.at(hero.add(0, 15 * h, 0))).fov(0.16F, 0.30F).roll(-5, 0).ease(CutList::linear).free().wipe(Sakuga.Wipe.HARAI, 7, 0xFFC2D2);
-            // 四: 満開。大桜の全身を、空を背に
-            l.cut(NATSU - 2 - HANA).from(see(1.5, 1.6, -17)).to(see(2.5, 2.6, -22)).look(CutList.at(hero.add(0, 12.5 * h, 0))).lookTo(CutList.at(hero.add(0, 14 * h, 0))).fov(0.26F, 0.24F).roll(2, 0).ease(CutList::out).free();
-            // 五: 夏。根もとから、緑の天井を見上げる
-            l.cut(NE + 2 - NATSU + 3).from(see(3.2, 1.0, 1.2)).to(see(4.6, 1.4, -1.0)).look(CutList.at(hero.add(0, 21 * h, 0))).lookTo(CutList.at(hero.add(0, 11 * h, 0))).fov(0.22F, 0.16F).roll(6, 0).ease(CutList::inOut).free().wipe(Sakuga.Wipe.HIKARI, 6, 0xF6FFCE);
-            // 六: 根の輪の内側から、抱き上げられる敵を見上げる
-            l.cut(AKI - 4 - NE - 2).from(see(-4.8, 0.7, -2.6)).to(see(-4.2, 1.5, -4.4)).look(see(0.4, 1.2, 0.6)).lookTo(see(0.2, 4.0, 1.2)).fov(0.10F, 0.18F).roll(-4, 2).ease(CutList::linear).free();
-            // 七: 秋。紅の波が森を渡る
-            l.cut(CHIRU + 1 - AKI + 4).from(see(-24, 20 * h + 2, -27)).to(see(-16, 21 * h + 2, -32)).look(see(-1, 13 * h, 6)).fov(0.16F, 0.20F).ease(CutList::linear).free().wipe(Sakuga.Wipe.KIRI, 6, 0xE0481A);
+            // 四: 満開。術者の肩ごしに、根もとから梢まで見上げながら退く
+            l.cut(NATSU - 2 - HANA).from(see(3.0, 0.9, Math.max(z0 + 5.5, -8))).to(see(-0.6, 4.6, z0 - 7.5)).look(CutList.at(hero.add(0, 6 * h, 0))).lookTo(CutList.at(hero.add(0, 15 * h, 0))).fov(0.34F, 0.24F).roll(6, -1).ease(CutList::out).free();
+            // 五: 夏。根もとから、緑の天井を見上げて回る
+            l.cut(NE + 1 - NATSU + 3).from(see(4.4, 0.8, 3.4)).to(see(1.4, 1.2, -1.6)).look(CutList.at(hero.add(0, 24 * h, 0))).lookTo(CutList.at(hero.add(0, 8 * h, 0))).fov(0.26F, 0.14F).roll(16, -3).ease(CutList::inOut).free().wipe(Sakuga.Wipe.HIKARI, 5, 0xE6FFB4);
+            // 六: 足もとから巻きつく根。続けて、逆光の中へ抱き上げられる
+            l.cut(9).from(see(-2.7, 1.15, -2.3)).to(see(-2.3, 1.05, -2.9)).look(see(0.1, 0.8, 0.1)).lookTo(see(0.1, 1.9, 0.2)).fov(0.02F, 0.08F).roll(-7, -4).ease(CutList::out).free();
+            l.cut(AKI - 4 - NE - 10).from(see(3.6, 1.9, -4.6)).to(see(2.2, 2.3, -6.8)).look(see(0.0, 2.6, 0.6)).lookTo(see(0.0, 4.6, 1.2)).fov(0.10F, 0.20F).roll(4, -1).ease(CutList::linear).free();
+            // 七: 秋。紅の波が森を渡るのを、横へ飛びながら見る
+            l.cut(CHIRU + 1 - AKI + 4).from(see(-26, 17 * h + 2, -16)).to(see(-7, 21 * h + 2, -29)).look(see(-3, 12 * h, 6)).lookTo(see(1, 13 * h, 6)).fov(0.14F, 0.22F).roll(-6, 3).ease(CutList::inOut).free().wipe(Sakuga.Wipe.KIRI, 6, 0xE0481A);
             // 八: 葉の嵐の内側
             l.cut(FUYU - 3 - CHIRU - 1).from(see(4.6, 1.2, -2.0)).to(see(-1.8, 1.9, -5.0)).look(see(-0.4, 3.6, 0.8)).lookTo(see(0, 4.2, 1.6)).fov(0.18F, 0.24F).roll(5, -5).ease(CutList::linear).free();
             // 九: 冬。白い空に、墨の枝
             l.cut(UCHI - 15 - FUYU + 3).from(see(2.5, 2.2, z0 - 8.5)).to(see(1.5, 2.0, z0 - 6.5)).look(CutList.at(hero.add(0, 13 * h, 0))).fov(0.18F, 0.14F).ease(CutList::linear).free().wipe(Sakuga.Wipe.YABURE, 8, 0xF4F6F9);
-            // 十: 根が閉じる。低い所から
-            l.cut(KAERU + 2 - UCHI + 15).from(see(5.5, 1.0, -13.5)).to(see(4.6, 0.8, -12.0)).look(see(0, 4.6, 0)).lookTo(see(0, 5.4, 0)).fov(0.04F, -0.04F).ease(CutList::inOut).free();
+            // 十: 真上から。白い雪の上で、墨の花が閉じていく
+            l.cut(13).from(see(2.2, 13.5, -3.2)).to(see(0.8, 9.8, -1.4)).look(see(0, 1.0, 0.2)).fov(0.10F, -0.02F).roll(-14, 10).ease(CutList::in).free();
+            // 噛み合う瞬間は、低い所から
+            l.cut(KAERU + 2 - UCHI + 2).from(see(5.5, 1.3, -12.0)).to(see(4.4, 1.0, -11.0)).look(see(0, 4.6, 0)).lookTo(see(0, 5.4, 0)).fov(0.02F, -0.04F).ease(CutList::inOut).free();
             // 十一: 森が、上から土へ還っていく
             l.cut(15).from(see(-9, 5.5, z0 - 9)).to(see(-7, 4.0, z0 - 7)).look(CutList.at(hero.add(0, 13 * h, 0))).lookTo(CutList.at(hero.add(0, 7 * h, 0))).fov(0.16F, 0.12F).ease(CutList::linear).free();
             // 十二: 足もとに、芽がひとつ

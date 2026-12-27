@@ -1,0 +1,193 @@
+"""木遁だけの動き。時刻は Java の定数（jutsu/pack/mokuton）と合わせる"""
+from ..anim import Clip
+from .clips_cast import cast
+from .clips_kamae import BASE, END, fp, off
+from .poses import *
+
+# 合掌（cast_clap の決めと同じ形）
+GASSHOU = dict(BASE, hips=(-8, 4, 0), hips_pos=(0, -4.6, -1.0), torso=(-9, 2, 0), chest=(-12, 2, 0), look=(-14, 0, 0), foot_r=(4.2, 0, 3.0, 0, 30), foot_l=(-3.8, 0, -3.4, 0, 12), knee_r=24, knee_l=22,
+               aim_r=(-.50, -.10, -1), forearm_r=(60, 0, 0), elbow_r=26, aim_l=(.50, -.10, -1), forearm_l=(60, 0, 0), elbow_l=26)
+
+
+# ---------------------------------------------------------------- 四季・大樹海
+def ichinen():
+    """一年の舞。種を落とし(5)、沈んで大地を掴み、三度の息で天へ伸び上がり(26〜47)、花と共に両腕を開く(48)。
+    夏は根を担ぎ上げ(78〜90)、秋は腕で風を導いて五たび払い(106〜141)、冬は掌に雪を受け(150)、一拍ののち両の掌を閉じる(176)。
+    最後は片膝をつき、芽を手で囲う(200〜236)。クリップは放った 4 tick 後から始まる。"""
+    O = 4
+    c = cast('ichinen', 252 - O, fade=(2, 10))
+    k = lambda t, p, e='inout_sine', **kw: c.key(t - O, p, ease=e, **kw)
+    G = GASSHOU
+    c.key(0, G)
+    # 種を落とす: 右の掌を滑らせて前へ、指を開くように手首を返す
+    TANE = dict(G, look=(-34, -6, 0), chest=(-14, -6, 0), hips_pos=(0, -4.0, -.6), aim_r=(.10, -.42, -1), forearm_r=(26, 0, 0), elbow_r=40, aim_l=(.36, -.30, -1), forearm_l=(74, 0, 0))
+    k(8, TANE, 'out_cubic')
+    k(14, TANE, look=(-42, -6, 0), chest=(-16, -6, 0), aim_r=(.12, -.36, -1))
+    # 沈む: 両手で地の力を掬う
+    LOW = dict(BASE, hips=(-20, 0, 0), hips_pos=(0, -7.6, 0), torso=(-18, 0, 0), chest=(-18, 0, 0), look=(-16, 0, 0), foot_r=(4.8, 0, 3.4, -10, 30), foot_l=(-4.6, 0, -3.6, 0, 18), knee_r=28, knee_l=26,
+               aim_r=(.34, -1, -.34), forearm_r=(14, 0, 0), aim_l=(-.34, -1, -.34), forearm_l=(14, 0, 0))
+    k(21, LOW, 'inout_cubic')
+    k(25.4, LOW, hips_pos=(0, -8.6, .3), chest=(-22, 0, 0), aim_r=(.44, -1, -.10), aim_l=(-.44, -1, -.10))
+    # 春: 三度の息で伸びる。重い物を肩まで、額まで、天まで
+    SPRING = dict(LOW, hips=(-4, 0, 0), torso=(0, 0, 0), chest=(4, 0, 0), foot_r=(4.8, 0, 3.0, 0, 30))
+    k(29, SPRING, 'out_cubic', hips_pos=(0, -5.4, -.4), look=(4, 0, 0), aim_r=(.62, -.06, -1), forearm_r=(62, 0, 0), elbow_r=-40, aim_l=(-.62, -.06, -1), forearm_l=(62, 0, 0), elbow_l=-40)
+    k(32.5, SPRING, hips_pos=(0, -6.0, -.2), look=(6, 0, 0), aim_r=(.62, -.14, -1), forearm_r=(66, 0, 0), elbow_r=-40, aim_l=(-.62, -.14, -1), forearm_l=(66, 0, 0), elbow_l=-40)
+    k(36, SPRING, 'out_cubic', hips_pos=(0, -3.8, 0), chest=(9, 0, 0), look=(16, 0, 0), aim_r=(.58, .62, -.72), forearm_r=(58, 0, 0), elbow_r=-50, aim_l=(-.58, .62, -.72), forearm_l=(58, 0, 0), elbow_l=-50)
+    k(39.5, SPRING, hips_pos=(0, -4.4, .1), chest=(8, 0, 0), look=(20, 0, 0), aim_r=(.60, .52, -.76), forearm_r=(64, 0, 0), elbow_r=-50, aim_l=(-.60, .52, -.76), forearm_l=(64, 0, 0), elbow_l=-50)
+    TEN = dict(SPRING, hips=(3, 0, 0), hips_pos=(0, -1.2, -.6), torso=(6, 0, 0), chest=(12, 0, 0), look=(32, 0, 0), foot_r=(4.4, 0, 2.6, -14, 26), foot_l=(-4.2, 0, -3.2, 0, 16), knee_r=10, knee_l=8,
+               aim_r=(.22, 1, -.12), forearm_r=(16, 0, 0), aim_l=(-.22, 1, -.12), forearm_l=(16, 0, 0))
+    k(45, TEN, 'out_cubic')
+    # 満開: 閉じた手が、ひと息で割れる
+    k(47.2, TEN, 'in_quad', hips_pos=(0, -2.4, -.2), chest=(4, 0, 0), look=(22, 0, 0), aim_r=(.10, .92, -.40), forearm_r=(46, 0, 0), aim_l=(-.10, .92, -.40), forearm_l=(46, 0, 0))
+    HANA = dict(TEN, hips_pos=(0, -.6, .2), torso=(9, 0, 0), chest=(20, 0, 0), look=(30, 0, 0), foot_r=(4.4, 0, 2.6, -24, 26), aim_r=(1, .74, .10), forearm_r=(4, 0, 0), aim_l=(-1, .74, .10), forearm_l=(4, 0, 0))
+    k(49.4, HANA, 'out_back')
+    k(62, HANA, chest=(17, 0, 0), hips_pos=(0, -1.6, .3), foot_r=(4.4, 0, 2.6, -8, 26), look=(26, 0, 0), aim_r=(1, .46, .02), aim_l=(-1, .46, .02))
+    # 夏: 花を払い下ろして、根を担ぐ
+    NATSU = dict(LOW, hips=(-14, -14, 0), hips_pos=(0, -7.6, -.6), torso=(-10, -4, 0), chest=(-12, -6, 0), look=(0, 0, 0), foot_r=(5.2, 0, 4.4, -6, 34), foot_l=(-4.6, 0, -5.0, 0, 12),
+                 aim_r=(.62, -.80, -.40), forearm_r=(40, 0, 0), elbow_r=-50, aim_l=(-.56, -.80, -.56), forearm_l=(40, 0, 0), elbow_l=-50)
+    k(68, NATSU, 'inout_cubic')
+    k(76, NATSU, hips_pos=(0, -8.4, -.4), chest=(-16, -6, 0))
+    KATSUGU = dict(NATSU, hips=(-2, -12, 0), hips_pos=(0, -4.4, .4), torso=(2, -4, 0), chest=(6, -6, 0), look=(10, 0, 0), foot_r=(5.2, 0, 4.4, 0, 34), aim_r=(.56, .20, -.86), forearm_r=(84, 0, 0), elbow_r=-56, aim_l=(-.50, .20, -.92), forearm_l=(84, 0, 0), elbow_l=-56)
+    k(80, KATSUGU, 'out_quad', hips_pos=(0, -6.8, 0), chest=(-4, -6, 0), aim_r=(.62, -.34, -.80), forearm_r=(70, 0, 0), aim_l=(-.56, -.34, -.86), forearm_l=(70, 0, 0))
+    k(90, KATSUGU)
+    k(97, KATSUGU, hips_pos=(0, -4.9, .5), chest=(4, -6, 0), aim_r=(.56, .10, -.88), aim_l=(-.50, .10, -.94))
+    # 秋: 左の腰へためて、風を一文字に導く
+    TAME = dict(BASE, hips=(-6, 34, 0), hips_pos=(-.8, -5.4, 1.0), torso=(-5, 14, 0), chest=(-6, 30, 0), look=(0, 12, 0), foot_r=(4.4, 0, -2.4, 0, 14), foot_l=(-4.6, 0, 4.0, 0, 44), knee_r=16, knee_l=18,
+                aim_r=(-1, -.36, -.34), forearm_r=(30, 0, 0), aim_l=(-.80, -.60, .50), forearm_l=(24, 0, 0))
+    k(105, TAME)
+    KAZE = dict(TAME, hips=(-3, -34, 0), hips_pos=(.8, -4.0, -.8), torso=(0, -16, 0), chest=(4, -36, -4), look=(8, -20, -4), aim_r=(1, .42, .16), forearm_r=(6, 0, 0), aim_l=(-.50, .30, -.90), forearm_l=(22, 0, 0))
+    k(109, KAZE, 'out_cubic')
+    k(115, KAZE, hips_pos=(.8, -3.6, -.6), chest=(5, -40, -4), aim_r=(1, .56, .26))
+    # 五たび、葉の刃を送る。左右の腕が替わるがわる、低く高く
+    R = dict(TAME, hips=(-6, 24, 0), hips_pos=(-.4, -5.2, -1.2), torso=(-6, 12, 0), chest=(-8, 28, 4), look=(2, 2, 0), aim_r=(-.70, -.34, -1), forearm_r=(8, 0, 0), aim_l=(-1, .20, .30), forearm_l=(16, 0, 0))
+    L = dict(TAME, hips=(-6, -24, 0), hips_pos=(.4, -5.2, -1.2), torso=(-6, -12, 0), chest=(-8, -28, -4), look=(2, -2, 0), aim_l=(.70, -.34, -1), forearm_l=(8, 0, 0), aim_r=(1, .20, .30), forearm_r=(16, 0, 0))
+    for i in range(5):
+        t = 121 + 5 * i
+        p, up = (R, .50) if i % 2 == 0 else (L, .50)
+        s = 1 if i % 2 == 0 else -1
+        last = i == 4
+        k(t - 2.2, p, hips_pos=(0, -4.0, .2), chest=(0, 10 * s, 0), torso=(0, 4 * s, 0), hips=(-3, 8 * s, 0), aim_r=(.80 if s > 0 else .9, .72 if s > 0 else .1, -.30), aim_l=(-.80 if s < 0 else -.9, .72 if s < 0 else .1, -.30), forearm_r=(26, 0, 0), forearm_l=(26, 0, 0))
+        k(t + .4, p, 'in_quad', **(dict(hips_pos=(0, -6.6, -2.0), aim_r=(-.30, -.46, -1), aim_l=(-1, .02, .30)) if last else {}))
+        if last: k(t + 1.8, p, 'out_quad', hips_pos=(0, -7.0, -2.2), chest=(-12, 32, 4), aim_r=(-.44, -.60, -1), aim_l=(-1, .10, .36))
+    # 冬: 何もかも止まる。立ちのぼる静けさの中で、右の掌に雪をひとひら
+    YUKI = dict(BASE, hips=(0, -8, 0), hips_pos=(0, -1.8, .2), torso=(2, -2, 0), chest=(4, -4, 0), look=(22, 4, 0), foot_r=(3.4, 0, 2.4, 0, 24), foot_l=(-3.2, 0, -2.8, 0, 10), knee_r=8, knee_l=8,
+                aim_r=(.16, -.06, -1), forearm_r=(30, 0, 0), elbow_r=-64, aim_l=(-.30, -1, .06), forearm_l=(12, 0, 0))
+    k(152, YUKI)
+    k(161, YUKI, look=(-10, -8, 0), chest=(1, -4, 0), hips_pos=(0, -2.0, .2), aim_r=(.14, -.10, -1), forearm_r=(36, 0, 0))
+    k(166, YUKI, look=(-14, -8, 0), chest=(0, -4, 0), hips_pos=(0, -2.1, .2), aim_r=(.14, -.12, -1), forearm_r=(38, 0, 0))
+    # 上下の掌が顎のように開き、閉じる
+    AGO = dict(YUKI, hips=(-4, -4, 0), hips_pos=(0, -3.6, 1.2), torso=(2, 0, 0), chest=(8, 0, 0), look=(2, 0, 0), foot_r=(4.6, 0, 3.6, 0, 30), foot_l=(-4.2, 0, -3.8, 0, 14), knee_r=20, knee_l=20,
+               aim_r=(.34, .96, -.70), forearm_r=(30, 0, 0), aim_l=(-.34, -.86, -.80), forearm_l=(20, 0, 0))
+    k(173.6, AGO, 'inout_cubic')
+    SHIME = dict(G, hips=(-14, 0, 0), hips_pos=(0, -6.8, -1.8), torso=(-14, 0, 0), chest=(-18, 0, 0), look=(-8, 0, 0), foot_r=(4.6, 0, 3.6, -10, 30), foot_l=(-4.2, 0, -3.8, 0, 14), aim_r=(-.52, .02, -1), aim_l=(.52, -.22, -1), forearm_r=(50, 0, 0), forearm_l=(54, 0, 0))
+    k(176, SHIME, 'in_cubic')
+    k(178, SHIME, 'out_quad', hips_pos=(0, -7.4, -1.6), chest=(-21, 0, 0))
+    k(187, SHIME, hips_pos=(0, -6.6, -1.4), chest=(-17, 0, 0), look=(-12, 0, 0))
+    # 手をほどき、片膝をついて芽を囲う
+    k(194, G, hips_pos=(0, -3.4, -.4), look=(-10, 0, 0), aim_r=(.40, -.30, -1), aim_l=(-.40, -.30, -1), forearm_r=(30, 0, 0), forearm_l=(30, 0, 0))
+    HIZA = dict(BASE, hips=(-16, -4, 0), hips_pos=(0, -6.6, .6), torso=(-16, 0, 0), chest=(-18, -2, 0), look=(-46, -6, 0), foot_r=(3.6, 0, 6.4, -50, 20), foot_l=(-3.6, 0, -5.4, 0, 12), knee_r=8, knee_l=24,
+                aim_r=(.16, -.92, -.86), forearm_r=(22, 0, 0), elbow_r=20, aim_l=(-.10, -.92, -.92), forearm_l=(22, 0, 0), elbow_l=20)
+    k(206, HIZA)
+    k(214, HIZA, hips_pos=(0, -6.9, .5), chest=(-21, -2, 0), aim_r=(.06, -.92, -.86), aim_l=(.04, -.92, -.92))
+    k(228, HIZA, hips_pos=(0, -6.7, .5), chest=(-19, -2, 0), aim_r=(.08, -.88, -.88), aim_l=(.02, -.88, -.94), look=(-42, -6, 0))
+    k(236, HIZA, look=(-30, -4, 0), chest=(-16, -2, 0), aim_r=(.12, -.86, -.80), aim_l=(-.06, -.86, -.84))
+    k(252, END, foot_r=(3.4, 0, 3.0, 0, 28), foot_l=(-3.0, 0, -3.4, 0, 8))
+    c.tremble(.7, 80 - O, 100 - O, bones=('chest', 'arm_r', 'arm_l', 'head'))
+    c.tremble(1.0, 176 - O, 181 - O, bones=('chest', 'arm_r', 'arm_l', 'head'))
+    c.lag(look=-.4, forearm_r=.5, forearm_l=.7)
+    # 一人称: 溜めと保ちの間は画面の下。放つ瞬間だけ中へ入る
+    for s, d in (('r', 0), ('l', .5)):
+        r = s == 'r'
+        fan = []
+        for i in range(5):
+            t, lead = 121 + 5 * i, (i % 2 == 0) == r
+            fan += [(t - 2.2, (11.4, 1.0, -10.8), (15.4, -7, -4.4), 60, 'inout_sine'), (t + .8, (2.6, -8.2, -12.6), (9.8, -14, -5), 86, 'in_quad')] if lead else [(t - 2.2, (9.6, -9.6, -10.4), (13.6, -15.4, -3.6), 60, 'inout_sine'), (t + .8, (12.0, -7.8, -9.4), (15.6, -13.6, -2.6), 50, 'in_quad')]
+        K = [(4, (3.0, -7.3, -11.8), (9.6, -12.8, -4.8), 0), (8, (4.6, -4.6, -13.6) if r else (5.4, -10.0, -10.4), (11.4, -11.4, -5.4) if r else (11, -15.4, -4), 92 if r else 30, 'out_cubic'), (14, (5.2, -5.6, -13.2) if r else (5.6, -10.6, -10.2), (11.8, -12.4, -5) if r else (11, -16, -4), 96 if r else 30, 'inout_sine'),
+             (21, (8.6, -12.2, -9.6), (13, -18, -3), 40, 'inout_cubic'), (25, (9.0, -12.8, -9.2), (13.2, -18.6, -3), 40, 'inout_sine'), (29, (8.4, -8.4, -11.4), (13, -15, -4), -30, 'out_cubic'), (32.5, (8.6, -9.0, -11.2), (13, -15.4, -4), -30, 'inout_sine'), (36, (8.8, -4.4, -11.8), (13.6, -12, -4.6), -40, 'out_cubic'), (39.5, (9.0, -5.2, -11.6), (13.6, -12.6, -4.6), -40, 'inout_sine'),
+             (45, (9.2, 2.4, -11.4), (13.4, -7.4, -5), -50, 'out_cubic'), (47.2, (7.2, -.6, -11.6), (12.4, -9.4, -5), -40, 'in_quad'), (49.6 + d, (13.6, 1.6, -9.6), (17, -7.6, -3.4), -60, 'out_back'), (58, (13.8, -1.8, -9.4), (17, -10.6, -3.2), -60, 'inout_sine'),
+             (68, (9.2, -12.0, -9.8), (13.4, -18, -3), -40, 'inout_cubic'), (76, (9.4, -12.8, -9.6), (13.6, -18.6, -3), -40, 'inout_sine'), (81, (8.4, -8.6, -11.0), (13, -15, -4), -60, 'out_quad'), (90, (8.8, -7.4, -11.2), (13.4, -14.4, -4), -70, 'inout_sine'), (99, (9.0, -8.2, -11.0), (13.4, -15, -4), -70, 'inout_sine'),
+             (105, (-3.6, -8.0, -11.6) if r else (11.6, -11.4, -8.4), (5.8, -13.6, -4.6) if r else (15, -17, -2), 80 if r else 40, 'inout_sine'), (109, (11.8, -3.6, -10.6) if r else (9.8, -8.8, -10.8), (15.6, -10.6, -4) if r else (14, -15, -4), 70, 'out_cubic'), (115, (12.4, -2.8, -10.2) if r else (10, -9.2, -10.6), (16, -10, -4) if r else (14, -15.4, -4), 70, 'inout_sine'),
+             *fan, (145, (8.6, -10.6, -10.6), (13, -16.4, -3.6), 60, 'inout_sine'),
+             (154, (5.4, -7.2, -13.0) if r else (10.6, -13.6, -8), (11.4, -13.8, -5) if r else (14, -20, -2), -84 if r else 40, 'inout_sine'), (166, (5.2, -7.8, -12.6) if r else (10.6, -13.8, -8), (11.2, -14.2, -5) if r else (14, -20, -2), -88 if r else 40, 'inout_sine'),
+             (173.6, (7.8, 1.6, -11.6) if r else (7.6, -10.8, -11.4), (12.8, -8, -5) if r else (12.6, -16.6, -4.4), -60 if r else -50, 'inout_cubic'), (176, (3.0, -5.2, -13.0) if r else (3.2, -7.2, -13.0), (9.8, -11.4, -5) if r else (9.8, -13.4, -5), 60 if r else -30, 'in_cubic'), (178, (3.1, -5.8, -12.8) if r else (3.3, -7.8, -12.8), (9.8, -12, -5) if r else (9.8, -14, -5), 60 if r else -30, 'out_quad'),
+             (187, (3.2, -6.8, -12.4) if r else (3.4, -8.6, -12.4), (10, -13, -5) if r else (10, -14.8, -5), 50 if r else -30, 'inout_sine'), (194, (8.2, -9.6, -11), (12.8, -16, -4), 20, 'inout_sine'), (207, (5.6, -8.0, -12.2), (11, -14.8, -5), -20, 'inout_sine'), (215, (4.6, -8.4, -12.0), (10.6, -15.2, -5), -26, 'inout_sine'), (230, (4.8, -8.6, -11.8), (10.6, -15.4, -5), -26, 'inout_sine')]
+        fp(c, s, *[(q[0] - O, *q[1:]) for q in K], off(248 - O))
+    c.cam(rot=[[0, 0, 0, 0], [10, -1.0, 0, 0, 'inout_sine'], [21, -2.4, 0, 0, 'inout_sine'], [25, 1.6, 0, 0, 'out_cubic'], [32, 1.4, 0, .6, 'out_cubic'], [41, 2.0, 0, 0, 'out_cubic'], [43.4, 0, 0, 0, 'in_quad'], [46, 2.6, 0, 0, 'out_back'], [60, .6, 0, 0, 'inout_sine'], [74, -1.6, 0, 0, 'inout_sine'], [86, .8, 0, 0, 'inout_sine'],
+                [101, 0, 1.8, 1.2, 'inout_sine'], [105, .4, -2.2, -1.8, 'out_cubic'], [113, 0, -1.0, -1.0, 'inout_sine'], [117.6, 0, 1.0, 1.0, 'in_quad'], [122.6, 0, -1.0, -1.0, 'inout_sine'], [127.6, 0, 1.0, 1.0, 'inout_sine'], [132.6, 0, -1.0, -1.0, 'inout_sine'], [138, -.8, .8, .8, 'inout_sine'], [150, 0, 0, 0, 'inout_sine'],
+                [169.6, 1.4, 0, 0, 'inout_sine'], [172, -2.4, 0, 0, 'in_cubic'], [175, .6, 0, .5, 'out_quad'], [182, 0, 0, 0, 'inout_sine'], [202, -1.6, 0, 0, 'inout_sine'], [226, -1.2, 0, 0, 'inout_sine'], [244, 0, 0, 0, 'inout_sine']],
+          pos=[[0, 0, 0, 0], [17, 0, -2.0, 0, 'inout_sine'], [21, 0, -2.6, 0, 'inout_sine'], [41, 0, .6, 0, 'out_cubic'], [64, 0, -1.8, 0, 'inout_sine'], [86, 0, 0, 0, 'inout_sine'], [190, 0, 0, 0, 'linear'], [202, 0, -4.0, -.6, 'inout_sine'], [228, 0, -3.8, -.6, 'inout_sine'], [244, 0, 0, 0, 'inout_sine']])
+    c.ev([25 - O, 'fx:core/step_dust@root'], [48 - O, 'sound:taijutsu.whoosh_heavy'], [107 - O, 'sound:taijutsu.whoosh_heavy'], [175.8 - O, 'fx:core/step_dust@root'], [176 - O, 'shake:0.5'])
+    return c
+
+
+
+# ---------------------------------------------------------------- 樹獅子・青嵐
+def shishimai():
+    """獅子舞の舞い手。地に手をついて呼び(3)、手を合わせて頭を噛ませ(16)、腕で獅子を右(30)・左(40)へ振り、両の掌を顎のように噛み合わせる(50)。
+    大きく伸び上がり、足を踏み出し首を回して見得(63)。葉の嵐と一緒に両袖を払う(74)。クリップは放った 3 tick 後から"""
+    O = 3
+    c = cast('shishimai', 92 - O, fade=(2, 8))
+    k = lambda t, p, e='inout_sine', **kw: c.key(t - O, p, ease=e, **kw)
+    LOW = dict(BASE, hips=(-22, 0, 0), hips_pos=(0, -7.4, 1.0), torso=(-20, 0, 0), chest=(-22, 0, 0), look=(20, 0, 0), foot_r=(4.6, 0, 3.6, -10, 28), foot_l=(-4.2, 0, -3.4, 0, 14), knee_r=26, knee_l=24,
+               aim_r=(.26, -1, -.62), forearm_r=(8, 0, 0), aim_l=(-.26, -1, -.62), forearm_l=(8, 0, 0))
+    c.key(0, LOW)
+    k(6, LOW, hips_pos=(0, -7.9, 1.0), chest=(-26, 0, 0), look=(26, 0, 0))
+    # 背で獅子が立つ。振り向かず、手を合わせて頭を垂れる
+    REI = dict(GASSHOU, hips=(-10, 0, 0), hips_pos=(0, -5.2, -.4), torso=(-10, 0, 0), chest=(-14, 0, 0), look=(-30, 0, 0))
+    k(13, REI, 'inout_cubic', look=(-18, 0, 0), hips_pos=(0, -4.4, -.4))
+    k(16.4, REI, 'in_quad', hips_pos=(0, -6.0, -.2), chest=(-18, 0, 0), look=(-38, 0, 0))
+    k(19, REI, 'out_quad', hips_pos=(0, -5.0, -.4), look=(-26, 0, 0))
+    # 右へ振る
+    MIGI = dict(BASE, hips=(-6, -30, 0), hips_pos=(.8, -5.2, -1.0), torso=(-4, -14, 0), chest=(-4, -34, -6), look=(4, 14, -4), foot_r=(4.8, 0, 3.6, 0, 40), foot_l=(-4.4, 0, -3.8, 0, 10), knee_r=20, knee_l=18,
+                aim_r=(1, .10, -.50), forearm_r=(10, 0, 0), aim_l=(-.10, .44, -1), forearm_l=(46, 0, 0), elbow_l=-30)
+    HIDARI = dict(BASE, hips=(-6, 30, 0), hips_pos=(-.8, -5.2, -1.0), torso=(-4, 14, 0), chest=(-4, 34, 6), look=(4, -14, 4), foot_r=(4.4, 0, -3.4, 0, 12), foot_l=(-4.8, 0, 3.8, 0, 40), knee_r=18, knee_l=20,
+                  aim_l=(-1, .10, -.50), forearm_l=(10, 0, 0), aim_r=(.10, .44, -1), forearm_r=(46, 0, 0), elbow_r=30)
+    k(25, MIGI, hips_pos=(-.6, -2.6, .4), hips=(0, 16, 0), chest=(6, 26, 4), look=(12, 0, 0), aim_r=(-.40, .86, -.70), forearm_r=(36, 0, 0), aim_l=(-.70, .60, -.60), forearm_l=(26, 0, 0), foot_r=(4.8, 1.6, 2.4, 16, 34))
+    k(30, MIGI, 'in_quad')
+    k(32, MIGI, 'out_quad', hips_pos=(1.0, -5.8, -1.2), chest=(-6, -40, -8))
+    # 左へ振る
+    k(36, HIDARI, hips_pos=(.6, -2.6, .4), hips=(0, -16, 0), chest=(6, -26, -4), look=(12, 0, 0), aim_l=(.40, .86, -.70), forearm_l=(36, 0, 0), aim_r=(.70, .60, -.60), forearm_r=(26, 0, 0), foot_l=(-4.8, 1.6, 2.6, 16, 34), foot_r=(4.4, 0, -2.0, 0, 12))
+    k(40, HIDARI, 'in_quad')
+    k(42, HIDARI, 'out_quad', hips_pos=(-1.0, -5.8, -1.2), chest=(-6, 40, 8))
+    # 掌の顎。上下に開いて、がちり
+    AKU = dict(BASE, hips=(-2, 0, 0), hips_pos=(0, -3.6, 1.0), torso=(4, 0, 0), chest=(10, 0, 0), look=(4, 0, 0), foot_r=(4.6, 0, 3.4, 0, 30), foot_l=(-4.6, 0, -3.8, 0, 14), knee_r=20, knee_l=20,
+               aim_r=(.30, 1, -.60), forearm_r=(22, 0, 0), aim_l=(-.30, -.80, -.90), forearm_l=(16, 0, 0))
+    k(47.4, AKU, 'inout_cubic')
+    KAMI = dict(GASSHOU, hips=(-14, 0, 0), hips_pos=(0, -6.4, -2.2), torso=(-12, 0, 0), chest=(-14, 0, 0), look=(4, 0, 0), foot_r=(4.8, 0, 3.8, 0, 30), aim_r=(-.40, .10, -1), forearm_r=(34, 0, 0), aim_l=(.40, -.20, -1), forearm_l=(38, 0, 0))
+    k(50, KAMI, 'in_cubic')
+    k(52, KAMI, 'out_quad', hips_pos=(0, -7.0, -2.0), chest=(-17, 0, 0))
+    # 伸び上がり、首をぐるりと回して、足を踏んで見得
+    k(57, AKU, 'inout_cubic', hips_pos=(0, -1.4, .4), hips=(4, 0, 0), chest=(16, 0, 0), look=(26, 26, -14), foot_r=(4.6, 3.2, 1.8, 18, 28), aim_r=(.70, .90, -.20), forearm_r=(30, 0, 0), aim_l=(-.80, .76, -.10), forearm_l=(30, 0, 0))
+    MIE = dict(BASE, hips=(-6, -26, 0), hips_pos=(0, -6.6, -1.4), torso=(-2, -10, 0), chest=(6, -14, 0), look=(2, 34, 12), foot_r=(5.4, 0, 6.2, 0, 40), foot_l=(-5.0, 0, -5.0, 0, 20), knee_r=26, knee_l=16,
+               aim_r=(.34, .50, -1), forearm_r=(6, 0, 0), aim_l=(-1, .62, .36), forearm_l=(66, 0, 0), elbow_l=-60)
+    k(60.4, MIE, 'inout_sine', hips_pos=(0, -3.0, -.6), look=(-10, -30, -16), foot_r=(5.4, 2.4, 5.4, 12, 40), aim_r=(.90, .30, -.60), forearm_r=(40, 0, 0))
+    k(63, MIE, 'in_cubic')
+    k(64.6, MIE, 'out_quad', hips_pos=(0, -7.2, -1.6), chest=(8, -15, 0), look=(4, 36, 14))
+    k(72, MIE, hips_pos=(0, -7.0, -1.6), chest=(8, -15, 0), look=(4, 36, 14))
+    # 袖を払って風にする
+    HARAU = dict(MIE, hips=(0, -6, 0), hips_pos=(0, -3.4, -.4), torso=(4, 0, 0), chest=(12, 0, 0), look=(16, 6, 0), aim_r=(1, .36, .10), forearm_r=(4, 0, 0), aim_l=(-1, .36, .10), forearm_l=(4, 0, 0))
+    k(75.4, HARAU, 'out_back')
+    k(82, HARAU, hips_pos=(0, -2.8, -.2), aim_r=(1, .02, .06), aim_l=(-1, .02, .06), look=(12, 2, 0))
+    k(92, END, foot_r=(3.4, 0, 3.0, 0, 28), foot_l=(-3.0, 0, -3.4, 0, 8))
+    c.tremble(.9, 63 - O, 68 - O, bones=('chest', 'arm_r', 'arm_l', 'head'))
+    c.lag(look=-.3, forearm_r=.5, forearm_l=.6)
+    for s in 'rl':
+        r = s == 'r'
+        K = [(3, (6.2, -10.2, -11.8), (11.6, -16.4, -4.4), 20), (9, (6.4, -11.4, -11.4), (11.8, -17.6, -4.2), 20, 'inout_sine'), (14, (3.0, -8.4, -11.6), (9.6, -14.0, -4.8), 0, 'inout_cubic'), (20, (3.0, -8.8, -11.4), (9.6, -14.4, -4.8), 0, 'inout_sine'),
+             (25, (4.4, .2, -12.0) if r else (11.0, -3.0, -10.6), (10.6, -8.6, -5) if r else (15, -10.6, -4), 40, 'inout_sine'), (30.4, (12.6, -5.2, -10.2) if r else (4.4, -6.4, -12.2), (16.2, -12, -4) if r else (10.6, -13.0, -5), 80 if r else 30, 'in_quad'),
+             (36, (11.0, -3.0, -10.6) if r else (4.4, .2, -12.0), (15, -10.6, -4) if r else (10.6, -8.6, -5), 40, 'inout_sine'), (40.4, (4.4, -6.4, -12.2) if r else (12.6, -5.2, -10.2), (10.6, -13.0, -5) if r else (16.2, -12, -4), 30 if r else 80, 'in_quad'),
+             (47.4, (7.6, 1.8, -11.6) if r else (7.4, -10.6, -11.4), (12.6, -8, -5) if r else (12.6, -16.4, -4.4), -60 if r else -50, 'inout_cubic'), (50, (3.0, -4.6, -13.2) if r else (3.2, -6.8, -13.2), (9.8, -11, -5) if r else (9.8, -13, -5), 60 if r else -30, 'in_cubic'), (52, (3.1, -5.2, -12.9) if r else (3.3, -7.4, -12.9), (9.8, -11.6, -5) if r else (9.8, -13.6, -5), 60 if r else -30, 'out_quad'),
+             (57.6, (11.2, 1.4, -10.4), (15.2, -8, -4.4), -30, 'inout_cubic'), (63.4, (5.0, -3.4, -14.0) if r else (13.2, -2.4, -8.6), (11.6, -11, -5.4) if r else (17, -10.6, -2.8), 86 if r else -40, 'in_cubic'), (72, (5.2, -3.9, -13.7) if r else (13.4, -2.9, -8.4), (11.7, -11.5, -5.4) if r else (17, -11, -2.8), 86 if r else -40, 'inout_sine'),
+             (75.6, (13.8, -1.0, -9.6), (17, -9.6, -3.4), -50, 'out_back'), (81, (13.8, -4.4, -9.2), (17, -12.4, -3.2), -50, 'inout_sine')]
+        fp(c, s, *[(q[0] - O, *q[1:]) for q in K], off(89 - O))
+    c.cam(rot=[[0, 0, 0, 0], [6, .8, 0, 0, 'inout_sine'], [13, -1.8, 0, 0, 'in_quad'], [18, 0, 0, 0, 'out_quad'], [22, .4, -1.0, -1.2, 'inout_sine'], [27.4, 0, 1.6, 2.0, 'in_quad'], [33, .4, 1.0, 1.0, 'inout_sine'], [37.4, 0, -1.6, -2.0, 'in_quad'], [44, .8, 0, 0, 'inout_sine'], [47.2, -2.6, 0, 0, 'in_cubic'], [50, .4, 0, 0, 'out_quad'], [54, 1.8, 1.2, 0, 'inout_sine'], [60, -1.4, 0, 2.2, 'in_cubic'], [68, -1.0, 0, 2.0, 'inout_sine'], [72.6, 1.6, 0, 0, 'out_back'], [84, 0, 0, 0, 'inout_sine']],
+          pos=[[0, 0, 0, 0], [13.4, 0, -1.6, 0, 'in_quad'], [20, 0, 0, 0, 'inout_sine'], [47, 0, -1.6, -.4, 'in_quad'], [54, 0, .8, 0, 'inout_sine'], [60, 0, -2.0, -.4, 'in_cubic'], [70, 0, -2.0, -.4, 'linear'], [80, 0, 0, 0, 'inout_sine']])
+    c.ev([30 - O, 'sound:taijutsu.whoosh_heavy'], [40 - O, 'sound:taijutsu.whoosh_heavy'], [62.8 - O, 'fx:core/step_dust@root'], [63 - O, 'shake:0.4'], [74 - O, 'sound:taijutsu.whoosh_heavy'])
+    return c
+
+
+ALL = [ichinen, shishimai]
+
+
+def clips():
+    return {c.path: c for c in (f() for f in ALL)}

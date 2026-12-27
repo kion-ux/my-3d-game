@@ -77,6 +77,7 @@ void main() {
     }
     p.y -= f.w * f.w * 4.0;
     gone = max(gone, smoothstep(s2 * 0.6, s2 * 0.6 + 0.4, f.w));
+    size *= smoothstep(0.8, 4.5, length(p));   // 目の前をかすめる葉は小さく（一枚で画面を塞がない）
     rel = p + (e1 * Q.x + e2 * Q.y) * size;
     nrm = normalize(out1 + n * 0.35);
     high = clamp((A.y * f.x) / 30.0, 0.0, 1.0);

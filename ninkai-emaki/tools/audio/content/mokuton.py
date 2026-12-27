@@ -1,0 +1,296 @@
+"""木遁。素材は「生きた木」: 幹の軋み(きし)、裂ける枝(めり)、葉ずれ(はずれ)、空洞の木(こん)"""
+from band import koto_note, odaiko, chudo, shaku_line, suzu, rim, shime, kane
+from dsp import *
+from scipy import signal
+from nksound import sound
+from parts import bell, drop, koto, paper, smack, thump, whoosh, wood
+
+
+def one(x):
+    """粒や軋みの重なりを、だいたい ±1 にそろえる（外れた数粒は気にしない）"""
+    return x / (np.percentile(np.abs(x), 99.7) + 1e-6) * .7
+
+
+def kishi(s, seed, rate, base=300, tau=.018, jit=.35, amp=1.0):
+    """幹が軋む: 繊維が引っ掛かっては滑る。一回ごとの滑りが木の胴を短く叩く。rate=毎秒の滑り(数値か線)"""
+    m = n(s)
+    r = rng(seed)
+    f = np.broadcast_to(np.asarray(rate, float), (m,)) * (1 + jit * (wobble(s, 23, 1, seed + 1) - .5) * 2)
+    p = np.floor(np.cumsum(np.maximum(0, f)) / SR)
+    at = np.nonzero(np.diff(p, prepend=0) > 0)[0]
+    x = np.zeros(m)
+    x[at] = r.uniform(.35, 1, len(at)) * np.where(r.random(len(at)) < .5, 1, -1)
+    ir = modes(.12, base * np.array([1, 1.93, 2.71, 4.2, 6.3]), tau * np.array([1, .72, .5, .32, .2]), [1, .85, .62, .36, .20], seed) + bp(noise(.12, seed + 2), 900, 5200) * np.exp(-T(.12) / .003) * .5
+    return one(signal.fftconvolve(x, ir)[:m]) * amp
+
+
+def meri(s, seed, rate, lo=260, hi=2600, amp=1.0):
+    """繊維が裂ける: 太く短い粒"""
+    return one(grains(s, rate, seed, lo, hi, (.003, .022), (.25, 1), 5)) * amp
+
+
+def hazure(s, seed, k, lo=1100, hi=5200):
+    """葉ずれ。k=量の線(0..1)"""
+    k = np.broadcast_to(np.asarray(k, float), (n(s),))
+    return (bp(noise(s, seed, .4), lo, hi) * wobble(s, 17, .75, seed + 1) * .8 + grains(s, 60 + 900 * k, seed + 2, lo * 1.4, hi * 1.3, (.0008, .006), (.15, .9), 4) * .45) * k
+
+
+def tsuchi(s, seed, rate, amp=1.0):
+    """土くれがこぼれる"""
+    return one(lp(grains(s, rate, seed, 180, 1900, (.002, .016), (.15, 1), 4), 2600)) * amp
+
+
+def kon(s, base, seed, tau=.07):
+    """中の空いた木を打つ"""
+    return wood(s, base, seed, tau) + modes(s, [base * .5, base * 1.49], [tau * 1.6, tau], [.8, .35], seed + 1)
+
+
+# ---------------------------------------------------------------- 四季・大樹海
+
+@sound('mokuton.daijukai.tane', ja='種がひと粒、土に落ちる', en='A single seed falls to the earth', dist=48)
+def _(k):
+    s = 3.4
+    palm = bp(noise(.5, 7000, .3), 500, 2600) * swell(.5, .5, 1.5, 1.5) * .22
+    # 落ちた所から、水琴窟の輪が三つ
+    ring = [(bell(f, 1.8, 7001 + i, t), .70 + .16 * i, a) for i, (f, t, a) in enumerate(((1174.7, .55, .50), (880.0, .6, .42), (1318.5, .7, .34)))]
+    dry = mix(s, (palm, .02, 1), (thump(.4, 300, 150, .02, .05), .70, .8), (smack(.2, 7004, 700, 3600, .006, 2), .70, .55), (drop(.3, 520, 940, 0, .05), .71, .5), *ring)
+    return reverb(dry, 2.4, .34, lo=420, hi=5200, pre=.03)[:n(s)]
+
+
+@sound('mokuton.daijukai.nebashiri', ja='根が地の下を走る', en='Roots race beneath the ground', dist=110)
+def _(k):
+    s = 2.2
+    t = T(s)
+    up = env(s, (0, .35), (.03, .45), (.40, 1), (.75, .55), (s, 0), curve=1.3)
+    dig = bp(noise(s, 7010, .3), 420, 2400) * wobble(s, 26, .8, 7011) * up * 1.8
+    burst = mix(s, (hp(odaiko(1), 90), .40, .34), (drive(bp(noise(.8, 7012, .4), 300, 3000) * hit(.8, .001, .10) * 2, 2.2), .40, 1.1))
+    crumbs = env(s, (0, .1), (.38, .5), (.42, 1), (.9, .35), (s, 0), curve=1.3)
+    return drive(dig * .8 + meri(s, 7013, np.interp(t, [0, .38, .44, 1.2, s], [20, 190, 260, 50, 0]), 240, 2400, .6) * crumbs + kishi(s, 7014, np.interp(t, [0, .4, s], [38, 150, 60]), 420, amp=.6) * up + tsuchi(s, 7015, np.interp(t, [0, .4, .8, s], [60, 700, 320, 10]), .6) * crumbs + burst * 1.3, 1.2)
+
+
+@sound('mokuton.daijukai.haru', ja='大木が天へ伸びあがる', en='A great tree surges into the sky', dist=128)
+def _(k):
+    s = 2.7
+    t = T(s)
+    # 三度の息
+    y = np.zeros(n(s))
+    for i, (at, f, a) in enumerate(((0, 175, .8), (.27, 220, .9), (.56, 294, 1.1))):
+        L = 1.3
+        tt = T(L)
+        e = env(L, (0, 0), (.02, 1), (.22, .5), (L * .8, .12), (L, 0), curve=1.4)
+        y += mix(s, (kishi(L, 7020 + i, np.interp(tt, [0, .35, L], [44 + 14 * i, 170 + 50 * i, 80]), f, amp=.8) * e + meri(L, 7024 + i, np.interp(tt, [0, .2, L], [150, 90, 0]), 300, 2800, .6) * e ** 1.6 + bp(noise(L, 7027 + i, .6), 170, 760) * e * .5, at, a * .8), (odaiko(i), at, 1.0 + .15 * i))
+    # 梢へ駆け上がる節
+    song = [(koto_note(f, 1.6), .06 + .105 * i, .30 + .045 * i) for i, f in enumerate((146.8, 196.0, 220.0, 293.7, 329.6, 392.0, 440.0, 587.3, 659.3, 784.0))]
+    air = whoosh(1.7, 7030, 260, 2600, .62, .7, .5) * .5
+    return drive(y * .8 + mix(s, *song) + mix(s, (air, 0, .7)), 1.1)
+
+
+@sound('mokuton.daijukai.hana', ja='森じゅうの桜がひと息に開く', en='Every cherry tree blooms in one breath', dist=128)
+def _(k):
+    s = 4.2
+    t = T(s)
+    puff = drive(bp(noise(s, 7040, .5), 260, 2800) * env(s, (0, 0), (.05, 1), (.35, .35), (1.4, 0), (s, 0), curve=1.5) * 1.6, 1.6)
+    fall = hazure(s, 7042, env(s, (0, 0), (.08, 1), (.9, .55), (2.6, .28), (s, 0)), 900, 3600) * .75
+    chord = [(koto_note(f, 2.6), .02 + .022 * i, a) for i, (f, a) in enumerate(((146.8, .5), (220.0, .42), (293.7, .42), (440.0, .36), (587.3, .32), (698.5, .28), (880.0, .24)))]
+    bells = [(suzu(i % 3), .10 + .085 * i + .02 * (i % 3), .17 * .88 ** i) for i in range(14)]
+    dry = mix(s, (puff, 0, 1.3), (fall, 0, 1), (odaiko(0), 0, .8), *chord, *bells)
+    return reverb(dry, 1.8, .22, lo=300, hi=5200)[:n(s)]
+
+
+def semi(s, seed, f, rate, e):
+    """蝉: 細い腹の膜が速く鳴り、うねりでひと節を作る"""
+    a = .5 + .5 * np.sin(2 * np.pi * np.cumsum(np.broadcast_to(np.asarray(rate, float), (n(s),))) / SR)
+    x = sine(f * (1 + .004 * wobble(s, 40, 1, seed)), s) * .6 + sine(f * 1.013, s) * .4 + bp(noise(s, seed + 1), f * .82, f * 1.25) * 1.5
+    return x * (.12 + .88 * a ** 1.6) * e
+
+
+@sound('mokuton.daijukai.natsu', ja='蝉しぐれが森を満たす', en='Cicada song fills the forest', dist=110)
+def _(k):
+    s = 2.6
+    t = T(s)
+    # みーん、みんみんみん、みー / 奥でじりじり / 遠くにかなかな
+    min_ = env(s, (0, 0), (.10, .9), (.52, 1), (.60, .25), (.66, .9), (.80, .25), (.86, .9), (1.00, .25), (1.06, .9), (1.20, .3), (1.30, 1), (1.9, .6), (2.3, 0), (s, 0))
+    y = semi(s, 7050, 3950, 92, min_) * .36 + semi(s, 7052, 4850, 58, env(s, (0, 0), (.3, .7), (1.8, .9), (2.4, 0), (s, 0))) * .16
+    kana = mix(s, *[(sine(glide(.10, 4300 - 45 * i, 3500 - 40 * i)) * swell(.10, .3, 1, 1.4) * (.30 - .017 * i), .62 + .118 * i * (1 - .018 * i), 1) for i in range(14)])
+    leaf = hazure(s, 7056, env(s, (0, .2), (.3, .8), (1.3, .5), (2.0, .7), (s, 0)), 700, 3600) * .75
+    trunk = kishi(s, 7058, np.interp(t, [0, .5, 1.2, s], [70, 34, 22, 14]), 165, .03) * env(s, (0, 1), (.7, .4), (1.4, 0), (s, 0)) * .5
+    swellin = whoosh(.9, 7060, 220, 1500, .35, .9, .3) * .7
+    return drive(mix(s, (y, 0, 1), (kana, 0, .8), (leaf, 0, 1), (trunk, 0, 1), (swellin, 0, .8), (chudo(0), .10, .6)), 1.0)
+
+
+@sound('mokuton.daijukai.idaku', ja='根が敵を抱き上げる', en='Roots lift the foe in their embrace', dist=96)
+def _(k):
+    s = 2.6
+    t = T(s)
+    pops = []
+    for i in range(9):
+        L = .7
+        pops.append((drive(sine(glide(L, 190 - 6 * i, 66, .06)) * hit(L, .0014, .08) + bp(noise(L, 7070 + i, .5), 260, 2600) * hit(L, .001, .05) * 1.2, 2), .02 + .043 * i + .012 * (i % 2), .62 - .03 * i))
+    wind = env(s, (0, 0), (.25, .6), (.62, 1), (1.4, .8), (2.1, .25), (s, 0))
+    pull = kishi(s, 7080, np.interp(t, [0, .5, 1.3, 1.8, s], [40, 130, 210, 90, 30]), 215, .024, amp=.7) * wind + kishi(s, 7083, np.interp(t, [0, 1.0, s], [22, 74, 30]), 118, .034) * wind * .5
+    return drive(mix(s, *pops) * 1.3 + pull * .8 + meri(s, 7086, 40 * wind, 260, 2200, .5) * wind + tsuchi(s, 7088, np.interp(t, [0, .3, 1.2, s], [500, 620, 160, 0]), .5) * env(s, (0, 1), (.6, .8), (1.6, 0), (s, 0)), 1.05)
+
+
+@sound('mokuton.daijukai.aki', ja='秋風が森を燃えたたせる', en='The autumn wind sets the forest ablaze', dist=128)
+def _(k):
+    s = 3.4
+    t = T(s)
+    c = np.interp(t, [0, .35, .9, 1.9, s], [500, 2900, 2100, 1300, 600])
+    gust = tvf(noise(s, 7090, .5), c * .28, c, slope=16, res=7) * env(s, (0, 0), (.10, .5), (.38, 1), (1.3, .6), (2.4, .28), (s, 0), curve=1.2) * 1.8
+    dry = hazure(s, 7092, env(s, (0, 0), (.15, .4), (.5, 1), (1.5, .75), (2.6, .35), (s, 0)), 1900, 6400) * 1.0
+    fue = shaku_line([(0, 'A4', 1.1, 'm'), (1.1, 'Bb4', .5, 's'), (1.6, 'A4', 1.6, 'v')], .62)
+    return drive(mix(s, (gust, 0, .8), (dry, 0, .7), (reverb(fue, 1.4, .3)[:n(s - .08)], .08, .60), (odaiko(2), .06, 1.0)), 1.0)
+
+
+@sound('mokuton.daijukai.yaiba', ja='紅葉が斬り抜ける', en='Crimson leaves cut past', var=3, dist=64)
+def _(k):
+    s = .75
+    edge = tvf(noise(s, 7100 + k, .1), np.interp(T(s), [0, .06, .2, s], [700, 1500, 900, 500]), np.interp(T(s), [0, .06, .2, s], [2200, 4200, 2600, 1400]), slope=20, res=9) * env(s, (0, 0), (.004, 1), (.10, .55), (.24, 0), (s, 0), curve=1.4) * 2.4
+    slap = drive(bp(noise(s, 7110 + k, .4), 340, 1500) * hit(s, .001, .035) * 1.8, 2)
+    leafs = hazure(s, 7120 + k * 4, env(s, (0, .2), (.06, 1), (.4, .3), (s, 0)), 1100, 3400) * .45
+    return edge * .9 + slap * .8 + leafs + modes(s, (620 + 70 * k) * np.array([1, 2.3, 3.7]), [.03, .02, .01], [.35, .2, .1], k)
+
+
+@sound('mokuton.daijukai.fuyu', ja='音が消え、雪が降りだす', en='All falls silent, and snow begins', dist=110)
+def _(k):
+    s = 3.6
+    t = T(s)
+    # 風が吸い込まれて途切れ、最後の一葉が落ち、遠い鉦がひとつ
+    cut = tvf(noise(s, 7130, .5), 300, np.interp(t, [0, .22, s], [700, 3200, 3200]), slope=18) * env(s, (0, .15), (.20, .9), (.215, 0), (s, 0)) * .9
+    rin = bell(622.3, 3.0, 7131, 1.5) * .50 + bell(1244.5, 3.0, 7132, .8) * .16
+    last = hazure(.3, 7134, swell(.3, .4, 1, 1), 1600, 5000) * .5
+    hush = bp(noise(s, 7136, .2), 2600, 7200) * wobble(s, 5, .6, 7137) * env(s, (0, 0), (.4, 0), (1.1, .09), (2.8, .06), (s, 0))
+    return reverb(mix(s, (cut, 0, 1), (rin, .27, 1), (last, .62, 1), (hush, 0, 1), (kon(.5, 340, 7138), .27, .35)), 2.6, .36, lo=400, hi=4600, pre=.03)[:n(s)]
+
+
+@sound('mokuton.daijukai.kishimi', ja='根の芽が音を立てて閉じる', en='The bud of roots snaps shut', dist=128, dens=2.6)
+def _(k):
+    s = 4.4
+    t = T(s)
+    bite = drive(sine(glide(1.4, 170, 46, .10)) * hit(1.4, .0012, .30) * 1.8 + bp(noise(1.4, 7140, .5), 220, 2200) * hit(1.4, .0008, .07) * 2.0, 2.4)
+    # 九本の幹が、ずれながら噛み合う
+    teeth = [(kon(.9, 210 + 47 * ((i * 5) % 9), 7142 + i, .09), .045 + .011 * i + .02 * (i > 5), .55) for i in range(9)]
+    grind = kishi(s, 7155, np.interp(t, [0, .05, .4, 1.1, s], [220, 170, 60, 14, 4]), 150, .032, amp=1.2) * env(s, (0, .4), (.05, 1), (.6, .5), (1.6, .2), (2.4, 0), (s, 0))
+    crack = meri(s, 7157, np.interp(t, [0, .04, .3, 1.0, s], [500, 420, 90, 12, 0]), 380, 4200, 1.0)
+    snow = lp(grains(s, np.interp(t, [0, .5, .9, 2.0, s], [0, 60, 300, 140, 0]), 7159, 600, 3800, (.0008, .006), (.1, .6), 4), 3400) * .8 + bp(noise(s, 7160, .6), 300, 1500) * env(s, (0, 0), (.6, 0), (.95, .30), (1.5, .10), (2.4, 0), (s, 0))
+    dry = mix(s, (bite, .048, 1.4), (rim(1), .048, 1.3), (odaiko(0), .048, 1.2), *teeth, (grind, 0, .9), (crack, .045, 1), (snow, 0, .8), (odaiko(1), .30, .40))
+    return reverb(drive(dry, 1.5), 2.2, .20, lo=200, hi=3600)[:n(s)]
+
+
+@sound('mokuton.daijukai.kaeru', ja='森が土へ還っていく', en='The forest returns to the soil', dist=110)
+def _(k):
+    s = 3.6
+    t = T(s)
+    e = env(s, (0, 0), (.12, .8), (.7, 1), (1.7, .6), (s, 0), curve=1.2)
+    sand = tvf(noise(s, 7170, .4), 280, np.interp(t, [0, .6, s], [900, 2400, 500]), slope=15) * wobble(s, 19, .6, 7171) * e * .7
+    fall = kishi(s, 7172, np.interp(t, [0, .3, 1.8, s], [90, 60, 16, 4]), 190, .03) * e * .5 + meri(s, 7174, np.interp(t, [0, .4, 2.0, s], [120, 160, 40, 0]), 220, 1800, .5) * e
+    thuds = [(thump(.6, 150 - 8 * i, 64, .05, .10), .30 + .27 * i + .05 * (i % 2), .34 - .03 * i) for i in range(7)]
+    tail = [(koto_note(f, 2.0), .5 + .36 * i, .26 - .02 * i) for i, f in enumerate((587.3, 440.0, 392.0, 293.7, 220.0, 146.8))]
+    return drive(mix(s, (sand, 0, 1), (fall, 0, 1), (tsuchi(s, 7176, np.interp(t, [0, .5, 2, s], [200, 700, 300, 10])) * e, 0, .6), *thuds, *tail), 1.0)
+
+
+@sound('mokuton.daijukai.me', ja='小さな芽がひとつ、顔を出す', en='One small sprout looks out', dist=32)
+def _(k):
+    s = 2.6
+    pon = drop(.4, 360, 760, 0, .06) * .9 + kon(.4, 520, 7180, .04) * .5
+    push = tsuchi(.35, 7181, 260) * swell(.35, .8, 1.4, 1)
+    dry = mix(s, (push, 0, .5), (pon, .28, 1), (koto(587.3, 2.0, 7182), .34, .34), (koto(880.0, 2.0, 7183), .56, .26), (bell(1760, 1.4, 7184, .4), .58, .14))
+    return reverb(dry, 1.6, .28, lo=400, hi=5200)[:n(s)]
+
+
+# ---------------------------------------------------------------- 樹獅子・青嵐
+
+def fue(notes, spb, trill=0):
+    """篠笛: 尺八より細く、息の多い高い節。打ち指のかわりに細かく揺れる"""
+    y = shaku_line(notes, spb)
+    m = len(y)
+    t = np.arange(m) / SR
+    return bp(y, 520, 7200) * (1 + trill * .35 * np.sin(2 * np.pi * 11.5 * t))
+
+
+def ha_oto(s, seed, base=560, tau=.045):
+    """木の歯が噛み合う: 硬い木どうしの乾いた一打と、大きな頭の空洞の鳴り"""
+    return kon(s, base, seed, tau) * .9 + wood(s, base * 1.52, seed + 1, tau * .6) * .7 + bp(noise(s, seed + 2), 1400, 6000) * hit(s, .0004, .006) * 1.1 + modes(s, [base * .36, base * .55], [.09, .07], [.8, .5], seed + 3)
+
+
+@sound('mokuton.jujishi_aoarashi.hayashi', ja='笛と太鼓が獅子を呼ぶ', en='Flute and drums call the lion', dist=96, dens=2.6)
+def _(k):
+    s = 4.6
+    b = .125
+    # テン テケ テン / 三度の噛みへ畳みかけ、見得の前でぴたりと止む
+    hits = []
+    beat = 'x.x.xx.xx.xxx.xxx.xxxxx.'
+    for i, ch in enumerate(beat):
+        if ch == 'x': hits.append((shime(i % 3), .02 + i * b, .34 + .12 * (i % 4 == 0) + .006 * i))
+    for i, at in enumerate((0, .25, .80, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5)):
+        hits.append((chudo(i % 3), at + .005, .62 if at in (.25, 1.5, 2.0, 2.5) else .40))
+    for i, at in enumerate((.5, 1.0, 1.5, 1.75, 2.0, 2.25, 2.5)):
+        hits.append((kane(0), at, .13))
+    mel = fue([(0, 'A5', .7, 'm'), (.7, 'B5', .3, ''), (1.0, 'D6', .55, ''), (1.55, 'B5', .25, ''), (1.8, 'D6', .2, ''), (2.0, 'E6', .75, 's'), (2.75, 'D6', .25, ''), (3.0, 'E6', .25, ''), (3.25, 'G6', .5, 's'), (3.75, 'E6', .25, ''), (4.0, 'D6', .25, ''), (4.25, 'E6', .25, ''), (4.5, 'A6', .9, 's')], .5, .35)
+    dry = mix(s, (mel, .10, .60), *hits)
+    dry *= env(s, (0, 1), (2.92, 1), (3.02, .25), (3.2, .12), (s, 0))
+    return reverb(dry, 1.3, .18, lo=300, hi=5600)[:n(s)]
+
+
+@sound('mokuton.jujishi_aoarashi.deru', ja='木彫りの獅子が地を割って躍り出る', en='A carved lion bursts from the earth', dist=110, dens=2.4)
+def _(k):
+    s = 1.9
+    t = T(s)
+    blast = drive(bp(noise(s, 7201, .5), 240, 2600) * env(s, (0, 0), (.003, 1), (.10, .55), (.5, .12), (1.0, 0), (s, 0), curve=1.4) * 2.2, 2.2)
+    rise = kishi(s, 7203, np.interp(t, [0, .12, .5, 1.0, s], [90, 260, 150, 40, 0]), 300, .02, amp=.8) * env(s, (0, .5), (.1, 1), (.7, .5), (1.2, 0), (s, 0))
+    leaf = hazure(s, 7205, env(s, (0, .2), (.12, 1), (.6, .6), (1.3, .1), (s, 0)), 900, 4200) * .8
+    # 顎が鳴り、鈴が跳ねる
+    jaw = [(ha_oto(.4, 7207 + 4 * i, 470 + 30 * i), .16 + .10 * i, .42 + .06 * i) for i in range(4)]
+    bells = [(suzu(i % 3), .10 + .09 * i, .24) for i in range(7)]
+    return drive(mix(s, (blast, 0, .9), (hp(odaiko(1), 80), 0, .7), (rise, 0, .8), (leaf, 0, .9), (tsuchi(s, 7206, np.interp(t, [0, .1, .6, s], [900, 600, 160, 0]), .7), 0, .8), *jaw, *bells), 1.1)
+
+
+@sound('mokuton.jujishi_aoarashi.yaku', ja='獅子が頭をそっと噛む', en='The lion gently bites away misfortune', dist=28)
+def _(k):
+    s = 1.5
+    bells = [(suzu(i % 3), .04 + .07 * i, .34 * .84 ** i) for i in range(8)]
+    dry = mix(s, (ha_oto(.5, 7221, 430, .06), 0, .85), (ha_oto(.4, 7226, 520, .04), .13, .35), (hazure(.8, 7224, swell(.8, .2, 1, 1.6), 1500, 5200), .02, .45), *bells, (bell(1174.7, 1.2, 7228, .5), .06, .20))
+    return reverb(dry, 1.2, .20, lo=400, hi=5600)[:n(s)]
+
+
+@sound('mokuton.jujishi_aoarashi.kamu', ja='木の歯が打ち鳴らされる', en='Wooden jaws clack shut', var=3, dist=96, dens=2.4)
+def _(k):
+    s = 1.0
+    t = T(s)
+    crunch = meri(s, 7240 + k, np.interp(t, [0, .05, .25, s], [700, 380, 60, 0]), 500, 4200, .8) * env(s, (0, 1), (.2, .5), (.5, 0), (s, 0))
+    body = drive(sine(glide(.5, 260, 92, .05)) * hit(.5, .0012, .09) * 1.2 + bp(noise(.5, 7244 + k, .4), 300, 2600) * hit(.5, .0008, .035) * 1.6, 2)
+    clack = ha_oto(.6, 7250 + 5 * k, 500 + 40 * k)
+    return drive(mix(s, (clack, 0, 1.25), (ha_oto(.4, 7270 + 5 * k, 610 + 40 * k, .03), .115, .50), (body, 0, .8), (crunch, .004, .75), (rim(k), 0, .7), (hazure(.7, 7290 + k * 3, swell(.7, .12, 1, 1.8), 1100, 4600), .02, .5), (suzu(k), .03, .30)), 1.2)
+
+
+@sound('mokuton.jujishi_aoarashi.kakeru', ja='青葉の幕がざわめき駆ける', en='A mantle of leaves rushes by', loop=True, dist=40, vol=.8)
+def _(k):
+    s = 2.0
+    t = T(s)
+    beat = .55 + .45 * np.abs(np.sin(np.pi * 6 * t))
+    feet = grains(s, 26, 7300, 260, 1500, (.004, .030), (.3, 1), 4)
+    return loop(drive(hazure(s, 7302, .75 * beat, 900, 4400) * 1.1 + lp(feet, 1800) * .8 + kishi(s, 7304, 34, 380, .02, amp=.25) + bp(noise(s, 7306, .5), 300, 1300) * beat * .35, 1.2), .4)
+
+
+@sound('mokuton.jujishi_aoarashi.mie', ja='獅子が見得を切る', en='The lion strikes its pose', dist=110, dens=2.6)
+def _(k):
+    s = 1.9
+    # 附け打ち「バッ・タリ」に大太鼓。余韻に笛が一筋
+    tsuke = lambda i, a: (mix(.35, (ha_oto(.35, 7320 + 5 * i, 900, .02), 0, .6), (rim(i), 0, .9)), a)
+    a, b, c = tsuke(0, 0), tsuke(1, .10), tsuke(2, .20)
+    dry = mix(s, (a[0], a[1], .8), (b[0], b[1], 1.3), (hp(odaiko(0), 95), .10, .55), (hp(chudo(1), 110), .10, .5), (ha_oto(.6, 7340, 460), .10, 1.0), (suzu(0), .12, .3), (suzu(2), .18, .22), (fue([(0, 'A6', 1.4, 'v')], .62, .2), .26, .26))
+    return reverb(drive(dry, 1.3), 1.4, .20, lo=260, hi=5200)[:n(s)]
+
+
+@sound('mokuton.jujishi_aoarashi.chiru', ja='獅子が青葉の嵐になって散る', en='The lion scatters into a storm of leaves', dist=110, dens=2.4)
+def _(k):
+    s = 3.2
+    t = T(s)
+    c = np.interp(t, [0, .25, .8, 1.8, s], [900, 3400, 2300, 1300, 700])
+    gust = tvf(noise(s, 7360, .4), c * .30, c, slope=16, res=7) * env(s, (0, .1), (.06, .8), (.25, 1), (1.0, .55), (2.2, .16), (s, 0), curve=1.2) * 1.7
+    leaf = hazure(s, 7362, env(s, (0, .4), (.05, 1), (.7, .9), (1.6, .5), (2.6, .14), (s, 0)), 1100, 5200) * 1.1
+    pop = drive(bp(noise(.6, 7364, .4), 320, 3200) * hit(.6, .001, .06) * 1.8, 2)
+    chips = [(wood(.3, 420 + 90 * ((i * 5) % 7), 7366 + i, .03), .02 + .05 * i + .02 * (i % 3), .34 - .03 * i) for i in range(9)]
+    tail = fue([(0, 'E6', .5, 's'), (.5, 'D6', .4, ''), (.9, 'B5', .4, ''), (1.3, 'A5', 1.7, 'v')], .55, .25)
+    dry = mix(s, (gust, 0, .85), (leaf, 0, .85), (pop, 0, 1), (hp(odaiko(2), 80), 0, .5), *chips, (tail, .30, .30), *[(suzu(i % 3), .05 + .11 * i, .22 * .8 ** i) for i in range(7)])
+    return reverb(drive(dry, 1.1), 1.4, .14, lo=300, hi=5400)[:n(s)]

@@ -114,6 +114,17 @@ public final class NinkaiHud {
     }
 
     static float reserved;
+    static final List<Predicate<LivingEntity>> OWN = new ArrayList<>();
+
+    /** 自前の帯を持つ相手。頭の上の名札は出さない */
+    public static void unlabelled(Predicate<LivingEntity> who) {
+        OWN.add(who);
+    }
+
+    /** 左上の並びの一段目の下端 */
+    public static float headerRow() {
+        return Hud.headerRowBottom;
+    }
 
     public static float headerRight() {
         return Hud.headerRight;

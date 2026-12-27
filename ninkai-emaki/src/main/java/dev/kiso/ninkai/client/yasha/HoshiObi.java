@@ -30,6 +30,7 @@ final class HoshiObi {
     private HoshiObi() {}
 
     static void init(IEventBus modBus) {
+        NinkaiHud.unlabelled(e -> e instanceof Yasha);
         modBus.addListener(RegisterGuiLayersEvent.class, e -> e.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, NkId.of("yasha_obi"), (g, t) -> render(g)));
     }
 
@@ -70,10 +71,14 @@ final class HoshiObi {
         Ink ink = Ink.on(g);
         KitSprites art = KitSprites.get();
         float w = 206, cx = g.guiWidth() / 2F, x = cx - w / 2F, open = Motion.outCubic(age / 0.9F), a = show;
-        // 左上の列とぶつかる狭い画面では、右へ寄る
-        if (NinkaiHud.headerRight() > x - 8) x = Math.min(NinkaiHud.headerRight() + 12, g.guiWidth() - w - 8);
+        // 左上の列とぶつかる時は右へ寄り、それも狭ければ下の段へ
+        float top = 5;
+        if (NinkaiHud.headerRight() > x - 14) {
+            if (NinkaiHud.headerRight() + 14 + w < g.guiWidth() - 6) x = NinkaiHud.headerRight() + 14;
+            else top = NinkaiHud.headerRow() + 4;
+        }
         cx = x + w / 2F;
-        float top = 5, line = top + 27;
+        float line = top + 27;
         int star = y.star().ordinal(), tint = Hokuto.tint(star) | 0xFF000000;
         String name = y.role().title().getString();
         float size = ink.fit(InkFont.FUDE, name, 17, w - 74), nw = ink.width(InkFont.FUDE, name, size), left = cx - (nw + 58) / 2F, nx = left + 58;

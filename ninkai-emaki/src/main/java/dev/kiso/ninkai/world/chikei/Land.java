@@ -29,7 +29,7 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 public final class Land {
     public static final int SEA = 63;
     /** 山の帯どうしの間隔のもと */
-    static final double BELT = 2000;
+    static final double BELT = 2500;
     /** 稜線から稜線まで */
     static final double RIDGE = 168;
 

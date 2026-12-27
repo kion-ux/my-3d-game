@@ -15,6 +15,8 @@ public final class EitonFx {
         KagenuiFx.register();
         KageboushiFx.register();
         KagenekomataFx.register();
+        HoshinomiFx.register();
+        HyakumeFx.register();
         Kage.init();
     }
 }

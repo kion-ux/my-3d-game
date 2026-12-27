@@ -6,7 +6,9 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.eiton.Hoshinomi;
 import dev.kiso.ninkai.jutsu.pack.eiton.Hyakkiyakou;
+import dev.kiso.ninkai.jutsu.pack.eiton.Hyakume;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kagegui;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kageba;
 import dev.kiso.ninkai.jutsu.pack.eiton.Kagemogumi;
@@ -18,7 +20,7 @@ import dev.kiso.ninkai.jutsu.pack.eiton.Kagenui;
 import dev.kiso.ninkai.jutsu.pack.eiton.Tokoyami;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
-/** 影遁の10術を登録する。 */
+/** 影遁の術を登録する。 */
 public final class EitonPack {
     private static final School S = School.EITON;
 
@@ -51,6 +53,12 @@ public final class EitonPack {
 
     public static final DeferredHolder<Jutsu, Kagenekomata> KAGENEKOMATA = NkJutsu.register(S, "kagenekomata",
         () -> new Kagenekomata(Jutsu.props(S, JutsuRank.B, USHI, TORI, SARU, NE).chakra(40).cooldown(260).pose("cast_ground").ai(5, 28)));
+
+    public static final DeferredHolder<Jutsu, Hoshinomi> HOSHINOMI = NkJutsu.register(S, "hoshinomi",
+        () -> new Hoshinomi(Jutsu.props(S, JutsuRank.S, GASSHO, MI, TATSU, TORI, HITSUJI, U, NE).chakra(96).cooldown(1300).pose("jutsu_hoshinomi").ai(6, 34)));
+
+    public static final DeferredHolder<Jutsu, Hyakume> HYAKUME = NkJutsu.register(S, "hyakume",
+        () -> new Hyakume(Jutsu.props(S, JutsuRank.A, USHI, HITSUJI, USHI, SARU, NE).chakra(56).cooldown(460).pose("jutsu_hyakume").ai(3, 22)));
 
     private EitonPack() {}
 

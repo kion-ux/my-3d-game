@@ -7093,7 +7093,7 @@
   "type": "INSTANT",
   "chakra": 56,
   "cooldown": 460,
-  "pose": "cast_eye",
+  "pose": "jutsu_hyakume",
   "ai": [
    3,
    22
@@ -7227,7 +7227,7 @@
   "type": "INSTANT",
   "chakra": 96,
   "cooldown": 1300,
-  "pose": "cast_raise",
+  "pose": "jutsu_hoshinomi",
   "ai": [
    6,
    34

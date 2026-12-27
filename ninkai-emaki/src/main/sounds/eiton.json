@@ -627,5 +627,178 @@
         "attenuation_distance": 12
       }
     ]
+  },
+  "eiton.hoshinomi.nobiru": {
+    "subtitle": "subtitles.ninkai.eiton.hoshinomi.nobiru",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hoshinomi/nobiru",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "eiton.hoshinomi.tatsu": {
+    "subtitle": "subtitles.ninkai.eiton.hoshinomi.tatsu",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hoshinomi/tatsu",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "eiton.hoshinomi.suu": {
+    "subtitle": "subtitles.ninkai.eiton.hoshinomi.suu",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hoshinomi/suu",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "eiton.hoshinomi.hiza": {
+    "subtitle": "subtitles.ninkai.eiton.hoshinomi.hiza",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hoshinomi/hiza",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "eiton.hoshinomi.sukuu": {
+    "subtitle": "subtitles.ninkai.eiton.hoshinomi.sukuu",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hoshinomi/sukuu",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "eiton.hoshinomi.umi": {
+    "subtitle": "subtitles.ninkai.eiton.hoshinomi.umi",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hoshinomi/umi",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "eiton.hoshinomi.hanatsu": {
+    "subtitle": "subtitles.ninkai.eiton.hoshinomi.hanatsu",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hoshinomi/hanatsu",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "eiton.hoshinomi.ryuusei": {
+    "subtitle": "subtitles.ninkai.eiton.hoshinomi.ryuusei",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hoshinomi/ryuusei_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:eiton/hoshinomi/ryuusei_2",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "ninkai:eiton/hoshinomi/ryuusei_3",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "eiton.hoshinomi.akeru": {
+    "subtitle": "subtitles.ninkai.eiton.hoshinomi.akeru",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hoshinomi/akeru",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "eiton.hyakume.nijimu": {
+    "subtitle": "subtitles.ninkai.eiton.hyakume.nijimu",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakume/nijimu",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "eiton.hyakume.hitotsu": {
+    "subtitle": "subtitles.ninkai.eiton.hyakume.hitotsu",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakume/hitotsu",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "eiton.hyakume.hyaku": {
+    "subtitle": "subtitles.ninkai.eiton.hyakume.hyaku",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakume/hyaku",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "eiton.hyakume.kodou": {
+    "subtitle": "subtitles.ninkai.eiton.hyakume.kodou",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakume/kodou_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:eiton/hyakume/kodou_2",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "eiton.hyakume.hari": {
+    "subtitle": "subtitles.ninkai.eiton.hyakume.hari",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakume/hari_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:eiton/hyakume/hari_2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:eiton/hyakume/hari_3",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "eiton.hyakume.tojiru": {
+    "subtitle": "subtitles.ninkai.eiton.hyakume.tojiru",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakume/tojiru",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "eiton.hyakume.oome": {
+    "subtitle": "subtitles.ninkai.eiton.hyakume.oome",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakume/oome",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "eiton.hyakume.mabataki": {
+    "subtitle": "subtitles.ninkai.eiton.hyakume.mabataki",
+    "sounds": [
+      {
+        "name": "ninkai:eiton/hyakume/mabataki",
+        "attenuation_distance": 80
+      }
+    ]
   }
 }

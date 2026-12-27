@@ -2,7 +2,7 @@
 from band import chudo, crash, hz, kane, odaiko, rim, shaku_line, shamisen_note, shime, suzu
 from dsp import *
 from nksound import sound
-from parts import bell, metal, paper, smack, thump, whoosh, wood
+from parts import bell, drop, koto, metal, paper, smack, thump, whoosh, wood
 
 SPB = .5   # 囃子の一拍（10tick）
 
@@ -538,3 +538,163 @@ def _(k):
     pul = np.maximum(0, np.sin(2 * np.pi * 25 * t)) ** 3                       # 毎秒25回の喉の震え
     iki = .62 + .38 * np.sin(2 * np.pi * t / 1.5) ** 2                          # 吸って、吐いて
     return wrap(L, (bp(noise(L, 3990, .5), 180, 620) * 1.4 + bp(noise(L, 3991, .3), 700, 1900) * .5) * pul * iki)
+
+
+# ================================================================ 夜の巨人・星呑み
+
+def sho(s, notes, seed, up=.45, down=.3):
+    """笙。細い竹の簧が息で重なる和音。鳴り始めも終わりも息でふくらむ"""
+    y = np.zeros(n(s))
+    for i, nm in enumerate(notes):
+        f = hz(nm) * (1 + .0016 * noise(s, seed + i, 2.0))
+        e = env(s, (0, 0), (up * s * (.6 + .5 * i / len(notes)), 1), ((1 - down) * s, .85), (s, 0))
+        y += sum(sine(f * h, s, i * .7 + h) * a for h, a in ((1, 1), (2, .55), (3, .42), (4, .16), (5, .18), (7, .07))) * e * (.8 + .2 * wobble(s, 5, 1, seed + 20 + i))
+    return y / len(notes)
+
+
+def hoshikuzu(s, count, seed, lo=1500, hi=5200, first=0.0, dense=1.0):
+    """星屑: ばらばらに鳴る小さな鈴"""
+    r = np.random.default_rng(seed)
+    at = first + (s - first - .5) * np.sort(r.random(count)) ** dense
+    return mix(s, *[(bell(r.uniform(lo, hi), .5, seed + i, .16), at[i], r.uniform(.25, .9)) for i in range(count)])
+
+
+@sound('eiton.hoshinomi.nobiru', ja='影が地平まで伸びる', en='A shadow stretches to the horizon', dist=72)
+def _(k):
+    s = 1.7
+    run = tvf(noise(s, 5100, .7), lo=glide(s, 60, 190, .5), hi=glide(s, 420, 2600, .6)) * swell(s, .42, 1.6, 2.0) * 1.3
+    low = sine(glide(s, 48, 92, .8), s) * swell(s, .5, 1.4, 1.8) * 1.1
+    return reverb(run + low + hoshikuzu(s, 12, 5101, first=.1) * .35 + mix(s, (shamisen_note(hz('D3'), .9, 0), 0, .8)), 1.8, .28)
+
+
+@sound('eiton.hoshinomi.tatsu', ja='夜が人の形に立ち上がる', en='Night rises in the shape of a man', dist=160)
+def _(k):
+    s = 3.0
+    y = sine(glide(s, 38, 74, 1.4), s) * env(s, (0, 0), (1.2, 1), (2.2, .7), (s, 0)) * 1.2
+    y += voice(s, glide(s, 62, 98, 1.3), ((300, 1), (620, .55), (1100, .2)), 5110, .12, .3) * env(s, (0, 0), (1.4, .8), (2.1, .5), (s, 0)) * .7
+    y += tvf(noise(s, 5113, .8), lo=90, hi=glide(s, 320, 1500, 1.0)) * swell(s, .5, 2, 1.8) * .8
+    return reverb(mix(s, (y, 0, 1), (odaiko(1), .06, .7), (odaiko(0), 1.38, 1.0)), 2.6, .32)
+
+
+@sound('eiton.hoshinomi.suu', ja='星と灯りが吸い込まれる', en='Stars and lamplight are drawn in', dist=160)
+def _(k):
+    s = 1.9
+    pull = tvf(noise(s, 5120, .5), lo=glide(s, 180, 700, .8), hi=glide(s, 900, 5200, .8)) * swell(s, .78, 2.4, 4) * .9
+    return reverb(pull + hoshikuzu(s, 34, 5121, 1200, 5600, dense=.6) * .6 + sho(s, ('A4', 'B4', 'E5', 'F#5'), 5122, .7, .12) * .55, 2.2, .34)
+
+
+@sound('eiton.hoshinomi.hiza', ja='巨人が膝をつく', en='The giant kneels', dist=160)
+def _(k):
+    s = 1.8
+    cloth = tvf(noise(s, 5130, .8), lo=70, hi=glide(s, 1500, 380, .6)) * swell(s, .35, 1.6, 1.8)
+    return reverb(mix(s, (cloth, 0, 1.0), (odaiko(1), .60, 1.0), (thump(1.0, 74, 34, .12, .45), .60, 1.1), (shaku_line([(0, 'E4', 1.4, 's')], 1) * .28, .1, 1)), 2.2, .28)
+
+
+@sound('eiton.hoshinomi.sukuu', ja='巨人の両手が地をすくう', en='Giant hands scoop up the earth', dist=160)
+def _(k):
+    s = 2.6
+    drag = bp(noise(s, 5140, .6) * wobble(s, 26, .9, 5141, .2), 110, 1500) * env(s, (0, .1), (.28, 1), (.5, .7), (1.0, .25), (s, 0)) * 1.3
+    soil = grains(s, 90, 5142, 500, 3200, (.004, .03)) * env(s, (0, 0), (.3, 1), (1.0, .8), (2.2, .2), (s, 0)) * .7
+    lift = sine(glide(s, 40, 96, 1.6), s) * env(s, (0, 0), (.5, .3), (1.6, .9), (s, 0)) * .8
+    return reverb(drive(mix(s, (drag, 0, 1), (thump(1.1, 96, 34, .10, .4), .30, 1.3), (smack(.3, 5143, 200, 2400, .05), .30, .8)), 1.7) + soil + lift, 1.8, .24)
+
+
+@sound('eiton.hoshinomi.umi', ja='胸の中は星の海', en='A sea of stars within its chest', dist=160)
+def _(k):
+    s = 2.0   # 投げ放つ前の静けさまで
+    chord = sho(s, ('A4', 'B4', 'D5', 'E5', 'A5', 'B5'), 5150, .35, .22) * 1.0
+    line = mix(s, *[(bell(hz(nm), 1.3, 5151 + i, .5), .22 + i * .12, .85) for i, nm in enumerate(('E5', 'B5', 'A5', 'D6', 'E6', 'B6', 'A6'))])
+    return fade(reverb(chord + line * .55 + sine(55, s) * swell(s, .5, 1, 1) * .5, 2.4, .42, tail=False)[:n(s)], .02, .25)
+
+
+@sound('eiton.hoshinomi.hanatsu', ja='巨人が流星を放つ', en='The giant looses shooting stars', dist=160)
+def _(k):
+    s = 1.8
+    y = mix(s, (whoosh(1.0, 5160, 300, 5200, .22, 1.0, .5), 0, 1.2), (odaiko(1), 0, .9), (kane(0), .02, .35))
+    for i in range(7):
+        L = .55
+        y += mix(s, (sine(glide(L, 2600 - 160 * i, 420, .25), L) * hit(L, .02, .2) * .20 + bp(noise(L, 5170 + i, .2), 1500, 6000) * swell(L, .3, 1, 2) * .30, .06 + i * .09, 1))
+    return reverb(y, 1.8, .28)
+
+
+@sound('eiton.hoshinomi.ryuusei', ja='流星が落ちる', en='A falling star lands', dist=96, var=3)
+def _(k):
+    s = 1.3
+    y = drive(mix(s, (thump(.9, 128 - 12 * k, 40, .05, .26), 0, 1.2), (smack(.25, 5180 + k, 300, 4600, .03), 0, 1.0)), 2.0)
+    return reverb(y + grains(s, 60, 5185 + k, 900, 5200) * hit(s, .002, .22) * .6 + mix(s, (metal(.9, 1320 + 210 * k, 5190 + k, .30, .8), .01, .38), (bell(2100 + 330 * k, .8, 5194 + k, .3), .05, .4)), 1.4, .22)
+
+
+@sound('eiton.hoshinomi.akeru', ja='夜が明ける', en='Day breaks', dist=96)
+def _(k):
+    s = 3.2
+    chord = sho(s, ('D4', 'A4', 'D5', 'E5', 'F#5', 'A5'), 5200, .42, .42) * 1.0
+    k1 = mix(s, *[(koto(hz(nm), 1.8, 5210 + i), .30 + i * .15, .8 - .05 * i) for i, nm in enumerate(('D4', 'F#4', 'A4', 'B4', 'D5', 'F#5', 'A5'))])
+    wind = bp(noise(s, 5201, .6), 300, 1800) * swell(s, .5, 1.4, 1.4) * .22
+    return reverb(chord + k1 * .75 + wind, 2.4, .34)
+
+
+# ================================================================ 百目
+
+def neba(L, f0, f1, seed, wet=1.0):
+    """濡れたまぶたが開く音: 短い泡と、ねばる糸"""
+    return sine(glide(L, f0, f1, L * .4), L) * hit(L, .004, L * .3) * .6 + bp(noise(L, seed, .3) * wobble(L, 70, .9, seed + 1, .1), 700, 3600) * swell(L, .25, 1, 2.2) * .7 * wet
+
+
+@sound('eiton.hyakume.nijimu', ja='墨の闇がにじむ', en='An inky dark seeps in', dist=48)
+def _(k):
+    s = 1.9
+    low = sine(glide(s, 70, 46, .8), s) * swell(s, .35, 1.2, 1.6) * .9
+    ooze = tvf(noise(s, 5300, .8), lo=70, hi=glide(s, 260, 1100, .8)) * swell(s, .5, 1.6, 1.6) * 1.1
+    drops = mix(s, *[(drop(.3, 900 - 70 * i, 1500 - 90 * i, .0, .04, 5302 + i), .2 + i * .23, .5) for i in range(6)])
+    return reverb(low + ooze + drops + mix(s, (shaku_line([(0, 'D4', 1.2, 'm')], 1) * .30, .15, 1)), 1.9, .32)
+
+
+@sound('eiton.hyakume.hitotsu', ja='目がひとつ開く', en='An eye opens', dist=40)
+def _(k):
+    s = .8
+    return reverb(mix(s, (neba(.26, 260, 520, 5310), 0, 1.2), (shamisen_note(hz('G#4'), .4, 0), .06, .55), (rim(0), .05, .35)), 1.3, .26)
+
+
+@sound('eiton.hyakume.hyaku', ja='百の目がいっせいに開く', en='A hundred eyes open at once', dist=64)
+def _(k):
+    s = 1.8
+    r = np.random.default_rng(5320)
+    wet = mix(s, *[(neba(r.uniform(.10, .22), r.uniform(200, 420), r.uniform(460, 1100), 5321 + i), float(np.abs(r.normal(0, .075))), r.uniform(.25, .6)) for i in range(26)])
+    # 不揃いの弦をかき鳴らす、背筋の寒くなる和音
+    saw_ = mix(s, *[(shamisen_note(hz(nm), 1.2, 0), .010 * i, .60) for i, nm in enumerate(('G#3', 'A3', 'D4', 'D#4', 'G#4', 'A4'))])
+    return reverb(drive(mix(s, (odaiko(1), 0, 1.1)) + wet, 1.5) + saw_ * .8, 1.8, .30)
+
+
+@sound('eiton.hyakume.kodou', ja='見られている', en='You are being watched', dist=36, var=2)
+def _(k):
+    s = .8
+    return lp(mix(s, (thump(.4, 78 - 4 * k, 40, .05, .10, 1.4), 0, 1.0), (thump(.4, 66 - 4 * k, 36, .05, .09, 1.3), .19, .7)), 320) + mix(s, (neba(.09, 420, 620, 5350 + k, .8), .36, .16))
+
+
+@sound('eiton.hyakume.hari', ja='黒い涙の針が飛ぶ', en='A black tear darts', dist=36, var=3)
+def _(k):
+    s = .6
+    return reverb(mix(s, (whoosh(.22, 5360 + k, 900, 6500, .30, .5, 1.0), 0, .9), (drop(.2, 1500 + 160 * k, 700, 0, .03, 5364 + k), 0, .6), (smack(.12, 5367 + k, 900, 5200, .010), .15, .9), (wood(.15, 820 + 60 * k, 5370 + k, .02), .15, .5)), .8, .16)
+
+
+@sound('eiton.hyakume.tojiru', ja='百の目が閉じる', en='A hundred eyes close', dist=48)
+def _(k):
+    s = 1.3
+    r = np.random.default_rng(5380)
+    y = mix(s, *[(neba(.10, r.uniform(500, 900), r.uniform(180, 300), 5381 + i, .7), .26 * r.random(), r.uniform(.25, .5)) for i in range(20)])
+    return reverb(y + mix(s, (tvf(noise(.7, 5399, .7), lo=60, hi=glide(.7, 1800, 160, .2)) * swell(.7, .3, 1, 2), .04, .9), (chudo(0), .28, .7)), 1.6, .30)
+
+
+@sound('eiton.hyakume.oome', ja='真後ろで大きな目が開く', en='One vast eye opens right behind', dist=80)
+def _(k):
+    s = 2.0
+    y = neba(.7, 90, 240, 5400) * 1.1
+    moan = voice(s, glide(s, 58, 84, .7), ((260, 1), (520, .6), (950, .25)), 5402, .2, .35) * env(s, (0, 0), (.5, 1), (1.2, .7), (s, 0)) * .8
+    return reverb(mix(s, (y, 0, 1), (moan, 0, 1), (odaiko(0), .04, .8), (shamisen_note(hz('D3'), 1.4, 0), .30, .7), (shamisen_note(hz('D#3'), 1.4, 0), .33, .6)), 2.0, .32)
+
+
+@sound('eiton.hyakume.mabataki', ja='大目が瞬く', en='The vast eye blinks', dist=80)
+def _(k):
+    s = 1.5
+    y = drive(mix(s, (thump(1.0, 118, 32, .07, .34), .10, 1.4), (smack(.35, 5410, 160, 2600, .05), .09, 1.1), (neba(.3, 300, 90, 5411), 0, .9)), 2.0)
+    return reverb(y + mix(s, (wood(.4, 190, 5413, .08), .10, .7)), 1.6, .24)

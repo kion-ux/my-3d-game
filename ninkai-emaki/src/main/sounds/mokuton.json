@@ -270,5 +270,53 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "mokuton.shushi_bakudan.nageru": {
+    "subtitle": "subtitles.ninkai.mokuton.shushi_bakudan.nageru",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/shushi_bakudan/nageru",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "mokuton.shushi_bakudan.sasaru": {
+    "subtitle": "subtitles.ninkai.mokuton.shushi_bakudan.sasaru",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/shushi_bakudan/sasaru_1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "ninkai:mokuton/shushi_bakudan/sasaru_2",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "mokuton.shushi_bakudan.sodatsu": {
+    "subtitle": "subtitles.ninkai.mokuton.shushi_bakudan.sodatsu",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/shushi_bakudan/sodatsu",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "mokuton.shushi_bakudan.hajiku": {
+    "subtitle": "subtitles.ninkai.mokuton.shushi_bakudan.hajiku",
+    "sounds": [
+      {
+        "name": "ninkai:mokuton/shushi_bakudan/hajiku_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:mokuton/shushi_bakudan/hajiku_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:mokuton/shushi_bakudan/hajiku_3",
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

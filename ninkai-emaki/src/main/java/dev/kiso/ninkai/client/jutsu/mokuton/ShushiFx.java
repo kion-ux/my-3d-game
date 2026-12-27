@@ -104,12 +104,12 @@ final class ShushiFx {
                 Te.leaves(c, "leaf_1", Te.AO).at(p).sphere(0.1F).upward(60).speed(0.05F, 0.14F).life(14, 26).size(0.05F, 0.09F).burst(4);
             }
             // 咲く前に、花粉を吸い集める
-            if (age > 12 && age < SAKU - 2 && age % 2 == 0) c.emit("pollen").ramp(KAFUN).glow(0.6F).bloom(0.4F).at(p.add(up.scale(0.7))).sphere(1.3F, 1).inward().speed(0.02F, 0.05F).attract(() -> e.position().add(up.scale(0.7)), 0.02F, 0.12F).orbit(7).drag(0.95F).life(10, 16).size(0.025F, 0.05F).burst(2);
+            if (age > 12 && age < SAKU - 2 && age % 2 == 0) c.emit("pollen").ramp(KAFUN).glow(0.6F).bloom(0.4F).at(p.add(up.scale(1.1))).sphere(1.6F, 1).inward().speed(0.02F, 0.05F).attract(() -> e.position().add(up.scale(1.1)), 0.02F, 0.12F).orbit(7).drag(0.95F).life(10, 16).size(0.025F, 0.05F).burst(2);
         }
 
         @Override
         public void render(FxDraw d, float partial) {
-            float t = Math.max(0, age - 1 + partial), size = e.fxScale();
+            float t = Math.max(0, age - 1 + partial), size = 1.75F * e.fxScale();
             Vec3 at = e.getPosition(partial);
             float grow = CoreCurve.out((t - 2) / 12), bud = CoreCurve.smooth((t - 6) / 18), open = CoreCurve.back((t - (SAKU - 5)) / 5);
             // 三度しゃくり上げて膨らむ
@@ -146,7 +146,7 @@ final class ShushiFx {
             d.pop();
             if (bud > 0.3F) {
                 Vec3 f = at.add(up.scale(high * size + 0.1));
-                d.billboard(halo.alpha(0.16F * bud + 0.25F * Math.max(0, open)), f, 0.5F + 0.5F * bud + 0.6F * Math.max(0, open), 0);
+                d.billboard(halo.alpha(0.12F * bud + 0.16F * Math.max(0, open)), f, 0.7F + 0.8F * bud + 0.8F * Math.max(0, open), 0);
                 d.light(f, 3.5F, h.light, 0.5F * bud + 0.8F * Math.max(0, open));
             }
         }
@@ -174,25 +174,25 @@ final class ShushiFx {
 
     private static void hajiku(FxContext c) {
         Hana h = KIND[(int) c.param(0, 0) % KIND.length];
-        Vec3 up = c.dir.lengthSqr() < 0.01 ? new Vec3(0, 1, 0) : c.dir, at = c.pos.add(up.scale(0.6));
+        Vec3 up = c.dir.lengthSqr() < 0.01 ? new Vec3(0, 1, 0) : c.dir, at = c.pos.add(up.scale(1.0));
         FxStyle big = petal(h.iro).glow(0.22F).bloom(0.35F), thin = petal(h.iro).heat(1.15F).glow(0.30F).bloom(0.35F);
         float yaw = c.rand(0, 360);
         // 花そのものが、二重の大輪に膨らんで千切れる
-        c.draw(11, (d, t, age) -> {
-            float k = CoreCurve.out(t * 1.5F), gone = CoreCurve.smooth((t - 0.30F) / 0.7F);
+        c.draw(14, (d, t, age) -> {
+            float k = CoreCurve.out(t * 2.0F), gone = CoreCurve.smooth((t - 0.40F) / 0.6F);
             for (int i = 0; i < 2; i++) {
-                float r = (i == 0 ? 2.7F : 1.8F) * k;
+                float r = (i == 0 ? 3.1F : 2.1F) * k;
                 d.push().at(at).standOn(up).rotY(yaw + i * 180F / h.n + 14 * k).petals(i == 0 ? big.erode(gone) : thin.erode(gone * 0.9F), h.n, 0.25F + 0.5F * k, r, r * h.wide * 0.85F, (i == 0 ? 10 : 42) + 16 * t, -18 - 20 * t, h.cup, 1, 0).pop();
             }
         });
         FxStyle core = FxStyle.glow().ramp(KAFUN).glow(1).bloom(1).soft(0.3F);
-        c.draw(4, (d, t, age) -> d.billboard(core.alpha(1 - t), at, 1.0F + 1.4F * t, 0));
+        c.draw(3, (d, t, age) -> d.billboard(core.alpha(0.8F * (1 - t)), at, 0.6F + 0.7F * t, 0));
         // 花粉の衝撃波
         FxGround g = c.ground(5);
         FxStyle ring = FxStyle.tile("smoke", "noise").uvA(8, 0.8F).uvB(11, 1).warp(0.3F).ramp(KAFUN).matte().lit(0.4F).alpha(0.75F).edgeSoft(0.5F);
         c.draw(12, (d, t, k) -> d.groundRing(ring.erode(0.32F + 0.68F * t), c.pos, 0.4F + 2.5F * CoreCurve.out(t), 1.2F + 3.0F * CoreCurve.out(t), 0.55F * (1 - t) + 0.06F, g));
         c.draw(6, (d, t, age) -> d.warpRing(at, 3.2F, 0.2F + 0.7F * CoreCurve.out(t), 0.16F, 0.5F * (1 - t)));
-        c.emit("smoke_poof").ramp(KAFUN).matte().lit(0.35F).soft(0.5F).at(at).sphere(0.5F).outward().speed(0.08F, 0.22F).lift(0.02F).drag(0.87F).life(12, 22).size(0.35F, 0.75F).rotation(-40, 40).burst(8);
+        c.after(4, () -> c.emit("smoke_poof").ramp(KAFUN).matte().lit(0.35F).soft(0.5F).at(at).sphere(0.7F).outward().speed(0.07F, 0.18F).lift(0.02F).drag(0.87F).life(12, 22).size(0.30F, 0.60F).rotation(-40, 40).burst(5));
         c.emit("pollen").ramp(KAFUN).glow(0.6F).bloom(0.4F).at(at).sphere(0.3F).outward().speed(0.12F, 0.42F).gravity(0.004F).drag(0.90F).turbulence(0.01F, 0.5F).life(18, 40).size(0.03F, 0.07F).burst(30);
         c.emit("petal_1").ramp(h.iro).glow(0.08F).lit(0.4F).soft(0).at(at).sphere(0.3F).outward().speed(0.14F, 0.40F).lift(0.05F).gravity(0.007F).drag(0.92F).turbulence(0.014F, 0.4F).playSpeed().randomStart().rotation(0, 360).life(24, 48).size(0.09F, 0.18F).alpha(Curve.of(0, 1, 0.85F, 1, 1, 0)).burst(18);
         Te.leaves(c, "leaf_1", Te.AO).at(at).sphere(0.2F).outward().speed(0.10F, 0.26F).life(18, 34).size(0.07F, 0.13F).burst(6);

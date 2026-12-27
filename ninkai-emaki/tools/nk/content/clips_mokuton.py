@@ -253,7 +253,33 @@ def jusou():
     return c
 
 
-ALL = [ichinen, shishimai, tsuruhiki, jusou]
+# ---------------------------------------------------------------- 種子爆弾
+def tanemaki():
+    """種まき。左の掌に受けた種を右手が掬い、下から弧を描いて撒く(2.5)。手はそのまま天へ抜け、指をほどく(6)。
+    満ちるのを待って半身で見守り(〜18)、耳もとで手をぱちんと払う。クリップは放った 1 tick 後から"""
+    O = 1
+    c = cast('tanemaki', 24 - O, fade=(1, 7))
+    k = lambda t, p, e='inout_sine', **kw: c.key(t - O, p, ease=e, **kw)
+    SUKU = dict(BASE, hips=(-10, 34, 0), hips_pos=(-.4, -5.0, 1.4), torso=(-8, 12, 0), chest=(-10, 24, 4), look=(2, -40, 0), foot_r=(4.6, 0, 4.4, 0, 40), foot_l=(-4.0, 0, -3.8, 0, 12), knee_r=20, knee_l=24,
+                aim_r=(-.20, -.80, .30), forearm_r=(28, 0, 0), aim_l=(-.10, -.30, -1), forearm_l=(60, 0, 0), elbow_l=30)
+    c.key(0, SUKU)
+    MAKU = dict(BASE, hips=(-6, -26, 0), hips_pos=(.6, -4.6, -2.2), torso=(-2, -12, 0), chest=(4, -28, -4), look=(4, 32, 4), foot_r=(4.4, 0, 4.8, 0, 26), foot_l=(-4.2, 0, -4.8, 0, 12), knee_r=14, knee_l=22,
+                aim_r=(.16, .10, -1), forearm_r=(8, 0, 0), aim_l=(-.80, -.50, .40), forearm_l=(44, 0, 0))
+    k(2.6, MAKU, 'in_quad')
+    k(6, MAKU, 'out_cubic', hips_pos=(.6, -3.2, -2.4), chest=(12, -32, -8), look=(12, 34, 6), aim_r=(.46, .86, -.60), forearm_r=(14, 0, 0), aim_l=(-.90, -.40, .50))
+    MATSU = dict(MAKU, hips=(-2, -34, 0), hips_pos=(.2, -3.6, -.8), chest=(4, -26, -2), look=(-4, 50, 0), aim_r=(.70, .06, -.80), forearm_r=(70, 0, 0), elbow_r=-20, aim_l=(-.50, -.86, -.10), forearm_l=(36, 0, 0))
+    k(11, MATSU)
+    k(17, MATSU, hips_pos=(.2, -3.9, -.7), look=(-6, 50, 0), aim_r=(.70, .02, -.80))
+    k(24, END, foot_r=(3.4, 0, 3.0, 0, 28), foot_l=(-3.0, 0, -3.4, 0, 8))
+    c.lag(look=-.3, forearm_r=.6, forearm_l=.6)
+    fp(c, 'r', (0, (4.0, -13.6, -9.6), (11.4, -18, -3), 40), (2.6 - O, (4.4, -5.6, -15.0), (11, -12.4, -5.6), -20, 'in_quad'), (6 - O, (8.2, 1.4, -12.6), (12.6, -8, -5), -50, 'out_cubic'), (11 - O, (9.4, -8.6, -11.2), (13.8, -15, -4), -30, 'inout_sine'), (17 - O, (9.6, -9.4, -10.8), (14, -15.8, -4), -30, 'inout_sine'), off(21 - O))
+    fp(c, 'l', (0, (4.4, -8.6, -12.0), (10.6, -14.6, -5), 84), (2.6 - O, (9.8, -12.4, -9.4), (14, -18.4, -3), 50, 'in_quad'), (6 - O, (11, -14, -8), (14, -20, -2), 40, 'out_cubic'), off(10 - O))
+    c.cam(rot=[[0, 0, 0, 0], [1.4, 0, .8, 1.0, 'in_quad'], [4.6, 1.4, -.6, -.8, 'out_cubic'], [12, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [1.4, 0, -.8, -.6, 'in_quad'], [5, 0, .4, 0, 'out_cubic'], [12, 0, 0, 0, 'inout_sine']])
+    c.ev([2 - O, 'sound:taijutsu.whoosh_heavy'])
+    return c
+
+
+ALL = [ichinen, shishimai, tsuruhiki, jusou, tanemaki]
 
 
 def clips():

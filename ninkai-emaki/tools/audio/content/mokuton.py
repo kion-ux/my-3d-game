@@ -380,3 +380,42 @@ def _(k):
     chips = meri(s, 8060, np.interp(t, [0, .06, .35, s], [900, 420, 90, 0]), 420, 4600, .9)
     ochiru = [(kon(.2, 420 + 80 * (i % 4), 8080 + 3 * i, .02), .42 + .09 * i + .02 * (i % 3), .30 - .03 * i) for i in range(7)]
     return drive(mix(s, (crack, 0, 1.15), *bari, (chips, .002, .8), *ochiru, (hazure(1.2, 8110, swell(1.2, .2, 1, 1.6), 1200, 4800), .06, .6)), 1.3)
+
+
+# ---------------------------------------------------------------- 種子爆弾
+
+@sound('mokuton.shushi_bakudan.nageru', ja='種が三つ放たれる', en='Three seeds are cast', dist=32)
+def _(k):
+    s = .6
+    # 袖のひと振りと、三つの種が指を離れる乾いた粒、羽の唸り
+    tane = [(kon(.14, 760 + 120 * i, 8200 + 5 * i, .012), .035 * i, 1.0) for i in range(3)]
+    hane = bp(noise(.5, 8220, .3), 700, 2800) * (.5 + .5 * np.sin(2 * np.pi * 34 * T(.5))) * swell(.5, .15, 1, 1.6)
+    return drive(mix(s, (whoosh(.35, 500, 2600, 8230), 0, .9), *tane, (hane, .05, .5)), 1.2)
+
+
+@sound('mokuton.shushi_bakudan.sasaru', ja='種が根を張る', en='A seed takes root', var=2, dist=28)
+def _(k):
+    s = .5
+    return drive(mix(s, (thump(.3, 300 - 20 * k, 160, .015, .05), 0, .9), (kon(.3, 520 + 60 * k, 8300 + k, .025), 0, .9), (shinari(.4, 8310 + k, np.interp(T(.4), [0, .1, .4], [160, 80, 10]), .7) * env(.4, (0, 1), (.4, 0)), .02, .8), (tsuchi(.3, 8320 + k, 300), .004, .4)), 1.2)
+
+
+@sound('mokuton.shushi_bakudan.sodatsu', ja='つぼみがふくらんでいく', en='A bud swells', dist=28)
+def _(k):
+    s = 1.55
+    t = T(s)
+    # 三度しゃくり上げるたびに、喉のような音が高くなる。終わりに張りつめる
+    gulp = [(sine(glide(.26, f, f * 1.7, .08)) * env(.26, (0, 0), (.02, 1), (.12, .6), (.26, 0)) + bp(noise(.26, 8400 + i, .3), 600, 2000) * hit(.26, .006, .04) * .3, w, .55 + .12 * i) for i, (f, w) in enumerate(((240, .50), (300, .75), (380, 1.0)))]
+    nobi = shinari(s, 8410, np.interp(t, [0, .2, 1.0, s], [120, 60, 70, 190]), .5) * np.interp(t, [0, .05, .9, 1.45, s], [0, .7, .45, 1, 0])
+    hari = sine(np.interp(t, [0, 1.0, s], [420, 430, 760])) * np.interp(t, [0, 1.0, 1.48, s], [0, 0, .30, 0])
+    return drive(mix(s, *gulp, (nobi, 0, .9), (hari, 0, .7), (hazure(s, 8420, .5 * swell(s, .7, 1.2, 1), 1300, 4600), 0, .4)), 1.2)
+
+
+@sound('mokuton.shushi_bakudan.hajiku', ja='大輪の花が弾ける', en='A great blossom bursts', var=3, dist=64, dens=2.4)
+def _(k):
+    s = 1.3
+    pon = drive(sine(glide(.5, 420 - 25 * k, 104, .055)) * hit(.5, .0015, .12) * 1.2 + bp(noise(.5, 8500 + k, .4), 300, 2400) * hit(.5, .0008, .05) * 1.1, 1.8)
+    # 花びらの一枚一枚が千切れる、紙のような音
+    hira = [(bp(noise(.12, 8510 + 7 * k + i, .3), 900, 3800) * hit(.12, .001, .02), .02 + .028 * i, .5 - .05 * i) for i in range(7)]
+    kafun = bp(noise(1.1, 8540 + k, .4), 700, 3400) * swell(1.1, .06, 1, 2.2)
+    ne = [(bell(f * 2 ** (k / 12 * 2), .9, 8550 + k * 5 + i, .35), .03 + .03 * i, .20) for i, f in enumerate((880.0, 1108.7, 1318.5))]
+    return drive(mix(s, (pon, 0, 1.2), *hira, (kafun, .01, .75), (meri(.4, 8560 + k, np.interp(T(.4), [0, .08, .4], [500, 200, 0]), 500, 3600, .7), 0, .5), *ne), 1.25)

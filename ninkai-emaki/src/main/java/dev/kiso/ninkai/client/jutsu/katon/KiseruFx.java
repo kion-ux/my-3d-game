@@ -380,7 +380,7 @@ final class KiseruFx {
             FxScreen.shake(0.20F, 4, at, 16);
         });
         // 煙管は紫煙に戻る
-        c.emit("smoke_loop").ramp(SHIEN).lit(0.5F).glow(0.05F).bloom(0.05F).at(hand).sphere(0.7F).upward(30).speed(0.01F, 0.05F).lift(0.012F).drag(0.93F).life(18, 32).size(0.14F, 0.34F).sizeCurve(Curve.POP).alpha(0.55F, Curve.HOLD_FADE).rotation(0, 360).randomStart().after(53).rate(1, 7);
+        c.emit("smoke_loop").ramp(SHIEN).lit(0.5F).glow(0.05F).bloom(0.05F).at(hand).sphere(0.45F).upward(24).speed(0.01F, 0.05F).lift(0.012F).drag(0.93F).life(16, 28).size(0.08F, 0.19F).sizeCurve(Curve.POP).alpha(0.42F, Curve.HOLD_FADE).rotation(0, 360).randomStart().after(53).rate(0.7F, 7);
     }
 
     private static Vec3 world(Vec3 v, Vec3 r, Vec3 f) {

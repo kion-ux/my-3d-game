@@ -1,6 +1,9 @@
 package dev.kiso.ninkai.client.yasha;
 
 import dev.kiso.ninkai.client.fx.FxContext;
+import dev.kiso.ninkai.client.jutsu.CoreCurve;
+import dev.kiso.ninkai.client.fx.FxRamp;
+import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.entity.yasha.Yasha.Scene;
 import dev.kiso.ninkai.fx.FxPayload;
@@ -37,6 +40,11 @@ public abstract class Butai {
 
     /** 芸が始まった（0 は素に戻った） */
     protected void move(int m, int late) {}
+
+    /** 見ている者の足を止めるか（捕まっている間など）。腕は動く */
+    protected boolean binds() {
+        return false;
+    }
 
     /** 体力の帯を出してよいか */
     protected boolean obi() {
@@ -110,5 +118,26 @@ public abstract class Butai {
 
     protected void sound(String id, float volume, float pitch) {
         NkSounds.play(who.level(), who.position().add(0, 1.2, 0), id, volume, pitch);
+    }
+
+    /** 挑む者の手の中で、果たし状が端から燃えていく */
+    protected FxContext burnLetter(net.minecraft.world.entity.player.Player by) {
+        Vec3 f = Vec3.directionFromRotation(0, by.getYRot()), at = by.position().add(f.scale(0.9)).add(0, 1.25, 0);
+        FxContext c = fx(at, UP);
+        FxStyle kami = FxStyle.tile("nuno", "noise").ramp(FxRamp.stops(0F, 0x2A1408, 0.18F, 0xC24A18, 0.30F, 0x8A7A62, 0.6F, 0xD8CDB4, 1F, 0xF4EEDF)).glow(0.10F).uvA(1, 1).uvB(1.4F, 1.8F).edge(0.03F, 0.03F).edgeSoft(0.15F).lit(0.4F).soft(0);
+        float yaw = by.getYRot();
+        c.draw(28, (d, t, a) -> {
+            float rise = 0.55F * CoreCurve.out(t), sway = Mth.sin(a * 0.16F) * 0.10F, gone = CoreCurve.clamp((a - 3) / 22F);
+            d.at(at.add(sway, rise, 0)).rotY(180 - yaw + 14 * Mth.sin(a * 0.12F)).rotX(-12 + 16 * t).cloth(kami, 8, 14, (u, v, q) -> {
+                q.set((u - 0.5F) * 0.26F, (v - 0.5F) * 0.58F, 0.05F * Mth.sin(v * 5 + a * 0.25F) + 0.04F * u);
+                float edge = gone * 1.35F - v * 0.9F + 0.12F * Mth.sin(u * 9 + v * 4);
+                q.erode = Mth.clamp(edge * 2.2F, 0, 1);
+                q.heat = 1.0F - 0.8F * Mth.clamp(1 - Math.abs(edge - 0.02F) * 7, 0, 1);
+            });
+        });
+        c.emit("fire_ember").ramp(FxRamp.FIRE).glow(0.8F).bloom(0.6F).at(at.add(0, 0.3, 0)).box(0.12F, 0.28F, 0.05F).upward(30).speed(0.01F, 0.05F).turbulence(0.012F, 0.8F).gravity(-0.002F).drag(0.96F).life(16, 40).size(0.012F, 0.03F).playSpeed().rate(2.4F, 23);
+        c.light(4, 0xFF9A4A, 0.9F, 26);
+        sound("yasha.hataki", 1, 1);
+        return c;
     }
 }

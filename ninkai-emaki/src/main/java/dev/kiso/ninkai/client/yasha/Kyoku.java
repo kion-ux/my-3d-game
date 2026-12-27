@@ -44,6 +44,11 @@ public final class Kyoku {
         Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(NkSounds.of(id).getLocation(), SoundSource.MUSIC, loud, 1, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
     }
 
+    /** 曲に合わせて一打だけ鳴らす（拍で動く戦いの太鼓）。曲は止めない */
+    public static void hit(String id, float loud, float pitch) {
+        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(NkSounds.of(id).getLocation(), SoundSource.MUSIC, loud, pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
+    }
+
     /** ticks かけて引く */
     public static void stop(int ticks) {
         if (now == null) return;

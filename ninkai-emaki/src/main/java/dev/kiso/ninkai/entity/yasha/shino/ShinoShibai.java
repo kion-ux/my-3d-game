@@ -74,7 +74,7 @@ public final class ShinoShibai extends Shibai {
     private double near = 5.2;
     private final List<Mizu> waki = new ArrayList<>();
     private Vec3 center = Vec3.ZERO;
-    private boolean drawn, broken, landed, still, twelve;
+    private boolean drawn, broken, landed, still, twelve, twice;
 
     public ShinoShibai(Yasha self) {
         super(self);
@@ -162,7 +162,8 @@ public final class ShinoShibai extends Shibai {
 
     private void after(int wait) {
         act(0);
-        if (rest < 50000) rest = wait;
+        // 本気の時は、息をつく間が短い
+        if (rest < 50000) rest = self.serious() ? wait * 2 / 3 : wait;
     }
 
     private void free(ServerPlayer foe) {
@@ -173,7 +174,10 @@ public final class ShinoShibai extends Shibai {
         if (!busy && rest <= 0) {
             if (self.phase() >= 3) climax(foe, d);
             else if (d > 8.5) veil();
-            else if (self.phase() >= 2 && order++ % 2 == 0) stopRain(foe, random.nextInt(9000));
+            else if (self.serious() && self.phase() == 2 && order % 5 == 4) {
+                order++;
+                reverse(foe);
+            } else if ((self.phase() >= 2 || self.serious()) && order++ % 2 == 0) stopRain(foe, random.nextInt(9000));
             else listen();
             return;
         }
@@ -186,6 +190,12 @@ public final class ShinoShibai extends Shibai {
             face(foe.position(), 8);
             self.getNavigation().moveTo(foe, 0.62);
         }
+    }
+
+    /** 本気の時は、長い間合いの拍が少しだけ詰まる */
+    @Override
+    public Beat adjust(Beat b) {
+        return self.serious() && b.gap() >= 9 ? new Beat(b.anim(), b.gap() - 1, b.at(), b.kind(), b.power()) : b;
     }
 
     /** 三の段の順: 十二打 → 逆さ雨 → 歩く間合い → 雨止め。動く答えと、動かない答えが代わる代わる来る */
@@ -270,7 +280,7 @@ public final class ShinoShibai extends Shibai {
         }
         if (age >= click || stirred) {
             act(KIRU);
-            broken = false;
+            broken = twice = false;
             sound("yasha.shino.koiguchi", 1, 1);
             clip("shino_koiguchi");
         }
@@ -288,6 +298,14 @@ public final class ShinoShibai extends Shibai {
             act(HIRAKU);
             clip("shino_hiraku");
             say("hiraku", 300);
+            return;
+        }
+        if (age == CLICK + 20 && self.serious() && !twice && chance(0.5)) {
+            // 二度鳴り: 納める途中で鯉口がもう一度鳴る。本気の時だけの、返しの一刀
+            act(KIRU);
+            twice = true;
+            sound("yasha.shino.koiguchi", 1, 1.12F);
+            clip("shino_koiguchi");
             return;
         }
         if (age == CLICK + 24) clip("shino_noutou");
@@ -337,7 +355,7 @@ public final class ShinoShibai extends Shibai {
     }
 
     private int lines() {
-        return self.phase() == 1 ? 1 : self.phase() == 2 ? 3 : 5;
+        return (self.phase() == 1 ? 1 : self.phase() == 2 ? 3 : 5) + (self.serious() ? 1 : 0);
     }
 
     private void amadome(ServerPlayer foe) {

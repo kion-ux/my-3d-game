@@ -16,7 +16,7 @@
 "beard/goatee":{"covers":[],"size":[32,8],"faces":48},
 "beard/long":{"covers":[],"size":[24,24],"faces":80},
 "beard/mustache":{"covers":[],"size":[16,8],"faces":32},
-"beard/yasha_dai":{"covers":[],"size":[48,56],"faces":282},
+"beard/yasha_dai":{"covers":[],"size":[48,48],"faces":282},
 "body/arms":{"covers":[],"size":[32,32],"faces":34},
 "body/feet":{"covers":[],"size":[24,12],"faces":22},
 "body/hands":{"covers":[],"size":[16,20],"faces":12},

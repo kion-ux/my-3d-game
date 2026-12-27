@@ -373,13 +373,9 @@ public final class WireEngine {
         MoveEngine.momentum = true;
         // 弧の底で足が地面をこすらない長さまで、振られながら自動で縮める
         Vec3 d = l.at.subtract(grip), dir = new Vec3(d.x, 0, d.z);
-        double floor = -1.0E9;
-        for (int i = 0; i <= 4; i++) {
-            Vec3 q = p.position().add(dir.scale(i * 0.4)).add(0, 1, 0);
-            BlockHitResult r = p.level().clip(new ClipContext(q, q.add(0, -60, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, CollisionContext.empty()));
-            if (r.getType() != HitResult.Type.MISS && r.getLocation().y < q.y - 0.01) floor = Math.max(floor, r.getLocation().y);
-        }
-        l.goal = Mth.clamp(l.at.y - floor - WireRules.GRIP - 2.3, 3.5, l.len);
+        double room = l.at.y - WireRules.GRIP - 2.3, crown = room - floor(p, dir, CollisionContext.empty());
+        // 梢の上を渡る。ただし枝葉がすぐ下まで茂る並木では、弧が潰れるので、葉を抜けて地面の上を大きく振る
+        l.goal = Mth.clamp(crown >= 9 ? crown : Math.min(9, room - floor(p, dir, LeafPass.PIERCE)), 3.5, l.len);
         if (ground) { // 立ったまま放った: 地を蹴って弧に乗る
             Vec3 flat = dir.lengthSqr() > 0.01 ? dir.normalize() : Vec3.ZERO;
             Vec3 v = p.getDeltaMovement();
@@ -388,6 +384,17 @@ public final class WireEngine {
             p.setOnGround(false);
             MoveEngine.launched();
         }
+    }
+
+    /** 弧の通り道で、一番高い足場の高さ */
+    private static double floor(LocalPlayer p, Vec3 dir, CollisionContext seen) {
+        double floor = -1.0E9;
+        for (int i = 0; i <= 4; i++) {
+            Vec3 q = p.position().add(dir.scale(i * 0.4)).add(0, 1, 0);
+            BlockHitResult r = p.level().clip(new ClipContext(q, q.add(0, -60, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, seen));
+            if (r.getType() != HitResult.Type.MISS && r.getLocation().y < q.y - 0.01) floor = Math.max(floor, r.getLocation().y);
+        }
+        return floor;
     }
 
     /** いまの進みたい向きから見て、鉤の先の横のずれを三割まで詰めた点 */

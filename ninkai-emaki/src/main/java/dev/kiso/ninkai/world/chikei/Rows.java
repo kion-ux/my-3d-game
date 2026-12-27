@@ -36,6 +36,16 @@ final class Rows {
         return out;
     }
 
+    /** r ブロックより近くに大杉が立つか */
+    boolean near(int x, int z, int r) {
+        for (int j = Math.floorDiv(z - 316, CELL); j <= Math.floorDiv(z + 316, CELL); j++) {
+            for (int i = Math.floorDiv(x - 316, CELL); i <= Math.floorDiv(x + 316, CELL); i++) {
+                for (Tree t : cell(i, j)) if ((t.x - x) * (t.x - x) + (t.z - z) * (t.z - z) < r * r) return true;
+            }
+        }
+        return false;
+    }
+
     private Tree[] cell(int i, int j) {
         long key = (long) i << 32 | j & 0xFFFFFFFFL;
         Tree[] a = cells.get(key);

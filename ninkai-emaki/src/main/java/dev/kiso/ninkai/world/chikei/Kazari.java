@@ -52,7 +52,7 @@ public final class Kazari extends Feature<NoneFeatureConfiguration> {
         int n = (int) (Nami.clamp(thick, 0.17, 0.9) * 13);
         for (int k = 0; k < n; k++) {
             int i = r.nextInt(256), x = t.x0 + (i & 15), z = t.z0 + (i >> 4);
-            if (t.m[i] < 0.35F || t.high[i] > 188) continue;
+            if (t.m[i] < 0.35F || t.high[i] > 188 || t.land.rows.near(x, z, 9)) continue; // 大杉の並木の間は、飛び抜けられるように空けておく
             BlockPos at = new BlockPos(x, l.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z), z);
             if (!SiteMask.blocks(at) && cedarLand(l, at) && !crowded(l, at)) ki.sugi(at);
         }

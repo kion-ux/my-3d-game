@@ -527,11 +527,11 @@ final class HariNoHaraFx {
         l.cut(ORU - YUUHI).from(l.me(-1.5, 1.1, -5.6)).to(l.me(-0.9, 1.0, -7.6)).look(CutList.at(b.on(0.5, 14, 6.2))).lookTo(CutList.at(b.on(0, 14, 4.6))).fov(0.16F, 0.10F).ease(CutList::linear).wipe(Sakuga.Wipe.HARAI, 8, 0xFFC27A);
         // 七: 一輪を折る。花の高さで
         l.cut(18).from(l.me(1.9, 0.62, 2.5)).to(l.me(1.55, 0.75, 2.1)).look(l.me(0.15, 0.75, 0.5)).lookTo(l.me(0.1, 1.15, 0.4)).roll(3, 0).fov(-0.04F, -0.12F);
-        // 八: 指と花。向こうに沈む日。ここで止まる
-        l.cut(HAJIKU + 4 - ORU - 18).from(l.me(0.82, 1.66, -0.95)).to(l.me(0.70, 1.62, -0.72)).look(l.me(0.16, 1.40, 1.0)).roll(-4, 0).fov(-0.10F, -0.20F);
+        // 八: 正面から。沈む日に照らされた顔と、弾く前の一輪。ここで止まる
+        l.cut(HAJIKU + 4 - ORU - 18).from(l.me(1.10, 1.42, 1.55)).to(l.me(0.86, 1.48, 1.32)).look(l.me(0.10, 1.50, 0.42)).roll(-4, 0).fov(-0.14F, -0.24F);
         // 九: 砕けていく波を、横から追いかける
-        int s = l.side(b.at, 13, 3, 0, b.on(0, 6, 1));
-        l.cut(18).from(CutList.at(b.yuka(s * 11.5, -9.5, 2.2))).to(CutList.at(b.yuka(s * 12.0, 10, 2.8))).look(CutList.at(b.yuka(0, -5, 1.4))).lookTo(CutList.at(b.yuka(-s * 2, 15, 2.6))).ease(CutList::linear).roll(3 * s, -3 * s).fov(0.16F, 0.20F).free().wipe(Sakuga.Wipe.YABURE, 6, 0xFFF1DC);
+        int s = l.side(b.at, 7, 3, 0, b.on(0, 6, 1));
+        l.cut(18).from(CutList.at(b.yuka(s * 6.2, -8, 2.3))).to(CutList.at(b.yuka(s * 5.8, 6.5, 2.9))).look(CutList.at(b.yuka(-s, 0, 1.4))).lookTo(CutList.at(b.yuka(-s * 3, 17, 3.0))).ease(CutList::linear).roll(3 * s, -3 * s).fov(0.16F, 0.20F).free().wipe(Sakuga.Wipe.YABURE, 6, 0xFFF1DC);
         // 十: 割れた日を背に、光の雨
         l.cut(OWARI - 18 - HAJIKU - 22).from(l.me(-2.2, 0.35, -3.6)).to(l.me(-1.6, 0.30, -4.6)).look(CutList.at(b.on(1, 6, 6.5))).lookTo(CutList.at(b.on(0, 4, 5.0))).fov(0.20F, 0.24F).ease(CutList::linear).wipe(Sakuga.Wipe.HIKARI, 6, 0xFFE6C0);
         // 十一: 残心。足もとに、一輪だけ

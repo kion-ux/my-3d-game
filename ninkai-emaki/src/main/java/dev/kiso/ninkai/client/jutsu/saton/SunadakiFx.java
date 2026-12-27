@@ -88,8 +88,8 @@ final class SunadakiFx {
     // ------------------------------------------------------------ 流れ
 
     private static void nagare(FxContext c, Entity e, Vec3 ana, Vec3[] soko) {
-        FxStyle naka = FxStyle.tile("flow", "noise").uvA(3.5F, 1).uvB(5, 1).scrollA(-0.42F, 0).scrollB(-0.30F, 0.01F).ramp(KIN).glow(0.18F).bloom(0.05F).lit(0.75F).soft(0).solid(true);
-        FxStyle soto = FxStyle.tile("flow", "noise").uvA(3, 1).uvB(4, 1).scrollA(-0.36F, 0).warp(0.2F).ramp(KIN).glow(0.25F).bloom(0.1F).lit(0.7F).soft(0.2F).edge(0.34F, 0.36F).edgeSoft(0.25F);
+        FxStyle naka = FxStyle.tile("flow", "noise").uvA(3.5F, 1).uvB(5, 1).scrollA(-0.42F, 0).scrollB(-0.30F, 0.01F).calm(0.45F).ramp(KIN).glow(0.18F).bloom(0.05F).lit(0.75F).soft(0).solid(true);
+        FxStyle soto = FxStyle.tile("flow", "noise").uvA(3, 1).uvB(4, 1).scrollA(-0.36F, 0).warp(0.2F).calm(0.35F).ramp(KIN).glow(0.25F).bloom(0.1F).lit(0.7F).soft(0.2F).edge(0.34F, 0.36F).edgeSoft(0.25F);
         FxPath p = new FxPath();
         int kireru = TOGIRE;
         c.draw(ANA, DOSA + 6 - ANA, (d, t, q) -> {
@@ -147,7 +147,8 @@ final class SunadakiFx {
     // ------------------------------------------------------------ 山
 
     private static void yama(FxContext c, Vec3[] soko, float peak) {
-        FxStyle hada = FxStyle.tile("noise", "flow").uvA(6, 6).uvB(3, 3).ramp(KIN).glow(0).bloom(0).lit(0.9F).soft(0).edgeSoft(0.10F);
+        // 細かな粒のむらだけを残して均す。形は頂点の明暗で見せる
+        FxStyle hada = FxStyle.tile("noise").uvA(17, 17).calm(0.76F).ramp(KIN).glow(0).bloom(0).lit(0.9F).soft(0).edgeSoft(0.10F);
         FxGround[] g = {null};
         float[] take = new float[(M + 1) * (M + 1)];
         int life = DOSA + UMARU + KUZURE - TODOKU;
@@ -169,7 +170,7 @@ final class SunadakiFx {
                 int m = Math.round(v * M) * (M + 1) + Math.round(u * M);
                 n.set(x, take[m] + h + 0.045F * suji * Math.min(1, h) + 0.02F, z);
                 // 日の側は明るく、裾は濃く
-                n.heat = w0 + 0.20F * (-x - z) / Math.max(0.6F, r) * Math.min(1, r) * Mth.sin(Math.min(1, k) * Mth.HALF_PI) + 0.07F * suji - 0.18F * k * k;
+                n.heat = w0 + 0.08F * Mth.sin(a * 29 + 2 * Mth.sin(a * 5 + r)) * Math.min(1, r) * Mth.sin(Math.min(1, k) * Mth.PI) + 0.24F * (-x - z) / Math.max(0.6F, r) * Math.min(1, r) * Mth.sin(Math.min(1, k) * Mth.HALF_PI) + 0.07F * suji - 0.18F * k * k;
                 n.erode = Math.max(CoreCurve.clamp((k - 0.90F) / 0.12F), smooth((end - 0.35F - 0.4F * SunaNami.hash(m)) / 0.3F));
             });
         });
@@ -193,14 +194,14 @@ final class SunadakiFx {
         NkSounds.play(c.level, at.add(0, 1, 0), "saton.taki.dosa", 6F, 1);
         FxScreen.shake(0.55F, 9, at, 36);
         FxGround g = FxGround.around(c.level, at, 9);
-        FxStyle kan = FxStyle.tile("flow", "noise").uvA(7, 1).uvB(4, 1).scrollA(0, -0.05F).warp(0.3F).ramp(KIN).glow(0.05F).bloom(0).lit(0.85F).soft(0.2F).edge(0.12F, 0.42F).edgeSoft(0.2F);
+        FxStyle kan = FxStyle.tile("flow", "noise").uvA(7, 1).uvB(4, 1).scrollA(0, -0.05F).warp(0.3F).calm(0.45F).ramp(KIN).glow(0.05F).bloom(0).lit(0.85F).soft(0.2F).edge(0.12F, 0.42F).edgeSoft(0.2F);
         // 冠: 砂が輪になって跳ね上がり、先から千切れる
         c.draw(13, (d, t, age) -> d.at(at.add(0, peak * 0.35, 0)).lathe(kan.erode(0.05F + 0.95F * t * t), 40, 8, (u, v, m) -> {
             float o = CoreCurve.out(t), s = 1.5F + 3.2F * o, up = 2.1F * Mth.sin(Math.min(1, t * 1.25F) * Mth.PI * 0.8F);
             m.set(s * (0.75F + 0.45F * v * v), up * v - 0.9F * t, 1, 0.55F + 0.35F * v);
             m.erode = 0.75F * v * v * t;
         }));
-        FxStyle nami = FxStyle.tile("noise", "flow").uvA(9, 1).scrollA(0, -0.04F).ramp(KIN).glow(0).bloom(0).lit(0.8F).soft(0.3F).edge(0.16F, 0.36F);
+        FxStyle nami = FxStyle.tile("noise", "flow").uvA(9, 1).scrollA(0, -0.04F).calm(0.4F).ramp(KIN).glow(0).bloom(0).lit(0.8F).soft(0.3F).edge(0.16F, 0.36F);
         c.draw(16, (d, t, age) -> {
             float o = CoreCurve.out(t);
             d.groundRing(nami.alpha(0.9F).erode(t), at, 2.2F + 4.6F * o, 3.4F + 5.4F * o, 0.75F * (1 - t), g);

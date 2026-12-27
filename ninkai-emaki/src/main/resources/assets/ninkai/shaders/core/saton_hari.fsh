@@ -112,7 +112,7 @@ uniform float Ki;       // 1=木
 
 void main() {
     float dist = length(vPos);
-    if (dist < 0.55) discard;
+    if (dist < 0.55 + (vBroken > 0.5 ? 1.2 + 1.6 * vSeed.x : 0.0)) discard; // 飛ぶ欠片が目の前を塞がない
     vec3 V = -vPos / dist, n = normalize(vNrm);
     if (dot(n, V) < 0.0) n = -n;
     float ndv = clamp(dot(n, V), 0.0, 1.0), graze = 1.0 - ndv;

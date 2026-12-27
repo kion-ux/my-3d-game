@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 public final class IkazuchiTorii extends Jutsu {
     public static final int KAZU = 7;
     /** 苦無が手を離れる / 的を貫く / 一つ目の鳥居が爆ぜる / 音が的へ追いつく */
-    public static final int NAGE = 21, ATARU = 31, HAJIKE = 38, OITSUKU = 47;
+    public static final int NAGE = 27, ATARU = 37, HAJIKE = 44, OITSUKU = 53;
 
     public IkazuchiTorii(Properties p) {
         super(p);
@@ -29,7 +29,7 @@ public final class IkazuchiTorii extends Jutsu {
 
     /** i 番目の鳥居が地に刺さる tick */
     public static int tatsu(int i) {
-        return Math.round(1 + i * 2.1F);
+        return Math.round(6 + i * 2.1F);
     }
 
     /** i 番目の鳥居を苦無がくぐる tick。奥ほど間が詰まる */
@@ -48,7 +48,7 @@ public final class IkazuchiTorii extends Jutsu {
 
     /** i 番目の鳥居の高さ（ブロック） */
     public static double takasa(int i, double len) {
-        return Mth.lerp(i / 6.0, 3.3, Mth.clamp(len * 0.42, 6.0, 13.0));
+        return Mth.lerp(i / 6.0, 3.5, Mth.clamp(len * 0.55, 7.5, 14.0));
     }
 
     @Override
@@ -61,7 +61,7 @@ public final class IkazuchiTorii extends Jutsu {
         CutGuard.offer(ctx, OITSUKU + 26);
         ctx.fxOn("michi").pos(from).dir(way).target(at).range(160).send();
         // 指した的に、細い雷がつながる。鳥居が立つまで足が動かない
-        if (foe != null) Hit.of(ctx).damage(0).from(from).silent().effect(NkEffects.PARALYSIS, 16).hitstun(4).apply(foe);
+        if (foe != null) Hit.of(ctx).damage(0).from(from).silent().effect(NkEffects.PARALYSIS, 22).hitstun(4).apply(foe);
         for (int i = 0; i < KAZU; i++) {
             int n = i;
             ctx.later(tatsu(i), () -> {
@@ -108,9 +108,9 @@ public final class IkazuchiTorii extends Jutsu {
         ctx.soundAt(at, "raiton.ikazuchi_torii.oitsuku", 4.5F, 1F);
         for (LivingEntity t : ctx.enemies(at, 4.6)) Hit.of(ctx).share(0.70F).from(at.subtract(way.scale(2))).dir(way).knockback(1.7).launch(0.5).heavy().effect(NkEffects.PARALYSIS, 30).apply(t);
         for (LivingEntity t : Flood.conduct(ctx, at, 2, 12)) Hit.of(ctx).share(0.14F).silent().effect(NkEffects.PARALYSIS, 30).apply(t);
-        Vec3 g = ctx.ground(at, 1, 5), a = ctx.ground(from.add(way.scale(3)), 2, 4);
+        Vec3 g = ctx.ground(at, 1, 5), a = ctx.ground(from.add(way.scale(5)), 2, 4);
         if (g == null) return;
-        Terrain.by(ctx).strength(6F).debris(26, 0.8F).lining(Terrain.SCORCHED).crater(g, 3.8, 2.2);
-        if (a != null) Terrain.by(ctx).strength(3F).debris(10, 0.5F).spreadSpeed(4).lining(Terrain.SCORCHED).trench(a, g, 0.9, 0.8);
+        Terrain.by(ctx).strength(6F).debris(18, 0.8F).lining(Terrain.SCORCHED).crater(g, 3.2, 1.5);
+        if (a != null) Terrain.by(ctx).strength(3F).debris(10, 0.5F).spreadSpeed(4).lining(Terrain.SCORCHED).noRim().trench(a, g, 0.7, 0.8);
     }
 }

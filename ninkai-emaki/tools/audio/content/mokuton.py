@@ -549,3 +549,159 @@ def _(k):
     wa = [(kon(.6, f, 9850 + i, .070), .006 * i, .55) for i, f in enumerate((392.0, 523.3, 587.3, 698.5, 784.0, 1046.5))]
     ne = [(koto(f, 1.5, 9870 + i), .04 + .05 * i, .30) for i, f in enumerate((523.3, 784.0, 1046.5, 1174.7))]
     return mix(s, *wa, *ne, (hazure(1.4, 9880, .8 * swell(1.4, .2, 1, 1.8)), .03, .45), (bell(2093.0, 1.2, 9890, .3), .12, .08))
+
+
+# ---------------------------------------------------------------- 竹林槍
+
+def take(s, f, seed, tau=.045):
+    """竹の筒を打つ: 高く乾いて、節のあいだの息がひとつ鳴る"""
+    return modes(s, np.array([1, 2.76, 5.4, 8.9]) * f, np.array([1, .55, .3, .18]) * tau, [1, .55, .32, .18], seed) + sine(np.full(n(s), f * .98)) * hit(s, .0008, tau * 1.5) * .7 + bp(noise(s, seed + 1, .3), 1200, 6000) * hit(s, .0004, .003) * .5
+
+
+@sound('mokuton.chikurinsou.tsuku', ja='竹が一斉に突き出す', en='Bamboo spears burst from the ground', dist=80)
+def _(k):
+    s = 1.3
+    r = rng(12000)
+    fushi = [(take(.25, 330 * 2 ** (i / 15 * 1.6) * r.uniform(.94, 1.06), 12010 + i, .034), .015 + .016 * i + .004 * r.random(), .30 + .30 * (i % 3 == 0)) for i in range(16)]
+    nobi = bp(noise(.42, 12050, .3), 500, 3600) * env(.42, (0, 0), (.02, .5), (.16, 1), (.42, 0))
+    return drive(mix(s, (thump(.4, 190, 82, .03, .09), 0, 1.5), (tsuchi(.8, 12060, np.interp(T(.8), [0, .1, .8], [900, 420, 0])), 0, .7), (nobi, .01, .7), *fushi, (hazure(1.0, 12070, swell(1.0, .28, 1, 1.6)), .2, .55), (meri(.3, 12080, 420, 500, 3600), .0, .35)), 1.3)
+
+
+@sound('mokuton.chikurinsou.sasaru', ja='穂先が貫く', en='A bamboo spear drives through', var=2, dist=40)
+def _(k):
+    s = .5
+    return drive(mix(s, (thump(.25, 260, 110, .012, .05), 0, .42), (bp(noise(.10, 12100 + k, .2), 1400, 6500) * hit(.10, .0008, .022), 0, 1.5), (take(.4, 520 + 40 * k, 12110 + k, .05), .01, .5)), 1.4)
+
+
+@sound('mokuton.chikurinsou.sasa', ja='笹の葉がそよぐ', en='Bamboo leaves whisper', var=3, dist=40)
+def _(k):
+    s = 2.2
+    e = env(s, (0, .1), (.12, .6), (.35 + .1 * k, 1), (.9, .55), (1.25 + .1 * k, .8), (s, 0))
+    r = rng(12200 + k)
+    return mix(s, (hazure(s, 12210 + 5 * k, e, 1800, 7200), 0, .8), *[(take(.3, r.uniform(380, 620), 12220 + 7 * k + i, .05), r.uniform(.3, 1.6), .12) for i in range(3)])
+
+
+@sound('mokuton.chikurinsou.kiru', ja='一筋の線が竹林を渡る', en='A single line passes through the bamboo', dist=80)
+def _(k):
+    s = .9
+    m = n(s)
+    f = np.interp(T(s), [0, .05, .22, s], [2600, 6200, 3000, 1600])
+    su = bp(noise(s, 12300, 0), 2200, 9000) * env(s, (0, 0), (.012, 1), (.10, .45), (.32, 0), (s, 0))
+    rei = sine(f[:m] * .5) * env(s, (0, 0), (.02, .3), (.14, .12), (.5, 0), (s, 0))
+    r = rng(12310)
+    tan = [(take(.12, r.uniform(900, 1500), 12320 + i, .012), .02 + .012 * i, .28) for i in range(10)]
+    return mix(s, (su, 0, 1.0), (rei, 0, .35), *tan, (bell(3136.0, .7, 12330, .3), .10, .10))
+
+
+@sound('mokuton.chikurinsou.kuzure', ja='竹がからからと崩れる', en='The bamboo clatters down', dist=72)
+def _(k):
+    s = 1.9
+    r = rng(12400)
+    at = np.sort(r.beta(1.3, 3.2, 26) * 1.45)
+    kara = [(take(.45, r.uniform(300, 760), 12410 + i, r.uniform(.03, .07)), float(a), r.uniform(.25, .7) * (1 - .45 * a)) for i, a in enumerate(at)]
+    return drive(mix(s, *kara, (take(.4, 430, 12405, .06), 0, .9), (thump(.35, 170, 80, .02, .07), 0, 1.0), (thump(.3, 180, 90, .02, .05), .2, .35), (tsuchi(.7, 12450, 500), .02, .4), (hazure(1.5, 12460, swell(1.5, .12, 1, 2.0)), 0, .55)), 1.25)
+
+
+# ---------------------------------------------------------------- 合歓の帳
+
+@sound('mokuton.nemu_tobari.nobiru', ja='合歓の木が枝をひらく', en='A silk tree spreads its branches', dist=64)
+def _(k):
+    s = 1.7
+    nobi = kishi(s, 13000, np.interp(T(s), [0, .3, .7, 1.2, s], [38, 60, 34, 14, 2]), 260, .024) * env(s, (0, .2), (.05, .7), (.5, .9), (1.2, .3), (s, 0))
+    hone = [(kon(.25, 300 * 2 ** (i / 8), 13010 + i, .035), .55 + .055 * i, .55) for i in range(7)]
+    return drive(mix(s, (thump(.4, 170, 84, .02, .07), 0, .8), (tsuchi(.8, 13030, 520), 0, .55), (nobi, 0, .7), *hone, (hazure(1.3, 13040, swell(1.3, .7, 1, 1.4)), .35, .6)), 1.2)
+
+
+@sound('mokuton.nemu_tobari.saku', ja='薄紅の花が一斉に咲く', en='Pink blossoms open all at once', dist=56)
+def _(k):
+    s = 1.9
+    r = rng(13100)
+    pon = [(sine(glide(.14, 620 * 2 ** r.uniform(-.3, .7), 1100 * 2 ** r.uniform(-.2, .5), .02)) * env(.14, (0, 0), (.004, 1), (.14, 0)), .012 * i, .20) for i in range(12)]
+    ne = [(koto(f, 1.7, 13120 + i), .03 + .045 * i, .42) for i, f in enumerate((440.0, 523.3, 659.3, 698.5, 987.8, 1318.5))]
+    return mix(s, *pon, *ne, (hazure(1.0, 13140, swell(1.0, .08, 1, 1.8), 1800, 7000), 0, .6))
+
+
+@sound('mokuton.nemu_tobari.kane', ja='夕暮れの鐘が一つ鳴る', en='A single evening bell tolls', dist=96)
+def _(k):
+    # 撞木の当たり、うなりのある胴鳴り、長い送り
+    s = 4.2
+    t = T(s)
+    f = 233.1
+    dou = sum(a * np.sin(2 * np.pi * f * m * t + p) * np.exp(-t / d) for m, a, d, p in ((1, .75, 1.7, 0), (1.007, .6, 1.6, .7), (2.02, .9, 1.1, .2), (2.035, .55, 1.0, 1.1), (2.98, .6, .65, .5), (4.12, .42, .42, 1.6), (5.43, .30, .26, .3), (6.8, .2, .16, 2.0)))
+    ate = bp(noise(.09, 13200, .3), 300, 2200) * hit(.09, .001, .018)
+    return mix(s, (dou * np.minimum(1, t / .0025) * np.interp(t, [0, 3.2, s], [1, .8, 0]), 0, .5), (ate, 0, .7), (kon(.2, 420, 13210, .03), 0, .4))
+
+
+@sound('mokuton.nemu_tobari.tojiru', ja='羽の葉が対になって閉じる', en='Feathered leaves fold together in pairs', var=3, dist=28)
+def _(k):
+    s = .5
+    r = rng(13300 + k)
+    pata = [(bp(noise(.05, 13310 + 9 * k + i, .3), 1500, 5200) * hit(.05, .0015, .007), .045 * i + .012 * r.random(), .8 - .13 * i) for i in range(5)]
+    return mix(s, *pata, (hazure(.45, 13340 + k, swell(.45, .1, 1, 1.8), 1500, 5600), 0, .5), (koto((784.0, 659.3, 587.3)[k], .45, 13350 + k), .02, .12))
+
+
+@sound('mokuton.nemu_tobari.nemuru', ja='まぶたが落ちる', en='Eyelids fall', dist=28)
+def _(k):
+    s = 1.2
+    iki = bp(noise(.9, 13400, .5), 350, 1500) * env(.9, (0, 0), (.22, .8), (.5, .3), (.9, 0))
+    return mix(s, (koto(659.3, .9, 13410), 0, .5), (koto(523.3, .9, 13411), .14, .45), (koto(392.0, 1.0, 13412), .30, .40), (iki, .12, .35), (bp(noise(.06, 13420, .3), 1300, 4600) * hit(.06, .0015, .009), .02, .5))
+
+
+@sound('mokuton.nemu_tobari.moeru', ja='花の糸を火が走る', en='Fire races along the silken threads', dist=72)
+def _(k):
+    s = 2.0
+    t = T(s)
+    go = bp(noise(s, 13500, .4), 220, 1800) * env(s, (0, .2), (.06, .8), (.5, 1), (1.1, .5), (s, 0)) * (.75 + .25 * wobble(s, 11, .8, 13501))
+    chi = one(grains(s, np.interp(t, [0, .1, 1.0, s], [120, 420, 200, 0]), 13510, 1800, 8200, (.0008, .006), (.15, 1), 4)) * .8
+    return drive(mix(s, (go, 0, 1.1), (chi, 0, .7), (bp(noise(.3, 13520, .2), 500, 4200) * env(.3, (0, 0), (.03, 1), (.3, 0)), 0, .7)), 1.3)
+
+
+# ---------------------------------------------------------------- 桜花結界
+
+@sound('mokuton.ouka_kekkai.nobiru', ja='枝垂れ桜が一気に立ち上がる', en='A weeping cherry surges upward', dist=88)
+def _(k):
+    s = 2.0
+    t = T(s)
+    ne = shinari(s, 14000, np.interp(t, [0, .15, .6, 1.2, s], [60, 150, 90, 30, 0]), .7) * np.interp(t, [0, .05, .6, 1.4, s], [0, 1, .8, .2, 0])
+    miki = kishi(s, 14010, np.interp(t, [0, .3, .8, s], [30, 64, 26, 2]), 190, .03) * np.interp(t, [0, .06, .8, 1.5, s], [.2, 1, .6, .2, 0])
+    fuku = bp(noise(s, 14020, .3), 400, 3400) * env(s, (0, 0), (.10, .5), (.55, 1), (1.0, .5), (s, 0))
+    return drive(mix(s, (thump(.5, 170, 72, .03, .10), 0, 1.0), (tsuchi(1.1, 14030, 700), 0, .6), (ne, 0, .7), (miki, 0, .7), (fuku, .05, .55), (hazure(1.3, 14040, swell(1.3, .55, 1, 1.5)), .55, .7)), 1.3)
+
+
+@sound('mokuton.ouka_kekkai.saku', ja='花の簾が満開になる', en='The blossom curtain bursts into full bloom', dist=80)
+def _(k):
+    s = 3.0
+    f = (293.7, 311.1, 440.0, 587.3, 622.3, 880.0, 1174.7)
+    ne = [(koto(q, 2.4, 14100 + i), .02 + .07 * i, .48 - .02 * i) for i, q in enumerate(f)]
+    return mix(s, *ne, (hazure(1.6, 14120, swell(1.6, .22, 1, 1.8), 1700, 7600), 0, .75), (bell(1244.5, 2.0, 14130, .3), .5, .10), (sine(glide(.3, 260, 520, .06)) * env(.3, (0, 0), (.03, .7), (.3, 0)), 0, .4))
+
+
+@sound('mokuton.ouka_kekkai.mau', ja='花の簾が風に鳴る', en='The curtain of blossoms sways', dist=40)
+def _(k):
+    s = 2.4
+    return mix(s, (hazure(s, 14200, env(s, (0, .1), (.15, .5), (.6, 1), (1.2, .6), (1.6, .8), (s, 0)), 1500, 6000), 0, .8), (koto(880.0, 1.4, 14210), .5, .10), (koto(622.3, 1.4, 14211), .95, .08))
+
+
+@sound('mokuton.ouka_kekkai.yaiba', ja='花びらの刃が舞う', en='Blades of petals dance', var=3, dist=40)
+def _(k):
+    s = .6
+    a = bp(noise(.22, 14300 + k, .1), 2400, 8800) * env(.22, (0, 0), (.02, 1), (.09, .35), (.22, 0))
+    return mix(s, (a, 0, 1.0), (a, .085, .75), (hazure(.45, 14310 + k, swell(.45, .08, 1, 1.8), 1800, 7000), .02, .6), (bell((2349.3, 2489.0, 2793.8)[k], .5, 14320 + k, .3), .02, .14))
+
+
+@sound('mokuton.ouka_kekkai.iki', ja='風がやみ、花が幹へ吸い寄せられる', en='The wind dies and the blossoms draw inward', dist=72)
+def _(k):
+    s = .75
+    t = T(s)
+    suu = bp(noise(s, 14400, .3), 500, 4200) * (t / s) ** 2.4 * np.interp(t, [0, .70, s], [1, 1, 0])
+    return mix(s, (suu, 0, 1.1), (hazure(s, 14410, (t / s) ** 2 * np.interp(t, [0, .70, s], [1, 1, 0]), 2000, 7600), 0, .7), (sine(glide(s, 330, 660, .4)) * (t / s) ** 2 * np.interp(t, [0, .70, s], [1, 1, 0]), 0, .25), (koto(311.1, .6, 14420), 0, .22))
+
+
+@sound('mokuton.ouka_kekkai.chiru', ja='桜が一斉に散る', en='Every blossom scatters at once', dist=96)
+def _(k):
+    s = 4.0
+    f = [293.7 * 2 ** (q / 12) for q in (24, 20, 19, 13, 12, 8, 7, 1, 0)]
+    ne = [(koto(q, 2.2, 14500 + i), .10 + .055 * i, .40) for i, q in enumerate(f)]
+    t = T(s)
+    fubuki = (bp(noise(s, 14520, .2), 900, 6800) * .7 + hazure(s, 14521, 1.0, 1700, 7400) * .7) * np.interp(t, [0, .015, .35, 1.2, 2.6, s], [0, 1, .7, .42, .16, 0]) * (.8 + .2 * wobble(s, 5, .8, 14522))
+    return drive(mix(s, (thump(.5, 210, 96, .02, .09), 0, .9), (fubuki, 0, 1.0), *ne, (koto(146.8, 2.8, 14530), .02, .55), (koto(587.3, 2.4, 14531), 1.05, .30), (bell(1174.7, 2.6, 14540, .3), .02, .16)), 1.15)

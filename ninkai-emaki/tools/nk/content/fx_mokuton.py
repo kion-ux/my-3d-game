@@ -1,4 +1,4 @@
-"""木遁の模型: 樹獅子（獅子頭・根の足）、木人（鉈彫りの木像）、木霊（切り株の子）。固有の色を持つので FxModel#plain で描く。
+"""木遁の模型: 樹獅子（獅子頭・根の足）、木人（鉈彫りの木像）、木霊（切り株の子）、五重塔（一層の四分の一と心柱）。固有の色を持つので FxModel#plain で描く。
 
     tools/dev/heavy.sh python3 tools/nk/content/fx_mokuton.py [名前…] [--view 出力先] [--quick]
 """
@@ -684,7 +684,342 @@ def kodama_clips():
     return out
 
 
-MONO = {'jujishi': (jujishi, jujishi_clips), 'jujishi_ashi': (jujishi_ashi, ashi_clips), 'mokuzou': (mokuzou, mokuzou_clips), 'kodama': (kodama, kodama_clips)}
+# ---------------------------------------------------------------- 五重塔: 一層の四分の一と、心柱
+TAN = (0x54100E, 0xB8301C, 0xF0805A)       # 丹塗り
+SHIKKUI = (0x8C8474, 0xE4DCC8, 0xFFFBF0)   # 漆喰
+RENJI = (0x0E3326, 0x2E7C58, 0x86C89A)     # 連子の緑
+HIWADA = (0x1E1310, 0x4C3428, 0x8C6A50)    # 檜皮
+KARA = (0x3A2A14, 0x9C7430, 0xF4D888)      # 唐金
+
+
+@layer
+def ninuri(c, tone=.5, seed=0, axis=None):
+    """丹塗りの木: 刷毛の筋と、角の擦れ"""
+    c.base(TAN, tone)
+    q = c.P * np.array([.9, .12, .9] if axis is None else axis)
+    c.tone += (fbm(q, .9, c.seed_mat + seed, 2) - .5) * .30 + .07 * (1 - c.V)
+    c.edge = 1.3
+
+
+@layer
+def shiraki(c, tone=.5, seed=0, axis=(.12, .9, .9), r=None):
+    """白木: 細い柾目"""
+    c.base(r or SHIRA, tone)
+    n = fbm(c.P * np.array(axis) + seed, .8, c.seed_mat + seed, 2)
+    c.tone += (np.abs((n * 7) % 1 - .5) - .25) * .36
+    c.edge = 1.2
+
+
+def tou_kabe(c):
+    """一層の表: 中の間は鋲を打った扉、脇の間は白壁に連子窓"""
+    x, y = c.P[..., 0], c.P[..., 1]
+    ax = np.abs(x)
+    door = ax < 13
+    c.fill(TAN, door, .36)
+    c.tone[door & (ax < .6)] -= .28
+    c.tone[door & (np.abs((ax - 6.5)) < 5.2) & ((np.abs(y - 4.6) < .5) | (np.abs(y - 16) < .5))] -= .16
+    c.fill(KIN, door & (np.hypot((ax - 1.2) % 3.6 - 1.8, (y - 3.9) % 4.4 - 2.2) < .85) & (ax > 1.2) & (ax < 12), .62)
+    mado = (ax > 17.5) & (ax < 32.5) & (y > 5.6) & (y < 14.8)
+    waku = (ax > 16) & (ax < 34) & (y > 4.2) & (y < 16.2) & ~mado
+    c.fill(TAN, waku, .5)
+    c.fill(RENJI, mado, .52)
+    b = (ax - 17.5) % 2.5
+    c.fill((0x06100C, 0x0C1E18, 0x1C3A2C), mado & (b > 1.5), .3)
+    c.tone[mado & (b < .7)] += .16
+
+
+def tou_men():
+    """五重塔の一層、その四分の一（正面 -Z の一辺と、左の隅）。90度ずつ回して四つ並べる。16px=1ブロック、柱の芯は 38px、軒は 73px"""
+    m = Model('jutsu/tou_men', density=1, seed=91, max_size=512)
+    m.bone('root', None, (0, 0, 0))
+    B, N, E_ = 37.0, 31.0, 73.0
+    # 基壇
+    k = m.bone('kidan', 'root', (0, 0, -46))
+    ISHI = (0x4A4A44, 0x8C8A7E, 0xC6C3B2)
+
+    @layer
+    def ishi(c, tone=.5, seed=0):
+        """切石積み: 段ごとにずれる目地"""
+        c.base(ISHI, tone)
+        yy = np.floor((c.P[..., 1] + 11.01) / 3.7)
+        xx = (c.P[..., 0] + yy * 6.5) / 13
+        c.tone += (noise(np.stack([np.floor(xx) * 7.3, yy * 5.1, xx * 0 + seed], -1), 1, 3) - .5) * .34 + (noise(c.P * .9, 1, c.seed_mat) - .5) * .12
+        c.tone[((c.P[..., 1] + 11.01) % 3.7 < .75) | (np.abs(xx % 1 - .5) > .47)] -= .22
+        c.edge = .8
+    k.surface([[(54, 0, -54), (-54, 0, -54)], [(54, -11, -54), (-54, -11, -54)]], ishi(.52, 1), two_sided=False, smooth=False)
+    k.surface([[(34, 0, -34), (-34, 0, -34)], [(54, 0, -54), (-54, 0, -54)]], P.flat(ISHI, .60), two_sided=False, smooth=False)
+    k.surface([[(-34, 0, -34), (34, 0, -34)], [(-34, -11, -34), (34, -11, -34)]], ishi(.36, 3), two_sided=False, smooth=False)
+    for i in range(3):
+        k.box((-12, -11, -54 - 4 * (3 - i)), (12, -8.2 + 2.8 * i, -53 - 4 * (2 - i)), P.flat(ISHI, .52 + .05 * i), faces='newu')
+    # 床と天井の格子（下から見上げる面）
+    y = m.bone('yuka', 'root', (0, 0, -30))
+
+    @layer
+    def goutenjou(c):
+        """格天井: 朱の格子に、緑の地と金の花"""
+        c.base(RENJI, .40)
+        u, w = (c.U * 9 % 1) - .5, (c.V * 2 % 1) - .5
+        g = (np.abs(u) > .38) | (np.abs(w) > .38)
+        c.fill(KIN, np.hypot(u, w) < .20, .62)
+        c.fill(TAN, g, .52)
+        c.edge = .4
+    y.surface([[(-21, -1.4, -21), (21, -1.4, -21)], [(-37, -1.4, -37), (37, -1.4, -37)]], goutenjou(), two_sided=False, smooth=False)
+    y.surface([[(21, 0, -21), (-21, 0, -21)], [(37, 0, -37), (-37, 0, -37)]], shiraki(.5, 5), two_sided=False, smooth=False)
+    y.surface([[(-21, 0, -21), (21, 0, -21)], [(-21, -1.4, -21), (21, -1.4, -21)]], ninuri(.55), two_sided=False, smooth=False)
+    # 縁と高欄
+    r = m.bone('koran', 'root', (0, 0, -42))
+    r.surface([[(37, .2, -37), (-37, .2, -37)], [(47, .2, -47), (-47, .2, -47)]], shiraki(.56, 6), two_sided=False, smooth=False)
+    r.surface([[(47, .2, -47), (-47, .2, -47)], [(46.5, -2.4, -46.5), (-46.5, -2.4, -46.5)]], ninuri(.46), two_sided=False, smooth=False)
+    for x in (-45, -27, -9, 9, 27):
+        r.cbox((x, 4.6, -45.4), (1.8, 9.2, 1.8), {'u': P.flat(KIN, .6), '*': ninuri(.52)}, faces='nsewu')
+    r.box((-48.6, 7.0, -46.2), (48.6, 8.6, -44.6), {'e': P.flat(KIN, .6), 'w': P.flat(KIN, .6), '*': ninuri(.56, axis=(.1, .9, .9))}, faces='nsewud')
+    r.box((-45, 3.8, -45.9), (45, 4.9, -44.9), ninuri(.50, axis=(.1, .9, .9)), faces='nsu')
+    # 柱と貫
+    h = m.bone('hashira', 'root', (0, 0, -37))
+    for x, rr in ((-37, 3.7), (-13, 2.9), (13, 2.9)):
+        h.lathe([(rr * .92, 25.4), (rr, 17), (rr, 6), (rr * .96, -.6)], ninuri(.52, 7), center=(x, 0, -37), segs=8)
+    for y0, y1, o in ((-.4, 2.8, 2.0), (17.6, 20.2, 1.8), (22.6, 25.4, 2.2)):
+        h.box((-37, y0, -37 - o), (37, y1, -37 + o), ninuri(.47, 8, (.1, .9, .9)), faces='nsud')
+    # 壁
+    w = m.bone('kabe', 'root', (0, 0, -37))
+    w.box((-37, 2, -37.8), (37, 18, -36.4), {'n': P.flat(SHIKKUI, .56, .6) + tou_kabe, 's': shiraki(.44, 9, (.9, .10, .9))}, faces='ns')
+    w.box((-37, 20, -37.6), (37, 23, -36.6), {'n': P.flat(SHIKKUI, .60, .6), 's': shiraki(.38, 10)}, faces='ns')
+    # 内の井桁
+    g = m.bone('igeta', 'root', (0, 34, -18))
+    g.box((-36, 30, -20.5), (36, 35, -15.5), shiraki(.52, 11), faces='nsud')
+    g.box((-36, 9, -29.0), (36, 12, -26.0), shiraki(.46, 12), faces='nsud')
+    # 軒: 組物・桁・垂木・屋根。壁の上の線でまとめて折れる
+    n = m.bone('noki', 'root', (0, 41, -37))
+
+    def yn(z):       # 垂木の下端
+        return 40.2 - (-z - 54) * .19
+
+    def masu(b, x, y, z, s=4.8, h=2.2, rot=0, piv=None):
+        b.taper((x - s / 2, y, z - s / 2), (x + s / 2, y + h, z + s / 2), {'*': ninuri(.58, 13)}, bottom=(.68, .68), faces='nsewd', rot=(0, rot, 0), pivot=piv or (x, y, z))
+
+    def kumi(b, x, corner=False):
+        masu(b, x, 25.4, -37, 7.6, 3.2)
+        b.box((x - 11, 28.6, -38.6), (x + 11, 31.2, -35.4), {'e': P.flat(KIN, .5), 'w': P.flat(KIN, .5), '*': ninuri(.48, 14, (.1, .9, .9))}, faces='newd')
+        for d in (-9, 9):
+            masu(b, x + d, 31.2, -37)
+        if not corner:
+            b.box((x - 1.6, 28.4, -47.5), (x + 1.6, 31.2, -37), {'n': P.flat(KIN, .56), '*': ninuri(.52, 15, (.9, .9, .1))}, faces='newd')
+            masu(b, x, 31.2, -45.4)
+            b.box((x - 1.6, 33.4, -57), (x + 1.6, 36, -37), {'n': P.flat(KIN, .60), '*': ninuri(.50, 16, (.9, .9, .1))}, faces='newd')
+            b.box((x - 9.5, 33.4, -47), (x + 9.5, 36, -44), {'e': P.flat(KIN, .5), 'w': P.flat(KIN, .5), '*': ninuri(.46, 17, (.1, .9, .9))}, faces='nsewd')
+            for d in (-7.5, 0, 7.5):
+                masu(b, x + d, 36, -54, 4.2, 2.0) if d == 0 else masu(b, x + d, 36, -45.5, 4.0, 2.0)
+        else:
+            piv = (-37, 30, -37)
+            for y0, L in ((28.4, 15), (33.4, 29)):
+                b.box((-39, y0, -37 - L), (-35, y0 + 2.8, -37), {'n': P.flat(KIN, .60), '*': ninuri(.52, 18, (.9, .9, .1))}, faces='newd', rot=(0, 45, 0), pivot=piv)
+            masu(b, -37, 31.2, -49, 5.2, 2.2, 45, piv)
+            masu(b, -37, 36.2, -61, 5.2, 2.2, 45, piv)
+    for i, x in enumerate((-37, -13, 13)):
+        kumi(m.bone(f'kumi_{i}', 'noki', (x, 26, -37)), x, i == 0)
+    t = m.bone('taruki', 'noki', (0, 41, -40))
+    t.box((-56, 38.0, -55.6), (56, 40.6, -52.4), ninuri(.54, 19, (.1, .9, .9)), faces='nsd')
+    for i in range(13):
+        x = (i - 6) * 9.6
+        z0 = -max(36.5, abs(x) + 1.5)
+        if -z0 > 66:
+            continue
+        L = 70.5 + z0
+        a = math.degrees(math.atan(.19))
+        c = V(x, yn(-70.5), -70.5)
+        t.box((x - 1.4, c[1], -70.5), (x + 1.4, c[1] + 2.4, -70.5 + L), {'n': P.flat(KIN, .66), '*': ninuri(.56, 20, (.9, .9, .1))}, faces='newd', rot=(-a, 0, 0), pivot=tuple(c))
+    # 隅木
+    t.box((-39.2, yn(-54) + .4, -37 - 50), (-34.8, yn(-54) + 4.6, -37), {'n': P.flat(KIN, .66), '*': ninuri(.50, 21, (.9, .9, .1))}, faces='newd', rot=(-5.2, 45, 0), pivot=(-37, 41, -37), occlude=False)
+    # 屋根
+    ya = m.bone('yane', 'noki', (0, 52, -34))
+
+    def men(u, s, dy=0.0):
+        z = N + (E_ - N) * u
+        k_ = abs(s) ** 4 * u * u
+        z2 = z + 2.6 * k_
+        return V(-s * z2, 41.4 + 12.6 * (1 - u) ** 1.55 + 5.6 * k_ + dy, -z2)
+
+    @layer
+    def hiwada(c, seed=0):
+        """檜皮葺: 重ねの段と、所々の苔"""
+        c.base(HIWADA, .5)
+        d = c.V * 20 + noise(np.stack([c.s * .10, c.t * 0, c.s * 0 + seed], -1), 1, c.seed_mat) * .8
+        c.tone += .24 * (d % 1) - .14
+        c.tone += (noise(np.stack([c.s * 1.1, np.floor(d) * 3.1, c.s * 0], -1), 1, c.seed_mat + 2) - .5) * .30
+        k = fbm(np.stack([c.s * .07, c.t * .09, c.s * 0 + 3], -1), 1, c.seed_mat + 4, 3) + .08 * c.V + (noise(np.stack([c.s * .9, c.t * .9, c.s * 0 + 8], -1), 1, c.seed_mat + 5) - .5) * .16
+        t0 = c.tone.copy()
+        c.fill((0x1A2C14, 0x44602C, 0x86A050), k > .68, .46)
+        c.tone[k > .68] += (t0[k > .68] - .5) * .9
+        c.edge = .5
+    US, SS = (0, .22, .44, .66, .84, 1), np.linspace(-1, 1, 9)
+    ya.surface([[men(u, s) for s in SS] for u in US], hiwada(), two_sided=False, occlude=False)
+
+    @layer
+    def noki_tsuke(c):
+        """軒付け: 檜皮の厚い切り口"""
+        c.base(HIWADA, .62)
+        c.tone += np.where((c.V * 4) % 1 < .3, -.22, .06) + (noise(c.P * .8, 1, c.seed_mat) - .5) * .2
+    ya.surface([[men(1, s) for s in SS], [men(1, s, -3.4) + V(0, 0, 1.0) for s in SS]], noki_tsuke(), two_sided=False, smooth=False)
+
+    @layer
+    def noki_ura(c):
+        """軒裏: 朱の板に、白木の小舞が扇に開く"""
+        c.base(TAN, .40)
+        g = (c.U * 24) % 1
+        c.fill((0x9A8A6A, 0xE6D2A6, 0xFFF4D8), g > .52, .46)
+        c.tone[(g > .44) & (g < .52)] -= .20
+        c.tone += .16 * (c.V - .5)
+        c.edge = .4
+    ya.surface([[men(1, s, -3.4) + V(0, 0, 1.0) for s in SS], [V(-q * 36.5, 43.6, -36.5) for q in SS]], noki_ura(), two_sided=False, smooth=False)
+    # 隅棟と鬼
+    hip = [men(u, 1) + V(0, 1.0, 0) for u in (0, .3, .6, .85, 1.0)]
+    ya.tube(hip, 2.0, P.flat(HIWADA, .34) + P.stripe(HIWADA, .40, .60, .7), segs=5, n=6)
+    e = hip[-1]
+    ya.taper((e[0] - 2.6, e[1] - 1.4, e[2] - 2), (e[0] + 2.6, e[1] + 5.4, e[2] + 1.6), P.flat(KIN, .56), top=(.4, .7), shift=(0, -1.8), rot=(0, 45, 0))
+    # 風鐸
+    su = m.bone('suzu', 'noki', (-73.5, 43.6, -73.5))
+    c = (-73.5, 0, -73.5)
+    su.cbox((-73.5, 42.4, -73.5), (.7, 3.2, .7), P.flat(KARA, .4), faces='nsew')
+    su.lathe([(.7, 41.4), (2.4, 40.4), (2.7, 37.4), (3.6, 34.4)], P.flat(KARA, .60) + P.stripe(KARA, .40, .54, .34), center=c, segs=6, smooth=False, two_sided=True)
+    su.cbox((-73.5, 33.4, -73.5), (.6, 5, .6), P.flat(KARA, .4), faces='nsew')
+    su.plane((-76, 31.4, -73.5), (-71, 31.4, -73.5), (-76, 27.2, -73.5), P.flat(KARA, .66))
+    # 五層目だけの頂
+    it = m.bone('itadaki', 'noki', (0, 54, -30))
+    it.surface([[V(-s * 3, 64.5, -3) for s in SS[::2]], [V(-s * 15, 59.0, -15) for s in SS[::2]], [V(-s * N, 54, -N) for s in SS[::2]]], hiwada(seed=4), two_sided=False)
+    it.surface([[V(-s * N, 53.4, -N) for s in SS[::4]], [V(-s * 6, 62, -6) for s in SS[::4]]], noki_ura(), two_sided=False, smooth=False)
+    m.locator('suzu', 'suzu', (-73.5, 37, -73.5))
+    m.locator('noki', 'yane', (0, 41, -73))
+    return m
+
+
+def tou_men_clips():
+    Z, ONE = (0, 0, 0), (1, 1, 1)
+    c = Moves('tou_men/kumu', 26, 'hold', (0, 4))
+
+    def kuru(b, t0, t1, frm, rot=Z, hop=1.6, ax=1):
+        """遠くから飛んできて、t1 にかちりと嵌まる"""
+        c.k(0, 'linear', **{b + '_scl': (.02, .02, .02), b + '_pos': frm, b: rot}).k(max(t0, .01), 'linear', **{b + '_scl': (.02, .02, .02), b + '_pos': frm, b: rot})
+        c.k(t0 + (t1 - t0) * .4, 'out_quad', **{b + '_scl': ONE}).k(t0 + (t1 - t0) * .55, 'out_quad', **{b + '_pos': tuple(q * .52 + (6 if i == 1 else 0) for i, q in enumerate(frm)), b: tuple(q * .5 for q in rot)})
+        c.k(t1, 'in_cubic', **{b + '_pos': Z, b: Z})
+        d = [0, 0, 0]
+        d[ax] = hop
+        c.k(t1 + .9, 'out_quad', **{b + '_pos': tuple(d)}).k(t1 + 1.9, 'in_quad', **{b + '_pos': Z})
+    kuru('kidan', 0, 2.4, (0, -26, -30), hop=.8)
+    kuru('yuka', 0, 2.8, (30, 40, -90), (0, 50, 0))
+    kuru('hashira', 0, 3.4, (0, 96, -10), (0, 0, 0), 2.2)
+    kuru('koran', .6, 4.2, (-70, 20, -80), (0, -60, 30))
+    kuru('kabe', 1.2, 4.8, (0, 24, -130), (60, 0, 0), 1.6, 2)
+    kuru('igeta', 1.6, 5.2, (100, 30, 0), (0, 0, 60), 2, 0)
+    for i, x in enumerate((-60, -20, 50)):
+        kuru(f'kumi_{i}', 2.4 + .6 * i, 5.8 + .7 * i, (x, 40 + 12 * i, -100), (120, 80 - 60 * i, 90))
+    kuru('taruki', 4.6, 8.4, (0, 60, -110), (-70, 0, 0), 1.4)
+    kuru('yane', 5.4, 10, (0, 130, -40), (34, 0, 0), 2.4)
+    kuru('itadaki', 6.2, 11, (0, 120, 0), Z, 2.0)
+    c.k(0, 'linear', suzu_scl=(.02, .02, .02)).k(9.2, 'linear', suzu_scl=(.02, .02, .02), suzu=(60, 0, -60)).k(10, 'out_quad', suzu_scl=ONE, suzu=(40, 0, -40))
+    for i in range(1, 7):
+        a = 34 * .66 ** i * (-1) ** i
+        c.k(10 + 2.5 * i, 'inout_sine', suzu=(a, 0, -a))
+    # 花が開く: 軒が起き上がって、壁の先へ続く花びらになる。組物と高欄は畳まれる
+    h = Moves('tou_men/hiraku', 14, 'hold', (1, 2))
+    h.k(0, noki=Z, noki_pos=Z, yane=Z, koran=Z, suzu=Z, igeta=Z, igeta_scl=ONE).k(2.5, 'out_quad', noki=(-6, 0, 0))
+    h.k(10, 'out_cubic', noki=(66, 0, 0), noki_pos=(0, -4, 6), yane=(4, 0, 0), koran=(-60, 0, 0), suzu=(-50, 0, 0), igeta_scl=(.02, .02, .02)).k(14, 'inout_sine', noki=(60, 0, 0))
+    return [c, h]
+
+
+def tou_hanabira():
+    """塔がほどけて咲く、木の蓮の花びら。原点=付け根、先は +Y へ 84px、外側は -Z。白木の柾目が先で朱に染まり、縁に金の筋"""
+    m = Model('jutsu/tou_hanabira', density=1, seed=95, max_size=256)
+    b = m.bone('root', None, (0, 0, 0))
+
+    @layer
+    def hana(c):
+        t, x = 1 - c.V, c.U * 2 - 1
+        c.base((0x8A5A3C, 0xE2BE92, 0xFFF6E0), .58)
+        n = noise(np.stack([x * 9 * (1.15 - t * .5), t * 1.4, x * 0], -1), 1, 5)
+        c.tone += (np.abs((n * 6) % 1 - .5) - .25) * .34
+        saki = smoothstep(.34, .96, t + .10 * np.abs(x) + .10 * (noise(np.stack([x * 11, t * 0, x * 0 + 3], -1), 1, 6) - .5))
+        k = saki > noise(np.stack([c.X * .9, c.Y * .9, x * 0], -1), 1, 7) * .8 + .12
+        c.fill((0x7A1614, 0xD0402C, 0xFF9A74), k, .52)
+        c.tone += np.where(k, (n - .5) * .3 + .10 * t, 0)
+        c.tone[np.abs(x) < .035] -= .16
+        c.tone += .10 * (1 - np.abs(x)) - .10 * smoothstep(.30, 0, t)
+        c.fill(KIN, (np.abs(x) > .90) & (t > .14), .60)
+        c.edge = 0
+    G = []
+    for i in range(9):
+        t = 1 - i / 8
+        w = 27 * (math.sin(math.pi * min(1, .16 + .84 * t) ** 1.12) ** .72 if t < 1 else .02) * (1 if t > .02 else .9)
+        z0 = -13 * math.sin(t * math.pi * .72) + 16 * max(0, t - .62) ** 1.5 * -1.6
+        G.append([V(-x * w, 84 * t - 5 * x * x * t, z0 + 9 * x * x * (.35 + .65 * math.sin(math.pi * t))) for x in np.linspace(-1, 1, 7)])
+    b.surface(np.array(G), hana(), two_sided=True)
+    return m
+
+
+HASHIRA_L = 150.0
+
+
+def tou_shinbashira():
+    """心柱と相輪。原点=柱の下の切り口、上へ 150px の柱、その上に相輪（骨 sourin）"""
+    m = Model('jutsu/tou_shinbashira', density=1.4, seed=93, max_size=512)
+    m.bone('root', None, (0, 0, 0))
+    b = m.bone('hashira', 'root', (0, 0, 0))
+    L = HASHIRA_L
+    b.lathe([(7.4, L), (7.8, L * .75), (8.4, L * .5), (9.0, L * .25), (9.4, 2.0), (8.4, 0)], nata(.54, 3, .9), segs=8, smooth=False, caps=(P.flat(SHIRA, .5), False))
+
+    @layer
+    def kiriguchi(c):
+        """下の切り口: 年輪と、墨の十字"""
+        x, z = c.P[..., 0], c.P[..., 2]
+        d = np.hypot(x * 1.04 + .5, z - .4) + (noise(np.stack([np.arctan2(z, x) * 1.4, x * 0, x * 0], -1), 1, c.seed) - .5) * .9
+        c.base(SHIRA, .60)
+        c.tone += np.where((d * .85) % 1 < .34, -.26, .05) - .16 * smoothstep(6.5, 8.4, d)
+        c.fill((0x0C0806, 0x20140E, 0x4A3020), (np.minimum(np.abs(x), np.abs(z)) < .55) & (d < 7), .3)
+        c.edge = 1.2
+    ring = [V(-8.4 * math.sin(a), 0, -8.4 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 9)]
+    b._disc(np.array(ring), kiriguchi(), flip=True, density=2.4)
+    for y, r in ((9, 9.6), (15, 9.5), (62, 8.9), (112, 8.3)):
+        b.lathe([(r - .8, y + 2), (r, y + 1.6), (r, y - 1.6), (r - .8, y - 2)], P.steel('tetsu', tone=.42), segs=8, smooth=False)
+    b.torus((0, 26, 0), 9.6, 1.9, P.rope('wara', pitch=1.4), segs=12, ring=5, axis='y', density=1)
+    b.torus((0, 29.4, 0), 9.4, 1.7, P.rope('wara', pitch=1.4, seed=3), segs=12, ring=5, axis='y', density=1)
+    for i in range(4):
+        a = math.radians(45 + 90 * i)
+        x, z = math.sin(a) * 10.6, math.cos(a) * 10.6
+        g = m.bone(f'shide_{i}', 'hashira', (x, 25, z), dyn=dict(stiff=.16, damp=.86, grav=.20, drag=.8, limit=[70, 20, 60]))
+        o = V(math.cos(a), 0, -math.sin(a))
+        p = V(x, 25, z)
+        for q in range(3):
+            s0 = p + o * (-1.6 + 1.9 * (q % 2)) + V(0, -5.2 * q, 0)
+            g.surface([[s0 - o * 1.7, s0 + o * 1.7], [s0 - o * 1.7 + V(0, -6, 0), s0 + o * 1.7 + V(0, -6, 0)]], P.flat((0xB0A894, 0xF4EEDC, 0xFFFFFF), .6), density=1)
+    s = m.bone('sourin', 'root', (0, L, 0))
+    KM = lambda t=.56: haku(t)
+    s.taper((-9, L - 2, -9), (9, L + 5, 9), P.flat(KARA, .52) + P.line(y=L + 3.4), top=(.86, .86), faces='nsewu')
+    s.lathe([(1.5, L + 13), (6.4, L + 11), (8, L + 7.4), (8, L + 5)], P.flat(KARA, .60), segs=10)
+    s.lathe([(8.6, L + 16.2), (5.2, L + 13.8), (2.4, L + 12.6)], KM(.58), segs=10, two_sided=True)
+    s.lathe([(1.3, L + 74), (1.6, L + 40), (2.0, L + 12)], P.flat(KARA, .46), segs=6)
+    for i in range(9):
+        y, R_ = L + 19.5 + 4.6 * i, 8.4 - .46 * i
+        s.torus((0, y, 0), R_, .95, KM(.60 - .02 * (i % 2)), segs=12, ring=4, axis='y')
+        for a in (0, 90):
+            s.cbox((0, y, 0), (R_ * 2, .8, .8), P.flat(KARA, .5), faces='nsud', rot=(0, a + 45, 0))
+    # 水煙: 透かしの炎
+    fl = [(1.4, 0), (4.2, 1.0), (8.2, 4.4), (7.0, 5.2), (9.4, 9.0), (6.8, 8.8), (7.2, 13.2), (4.2, 11.4), (2.2, 16.0), (1.2, 14)]
+    for a in range(4):
+        yy = L + 60
+        g = np.array([[V(0, yy + fy, -1.2), V(0, yy + fy, -fx)] for fx, fy in [(1.4, 16), (2.2, 15.6), (4.2, 11.4), (7.2, 13.0), (6.8, 8.8), (9.4, 8.6), (7.0, 5.2), (8.2, 4.4), (4.2, 1.0), (1.4, 0)]])
+        s.surface(g, KM(.66), smooth=False, rot=(0, 90 * a, 0), pivot=(0, yy, 0), density=2)
+    s.lathe([(.3, L + 80), (2.6, L + 77.6), (2.6, L + 75.6), (.8, L + 74)], KM(.62), segs=8)
+    s.lathe([(.15, L + 90), (1.6, L + 86.4), (3.0, L + 83.4), (2.2, L + 80.6), (.4, L + 79.8)], KM(.70), segs=8)
+    m.locator('saki', 'sourin', (0, L + 86, 0))
+    return m
+
+
+def tou_shinbashira_clips():
+    c = Moves('tou_shinbashira/noru', 16, 'hold', (0, 3))
+    c.k(0, 'linear', sourin_pos=(0, 150, 0), sourin=(0, 300, 0), sourin_scl=(.02, .02, .02)).k(2.4, 'out_quad', sourin_scl=(1, 1, 1)).k(5, 'in_cubic', sourin_pos=(0, 0, 0), sourin=(0, 0, 0)).k(6, 'out_quad', sourin_pos=(0, 3, 0)).k(7.2, 'in_quad', sourin_pos=(0, 0, 0)).k(16, sourin_pos=(0, 0, 0))
+    return [c]
+
+
+MONO = {'jujishi': (jujishi, jujishi_clips), 'jujishi_ashi': (jujishi_ashi, ashi_clips), 'mokuzou': (mokuzou, mokuzou_clips), 'kodama': (kodama, kodama_clips), 'tou_men': (tou_men, tou_men_clips), 'tou_hanabira': (tou_hanabira, lambda: []), 'tou_shinbashira': (tou_shinbashira, tou_shinbashira_clips)}
 
 
 def view(name, out, quick=False):

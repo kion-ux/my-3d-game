@@ -360,7 +360,106 @@ def kodama_yobi():
     return c
 
 
-ALL = [ichinen, shishimai, tsuruhiki, jusou, tanemaki, horidashi, kodama_yobi]
+# ---------------------------------------------------------------- 竹林槍
+def chikurinsou():
+    """竹になる。沈んで右の手刀を左の膝もとへ納め(0)、左の掌で右の肘を突き上げ、右腕を一本の竹のように天へ抜く(2.6)。
+    つま先立ちで伸びきって揺れ(〜11)、葉がひらくように肘をほどく(15)。クリップは放った 1 tick 後から"""
+    O = 1
+    c = cast('chikurinsou', 26 - O, fade=(1, 7))
+    k = lambda t, p, e='inout_sine', **kw: c.key(t - O, p, ease=e, **kw)
+    SAYA = dict(BASE, hips=(-22, 20, 0), hips_pos=(-.4, -7.8, .6), torso=(-16, 10, 0), chest=(-18, 22, 4), look=(16, -34, 0), foot_r=(4.4, 0, 3.6, -8, 34), foot_l=(-4.2, 0, -3.8, 0, 10), knee_r=26, knee_l=28,
+                aim_r=(-.64, -1, -.42), forearm_r=(14, 0, 0), aim_l=(.24, -.90, -.62), forearm_l=(58, 0, 0), elbow_l=20)
+    c.key(0, SAYA)
+    NUKU = dict(BASE, hips=(3, -14, 0), hips_pos=(.5, 1.0, -.8), torso=(5, -8, 0), chest=(10, -20, -5), look=(20, 24, 4), foot_r=(2.6, .6, 1.8, -30, 24), foot_l=(-2.8, 0, -2.6, -14, 10), knee_r=6, knee_l=6,
+                aim_r=(-.04, 1, -.06), forearm_r=(2, 0, 0), elbow_r=0, aim_l=(.66, .34, -.86), forearm_l=(94, 0, 0), elbow_l=16)
+    k(3.0, NUKU, 'out_cubic')
+    k(4.6, NUKU, hips_pos=(.5, .2, -.7), chest=(7, -20, -7), aim_r=(.06, 1, -.02))
+    k(7, NUKU, hips_pos=(.5, .7, -.7), chest=(9, -20, -3), aim_r=(-.08, 1, -.06))
+    k(10, NUKU, hips_pos=(.5, .1, -.6), chest=(8, -19, -6), aim_r=(.04, 1, -.04))
+    HIRAKU = dict(BASE, hips=(-2, -8, 0), hips_pos=(.2, -2.6, -.4), torso=(1, -4, 0), chest=(6, -10, -2), look=(8, 12, 0), foot_r=(3.8, 0, 2.6, 0, 28), foot_l=(-3.6, 0, -3.0, 0, 12), knee_r=14, knee_l=12,
+                  aim_r=(.70, .62, -.60), forearm_r=(26, 0, 0), elbow_r=-24, aim_l=(-.66, .06, -.86), forearm_l=(40, 0, 0), elbow_l=-14)
+    k(15, HIRAKU, 'out_quad')
+    k(26, END, foot_r=(3.4, 0, 2.4, 0, 26), foot_l=(-3.2, 0, -2.8, 0, 12))
+    c.lag(look=-.2, forearm_r=.5)
+    fp(c, 'r', (0, (-2.4, -15.0, -10.4), (7.4, -18, -4), -30), (3 - O, (6.2, 1.8, -13.4), (9.2, -11.4, -6.4), 4, 'out_cubic'), (4.6 - O, (6.4, 1.2, -13.2), (9.4, -12, -6.4), 4), (7 - O, (6.1, 1.6, -13.3), (9.2, -11.6, -6.4), 4), (10 - O, (6.4, 1.2, -13.2), (9.4, -12, -6.4), 4), (15 - O, (9.8, -4.6, -11.0), (13.6, -13, -4), -30, 'out_quad'), off(22 - O))
+    fp(c, 'l', (0, (3.8, -14.4, -10.0), (10.6, -18, -3.4), 40), (3 - O, (1.6, -11.0, -13.4), (10.4, -14.6, -5), 84, 'out_cubic'), (4.6 - O, (1.7, -11.6, -13.2), (10.4, -15.2, -5), 84), (7 - O, (1.6, -11.2, -13.3), (10.4, -14.8, -5), 84), (10 - O, (1.7, -11.6, -13.2), (10.4, -15.2, -5), 84), (15 - O, (9.4, -11.4, -11.0), (13.4, -17, -4), 30, 'out_quad'), off(22 - O))
+    c.cam(rot=[[0, 0, 0, 0], [1, -1.6, 0, 0, 'out_quad'], [3.2, 2.0, 0, .6, 'out_cubic'], [6, .8, 0, 0, 'inout_sine'], [18, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [1, 0, -.9, 0, 'out_quad'], [3.2, 0, 1.2, .3, 'out_cubic'], [9, 0, .3, 0, 'inout_sine'], [18, 0, 0, 0, 'inout_sine']])
+    c.ev([2 - O, 'fx:core/step_dust@root'], [2 - O, 'sound:taijutsu.whoosh_heavy'])
+    return c
+
+
+# ---------------------------------------------------------------- 合歓の帳
+def nemu_tobari():
+    """扇と帳。胸の前で重ねた両手を頭上へ伸ばし(8)、骨を一本ずつ送るように左右へ大きくひらく(12〜24)。花の下で見上げて待つ。
+    鐘(40)で息をのみ、両の掌を葉のように立てて、ゆっくり、ぴたりと合わせる(46〜62)。まぶたを伏せて一礼。クリップは放った 1 tick 後から"""
+    O = 1
+    c = cast('nemu_tobari', 84 - O, fade=(2, 10))
+    k = lambda t, p, e='inout_sine', **kw: c.key(t - O, p, ease=e, **kw)
+    A = dict(BASE, hips=(-6, 0, 0), hips_pos=(0, -4.8, 0), torso=(-6, 0, 0), chest=(-8, 0, 0), look=(-6, 0, 0), foot_r=(3.8, 0, 2.8, 0, 26), foot_l=(-3.8, 0, -3.0, 0, 14), knee_r=20, knee_l=20,
+             aim_r=(-.52, -.34, -.92), forearm_r=(66, 0, 0), elbow_r=20, aim_l=(.52, -.34, -.92), forearm_l=(66, 0, 0), elbow_l=20)
+    c.key(0, A)
+    NOBI = dict(A, hips=(2, 0, 0), hips_pos=(0, -.4, -.6), torso=(4, 0, 0), chest=(8, 0, 0), look=(22, 0, 0), foot_r=(3.4, 0, 2.4, -12, 26), foot_l=(-3.4, 0, -2.8, -8, 14), knee_r=6, knee_l=6,
+                aim_r=(-.06, 1, -.26), forearm_r=(10, 0, 0), elbow_r=0, aim_l=(.06, 1, -.26), forearm_l=(10, 0, 0), elbow_l=0)
+    k(9, NOBI, 'out_cubic')
+    # 扇: 二段に送って、水平より少し上まで
+    k(15, NOBI, hips_pos=(0, -1.4, -.4), chest=(9, 0, 0), look=(24, 0, 0), aim_r=(.62, .86, -.22), forearm_r=(8, 0, 0), aim_l=(-.62, .86, -.22), forearm_l=(8, 0, 0))
+    HIRAKU = dict(NOBI, hips=(1, 0, 0), hips_pos=(0, -2.6, 0), torso=(5, 0, 0), chest=(14, 0, 0), look=(26, 0, 0), foot_r=(4.6, 0, 2.4, 0, 30), foot_l=(-4.4, 0, -2.8, 0, 20), knee_r=14, knee_l=12,
+                  aim_r=(1, .30, -.10), forearm_r=(6, 0, 0), aim_l=(-1, .30, -.10), forearm_l=(6, 0, 0))
+    k(24, HIRAKU, 'out_back')
+    k(33, HIRAKU, hips_pos=(0, -3.2, .1), look=(24, 14, 4), aim_r=(1, .20, -.14), aim_l=(-1, .22, -.10))
+    k(39, HIRAKU, hips_pos=(0, -3.0, .1), look=(18, -8, -3), aim_r=(1, .18, -.16), aim_l=(-1, .16, -.16))
+    # 鐘: 動きが止まる
+    k(41, HIRAKU, 'out_quad', hips_pos=(0, -2.2, 0), look=(8, 0, 0), chest=(16, 0, 0), aim_r=(1, .28, -.12), aim_l=(-1, .28, -.12))
+    k(46, HIRAKU, hips_pos=(0, -2.4, 0), look=(4, 0, 0), chest=(12, 0, 0), aim_r=(.96, .20, -.30), forearm_r=(16, 0, 0), aim_l=(-.96, .20, -.30), forearm_l=(16, 0, 0))
+    TOJI = dict(HIRAKU, hips=(-5, 0, 0), hips_pos=(0, -3.8, -.3), torso=(-6, 0, 0), chest=(-6, 0, 0), look=(-16, 0, 0), foot_r=(4.0, 0, 2.4, 0, 26), foot_l=(-4.0, 0, -2.8, 0, 16), knee_r=18, knee_l=18,
+                aim_r=(-.40, -.06, -1), forearm_r=(66, 0, 0), elbow_r=24, aim_l=(.40, -.06, -1), forearm_l=(66, 0, 0), elbow_l=24)
+    k(62, TOJI, 'inout_cubic')
+    k(70, TOJI, look=(-24, 0, 0), chest=(-10, 0, 0), torso=(-9, 0, 0), hips_pos=(0, -4.2, -.2))
+    k(84, END, foot_r=(3.4, 0, 2.4, 0, 26), foot_l=(-3.4, 0, -2.8, 0, 14))
+    c.lag(look=-.2, forearm_r=.8, forearm_l=.8)
+    for s in 'rl':
+        fp(c, s, (0, (1.7, -9.4, -12.6), (10.6, -14, -5), 88), (9 - O, (1.9, 3.0, -12.0), (7.4, -7.4, -5), 20, 'out_cubic'), (15 - O, (8.4, .8, -11.6), (12, -8.6, -4), -10), (24 - O, (14.2, -6.2, -9.6), (15.6, -14, -2), -50, 'out_back'), off(30 - O),
+           (43 - O, (15, -15, -7), (16, -22, 0), -30), (46 - O, (13.6, -10.0, -9.8), (15, -17, -2), -10, 'out_quad'), (62 - O, (1.5, -8.2, -13.0), (10.6, -13.4, -5), 88, 'inout_cubic'), (70 - O, (1.5, -9.2, -12.6), (10.6, -14.4, -5), 88), off(80 - O))
+    c.cam(rot=[[0, 0, 0, 0], [9 - O, 1.2, 0, 0, 'out_cubic'], [24 - O, .6, 0, 0, 'out_cubic'], [41 - O, -.4, 0, 0, 'out_quad'], [62 - O, -.8, 0, 0, 'inout_sine'], [80 - O, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [9 - O, 0, .5, 0, 'out_cubic'], [24 - O, 0, 0, 0, 'inout_sine'], [62 - O, 0, -.4, 0, 'inout_sine'], [80 - O, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+# ---------------------------------------------------------------- 桜花結界
+def ouka_kekkai():
+    """花の簾を分ける。地へついた掌から根を送り(0〜4)、立ち上がりながら右手で大枝を頭上へ担ぎ上げて(12)、垂れる枝を背から前へ振りかぶせる(22)。
+    満開(28)に手の甲で簾を押し分け、左の手を胸の前に立てて守りの形に止まる(〜50)。クリップは放った 1 tick 後から"""
+    O = 1
+    c = cast('ouka_kekkai', 66 - O, fade=(2, 10))
+    k = lambda t, p, e='inout_sine', **kw: c.key(t - O, p, ease=e, **kw)
+    CHI = dict(BASE, hips=(-30, 8, 0), hips_pos=(0, -8.4, .8), torso=(-22, 6, 0), chest=(-18, 10, 0), look=(24, -14, 0), foot_r=(4.6, 0, 3.8, -6, 34), foot_l=(-4.4, 0, -4.2, 0, 12), knee_r=30, knee_l=30,
+               aim_r=(-.06, -1, -.56), forearm_r=(8, 0, 0), aim_l=(-.60, -.70, .20), forearm_l=(40, 0, 0), elbow_l=14)
+    c.key(0, CHI)
+    k(4, CHI, hips_pos=(0, -9.0, .8), chest=(-21, 12, 0))
+    KATSUGU = dict(BASE, hips=(-4, 26, 0), hips_pos=(.4, -4.2, .8), torso=(-2, 12, 0), chest=(4, 24, 6), look=(16, -30, 0), foot_r=(4.8, 0, 3.4, 0, 34), foot_l=(-4.4, 0, -3.4, 0, 14), knee_r=20, knee_l=16,
+                   aim_r=(.50, .86, .36), forearm_r=(30, 0, 0), elbow_r=-20, aim_l=(-.74, .10, -.60), forearm_l=(34, 0, 0), elbow_l=0)
+    k(13, KATSUGU, 'out_cubic')
+    k(16, KATSUGU, hips_pos=(.4, -4.8, 1.2), chest=(6, 30, 7), aim_r=(.44, .80, .56))
+    # 枝を前へ振りかぶせる
+    KABU = dict(BASE, hips=(-8, -20, 0), hips_pos=(.4, -5.2, -2.0), torso=(-6, -10, 0), chest=(-6, -24, -4), look=(4, 28, 0), foot_r=(4.6, 0, 4.4, 0, 30), foot_l=(-4.2, 0, -4.4, 0, 14), knee_r=24, knee_l=18,
+                aim_r=(-.18, .30, -1), forearm_r=(10, 0, 0), aim_l=(-.80, -.20, .30), forearm_l=(40, 0, 0), elbow_l=-10)
+    k(22, KABU, 'in_cubic')
+    k(25, KABU, 'out_quad', hips_pos=(.4, -5.6, -2.0), aim_r=(-.30, .06, -1))
+    # 簾を押し分ける
+    MAMORU = dict(BASE, hips=(-2, -10, 0), hips_pos=(.2, -3.4, -.6), torso=(-1, -4, 0), chest=(4, -10, -2), look=(4, 12, 0), foot_r=(4.4, 0, 2.8, 0, 28), foot_l=(-4.0, 0, -3.2, 0, 12), knee_r=16, knee_l=14,
+                  aim_r=(.98, .16, -.42), forearm_r=(16, 0, 0), elbow_r=-10, aim_l=(.26, -.18, -1), forearm_l=(84, 0, 0), elbow_l=22)
+    k(32, MAMORU, 'out_cubic')
+    k(41, MAMORU, hips_pos=(.2, -3.7, -.6), chest=(3, -10, -2), aim_r=(1, .10, -.38), look=(10, 4, 3))
+    k(50, MAMORU, hips_pos=(.2, -3.5, -.6), aim_r=(.98, .06, -.40), look=(2, 10, 0))
+    k(66, END, foot_r=(3.4, 0, 2.6, 0, 28), foot_l=(-3.2, 0, -3.0, 0, 12))
+    c.lag(look=-.2, forearm_r=.7)
+    fp(c, 'r', (0, (5.0, -16.0, -12.0), (10.4, -17, -4), 60), (4 - O, (5.0, -16.4, -12.2), (10.4, -17.4, -4), 60), (13 - O, (11.2, 1.6, -8.4), (14, -8, -3), -30, 'out_cubic'), (16 - O, (12.0, 1.8, -7.4), (14.4, -8, -2.4), -30), (22 - O, (2.6, -3.4, -15.2), (9.6, -10.6, -5.6), 30, 'in_cubic'), (25 - O, (1.8, -5.6, -15.0), (9.4, -12.4, -5.6), 30, 'out_quad'), (32 - O, (12.8, -5.4, -11.2), (14.8, -13, -3), 70, 'out_cubic'), (50 - O, (13.2, -6.2, -11.0), (15, -14, -3), 70), off(60 - O))
+    fp(c, 'l', (0, (12.6, -15.6, -8), (15, -21, -2), 0), (22 - O, (12.8, -15.8, -8), (15, -21, -2), 0), (32 - O, (2.8, -9.4, -12.4), (11.4, -13.8, -5), 88, 'out_cubic'), (50 - O, (2.9, -9.8, -12.2), (11.4, -14.2, -5), 88), off(60 - O))
+    c.cam(rot=[[0, 0, 0, 0], [1.4, -2.2, 0, 0, 'out_quad'], [13 - O, 1.6, 1.0, .8, 'out_cubic'], [22 - O, -1.0, -1.0, -1.0, 'in_cubic'], [32 - O, .6, .4, 0, 'out_cubic'], [56 - O, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [1.4, 0, -1.4, -.4, 'out_quad'], [13 - O, 0, .4, .4, 'out_cubic'], [22 - O, 0, -.5, -.8, 'in_cubic'], [40 - O, 0, 0, 0, 'inout_sine']])
+    c.ev([2 - O, 'shake:0.35'], [2 - O, 'fx:core/step_dust@root'], [20 - O, 'sound:taijutsu.whoosh_heavy'])
+    return c
+
+
+ALL = [ichinen, shishimai, tsuruhiki, jusou, tanemaki, horidashi, kodama_yobi, chikurinsou, nemu_tobari, ouka_kekkai]
 
 
 def clips():

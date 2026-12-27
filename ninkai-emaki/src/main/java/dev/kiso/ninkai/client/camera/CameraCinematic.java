@@ -187,7 +187,6 @@ public final class CameraCinematic {
             if (c.paint != null) Sakuga.look(c.paint, set == null ? 1 : 2, Math.max(1, c.ticks - 4), 3, c.ink, c.light);
             set = c;
             stand = stand(p, c);
-            System.out.println("[STAND] cut " + list.cuts.indexOf(c) + " -> " + stand);
             clear = 1;
         }
         Vec3 look = c.look.get().lerp(c.lookTo.get(), k), at = stand.move(c.from.get().lerp(c.to.get(), k), look, p.position(), c.free);

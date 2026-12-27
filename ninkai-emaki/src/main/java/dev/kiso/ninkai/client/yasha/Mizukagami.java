@@ -299,12 +299,12 @@ public final class Mizukagami {
                 bz += (float) (vz / vd) * push;
             }
             float tall = g.tall * up * (1 - 0.25F * Mth.clamp(bx * bx + bz * bz, 0, 1)), lit = g.shade * Mth.lerp(day, 0.24F, 0.92F);
-            int root = rgb(0.20F * lit, 0.27F * lit, 0.27F * lit), tip = rgb(0.86F * lit, 0.98F * lit, 1.04F * lit);
+            int root = rgb(0.20F * lit, 0.27F * lit, 0.27F * lit), tip = rgb(0.66F * lit, 0.76F * lit, 0.82F * lit);
             for (int q = 0; q < 2; q++) {
                 float a = g.yaw + q * 1.45F, sx = Mth.cos(a) * g.wide / 2, sz = Mth.sin(a) * g.wide / 2, u0 = g.kind * 0.5F, u1 = u0 + 0.5F;
                 // 二節。根はまっすぐ、先だけがしなう
                 float mx = bx * 0.32F, mz = bz * 0.32F, mid = tall * 0.55F;
-                int half = rgb(0.46F * lit, 0.56F * lit, 0.58F * lit);
+                int half = rgb(0.36F * lit, 0.45F * lit, 0.47F * lit);
                 strip(b, px, py, pz, sx, sz, 0, 0, 0, mx, mz, mid, u0, u1, 1, 0.45F, root, half);
                 strip(b, px, py, pz, sx, sz, mx, mz, mid, bx, bz, tall, u0, u1, 0.45F, 0, half, tip);
             }

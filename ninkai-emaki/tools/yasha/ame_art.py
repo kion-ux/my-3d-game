@@ -90,15 +90,18 @@ def susuki(n=96):
             h = rng.uniform(.35, .72)
             x0 = n * (.5 + s * .10)
             stroke((x0, n), (x0 + s * n * .10, n * (1 - h * 1.15)), (n * (.5 + s * .47), n * (1 - h * rng.uniform(.55, .95))), 1.5, .5, (.62, .74, .60) if i % 3 else (.80, .80, .62))
-        for i in range(4):
-            s = rng.uniform(-.7, .7)
-            x0, top = n * (.5 + s * .10), rng.uniform(.05, .20) * n
-            x1 = n * (.5 + s * .30)
-            stroke((x0, n), (x0 + s * 3, n * .5), (x1, top + n * .16), .9, .6, (.78, .76, .60))
-            for q in range(9):      # 穂: 房が片側へ垂れる
-                u = q / 8
-                sx, sy = x1 + u * 3, top + n * .22 * (1 - u)
-                stroke((sx, sy), (sx + 6, sy - 3), (sx + 10 + 5 * (1 - u), sy + 5 + 5 * (1 - u)), .9, .5, (.98, .97, .93))
+        for i in range(5):
+            s = rng.uniform(-.75, .75)
+            x0, top = n * (.5 + s * .10), rng.uniform(.06, .24) * n
+            x1, lean = n * (.5 + s * .24), 5 + 5 * s
+            stroke((x0, n), (x0 + s * 3, n * .5), (x1, top + n * .20), .8, .6, (.66, .66, .52))
+            # 穂: 細い房が何十本も、先ほど長く、片側へしだれる。隙間から向こうが透ける
+            for q in range(26):
+                u = rng.random()
+                sx, sy = x1 + lean * u * u, top + n * .24 * (1 - u)
+                dx, dy = (7 + 7 * (1 - u)) * rng.uniform(.5, 1), rng.uniform(1, 9) * (1.1 - u)
+                g = rng.uniform(.66, 1.)
+                stroke((sx, sy), (sx + dx * .45, sy - 4), (sx + dx, sy + dy), .55, .35, (.98 * g, .97 * g, .95 * g))
     a = img[..., 3]
     save('susuki', img[..., :3], a)
 

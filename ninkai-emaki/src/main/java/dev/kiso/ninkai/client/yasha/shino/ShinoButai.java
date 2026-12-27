@@ -65,7 +65,7 @@ public final class ShinoButai extends Butai {
         if (sky == null && s != Scene.FAREWELL && s != Scene.LEAVE) {
             Vec3 c = who.home().add(0, 8, 0);
             sky = Stage.sky(c, 120, YORU, 50, -1, 60).glowAt(() -> who.home().add(-30, 46, -52));
-            rim = Stage.shine(() -> feet().add(forward().scale(-2.6)).add(-1.4, 5.2, 0), 14, 0xB4DCF0, 0.70F, 20, -1, 30).shade(0.05F);
+            rim = Stage.shine(() -> feet().add(forward().scale(-2.6)).add(-1.4, 5.2, 0), 8.5F, 0xB4DCF0, 0.70F, 20, -1, 30).shade(0.05F);
             face = Stage.shine(() -> feet().add(forward().scale(3.4)).add(1.6, 3.0, 0), 9, 0x9DB8CA, 0.42F, 20, -1, 30).shade(0);
         }
         switch (s) {
@@ -176,7 +176,7 @@ public final class ShinoButai extends Butai {
             // 挑む者の肩ごし。遠くに、細く高い影がひとつ
             l.cut(40).from(l.me(1.10, 2.05, -4.6)).to(l.me(0.95, 1.95, -4.2)).look(() -> at(-0.35, 1.30, 0)).fov(-0.60F, -0.66F).ease(CutList::linear);
             // 笠の縁と、柄の上の手
-            l.cut(38).from(() -> at(1.15, 1.45, 1.75)).to(() -> at(0.75, 1.62, 1.45)).look(() -> at(-0.05, 1.42, 0.1)).fov(-0.22F, -0.28F).roll(4, 1).ease(CutList::linear).free();
+            l.cut(38).from(() -> at(1.15, 1.45, 1.75)).to(() -> at(0.75, 1.62, 1.45)).look(() -> at(-0.05, 1.56, 0.1)).fov(-0.20F, -0.26F).roll(4, 1).ease(CutList::linear).free();
             // 足元から仰ぐ。鯉口が鳴り、雨が止まる
             l.cut(52).from(() -> at(-1.05, 0.40, 2.5)).to(() -> at(-0.75, 0.50, 3.0)).look(() -> at(0, 0.95, 0)).fov(0.02F, 0.06F).roll(-4, -1).free();
         } else l.cut(56).from(() -> at(-1.15, 0.6, 3.6)).to(() -> at(-0.8, 0.75, 4.2)).look(() -> at(0, 1.25, 0)).fov(0F, 0.05F).free();

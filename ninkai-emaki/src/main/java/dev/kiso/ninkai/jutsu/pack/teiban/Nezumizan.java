@@ -42,6 +42,17 @@ public final class Nezumizan extends Jutsu {
         return 31 - Integer.numberOfLeadingZeros(i);
     }
 
+    /** 横のずれ x z を1つの数に畳む（FX に送れる数は64個まで）。±16 ブロック、1/64 刻み */
+    private static float tatamu(double x, double z) {
+        return Mth.clamp((int) Math.round((x + 16) * 64), 0, 2047) * 2048 + Mth.clamp((int) Math.round((z + 16) * 64), 0, 2047);
+    }
+
+    /** {@link #tatamu} をひらく */
+    public static Vec3 hiraku(float v, float y) {
+        int n = Math.round(v);
+        return new Vec3(n / 2048 / 64.0 - 16, y, n % 2048 / 64.0 - 16);
+    }
+
     private static final class Nami {
         Vec3 moto, mato;
         final Vec3[] basho = new Vec3[KAZU + 1];
@@ -65,12 +76,11 @@ public final class Nezumizan extends Jutsu {
         n.mato = foe != null ? foe.position() : ctx.aimGround(16);
         Vec3 fwd = flat(n.mato.subtract(n.moto), ctx.forward());
         narabu(ctx, n, fwd);
-        float[] v = new float[KAZU * 3];
+        float[] v = new float[KAZU * 2];
         for (int i = 1; i <= KAZU; i++) {
             Vec3 d = n.basho[i].subtract(n.moto);
-            v[i * 3 - 3] = (float) d.x;
-            v[i * 3 - 2] = (float) d.y;
-            v[i * 3 - 1] = (float) d.z;
+            v[i * 2 - 2] = tatamu(d.x, d.z);
+            v[i * 2 - 1] = (float) d.y;
         }
         ctx.fxOn("fueru").pos(n.moto).dir(fwd).target(n.mato).params(v).range(96).send();
         for (int k = 0; k < BAI.length; k++) {
@@ -159,6 +169,7 @@ public final class Nezumizan extends Jutsu {
         n.basho[pick] = was;
         ctx.fxOn("irekae").pos(was).target(to).params(pick).send();
         utsuru(me, to, me.getYRot(), me.getXRot());
+        CutGuard.moved(ctx);
         ctx.soundAt(to, "ninpo.nezumizan.irekae", 1F, 1F);
         if (n.t < KAKARE) ctx.openFollowUp(3, Math.max(4, KAKARE + 4 - n.t));
     }
@@ -232,6 +243,7 @@ public final class Nezumizan extends Jutsu {
         float yaw = (float) (Mth.atan2(back.x, -back.z) * Mth.RAD_TO_DEG);
         ctx.fxOn("noboru").pos(me.position()).target(g).params((float) up).send();
         utsuru(me, p.add(0, up, 0), yaw, up > 3 ? 62 : 25);
+        CutGuard.moved(ctx);
         me.setDeltaMovement(0, 0.10, 0);
         NkAnim.play(me, "jutsu_nezumizan_shime");
         if (up > 0) ctx.later(3, () -> {

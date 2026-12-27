@@ -30,6 +30,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -193,7 +194,7 @@ public final class NezumizanFx {
             l.cut(23).from(l.me(-3.4, 3.6, 11.5)).to(l.me(-2.4, 1.9, 9.0)).look(l.me(0, 2.7, -0.6)).fov(0.22F, 0.14F).roll(3, -1).wipe(Sakuga.Wipe.HARAI, 6, 0x1C1714);
             // 三: 的の横。渦と、頭上でそろっていく玉。最後は降ってくる一人を追う
             int s = l.side(mato, 8, 1.4, 3.5);
-            l.cut(SHIME + 14 - 50).from(l.aim(mato, s * 8.6, 1.3, 4.6)).to(l.aim(mato, s * 6.6, 0.9, 3.6)).look(() -> mato.add(0, t < NOBORU ? 2.9 : t < SHIME ? 3.4 : 1.7, 0)).fov(0.24F, 0.20F).roll(-2, 2).free();
+            l.cut(SHIME + 14 - 50).from(l.aim(mato, s * 9.6, 1.3, 5.0)).to(l.aim(mato, s * 7.6, 0.9, 4.0)).look(() -> mato.add(0, t < NOBORU ? 2.9 : t < SHIME ? 3.4 : 1.7, 0)).fov(0.24F, 0.20F).roll(-2, 2).free();
             l.gaze(6, 4, () -> moto.add(side.scale(3)).add(fwd.scale(2)).add(0, 1.4, 0), 0.34F, 4, 0).gaze(13, 4, () -> moto.add(side.scale(-3.4)).add(fwd.scale(2)).add(0, 1.4, 0), 0.40F, -4, 0).gaze(23, 5, () -> moto.add(fwd.scale(3)).add(0, 6, 0), 0.40F)
                 .gaze(34, 4, () -> mato.add(0, 1.2, 0), 0.75F).gaze(52, 10, () -> mato.add(0, 3.4, 0), 0.62F).gaze(NOBORU, 3, () -> mato, 0.9F, 0, 0).gaze(SHIME, 3, () -> mato.add(fwd.scale(2)), 0.6F, 3, 0.2F).gaze(SHIME + 13, 9, null, 0);
             l.play();
@@ -248,7 +249,7 @@ public final class NezumizanFx {
                 LivingEntity oyaE = o == 0 || hito[o] == null ? me : hito[o].u.e;
                 Utsushi u = Utsushi.of(me);
                 if (u == null) return;
-                Vec3 spot = moto.add(c.param(i * 3 - 3, 0), c.param(i * 3 - 2, 0), c.param(i * 3 - 1, 0));
+                Vec3 spot = moto.add(hiraku(c.param(i * 2 - 2, 0), c.param(i * 2 - 1, 0)));
                 Hitori h = new Hitori(i, u, spot);
                 Vec3 go = spot.subtract(oyaE.position()).multiply(1, 0, 1);
                 double yoko = go.dot(side);
@@ -527,13 +528,13 @@ public final class NezumizanFx {
 
         @Override
         protected void solid(PoseStack ps, MultiBufferSource buffers, FxDraw d, float partial) {
-            for (int i = 1; i <= KAZU; i++) if (hito[i] != null && !hito[i].kieta) hito[i].u.egaku(ps, buffers, partial);
+            for (int i = 1; i <= KAZU; i++) if (hito[i] != null && !hito[i].kieta && !jama(hito[i].u.e.getPosition(partial).add(0, 1.3, 0), 1.7)) hito[i].u.egaku(ps, buffers, partial);
         }
 
         @Override
         protected void render(FxDraw d, float age) {
             float p = d.partial(), a = t + p;
-            if (t < SHIME && !owari) soroban(d, a, p);
+            if (t < SHIME + 8 && !owari) soroban(d, a, p); // 砕ける合図が遅れても、消えて見えないように
             for (Tama b : tobu) {
                 Vec3 to = ana[b.i];
                 if (to == null) continue;
@@ -549,6 +550,7 @@ public final class NezumizanFx {
             if (er >= 1) return;
             for (Kake k : kake) {
                 Vec3 at = k.po.lerp(k.p, p);
+                if (jama(at, 1.2 + 0.7 * k.size)) continue;
                 d.at(at).rotY(k.ry).rotX(k.rx + Mth.lerp(p, k.spinO, k.spin));
                 if (k.kata == 1) ore.draw(d, k.size, oreS.erode(er));
                 else tama.draw(d, k.size, tamaS.erode(er));
@@ -557,6 +559,11 @@ public final class NezumizanFx {
 
         private static Vec3 tobi(Tama b, Vec3 to, float k) {
             return b.kara.lerp(to, k).add(b.fukurami.scale(4 * k * (1 - k) * 0.6));
+        }
+
+        /** 一人称の目の前を塞ぐ物か */
+        private boolean jama(Vec3 at, double near) {
+            return FxAnchor.firstPerson(me) && at.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) < near * near;
         }
 
         private void soroban(FxDraw d, float a, float p) {

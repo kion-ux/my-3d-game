@@ -1,6 +1,6 @@
 """定番の型20術だけの動き。時刻は Java の定数（jutsu/pack/teiban）と合わせる"""
 from .clips_cast import FP_SEAL_L, FP_SEAL_R, cast
-from .clips_kamae import BASE, END, fp, off
+from .clips_kamae import BASE, END, off
 from .poses import *
 
 R, L = {}, {}
@@ -9,10 +9,25 @@ JI = dict(footw_r=1, footw_l=1)
 YOKO_TE = dict(aimw_r=1, aimw_l=1)
 
 
+def fp(c, side, *keys):
+    """一人称の腕。左腕は見たままの x（左が負）で書く。同じ腕に続けて呼ぶと、前の鍵の後ろへ足す"""
+    d = c.__dict__.setdefault('_fp_teiban', {'r': [], 'l': []})
+    for k in keys:
+        if side == 'l' and tuple(k[1]) == tuple(off(0)[1]):  # しまう時の置き場だけは右腕の値で来る
+            k = _kagami(k)
+        d[side].append(tuple(k))
+    d[side].sort(key=lambda k: k[0])
+    return c.view(side, list(d[side]))
+
+
+def _kagami(k):
+    return (k[0], (-k[1][0], *k[1][1:]), (-k[2][0], *k[2][1:]), *k[3:])
+
+
 def both(c, keys):
     """一人称の両腕を左右対称に打つ。keys=[(t, 手首, 肘, ひねり, 補間)]"""
     fp(c, 'r', *keys)
-    fp(c, 'l', *[(k[0], (-k[1][0], *k[1][1:]), (-k[2][0], *k[2][1:]), *k[3:]) if len(k) > 2 else k for k in keys])
+    fp(c, 'l', *[_kagami(k) for k in keys])
 
 
 # ================================================================ 変化・狸の葉

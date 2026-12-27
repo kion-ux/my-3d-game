@@ -139,12 +139,12 @@ def igusa(c, seed=0):
     warp = (x + (np.floor(y / 2) % 2) * 3) % 6
     c.tone += np.where(warp < 1, -.12, np.where(warp < 2, .05, 0))
     n = c.n3(.16, seed + 2, 2)
-    c.fill((0x7A5E2A, 0xCBAE62, 0xF2E0A4), n > .16)
-    c.tone += .10 * n
+    c.fill((0x6E6430, 0xBEAE64, 0xEAE0A4), n > .70)
+    c.tone += .16 * (n - .5)
     w = c.n3(.5, seed + 5, 2)
-    c.tone = np.where((w > .52), c.tone + .16, c.tone)
+    c.tone = np.where((w > .72), c.tone + .07, c.tone)
     k = c.n3(.9, seed + 7, 1)
-    c.fill((0x4A3A1C, 0x86703A, 0xB89C5C), k > .72)
+    c.fill((0x4A3A1C, 0x86703A, 0xB89C5C), k > .86)
 
 
 @layer
@@ -155,7 +155,7 @@ def heri(c, seed=0):
     q, p = (c.Y / 6.0) % 1, c.X / max(c.w if hasattr(c, 'w') else c.X.max() + 1, 1)
     d = np.minimum(np.hypot(q - .5, (p - .5) * .9), np.hypot((q + .5) % 1 - .5, (p - .5) * .9 + .01))
     c.fill((0x7A5522, 0xC79A45, 0xF2D88A), (np.abs(d - .36) < .075) | (d < .09), .56)
-    c.fill((0x8A8472, 0xCFC6AC, 0xF4EEDC), c.n3(.8, seed + 3, 1) > .66)
+    c.fill((0x8A8472, 0xCFC6AC, 0xF4EEDC), c.n3(.8, seed + 3, 1) > .84)
 
 
 def tatami():

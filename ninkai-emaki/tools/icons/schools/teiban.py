@@ -110,3 +110,7 @@ def nezumizan():
     h.outline(INK, 1)
     ic.put(h, shadow=.45)
     return ic
+
+
+IGUSA = ramp('#33361a #585c28 #858a42 #b0b060 #d6d28c #f4eec4')
+KON = ramp('#0a1022 #182446 #2a3e70 #4a68a4 #8caad0 #dce8f4')

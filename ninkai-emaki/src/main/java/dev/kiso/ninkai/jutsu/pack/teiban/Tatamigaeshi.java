@@ -4,7 +4,7 @@ import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.Hit;
 import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuContext;
-import dev.kiso.ninkai.jutsu.projectile.JutsuProjectile;
+import dev.kiso.ninkai.combat.entity.JutsuProjectile;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.world.entity.Entity;
@@ -109,7 +109,7 @@ public final class Tatamigaeshi extends Jutsu {
                 Vec3 p = c.add(v.scale(s));
                 if (e instanceof JutsuProjectile j) j.detonate();
                 else {
-                    if (n.sasari++ < 24) ctx.fx("sasaru", p).entity(ctx.caster).targetEntity(e).dir(v.normalize()).params(k).range(64).send();
+                    if (n.sasari++ < 24) ctx.fx("sasaru", p).entity(ctx.caster).target(e).dir(v.normalize()).params(k).range(64).send();
                     e.discard();
                 }
                 ctx.soundAt(p, jutsu ? "ninpo.tatamigaeshi.tatsu" : "ninpo.tatamigaeshi.sasaru", 1F, 1F);

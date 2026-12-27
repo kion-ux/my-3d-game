@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * 木遁・四季大樹海: 握った掌から一粒の種を落とす。根が走り、森が立ち、八秒で一年が過ぎる。
- * 春は花に眠り、夏は根に抱き上げられ、秋は紅葉の刃に斬られ、冬は閉じた根の中で枯れる。木は土へ還り、芽がひとつ残る。
+ * 術者は一年を舞う(ichinen)。春は花に眠り、夏は根に抱き上げられ、秋は紅葉の刃に斬られ、冬は閉じた根の中で枯れる。木は土へ還り、芽がひとつ残る。
  */
 public final class Daijukai extends Jutsu {
     /** 森の半径 */
@@ -74,20 +74,16 @@ public final class Daijukai extends Jutsu {
         CutGuard.offer(ctx, KAERU + 38);
         Nen nen = ctx.data(Nen.class, Nen::new);
         ctx.sound("mokuton.daijukai.tane", 1.4F, 1F);
-        ctx.later(HARU - 5, () -> pose(ctx, "cast_raise"));
+        ctx.later(4, () -> pose(ctx, "ichinen"));
         ctx.later(HARU - 8, () -> ctx.soundAt(mid.add(0, 2, 0), "mokuton.daijukai.nebashiri", 3F, 1F));
         ctx.later(HARU, () -> ctx.soundAt(mid.add(0, 6, 0), "mokuton.daijukai.haru", 4F, 1F));
         ctx.later(HANA, () -> ctx.soundAt(mid.add(0, 9, 0), "mokuton.daijukai.hana", 4F, 1F));
         ctx.later(NATSU - 2, () -> ctx.soundAt(mid.add(0, 9, 0), "mokuton.daijukai.natsu", 4F, 1F));
-        ctx.later(NATSU + 2, () -> pose(ctx, "cast_seal_hold"));
         ctx.later(NE - 1, () -> ctx.soundAt(mid.add(0, 1, 0), "mokuton.daijukai.idaku", 3F, 1F));
-        ctx.later(AKI - 3, () -> pose(ctx, "cast_sweep"));
         ctx.later(AKI - 2, () -> ctx.soundAt(mid.add(0, 9, 0), "mokuton.daijukai.aki", 4F, 1F));
         ctx.later(FUYU, () -> ctx.soundAt(mid.add(0, 5, 0), "mokuton.daijukai.fuyu", 4F, 1F));
-        ctx.later(UCHI - 6, () -> pose(ctx, "cast_grip"));
         ctx.later(UCHI - 1, () -> ctx.soundAt(mid.add(0, 3, 0), "mokuton.daijukai.kishimi", 5F, 1F));
         ctx.later(KAERU, () -> ctx.soundAt(mid.add(0, 4, 0), "mokuton.daijukai.kaeru", 4F, 1F));
-        ctx.later(KAERU + 4, () -> pose(ctx, "cast_heal"));
         ctx.later(KAERU + 22, () -> ctx.sound("mokuton.daijukai.me", 1F, 1F));
         JutsuZone.make(ctx, "mokuton/daijukai/mori").cylinder((float) R, 14).param(pack(fwd, gap)).life(OWARI).fade(20).onTick(z -> {
             if (z.ending()) return;

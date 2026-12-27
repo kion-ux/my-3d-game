@@ -26,7 +26,21 @@ final class Te {
     /** 掘り起こした湿った土の煙 */
     static final FxRamp DUST = FxRamp.stops(0F, 0x1C130C, 0.25F, 0x3A2A1C, 0.5F, 0x5C4631, 0.75F, 0x80684C, 1F, 0xA68E6C);
 
+    private static final Mori.Iro HIRU = Mori.Iro.of(0xFFF3DC, 1.05F, 0xA8BCC8, 0x7C7860, 0xD0D8D8, 0, 0x8C96A4, 0x1A1210, 0x5E4230, 0xB48E64).cover(0.55F, 0, 0);
+    private static final Mori.Iro YORU = Mori.Iro.of(0x9CB4F0, 0.46F, 0x34426E, 0x1C2440, 0x18214A, 0, 0x6A74A0, 0x0E0C10, 0x342E38, 0x6A6470).cover(0.5F, 0, 0);
+    /** 生木の色の幹や枝 */
+    static final FxRamp KI = FxRamp.stops(0F, 0x1E130C, 0.3F, 0x4E3522, 0.55F, 0x80593A, 0.8F, 0xB88E5C, 1F, 0xE8CC94);
+    /** 枯れた茎と葉 */
+    static final FxRamp KARE = FxRamp.stops(0F, 0x24170C, 0.35F, 0x5E4220, 0.65F, 0x9A7438, 0.88F, 0xCCA860, 1F, 0xEAD8A0);
+    /** 青葉の粒 */
+    static final FxRamp AO = FxRamp.stops(0F, 0x0F2C18, 0.35F, 0x2F7A2C, 0.65F, 0x78BC40, 0.88F, 0xD2EC86, 1F, 0xFCFFE0);
+
     private Te() {}
+
+    /** いまの空に合わせた、小さな術の木肌の光 */
+    static Mori.Iro hi(net.minecraft.client.multiplayer.ClientLevel level) {
+        return new Mori.Iro().set(YORU).mix(HIRU, Mth.clamp((level.getSkyDarken(1) - 0.2F) / 0.7F, 0, 1));
+    }
 
     static Vec3 cam() {
         return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();

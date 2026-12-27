@@ -45,7 +45,7 @@ public final class DaiDebug {
     }
 
     private static void clash(boolean on) {
-        if (on != clash) ClashDebug.auto(new String[] {on ? "on" : "off", "999"});
+        if (on != clash && Minecraft.getInstance().hasSingleplayerServer()) ClashDebug.auto(new String[] {on ? "on" : "off", "999"});
         clash = on;
     }
 
@@ -108,7 +108,21 @@ public final class DaiDebug {
         o.keyShift.setDown(duck);
         o.keyJump.setDown(!duck && jump-- > 0);
         boolean bell = k.seated() || k.mode() == Tsurigane.KAKAE;
-        if (free && !bell) return;
+        if (free && Minecraft.getInstance().hasSingleplayerServer()) return;
+        for (KeyMapping m : o.keyMappings) if (m.getName().equals("key.ninkai.guard")) m.setDown(y.move() == 0 && !duck);
+        if (free) {
+            // 専用サーバーでは、鍵だけで打ち合う。隙には打ち込み、それ以外は受けて待つ
+            Vec3 at = y.position().subtract(p.position());
+            double far = at.horizontalDistance();
+            p.setYRot((float) (Mth.atan2(-at.x, at.z) * Mth.RAD_TO_DEG));
+            p.setXRot(-6);
+            o.keyUp.setDown(far > 2.4 && (y.move() != 0 || far > 4));
+            if (y.move() != 0 && far < 3.4 && now - last > 8) {
+                last = now;
+                tap(o);
+            }
+            return;
+        }
         Vec3 to = (bell ? k.position() : y.position()).subtract(p.position());
         double d = to.horizontalDistance();
         if (!in) {

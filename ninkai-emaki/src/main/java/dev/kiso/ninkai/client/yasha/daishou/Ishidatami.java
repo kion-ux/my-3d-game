@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.kiso.ninkai.util.NkId;
+import dev.kiso.ninkai.client.yasha.Ame;
 import dev.kiso.ninkai.entity.yasha.daishou.DaiShibai;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +20,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -133,7 +133,7 @@ public final class Ishidatami {
     // ------------------------------------------------------------ 敷く
 
     private static float ground(ClientLevel l, double x, double z) {
-        int bx = Mth.floor(x), bz = Mth.floor(z), y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+        int bx = Mth.floor(x), bz = Mth.floor(z), y = Ame.top(l, bx, bz);
         BlockPos p = new BlockPos(bx, y - 1, bz);
         var s = l.getBlockState(p);
         return Math.abs(y - home.y) > 2.2 || !s.getFluidState().isEmpty() || !s.isCollisionShapeFullBlock(l, p) ? Float.NaN : (float) (y - home.y);

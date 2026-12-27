@@ -162,7 +162,7 @@ public final class ClashDebug {
     }
 
     private static LivingEntity foe(Player p) {
-        return p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(9), e -> e != p && e.isAlive()).stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
+        return p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(9), e -> e != p && e.isAlive() && !(e instanceof dev.kiso.ninkai.entity.yasha.daishou.Tsurigane)).stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
     }
 
     private static void tick(java.util.List<ServerPlayer> all) {

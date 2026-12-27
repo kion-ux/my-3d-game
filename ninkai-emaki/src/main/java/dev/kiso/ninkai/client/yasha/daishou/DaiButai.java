@@ -53,7 +53,7 @@ public final class DaiButai extends Butai {
     private static final SkyTone HATSU = SkyTone.of(0x3E6496, 0xD0A6A8, 0xFFE2A6).cloud(0.34F, 0xA07C90, 0xFFF2CC).streak(0xFFF4D0, 0.14F).glow(0xFFF2C6, 1.15F).land(0xFFE8C8, 0.30F, 1.02F).haze(0.40F);
 
     @Nullable private Sky sky;
-    @Nullable private Glow rim, face;
+    @Nullable private Glow rim, face, kaneGlow;
     @Nullable private FxNode chain, slit;
     private int age, lit, count;
     private long last = -1;
@@ -118,6 +118,13 @@ public final class DaiButai extends Butai {
         return Tsurigane.of(who);
     }
 
+    /** 鐘と、見ている目との間 */
+    private Vec3 nearBell() {
+        Tsurigane t = kane();
+        Vec3 at = (t == null || t.hidden() ? feet() : t.sugata(0).at()).add(0, 1.6, 0), eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), d = eye.subtract(at);
+        return at.add(d.normalize().scale(Math.min(3.2, d.length() * 0.8))).add(0, 1.4, 0);
+    }
+
     private int hibi() {
         Tsurigane t = kane();
         return t == null ? 0 : t.hibi();
@@ -135,7 +142,9 @@ public final class DaiButai extends Butai {
         if (sky == null && s != Scene.FAREWELL && s != Scene.LEAVE) {
             sora(phase >= 3 ? JOYA : phase == 2 ? YOI : YUU, 50);
             rim = Stage.shine(() -> feet().add(forward().scale(-3.0)).add(-1.8, 5.6, 0), 9.5F, 0xFFC890, 0.65F, 20, -1, 30).shade(0.05F);
-            face = Stage.shine(() -> feet().add(forward().scale(3.8)).add(1.8, 3.4, 0), 9.5F, 0xE8C8A8, 0.40F, 20, -1, 30).shade(0);
+            face = Stage.shine(() -> feet().add(forward().scale(3.8)).add(1.8, 3.4, 0), 9.5F, 0xFFDCB8, 0.62F, 20, -1, 30).shade(0);
+            // 鐘は暗い銅。いつも見ている側から、少しだけ照らす
+            kaneGlow = Stage.shine(this::nearBell, 7.5F, 0xF2D2A0, 0.70F, 20, -1, 30).shade(0);
         }
         FxContext c = fx(who.home(), UP);
         switch (s) {
@@ -197,6 +206,7 @@ public final class DaiButai extends Butai {
         if (sky != null) sky.end();
         if (rim != null) rim.end();
         if (face != null) face.end();
+        if (kaneGlow != null) kaneGlow.end();
         if (chain != null) chain.kill();
         if (slit != null) slit.kill();
     }
@@ -230,7 +240,7 @@ public final class DaiButai extends Butai {
         Ishidatami.tick();
         if (chain == null || !chain.alive()) chain = kusari();
         if (inside()) {
-            if (age % 6 == 0) FxScreen.vignette(0x050302, 0.80F, 9, 8);
+            if (age % 6 == 0) FxScreen.vignette(0x050302, 0.55F, 9, 8);
             if (slit == null || !slit.alive()) slit = sukima();
         } else if (slit != null) {
             slit.kill();
@@ -288,14 +298,14 @@ public final class DaiButai extends Butai {
         fallen = true;
         FxContext c = fx(who.home(), UP);
         FxStyle leaf = FxStyle.texture(NkId.of("textures/yasha/keidai.png")).window(0, 0.5F, 0.25F, 0.75F).glow(0).bloom(0).lit(0.6F), yuki = FxStyle.texture(NkId.of("textures/yasha/keidai.png")).window(0, 0.75F, 0.125F, 0.875F).glow(0.1F).bloom(0).lit(0.4F);
-        c.every(3, n -> {
+        c.every(2, n -> {
             if (!alive() || !mine()) return;
             boolean snow = phase >= 3;
             if (scene == Scene.FAREWELL && n % 3 != 0) return;
             LocalPlayer p = Minecraft.getInstance().player;
             Vec3 at = (snow && p != null ? p.position() : who.home()).add(who.getRandom().nextGaussian() * 7, 6.5 + who.getRandom().nextDouble() * 3, who.getRandom().nextGaussian() * 7);
-            if (snow) c.emit(yuki).at(at).box(7, 1, 7).dir(new Vec3(0.12, -1, 0.05), 12).speed(0.05F, 0.10F).turbulence(0.004F, 0.4F).life(80, 130).size(0.035F, 0.075F).dieOnHit().burst(5);
-            else c.emit(leaf).at(at).dir(new Vec3(0.3, -1, 0.1), 25).speed(0.03F, 0.06F).turbulence(0.010F, 0.5F).drag(0.995F).life(130, 200).size(0.11F, 0.17F).tumble().spin(-4, 4).dieOnHit().burst(1);
+            if (snow) c.emit(yuki).at(at).box(7, 1, 7).dir(new Vec3(0.12, -1, 0.05), 12).speed(0.05F, 0.10F).turbulence(0.004F, 0.4F).life(80, 130).size(0.05F, 0.11F).dieOnHit().burst(5);
+            else c.emit(leaf).at(at).dir(new Vec3(0.3, -1, 0.1), 25).speed(0.03F, 0.06F).turbulence(0.010F, 0.5F).drag(0.995F).life(130, 200).size(0.20F, 0.30F).tumble().spin(-4, 4).dieOnHit().burst(1);
         });
     }
 
@@ -552,7 +562,7 @@ public final class DaiButai extends Butai {
             float q = r + 4.6F * CoreCurve.out(t);
             d.groundRing(MAKU.erode(0.10F + 0.9F * t).alpha(1 - 0.5F * t), at, Math.max(0.6F, q - 1.9F), q, 1.1F * (1 - 0.5F * t), g);
         });
-        c.emit("smoke_puff").ramp(TSUCHI).matte().at(at.add(0, 0.2, 0)).ring(r * 0.8F, 0.5F).outward().lift(0.03F).speed(0.08F, 0.26F).drag(0.90F).life(18, 42).size(0.35F, 0.95F).burst(34);
+        c.emit("smoke_billow").ramp(TSUCHI).matte().at(at.add(0, 0.2, 0)).ring(r * 0.8F, 0.5F).outward().lift(0.03F).speed(0.08F, 0.26F).drag(0.90F).life(18, 42).size(0.35F, 0.95F).burst(34);
         c.emit(FxStyle.spark().ramp(TSUCHI)).matte().at(at.add(0, 0.2, 0)).ring(r * 0.7F, 0.4F).upward(42).speed(0.16F, 0.46F).gravity(0.030F).drag(0.96F).life(14, 34).size(0.04F, 0.11F).burst(60);
         FxScreen.shake(1.0F, 12, at, 22);
         c.light(8, 0xFFC890, 1.0F, 8);
@@ -657,6 +667,9 @@ public final class DaiButai extends Butai {
             float y = 0.15F + 1.45F * CoreCurve.clamp(in / p);
             d.at(at.add(0, y, 0));
             band(d, s.erode(0.30F).alpha(0.35F + 0.55F * soon), 0.90F - 0.12F * y, 0, 0.05F + 0.05F * soon);
+            // 輪の照り返しで、内側の鋳肌が浮かぶ
+            d.at(at.add(0, y - 0.32, 0));
+            band(d, s.erode(0.10F).alpha(0.10F + 0.16F * soon), 0.93F - 0.12F * y, 0, 0.70F);
             // ひび
             for (int i = 0; i < good; i++) {
                 float an = 0.6F + i * 2.2F;

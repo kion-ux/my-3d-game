@@ -43,7 +43,7 @@ public final class Daishoubou extends Yakusha {
 
     @Override
     public float attack() {
-        return 10;
+        return 7;
     }
 
     @Override

@@ -9,6 +9,8 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import dev.kiso.ninkai.entity.EntityInit;
@@ -71,6 +73,10 @@ public final class YashaInit {
         bus.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> back(e.getEntity()));
         bus.addListener(PlayerEvent.PlayerRespawnEvent.class, e -> back(e.getEntity()));
         bus.addListener(PlayerEvent.PlayerChangedDimensionEvent.class, e -> back(e.getEntity()));
+        bus.addListener(EventPriority.LOWEST, LivingDeathEvent.class, e -> {
+            Kurai k = e.getEntity() instanceof ServerPlayer p ? Kurai.of(p) : null;
+            if (k != null) k.fell(e.getEntity().getUUID());
+        });
         bus.addListener(LivingDropsEvent.class, YashaInit::captain);
         // 果たし合いの間、ほかの魔物は近づかない
         bus.addListener(LivingChangeTargetEvent.class, e -> {

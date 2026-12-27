@@ -53,15 +53,15 @@ public final class DaiShibai extends Shibai {
     private static final Quarter LU = Quarter.LEFT_UP, LD = Quarter.LEFT_DOWN, RU = Quarter.RIGHT_UP, RD = Quarter.RIGHT_DOWN;
     /** 間は半拍を 14 と書く。打つ時に、いまの拍へ寄せる */
     private static final Pattern ASA = Pattern.of("dai_asa", b("oroshi", 28, RU, 1.2), b("yoko", 28, RD, 1.0), b("ura", 14, LU, 0.9)),
-        SUTE = Pattern.of("dai_sute", b("age", 28, RD, 1.0), b("yoko", 28, RU, 1.0), b("oroshi", 42, RU, 1.5)),
+        SUTE = Pattern.of("dai_sute", b("age", 28, RD, 1.0), b("yoko", 28, RU, 1.0), b("oroshi", 42, RU, 1.3)),
         HAYA = Pattern.of("dai_haya", b("yoko", 28, RU, 0.8), b("ura", 14, LU, 0.7), b("yoko", 14, RD, 0.7), b("ura", 14, LD, 0.7), b("oroshi", 28, RU, 1.3)),
-        IRI = Pattern.of("dai_iri", b("oroshi", 42, RU, 1.4), b("oroshi", 42, RU, 1.5)),
+        IRI = Pattern.of("dai_iri", b("oroshi", 42, RU, 1.2), b("oroshi", 42, RU, 1.3)),
         YOBI = Pattern.of("dai_yobi", Beat.of("dai_tsuki", 28, RU, 1.2, Beat.Kind.THRUST), b("ura", 28, LU, 1.0)),
         JIDANDA = Pattern.of("dai_jidanda", Beat.of("dai_fumi", 28, RD, 1.1, Beat.Kind.SWEEP), Beat.of("dai_fumi", 28, RD, 1.1, Beat.Kind.SWEEP), b("yoko", 28, RD, 1.0)),
-        WARI = Pattern.of("dai_wari", b("yoko", 28, RU, 0.7), b("ura", 14, LD, 0.7), b("yoko", 14, RD, 0.7), Beat.of("dai_zutsuki", 28, RU, 1.6)),
+        WARI = Pattern.of("dai_wari", b("yoko", 28, RU, 0.7), b("ura", 14, LD, 0.7), b("yoko", 14, RD, 0.7), Beat.of("dai_zutsuki", 28, RU, 1.35)),
         OKURI = Pattern.of("dai_okuri", b("age", 28, RD, 1.0), Beat.of("dai_tsuki", 28, RU, 1.2, Beat.Kind.THRUST), Beat.of("dai_fumi", 28, RD, 1.1, Beat.Kind.SWEEP)),
         JOYA = Pattern.of("dai_joya", b("oroshi", 28, RU, 1.0), b("yoko", 28, RU, 0.7), b("ura", 14, LU, 0.6), b("yoko", 14, RD, 0.6), b("ura", 14, LD, 0.6), Beat.of("dai_fumi", 28, RD, 1.0, Beat.Kind.SWEEP),
-            b("age", 28, RD, 0.9), b("ura", 14, LU, 0.6), b("yoko", 14, RU, 0.6), Beat.of("dai_tsuki", 28, RU, 1.1, Beat.Kind.THRUST), Beat.of("dai_zutsuki", 28, RU, 1.2), b("oroshi", 42, RU, 1.6));
+            b("age", 28, RD, 0.9), b("ura", 14, LU, 0.6), b("yoko", 14, RU, 0.6), Beat.of("dai_tsuki", 28, RU, 1.1, Beat.Kind.THRUST), Beat.of("dai_zutsuki", 28, RU, 1.2), b("oroshi", 42, RU, 1.4));
     private static final Rank ONE = new Rank("dai", 0.55F, 0.7F, 2, 3, 12, 22, 1F, List.of(ASA, SUTE, IRI, YOBI)), TWO = ONE.with(ASA, SUTE, HAYA, YOBI, JIDANDA, WARI), THREE = ONE.with(HAYA, JIDANDA, WARI, OKURI, IRI, JOYA);
     /** 撞く譜。一文字が半拍。L=低い輪 H=高い輪 */
     private static final String[][] FU = {
@@ -93,6 +93,12 @@ public final class DaiShibai extends Shibai {
     @Override
     public Rank rank(int phase) {
         return phase == 1 ? ONE : phase == 2 ? TWO : THREE;
+    }
+
+    /** 丸太の槌。斬らずに打つ */
+    @Override
+    public Clash.Matter matter() {
+        return Clash.Matter.WOOD;
     }
 
     @Override
@@ -169,7 +175,7 @@ public final class DaiShibai extends Shibai {
         long now = now(), was = struckAt.getOrDefault(p.getId(), -99L);
         if (now - was < 7) return;
         struckAt.put(p.getId(), now);
-        if (self.move() == SAIGO) return;
+        if (self.move() == SAIGO || self.move() == HIRAKU) return;
         // 半拍の打ちも拾う。撞いている間は、撞かれる瞬間が拍になる
         boolean two = self.phase() >= 2 && (self.move() == TSUKU || self.move() == HYAKU);
         int off = Hyoushi.off(now, two ? period() / 2 : period());
@@ -206,7 +212,7 @@ public final class DaiShibai extends Shibai {
         returned = true;
         waves.clear();
         Fx.on(self, "yasha/dai/kaesu").pos(kane().position()).params((float) self.distanceTo(kane())).range(72).send();
-        open(62);
+        open(72);
     }
 
     /** 自分の音にやられて、しばらく目を回す */
@@ -284,6 +290,9 @@ public final class DaiShibai extends Shibai {
             case FUSE -> fuse(foe);
             case TOJI -> toji(foe);
             case HIRAKU -> {
+                // 返された鐘は跳ね上がって、背へ落ちてくる。前が空くので、そのまま打ち込める
+                if (age == 8 && kane().seated()) kane().go(Tsurigane.HAZUMU, 28, kane().position(), Vec3.ZERO);
+                if (age == 36) sound("yasha.dai.suwaru", 1, 1.1F);
                 if (age == until - 16) home();
                 if (age >= until) after(between(50, 80));
             }
@@ -407,7 +416,7 @@ public final class DaiShibai extends Shibai {
             long t = first + (long) i * half;
             boolean quick = i > 0 && fu.charAt(i - 1) != '.';
             if (now == t - (quick ? Math.min(lead, half - 3) : lead)) clip(clip + (c == 'H' && clip.equals("dai_tsuku") ? "_ue" : ""), quick ? (float) lead / Math.min(lead, half - 3) : 1);
-            if (now == t) ring(at, c == 'H', power, HATE);
+            if (now == t) ring(at, c == 'H', 0.8 * power, HATE);
         }
         return now >= first + (long) (n - 1) * half + 24;
     }
@@ -455,8 +464,8 @@ public final class DaiShibai extends Shibai {
             clip("dai_oroshi", 13F / p);
         }
         if (age == (laps + 1) * p) {
-            crash(spot, 1.9, 1.7);
-            ring(spot, false, 0.9, 12);
+            crash(spot, 1.9, 1.5);
+            ring(spot, false, 0.8, 12);
         }
         rung(foe, (laps + 1) * p);
     }
@@ -470,7 +479,7 @@ public final class DaiShibai extends Shibai {
             if (Math.abs(d - r) > 1.5 || d < 1.6 || to.y + p.getBbHeight() < 1.62 || to.y > 4.4) continue;
             double a0 = Math.atan2(c0.z, c0.x), a = Math.atan2(to.z, to.x), s = wrap(Math.atan2(c1.z, c1.x) - a0), q = wrap(a - a0), w = 0.75 / Math.max(1.5, d);
             if (q < -w || q > s + w) continue;
-            hit(1.2).dir(new Vec3(-c1.z, 0, c1.x).normalize().add(to.normalize().scale(0.6)).normalize()).style(Hit.Style.HEAVY).knockback(1.3).launch(0.4).every("yasha_furu", 14).apply(p);
+            hit(1.1).dir(new Vec3(-c1.z, 0, c1.x).normalize().add(to.normalize().scale(0.6)).normalize()).style(Hit.Style.HEAVY).knockback(1.3).launch(0.4).every("yasha_furu", 14).apply(p);
         }
     }
 
@@ -599,7 +608,7 @@ public final class DaiShibai extends Shibai {
         clip("dai_tobu");
         from = self.position();
         Vec3 d = foe.position().subtract(from).multiply(1, 0, 1);
-        double far = Math.min(16, Math.max(0, d.length() - 1.6));
+        double far = Math.min(16, Math.max(0, d.length() - 3.0));
         spot = ground(from.add(d.normalize().scale(far)));
         Fx.on(self, "yasha/dai/kage").pos(spot).params(24, 24, 0).range(72).send();
     }
@@ -615,8 +624,8 @@ public final class DaiShibai extends Shibai {
         }
         if (age == 24) {
             sound("yasha.dai.shiko", 1.3F, 1);
-            crash(spot, 2.3, 1.2);
-            ring(spot, false, 0.8, 9);
+            crash(spot, 2.2, 1.0);
+            ring(spot, false, 0.7, 9);
         }
         if (age >= 46) {
             act(0);
@@ -643,7 +652,7 @@ public final class DaiShibai extends Shibai {
         if (age < 40) face(foe.position(), 3);
         if (chime(ahead(1.55), 6, "dai_zuchi", 0.85)) {
             say("iki", 100);
-            open(80);
+            open(90);
         }
     }
 
@@ -765,10 +774,8 @@ public final class DaiShibai extends Shibai {
                 ring(ahead(1.55), false, 0, HATE);
             }
             if (t == 52) speak("shift3");
-            if (t == 78) {
-                clip("dai_warau");
-                home();
-            }
+            if (t == 62) home();
+            if (t == 78) clip("dai_warau");
         }
     }
 

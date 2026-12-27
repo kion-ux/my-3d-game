@@ -46,7 +46,7 @@ public final class Kurai {
     public final Vec3 center;
     public final Yasha who;
     public final Yakusha role;
-    private final Set<UUID> members = new HashSet<>(), skips = new HashSet<>(), lost = new HashSet<>();
+    private final Set<UUID> members = new HashSet<>(), skips = new HashSet<>(), lost = new HashSet<>(), fallen = new HashSet<>();
     private final Map<UUID, int[]> crouch = new HashMap<>();
     private int away, shiftTo, eff, clock;
     private boolean over, won;
@@ -250,10 +250,15 @@ public final class Kurai {
         return best;
     }
 
+    /** 倒れた。すぐに起き上がっても、この一戦では負けたまま */
+    void fell(UUID id) {
+        if (members.contains(id)) fallen.add(id);
+    }
+
     /** 誰もいなくなったか。倒されたのなら、その場で勝ち名乗り */
     private boolean gone(List<ServerPlayer> here) {
         for (UUID id : members) {
-            if (lost.contains(id) || !(level.getServer().getPlayerList().getPlayer(id) instanceof ServerPlayer p) || p.isAlive()) continue;
+            if (lost.contains(id) || !(level.getServer().getPlayerList().getPlayer(id) instanceof ServerPlayer p) || p.isAlive() && !fallen.remove(id)) continue;
             lost.add(id);
             who.shibai().felled(p);
         }

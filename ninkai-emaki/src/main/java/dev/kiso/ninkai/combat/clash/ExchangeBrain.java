@@ -288,7 +288,8 @@ public final class ExchangeBrain {
         }
         if (b.kind() == Beat.Kind.NORMAL && Kiri.meet(self, foe)) return;
         double atk = self.getAttribute(Attributes.ATTACK_DAMAGE) == null ? 4 : self.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        boolean armed = MeleeStyles.of(self).armed, heavy = b.power() >= 0.75F;
+        // 木の得物は斬らずに打つ
+        boolean armed = MeleeStyles.of(self).armed && !(self instanceof Body w && w.matter() == Clash.Matter.WOOD), heavy = b.power() >= 0.75F;
         float amount = (float) atk * b.power();
         if (self instanceof Body body && body.spares()) amount = Math.min(amount, Math.max(0F, foe.getHealth() - 1.5F));
         Hit h = Hit.by(self).damage(amount).from(self.position()).dir(dir).style(armed ? Hit.Style.SLASH : heavy ? Hit.Style.HEAVY : Hit.Style.LIGHT)

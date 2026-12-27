@@ -167,7 +167,7 @@ public final class Ame {
         }
     }
 
-    static int top(ClientLevel l, int x, int z) {
+    public static int top(ClientLevel l, int x, int z) {
         int i = (x & GRID - 1) + (z & GRID - 1) * GRID;
         long key = (long) x << 32 ^ z & 0xFFFFFFFFL ^ (l.getGameTime() / 40) << 58;
         if (TOP_AT[i] != key) {

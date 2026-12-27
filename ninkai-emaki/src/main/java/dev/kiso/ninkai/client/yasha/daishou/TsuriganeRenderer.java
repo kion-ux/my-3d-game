@@ -48,7 +48,7 @@ final class TsuriganeRenderer extends NkEntityRenderer<Tsurigane> {
     /** 中に閉じ込められていれば、内側は暗い */
     @Override
     protected int getBlockLightLevel(Tsurigane t, BlockPos p) {
-        return inside(t) ? 1 : super.getBlockLightLevel(t, p);
+        return inside(t) ? 7 : super.getBlockLightLevel(t, p);
     }
 
     @Override

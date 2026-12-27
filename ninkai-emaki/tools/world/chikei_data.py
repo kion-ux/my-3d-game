@@ -79,7 +79,10 @@ write('ninkai/worldgen/world_preset/shinobi_no_kuni', {'dimensions': {
     'minecraft:the_end': dim('minecraft:the_end', {'type': 'minecraft:the_end'}, 'minecraft:end')}})
 write('minecraft/tags/worldgen/world_preset/normal', {'values': ['ninkai:shinobi_no_kuni']})
 
-# 飾り: 忍びの国の印が無い世界では、すぐ戻る
+# ふつうの世界で、一本杉と立岩を置いてよい所
+write('ninkai/tags/worldgen/biome/landmarks', {'values': ['#minecraft:is_taiga', '#minecraft:is_hill', 'minecraft:meadow', 'minecraft:grove', 'minecraft:cherry_grove']})
+
+# 飾り: 忍びの国の印が無い世界では、一本杉と立岩だけ（設定で切れる）
 write('ninkai/worldgen/configured_feature/kazari', {'type': 'ninkai:kazari', 'config': {}})
 write('ninkai/worldgen/placed_feature/kazari', {'feature': 'ninkai:kazari', 'placement': []})
 write('ninkai/neoforge/biome_modifier/kazari', {'type': 'neoforge:add_features', 'biomes': '#minecraft:is_overworld', 'features': 'ninkai:kazari', 'step': 'vegetal_decoration'})

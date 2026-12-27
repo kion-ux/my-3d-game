@@ -18,7 +18,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.material.Fluids;
 
-/** 忍びの国の飾り。1チャンクに1回: 大杉の並木、岩の松、崖の苔と根と蔦、崖の足元の礫、滝、高い峰の雪。ほかの世界では何もしない。 */
+/** 忍びの国の飾り。1チャンクに1回: 大杉の並木、岩の松、崖の苔と根と蔦、崖の足元の礫、滝、高い峰の雪。ほかの世界では {@link Hitori} だけを、設定で許された時に呼ぶ。 */
 public final class Kazari extends Feature<NoneFeatureConfiguration> {
     public Kazari() {
         super(NoneFeatureConfiguration.CODEC);
@@ -28,8 +28,8 @@ public final class Kazari extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> c) {
         WorldGenLevel l = c.level();
         Land land = LandSculpt.of(l.getLevel().getChunkSource().randomState());
-        if (land == null) return false;
         int cx = c.origin().getX() >> 4, cz = c.origin().getZ() >> 4;
+        if (land == null) return ChikeiConfig.hitori() && Hitori.place(l, cx, cz, c.random());
         RandomSource r = c.random();
         Ki ki = new Ki(l, r);
         for (Rows.Tree t : land.rows.in(cx, cz)) {
@@ -66,7 +66,7 @@ public final class Kazari extends Feature<NoneFeatureConfiguration> {
     }
 
     /** 村などの敷地には植えない */
-    private static boolean crowded(WorldGenLevel l, BlockPos at) {
+    static boolean crowded(WorldGenLevel l, BlockPos at) {
         if (!(l instanceof net.minecraft.server.level.WorldGenRegion region)) return false;
         var m = l.getLevel().structureManager().forWorldGenRegion(region);
         return m.getStructureWithPieceAt(at, StructureTags.VILLAGE).isValid();

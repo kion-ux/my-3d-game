@@ -70,6 +70,7 @@ public final class ChikeiProbe {
             case "land" -> land(l, n(a[1]), n(a[2]), n(a[3]), a.length > 4 ? a[4] : null);
             case "share" -> share(l, n(a[1]), n(a[2]), n(a[3]));
             case "ito" -> ito(l, n(a[1]), n(a[2]), n(a[3]));
+            case "hash" -> hash(l, n(a[1]), n(a[2]), n(a[3]));
             case "gen" -> gen(l, n(a[1]), n(a[2]), n(a[3]), n(a[4]));
             case "near" -> say("始まりの地 %s", l.getSharedSpawnPos().toShortString());
             case "sights" -> dev.kiso.ninkai.world.chikei.Meisho.list(LandSculpt.of(l.getChunkSource().randomState()), n(a[1]), n(a[2]), n(a[3])).forEach(s -> say("%s", s));
@@ -98,6 +99,25 @@ public final class ChikeiProbe {
         }
         double ms = (System.nanoTime() - t) / 1e6;
         say("time %d,%d: %d チャンク %.0f ms = %.2f ms/チャンク", x, z, n, ms, ms / n);
+    }
+
+    /** チャンクごとの中身の指紋。設定や版を変えても土地が同じかを比べる。hashes.txt に書く */
+    private static void hash(ServerLevel l, int x, int z, int r) throws IOException {
+        StringBuilder out = new StringBuilder();
+        long all = 0;
+        for (int j = -r; j <= r; j++) {
+            for (int i = -r; i <= r; i++) {
+                ChunkAccess c = l.getChunk((x >> 4) + i, (z >> 4) + j);
+                long h = 1;
+                for (var s : c.getSections()) {
+                    for (int k = 0; k < 4096; k++) h = h * 1099511628211L + net.minecraft.world.level.block.Block.getId(s.getBlockState(k & 15, k >> 8, k >> 4 & 15));
+                }
+                out.append(c.getPos()).append(' ').append(Long.toHexString(h)).append('\n');
+                all = all * 31 + h;
+            }
+        }
+        Files.writeString(Path.of(System.getProperty("ninkai.out", "."), "hashes.txt"), out);
+        say("hash %d チャンク %x", (2 * r + 1) * (2 * r + 1), all);
     }
 
     /** 四角い範囲を作っておくだけ。できた世界は run/chikei*&#47;world に残り、台本の {@code world load=…} で開ける */

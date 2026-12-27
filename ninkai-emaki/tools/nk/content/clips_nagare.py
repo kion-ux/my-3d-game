@@ -5,10 +5,12 @@ import numpy as np
 
 from ..anim import BODY, BONES, Clip, skeleton
 from .clips_idou import AIR_L, AIR_R, FREE, _hands, _mix, _still
-from .clips_move import RUNISH, _s, _v
+from .clips_move import _s, _v
 from .poses import *
 
 OUT_R, OUT_L = ((11, -12, -8), (14, -18, -2), 40), ((-11, -12, -8), (-14, -18, -2), 40)
+RUNISH = dict(hips=(-14, 4, 0), hips_pos=(0, -2.6, -.6), torso=(-13, 0, 0), chest=(-14, 0, 0), head=(36, 4, 0), arm_r=(-40, 0, 14), forearm_r=(28, 0, 0), arm_l=(-20, 0, -14), forearm_l=(36, 0, 0),
+              foot_r=(2, 1.6, 4, -30), foot_l=(-2, 0, -4.4, 6), knee_r=4, knee_l=4)
 # 走り抜ける形（脚を角度で書いた RUNISH）。一発の動きの終わりは、必ずここへ流して走りへ渡す
 RUN_OUT = dict(FREE, hips=(-16, 4, 0), hips_pos=(0, -1.6, -.4), torso=(-14, 0, 0), chest=(-15, 0, 0), head=(38, -3, 0), arm_r=(-44, -4, 15), forearm_r=(20, 0, 0), arm_l=(-36, 4, -15), forearm_l=(26, 0, 0),
                leg_r=(-14, 0, 2), shin_r=(-34, 0, 0), leg_l=(52, 0, -2), shin_l=(-62, 0, 0), ankle_r=(-20, 0, 0), ankle_l=(4, 0, 0))

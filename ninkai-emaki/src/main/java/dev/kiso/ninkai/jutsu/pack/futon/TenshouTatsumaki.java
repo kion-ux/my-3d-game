@@ -39,10 +39,13 @@ public final class TenshouTatsumaki extends Jutsu {
     @Override
     public void execute(JutsuContext ctx) {
         Vec3 aim = ctx.aimGround(38), foot = ctx.groundOr(ctx.caster.position(), 1, 4), f = ctx.forward();
+        // 狙った相手がいれば、その足もとへ降ろす
+        LivingEntity foe = ctx.target(38);
+        if (foe != null) aim = foe.position();
         Vec3 flat = aim == null ? f.scale(18) : aim.subtract(foot).multiply(1, 0, 1);
         if (flat.lengthSqr() > 0.5) f = flat.normalize();
         // 術者が柱に呑まれない所まで離す
-        Vec3 at = ctx.groundOr(foot.add(f.scale(Mth.clamp(flat.length(), 13, 38))).add(0, aim == null ? 0 : Mth.clamp(aim.y - foot.y, -10, 10), 0), 6, 16);
+        Vec3 at = ctx.groundOr(foot.add(f.scale(Mth.clamp(flat.length() + (foe == null ? 0 : 2), 15, 38))).add(0, aim == null ? 0 : Mth.clamp(aim.y - foot.y, -10, 10), 0), 6, 16);
         HitResult roof = ctx.level.clip(new ClipContext(at.add(0, 1, 0), at.add(0, TAKASA + 6, 0), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, ctx.caster));
         float h = roof.getType() == HitResult.Type.MISS ? TAKASA : (float) Mth.clamp(roof.getLocation().y - at.y - 1, 6, TAKASA);
         CutGuard.offer(ctx, ARUKU + 6);

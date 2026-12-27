@@ -77,6 +77,8 @@ void main() {
     p += root;
     // 名残: 竹だけが土へ帰る
     p.y -= max(0.0, hit - 34.0 - seed * 20.0) * 0.06;
+    // カメラの鼻先に立つ物は畳む
+    p = mix(root - vec3(0.0, 0.5, 0.0), p, smoothstep(1.0, 2.0, length(root + Off + vec3(0.0, h * 0.6, 0.0))));
     vLight = vec2(floor(mod(I2.y, 16.0)), floor(I2.y / 16.0));
     vSeed = seed;
 #elif defined(PETAL)

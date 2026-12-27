@@ -73,7 +73,7 @@ final class Kaze {
     @Nullable
     static FxRamp grass(FxContext c, Vec3 at) {
         BlockState s = FxDebris.below(c.level, at.add(0, 0.2, 0));
-        if (!s.is(Blocks.GRASS_BLOCK) && !s.is(Blocks.MOSS_BLOCK) && !s.is(Blocks.SHORT_GRASS)) return null;
+        if (s == null || !s.is(Blocks.GRASS_BLOCK) && !s.is(Blocks.MOSS_BLOCK) && !s.is(Blocks.SHORT_GRASS)) return null;
         int rgb = s.is(Blocks.MOSS_BLOCK) ? 0x7A9A3C : BiomeColors.getAverageGrassColor(c.level, BlockPos.containing(at));
         return FxRamp.stops(0F, FxRamp.mix(rgb, 0x0C1A10, 0.78F), 0.4F, FxRamp.mix(rgb, 0x142A12, 0.40F), 0.76F, FxRamp.mix(rgb, 0x203A14, 0.12F), 1F, FxRamp.mix(rgb, 0xF4FFD0, 0.26F));
     }

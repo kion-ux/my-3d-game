@@ -44,6 +44,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import static dev.kiso.ninkai.jutsu.pack.futon.RasenKazaguruma.*;
@@ -96,6 +97,20 @@ final class RasenKazagurumaFx {
     private static float clock(float[] of, float t) {
         int i = Mth.clamp((int) t, 0, LONG - 2);
         return Mth.lerp(Mth.clamp(t - i, 0, 1), of[i], of[i + 1]);
+    }
+
+    /** 突風で外れて野へ落ちる大羽根（0-3=表の赤, 4-7=裏の藍）と、落ちる所 {正面からの角度, 遠さ, 1=立つ 0=伏せる -1=先から刺さる, 面の振り} */
+    private static final int[] OCHI = {0, 4, 2, 7};
+    private static final float[][] CHI = {{34, 17, 1, 22}, {-52, 16, 1, -26}, {-104, 18, 0, 10}, {98, 17, -1, -18}};
+
+    /** n枚目が外れる時（突風から） */
+    private static float hazure(int n) {
+        return 2 + 2 * n;
+    }
+
+    /** n枚目が落ちるのにかかる時 */
+    private static float nagasa(int n) {
+        return 18 + 2 * n;
     }
 
     private static float hash(int n) {
@@ -247,7 +262,7 @@ final class RasenKazagurumaFx {
         final RandomSource rnd;
         final Long2FloatOpenHashMap heights = new Long2FloatOpenHashMap();
         final Matrix4f wheel = new Matrix4f();
-        final KazeGl.Mesh near = new KazeGl.Mesh(true), far = new KazeGl.Mesh(true), big = new KazeGl.Mesh(false), bone = new KazeGl.Mesh(false), uzu = new KazeGl.Mesh(true), kami = new KazeGl.Mesh(true);
+        final KazeGl.Mesh near = new KazeGl.Mesh(true), far = new KazeGl.Mesh(true), big = new KazeGl.Mesh(false), bone = new KazeGl.Mesh(false), ochi = new KazeGl.Mesh(false), uzu = new KazeGl.Mesh(true), kami = new KazeGl.Mesh(true);
         final Kazaguruma k = new Kazaguruma();
         float[] field, nearNow, farNow;
         int fields, uzus, kamis;
@@ -450,7 +465,7 @@ final class RasenKazagurumaFx {
                 far.instances(farNow, b, false);
                 far.draw(b);
             }
-            if (t > TATSU - 1 && t < HANATSU + 74) great(fr, t, wind, shock);
+            if (t > TATSU - 1 && t < HANATSU + 98) great(fr, t, wind, shock);
             if (t > MAU - 7 && shock < 0.2F) {
                 FxShader sh = common(fr, t, ang, wind, shock, "PETAL");
                 if (sh == null) return false;
@@ -510,15 +525,23 @@ final class RasenKazagurumaFx {
                 // 軸
                 k.angle = 0;
                 k.at(lean).tube(bone, 0, 0, -R * 0.10F, 0, 0, zf + R * 0.03F, R * 0.028F, R * 0.028F, 10, Kazaguruma.BAMBOO, 1);
+                // 四枚は竹ごと外れて野へ。残りは裂けたまま骨に下がる
+                ochi.clear();
+                for (int n = 0; n < OCHI.length; n++) if (shock > hazure(n)) {
+                    open[OCHI[n]] = 0;
+                    fall(n, shock, wind, lean, zf);
+                }
+                k.r = R;
+                k.flutter = 0.16F + (shock > 0 ? 0.45F * CoreCurve.smooth(shock / 5) : 0);
                 k.angle = -turn * 0.8F;
                 k.at(new Matrix4f(lean).translate(0, 0, R * 0.01F));
                 k.sheet = Kazaguruma.OO + 2;
-                if (shock < 16) k.blades(big, 45, open, 4);
+                k.blades(big, 45, open, 4);
                 k.ribs(bone, 45, open, 4, R * 0.0085F);
                 k.angle = turn;
                 k.at(new Matrix4f(lean).translate(0, 0, zf));
                 k.sheet = Kazaguruma.OO;
-                if (shock < 16) k.blades(big, 0, open, 0);
+                k.blades(big, 0, open, 0);
                 k.ribs(bone, 0, open, 0, R * 0.0085F);
                 k.pin(bone, R * 0.115F, 24);
                 if (shock < 9) for (int i = 0; i < 4; i++) streamer(turn + i * 90, open[i] * (1 - CoreCurve.smooth(shock / 9)), wind, i);
@@ -532,10 +555,56 @@ final class RasenKazagurumaFx {
                 bone.draw();
             }
             if (big.n > 0) {
-                sh.set("Tear", CoreCurve.clamp(shock / 13));
+                sh.set("Tear", 0.45F * CoreCurve.clamp(shock / 10));
                 big.upload(false);
                 big.draw();
             }
+            if (ochi.n > 0) {
+                sh.set("Tear", 0.41F * CoreCurve.clamp(shock / 8)).set("Erode", CoreCurve.smooth((shock - 62) / 34));
+                ochi.upload(false);
+                ochi.draw();
+            }
+        }
+
+        /** 外れた羽根の落ちる所。大風車の下の野を囲む */
+        private Vec3 spot(int n) {
+            float an = CHI[n][0] * Mth.DEG_TO_RAD, far = CHI[n][1] * R / 22;
+            Vec3 p = at.add(f.scale(Mth.cos(an) * far)).add(right.scale(Mth.sin(an) * far));
+            float y = height(p.x, p.z);
+            return new Vec3(p.x, Float.isNaN(y) ? at.y : y, p.z);
+        }
+
+        /** 外れた大羽根。竹と千代紙の一枚が、翻りながら落ちて、帆のように野へ刺さる */
+        private void fall(int n, float shock, float wind, Matrix4f lean, float zf) {
+            int i = OCHI[n];
+            boolean front = i < 4;
+            float q = shock - hazure(n), len = nagasa(n), u = CoreCurve.clamp(q / len), turn = clock(OO, HANATSU + hazure(n)), deg = front ? 0 : 45;
+            k.angle = front ? turn : -turn * 0.8F;
+            float th = (k.angle + deg + i % 4 * 90) * Mth.DEG_TO_RAD, cx = Mth.cos(th), cy = Mth.sin(th);
+            // 羽根の真ん中を軸に翻す
+            Vector3f mid = new Vector3f((cx * 0.5F - cy * 0.18F) * R, (cy * 0.5F + cx * 0.18F) * R, 0);
+            Matrix4f m0 = new Matrix4f(lean).translate(0, 0, front ? zf : R * 0.01F);
+            Vector3f c0 = m0.transformPosition(new Vector3f(mid));
+            // 落ちた姿: 立つ帆か、伏せた一枚か
+            Vec3 p = spot(n), face = foot.subtract(p).multiply(1, 0, 1).normalize().yRot(CHI[n][3] * Mth.DEG_TO_RAD), up = new Vec3(0, 1, 0);
+            boolean stand = CHI[n][2] != 0;
+            Vec3 nz = stand ? face.add(0, 0.24, 0).normalize() : up.add(face.scale(0.42)).normalize(), side = up.cross(face);
+            Vec3 ax = stand ? up.scale(CHI[n][2] * 0.86).add(side.scale(0.5)) : side;
+            ax = ax.subtract(nz.scale(ax.dot(nz))).normalize();
+            Vec3 ay = nz.cross(ax);
+            Matrix4f m1 = new Matrix4f((float) ax.x, (float) ax.y, (float) ax.z, 0, (float) ay.x, (float) ay.y, (float) ay.z, 0, (float) nz.x, (float) nz.y, (float) nz.z, 0, 0, 0, 0, 1).rotateZ(-th);
+            Quaternionf turnTo = m0.getNormalizedRotation(new Quaternionf()).slerp(m1.getNormalizedRotation(new Quaternionf()), CoreCurve.smooth(u));
+            float late = Math.max(0, q - len), tip = 1.1F * (n % 2 == 0 ? 1 : -1) * Mth.sin(u * Mth.PI) + 0.09F * (float) Math.exp(-late * 0.16F) * Mth.sin(late * 0.8F) + 0.012F * Mth.sin(wind * 0.22F + n * 2);
+            turnTo.premul(new Quaternionf().rotationAxis(tip, (float) side.x, (float) side.y, (float) side.z));
+            float go = 1 - (float) Math.pow(1 - u, 1.5), down = (float) Math.pow(u, 1.8), ly = (float) (p.y - hub.y) + R * (stand ? 0.5F * Math.abs((float) ax.y) - 0.06F : 0.06F);
+            Vector3f to = new Vector3f(Mth.lerp(go, c0.x, (float) (p.x - hub.x)), Mth.lerp(down, c0.y, ly) + R * 0.14F * Mth.sin(u * Mth.PI), Mth.lerp(go, c0.z, (float) (p.z - hub.z)));
+            k.at(new Matrix4f().translation(to).rotate(turnTo).translate(-mid.x, -mid.y, -mid.z));
+            k.flutter = 0.42F - 0.24F * CoreCurve.smooth(late / 14);
+            k.sheet = front ? Kazaguruma.OO : Kazaguruma.OO + 2;
+            float[] solo = new float[8];
+            solo[i] = 1;
+            k.blades(ochi, deg, solo, front ? 0 : 4);
+            k.ribs(ochi, deg, solo, front ? 0 : 4, R * 0.0085F);
         }
 
         /** 羽根の先から、回った跡へ長く引く紅白の吹き流し */
@@ -561,7 +630,7 @@ final class RasenKazagurumaFx {
 
         @Override
         public void close() {
-            for (KazeGl.Mesh m : new KazeGl.Mesh[]{near, far, big, bone, uzu, kami}) m.delete();
+            for (KazeGl.Mesh m : new KazeGl.Mesh[]{near, far, big, bone, ochi, uzu, kami}) m.delete();
         }
 
         // ---- 術の層と演出
@@ -575,7 +644,7 @@ final class RasenKazagurumaFx {
             KazeGl.add(this);
             Tekaza te = new Tekaza(c, t -> clock(TE, (float) t));
             te.life = OWARI + 14;
-            te.turned = 168;
+            te.turned = 163;
             KazeGl.add(te);
             c.draw(OWARI + 14, (d, t, age) -> te.hand(d));
             if (c.entity() instanceof LivingEntity e) Bosom.keep(e, OWARI + 14);
@@ -726,6 +795,15 @@ final class RasenKazagurumaFx {
         private void burst() {
             FxGround g = FxGround.around(c.level, at, 24);
             FxRamp dust = c.dustRamp(at);
+            for (int n = 0; n < OCHI.length; n++) {
+                Vec3 p = spot(n);
+                float k = n;
+                c.after(Math.round(hazure(n) + nagasa(n)), () -> {
+                    NkSounds.play(c.level, p, "futon.rasen_kazaguruma.take", 2.2F, 0.62F + 0.05F * k);
+                    FxScreen.shake(0.30F, 6, p, 45);
+                    Kaze.dust(c, dust, 1.1F).at(p.add(0, 0.3, 0)).ring(3 * R / 22, 2).outward().speed(0.3F, 0.7F).life(12, 20).burst(9);
+                });
+            }
             FxStyle low = FxStyle.tile("smoke", "noise").uvA(16, 1).uvB(10, 1).scrollA(0, -0.03F).ramp(dust).matte().edge(0, 0.45F).edgeSoft(0.22F).soft(0.5F);
             FxScreen.shake(1.1F, 16, at, 90);
             if (c.mine()) {
@@ -777,12 +855,12 @@ final class RasenKazagurumaFx {
             int lr = l.side(at, 6, 2, 21, hub.add(0, -R * 0.5, 0), ring);
             l.cut(138 - 112).from(l.me(lr * 4.2, 0.9, -5.6)).to(l.me(lr * 6.6, 1.5, -6.4)).look(CutList.at(at.add(f.scale(3)).add(0, roof ? 4 : 11.5, 0))).fov(0.12F, 0.18F).roll(lr * 2, 0).ease(CutList::linear);
             // 七: 両腕を開いた姿を正面の足もとから。紙の嵐がカメラを追い越していく
-            l.cut(151 - 138).from(l.me(-0.55, 0.45, 2.1)).to(l.me(-1.0, 0.36, 3.3)).look(() -> e.position().add(0, 1.62, 0)).fov(0.04F, 0.10F).roll(-9, -2);
+            l.cut(148 - 138).from(l.me(-0.55, 0.45, 2.1)).to(l.me(-1.0, 0.36, 3.3)).look(() -> e.position().add(0, 1.62, 0)).fov(0.04F, 0.10F).roll(-9, -2);
             // 八: 引き。羽根を失った竹の野に刻まれた渦と、降る紙。小さな術者
-            if (roof) l.cut(168 - 151).from(l.me(1.6, 1.8, -3.2)).to(l.me(2.2, 1.9, -4.0)).look(CutList.at(ring));
-            else l.cut(168 - 151).from(l.aim(at, lr * 17, 15, 9)).to(l.aim(at, lr * 19, 11, 6)).look(CutList.at(at.add(f.scale(-3)).add(0, 3, 0))).fov(0.04F, 0.08F).roll(lr * 3, 0).ease(CutList::linear).free();
+            if (roof) l.cut(163 - 148).from(l.me(1.6, 1.8, -3.2)).to(l.me(2.2, 1.9, -4.0)).look(CutList.at(ring));
+            else l.cut(163 - 148).from(l.aim(at, lr * 8, 25, 11)).to(l.aim(at, lr * 12, 19, 13)).look(CutList.at(at.add(f.scale(-3.5)))).lookTo(CutList.at(at.add(f.scale(-4)).add(0, 1, 0))).fov(0.10F, 0.06F).roll(lr * 3, 0).ease(CutList::linear).free();
             // 九: 手の中の一本と、骨だけになって薄れていく大風車
-            l.cut(OWARI - 168).from(l.me(1.75, 1.20, -1.15)).to(l.me(1.35, 1.34, -0.80)).look(() -> te.hub.add(f.scale(0.3)).add(0, 0.16, 0)).lookTo(() -> te.hub.add(0, 0.10, 0)).fov(0.02F, -0.14F).roll(2, 0).wipe(Sakuga.Wipe.YABURE, 8, 0xF4E6C8);
+            l.cut(OWARI - 163).from(l.me(1.75, 1.20, -1.15)).to(l.me(1.35, 1.34, -0.80)).look(() -> te.hub.add(f.scale(0.3)).add(0, 0.16, 0)).lookTo(() -> te.hub.add(0, 0.10, 0)).fov(0.02F, -0.14F).roll(2, 0).wipe(Sakuga.Wipe.YABURE, 8, 0xF4E6C8);
             l.out(10);
             // 一人称: 手元の一本 → 野 → 大風車 → 敵 → 指先 → 突風に押される → 舞う紙 → 戻る
             l.gaze(ME, 8, () -> at.add(0, 0.6, 0), 0.75F, -2, 0).gaze(TATSU + 4, 9, () -> hub.add(0, -R * 0.1, 0), 0.86F, 3, 0).gaze(76, 10, () -> ring, 0.85F, -2, 0).gaze(98, 7, () -> at.add(0, 5, 0), 0.7F).gaze(HANATSU, 4, () -> hub.add(0, -R * 0.35, 0), 0.7F, 4, 1.5F).gaze(HANATSU + 22, 14, () -> hub.add(0, -R * 0.2, 0), 0.55F).gaze(OWARI - 26, 20, null, 0);

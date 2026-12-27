@@ -621,9 +621,9 @@ def _(k):
 
 @sound('futon.shinkuuken.shimeru', ja='空気を握り締める', en='The air is clenched', dist=32)
 def _(k):
-    s = 2.6
+    s = 2.8
     x = np.zeros(n(s))
-    for i, at in enumerate((.0, .75, 1.25, 1.75)):   # 開く → 三度の締め
+    for i, at in enumerate((.0, 1.05, 1.5, 1.95)):   # 開く → 三度の締め
         g = whoosh(.5, 2500 + i, 420 + 90 * i, 1900 + 500 * i, .10, .5, .4, 1, 2) * (.7 + .15 * i) + smack(.5, 2510 + i, 420, 2400, .02) * (.0 if i == 0 else .55)
         cr = tvf(noise(.5, 2520 + i, .4), 380 + 120 * i, 900 + 260 * i, slope=30, res=12) * env(.5, (0, 0), (.05, 1), (.42, .5), (.5, 0)) * .5
         x = mix(s, (x, 0, 1), (g + cr, at, 1))
@@ -632,14 +632,14 @@ def _(k):
 
 @sound('futon.shinkuuken.suu', ja='音ごと吸われていく', en='Even sound is drawn in', dist=64)
 def _(k):
-    s = 2.05
+    s = 2.28
     t = T(s)
     up = (t / s) ** 1.7
     air_ = tvf(noise(s, 2530, .3), 260 + 900 * up, 1100 + 3400 * up, slope=26, res=8) * (.25 + .75 * up)
     whine = tvf(noise(s, 2531, .5), 520 + 1500 * up, 620 + 1750 * up, slope=36, res=15) * (.2 + .6 * up)
-    puls = 1 + .55 * sum(np.exp(-((t - a) / .06) ** 2) for a in (.75, 1.25, 1.75))
+    puls = 1 + .55 * sum(np.exp(-((t - a) / .06) ** 2) for a in (1.05, 1.5, 1.95))
     # 息がぷつりと切れて、余韻を残さない
-    e = env(s, (0, 0), (.25, .5), (1.6, 1), (1.94, .8), (1.99, 0), (s, 0), curve=1.2)
+    e = env(s, (0, 0), (.12, .5), (1.8, 1), (2.16, .8), (2.21, 0), (s, 0), curve=1.2)
     return drive((air_ + whine) * puls * e, 1.6)
 
 

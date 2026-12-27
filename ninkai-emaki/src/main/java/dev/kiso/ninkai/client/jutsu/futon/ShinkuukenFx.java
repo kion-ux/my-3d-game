@@ -47,7 +47,7 @@ import static dev.kiso.ninkai.jutsu.pack.futon.Shinkuuken.*;
  */
 final class ShinkuukenFx {
     /** 風が戻って、鈴が鳴る */
-    private static final int NARU = HAJIKE + 17, OWARI = HAJIKE + 30;
+    private static final int NARU = HAJIKE + 17, OWARI = HAJIKE + 31;
     private static final SkyTone YORU = SkyTone.of(0x0A0D18, 0x262C42, 0x9AA3B4).cloud(0.55F, 0x141826, 0x6A7288).streak(0x8C95AC, 0.20F).glow(0xC8D2E6, 0.30F).land(0xA8B2CC, 0.55F, 0.20F).dim(0.42F).haze(0.10F);
     private static final Kage SHIRO = Kage.of(0xF7F8FA, 0x10131C, 0xFFFFFF, 2).then(0x10131C, 0xF7F8FA, 0xFFFFFF, 1);
     private static final FxRamp GIN = FxRamp.stops(0F, 0x3A4254, 0.35F, 0x8B97AC, 0.65F, 0xD6DEEA, 1F, 0xFFFFFF);
@@ -101,7 +101,7 @@ final class ShinkuukenFx {
         }
 
         private void band(float y0, float r0, float y1, float r1, int row, boolean slit) {
-            int seg = 20;
+            int seg = 28;
             float l = Mth.sqrt((r1 - r0) * (r1 - r0) + (y1 - y0) * (y1 - y0)) + 1e-6F, ny = (r0 - r1) / l, nr = (y1 - y0) / l;
             for (int i = 0; i < seg; i++) {
                 float a = i * Mth.TWO_PI / seg, b = (i + 1) * Mth.TWO_PI / seg, mid = (a + b) / 2;
@@ -242,15 +242,15 @@ final class ShinkuukenFx {
         float s = c.scale;
         Entity e = c.entity();
         if (KazeGl.usable()) KazeGl.addClear(new Tama(c, core, s));
-        Stage.sky(core, 70, YORU, 9, HAJIKE - 9, 26).glowAt(core);
+        Stage.sky(core, 70, YORU, 9, HAJIKE + 3, 34).glowAt(core);
         if (e instanceof LivingEntity l) Bosom.keep(l, OWARI);
         air(c, core, s);
         FxRamp dust = c.dustRamp(core.add(0, -TAMA * 0.7F * s, 0));
         Vec3 foot = core.add(0, -TAMA * 0.7F * s, 0);
-        c.every(HAJIKE - 8, i -> {
+        c.every(HAJIKE - 18, i -> {
             // 土も草も、球の表まで来て消える
-            if (i % 2 == 0) Kaze.dust(c, dust, 0.8F).at(foot.add(0, 0.3, 0)).ring(8 * s, 3).inward().speed(0.25F, 0.45F).lift(0.05F).drag(1.02F).life(10, 16).burst(3);
-            c.emit("kusa").ramp(Kaze.leafy(c, foot)).matte().at(foot.add(0, 0.4, 0)).ring(9 * s, 4).attract(() -> core, 0.10F, TAMA * s * size(i) * 0.95F).drag(0.94F).life(16, 26).size(0.07F, 0.14F).tumble().pickFrame().alpha(Curve.HOLD_FADE).burst(2);
+            if (i % 2 == 0) Kaze.dust(c, dust, 0.26F).at(foot.add(0, 0.2, 0)).ring(6 * s, 2).attract(() -> core, 0.09F, TAMA * s * size(i) * 0.95F).drag(0.95F).life(12, 17).burst(2);
+            c.emit("kusa").ramp(Kaze.leafy(c, foot)).matte().at(foot.add(0, 0.4, 0)).ring(9 * s, 4).attract(() -> core, 0.10F, TAMA * s * size(i) * 0.95F).drag(0.94F).life(12, 18).size(0.07F, 0.14F).tumble().pickFrame().alpha(Curve.HOLD_FADE).burst(3);
         });
         for (int at : new int[]{SHIME1, SHIME2, SHIME3}) c.after(at, () -> {
             float r = TAMA * s;
@@ -258,22 +258,25 @@ final class ShinkuukenFx {
             FxScreen.shake(0.16F + 0.05F * (at / 10), 5, core, 26);
             c.debris(foot.add(0, 0.2, 0), Kaze.UP, 50, 0.35F, 8, 0.24F);
         });
-        // 鈴
+        // 鈴。rest=揺れていない時の鈴の場所（カメラが見る）
+        Vec3[] rest = {c.pos.add(0, 1, 0)};
         if (e != null) {
             Suzu bell = new Suzu();
             FxAnchor hand = c.bone("hand_r");
             FxPose pose = new FxPose();
-            c.draw(-1, OWARI, (d, u, age) -> {
+            rest[0] = c.pos.add(f.scale(0.86)).add(0, 1.05, 0);
+            c.draw(-1, OWARI + 8, (d, u, age) -> {
                 float t = age;
                 if (!hand.resolve(d.partial(), pose)) return;
-                float grow = CoreCurve.back(t / 4) * (1 - CoreCurve.smooth((t - OWARI + 6) / 6));
+                float grow = CoreCurve.back(t / 4) * (1 - CoreCurve.smooth((t - OWARI - 3) / 5));
                 if (grow < 0.02F) return;
                 Vec3 p = pose.pos();
+                if (!pose.view) rest[0] = rest[0].lerp(p.add(0, -0.46, 0), 0.25);
                 if (pose.view) bell.draw(d.anchor(pose).at(p), new Matrix4f().translate(0, -0.03F, -0.02F).scale(grow * 0.92F), -fore(t), side(t), 0.5F + t * 0.05F, new Vector3f(-0.5F, 0.7F, 0.6F), new Vector3f((float) -p.x, (float) -p.y, (float) -p.z));
                 else {
                     float yaw = (float) Math.atan2(f.x, f.z);
                     Vec3 q = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(p);
-                    bell.draw(d.at(p), new Matrix4f().rotateY(yaw).translate(0, -0.05F, 0).scale(grow * 1.15F), fore(t), side(t), 0.5F + t * 0.05F, new Vector3f(-0.4F, 0.8F, 0.3F).rotateY(yaw + 2.6F), new Vector3f((float) q.x, (float) q.y, (float) q.z));
+                    bell.draw(d.at(p), new Matrix4f().rotateY(yaw).translate(0, -0.05F, 0).scale(grow * 1.08F), fore(t), side(t), 0.5F + t * 0.05F, new Vector3f(-0.4F, 0.8F, 0.3F).rotateY(yaw + 2.6F), new Vector3f((float) q.x, (float) q.y, (float) q.z));
                 }
             });
             oto(c, e, f, core);
@@ -288,7 +291,7 @@ final class ShinkuukenFx {
             c.after(HAJIKE - 4, () -> Sakuga.hold(3, 0.05F));
             c.after(HAJIKE, () -> Stage.kage(SHIRO, () -> core));
         }
-        if (e instanceof LivingEntity l) cuts(c, l, core, f, s);
+        if (e instanceof LivingEntity l) cuts(l, core, f, rest);
     }
 
     /** 鳴ったはずの音の輪。広がりかけて、球の方へ細長く引き伸ばされ、消える */
@@ -299,7 +302,8 @@ final class ShinkuukenFx {
         for (int k = 0; k < 5; k++) {
             int no = k;
             c.after(2 + 5 * k, () -> c.draw(9 - no, (d, t, age) -> {
-                Vec3 o = e.getPosition(d.partial()).add(0, 1.18, 0).add(f.scale(0.80)).add(right.scale(0.24)), way = core.subtract(o).normalize();
+                boolean own = FxAnchor.firstPerson(e);
+                Vec3 o = e.getPosition(d.partial()).add(0, own ? 1.36 : 1.02, 0).add(f.scale(own ? 1.9 : 0.86)).add(right.scale(own ? 0.62 : 0.21)), way = core.subtract(o).normalize();
                 float r = (0.18F + 0.55F * CoreCurve.out(t * 1.6F)) * (1 - 0.75F * CoreCurve.in((t - 0.35F) / 0.65F)), far = 7 * CoreCurve.in((t - 0.12F) / 0.88F);
                 path.clear();
                 for (int i = 0; i <= 28; i++) {
@@ -317,7 +321,7 @@ final class ShinkuukenFx {
         FxPath path = new FxPath();
         FxStyle a = Kaze.brush(GIN, 1.6F, 0.8F, 0.05F);
         c.draw(4, HAJIKE - 9, (d, u, age) -> {
-            for (int i = 0; i < 34; i++) {
+            for (int i = 0; i < 46; i++) {
                 float life = 7 + 4 * hash(i * 3), t0 = age + life * hash(i * 7), q = Mth.frac(t0 / life);
                 int turn = (int) (t0 / life), seed = i * 31 + turn * 17;
                 if (t0 - age < 0 || age < 2) continue;
@@ -326,9 +330,9 @@ final class ShinkuukenFx {
                 path.clear();
                 for (int k = 0; k <= 10; k++) {
                     float w = k / 10F, r = Mth.lerp(w, tail, head), an = yaw + 1.5F * (float) Math.log(r / R + 0.4F), pp = pitch * Mth.clamp(r / (R * 2.2F), 0.45F, 1);
-                    path.add(core.x + Mth.cos(an) * Mth.cos(pp) * r, core.y + Mth.sin(pp) * r, core.z + Mth.sin(an) * Mth.cos(pp) * r, (0.05F + 0.06F * hash(seed + 9)) * Mth.sin(Mth.PI * (0.1F + 0.85F * w)), 1);
+                    path.add(core.x + Mth.cos(an) * Mth.cos(pp) * r, core.y + Mth.sin(pp) * r, core.z + Mth.sin(an) * Mth.cos(pp) * r, (0.08F + 0.11F * hash(seed + 9)) * Mth.sin(Mth.PI * (0.1F + 0.85F * w)), 1);
                 }
-                d.ribbon(a.alpha(0.85F * Mth.sin(Mth.PI * Math.min(1, q * 1.05F))).erode(0.12F + 0.35F * q), path);
+                d.ribbon(a.alpha(0.95F * Mth.sin(Mth.PI * Math.min(1, q * 1.05F))).erode(0.12F + 0.35F * q), path);
             }
         });
     }
@@ -340,13 +344,15 @@ final class ShinkuukenFx {
         float s = c.scale, R = 9.5F * s;
         FxGround g = FxGround.around(c.level, foot, 16);
         FxRamp dust = c.dustRamp(foot);
+        FxStyle mass = FxStyle.tile("smoke", "fude").uvA(5, 3).uvB(4, 2).scrollA(0.004F, 0.01F).ramp(GIN).heat(1.5F).glow(0.55F).bloom(0.35F).calm(0.45F).fresnel(0.30F, 0.6F).soft(0.4F).edgeSoft(0.05F);
         FxStyle core0 = FxStyle.disc().ramp(GIN).glow(1).bloom(0.8F).soft(0), shell = FxStyle.tile("fude", "noise").uvA(4, 2).uvB(3, 2).scrollA(0, 0.02F).ramp(GIN).glow(0.75F).bloom(0.5F).fresnel(0.92F, 0.35F).soft(0.3F).edgeSoft(0.06F);
-        FxStyle low = FxStyle.tile("smoke", "noise").uvA(12, 1).uvB(8, 1).scrollA(0, -0.03F).ramp(dust).matte().edge(0, 0.40F).edgeSoft(0.20F).soft(0.5F), ink = Kaze.brush(GIN, 1.4F, 0.9F, 0.04F).glow(0.7F);
+        FxStyle low = FxStyle.tile("smoke", "noise").uvA(20, 1).uvB(13, 1).scrollA(0, -0.015F).ramp(dust).matte().edge(0, 0.40F).edgeSoft(0.20F).soft(0.5F), ink = Kaze.brush(GIN, 1.4F, 0.9F, 0.04F).glow(0.7F);
         FxPath path = new FxPath();
         c.draw(3, 16, (d, t, age) -> {
             if (age < 4) d.billboard(core0.alpha(1 - age / 4), core, (0.6F + 2.6F * age) * s, 0);
             // 白い球。まん丸に張ってから、筆の形に破れる
             float r = R * CoreCurve.out(age / 9), torn = CoreCurve.smooth((age - 4) / 9);
+            if (age < 10) d.at(core).rotY(-age * 3).sphere(mass.erode(0.02F + 0.98F * CoreCurve.smooth((age - 2) / 7.5F)), r * 0.94F);
             if (age < 13) for (int i = 0; i < 2; i++) d.at(core).rotY(40 * i + age * 2).rotX(25 * i).sphere(shell.erode(0.04F + 0.12F * i + 0.96F * torn).alpha(0.95F), r * (1 - 0.13F * i));
             d.warpRing(core, 2 + r * 2.0F, 0.86F, 0.14F, 1.3F * (1 - t));
             // 芯から四方へ、まっすぐ
@@ -362,7 +368,7 @@ final class ShinkuukenFx {
                 d.ribbon(ink.erode(0.08F + 0.7F * CoreCurve.smooth((q - 4) / 6)), path);
             }
             float rr = 13 * s * CoreCurve.out(t);
-            d.groundRing(low.erode(0.12F + 0.88F * CoreCurve.smooth((t - 0.30F) / 0.7F)), foot, rr * 0.72F, rr, 2.4F * (1 - 0.6F * t), g);
+            if (age > 1.5F) d.groundRing(low.erode(0.22F + 0.78F * CoreCurve.smooth((t - 0.25F) / 0.7F)), foot, rr * 0.60F, rr, 1.1F * (1 - 0.6F * t), g);
             if (age < 5) d.light(core, 22, 0xE8F0FF, 3.4F * (1 - age / 5));
         });
         Kaze.dust(c, dust, 1.7F).at(foot.add(0, 0.4, 0)).ring(3 * s, 2).outward().speed(0.6F, 1.2F).life(16, 28).burst(18);
@@ -374,19 +380,22 @@ final class ShinkuukenFx {
         if (FxScreen.near(core, 30) > 0) FxScreen.radialBlur(0.30F, 5);
     }
 
-    private static void cuts(FxContext c, LivingEntity e, Vec3 core, Vec3 f, float s) {
+    private static void cuts(LivingEntity e, Vec3 core, Vec3 f, Vec3[] rest) {
         CutList l = CutList.of(e, JutsuRank.A);
-        // 一: 肩ごしに鈴が一つ。その向こうに球が開く
-        l.cut(14).from(l.me(0.98, 1.44, -0.62)).to(l.me(0.86, 1.40, -0.42)).look(l.me(0.22, 1.30, 1.7)).fov(-0.16F, -0.22F).roll(3, 1).ease(CutList::linear);
-        // 二: 球のそば。景色ごと曲がり、引かれてくる者たち
+        Vec3 right = new Vec3(-f.z, 0, f.x);
+        // 一: 腕の下から、紐の鈴が一つ。その向こうに球が開く
+        l.cut(20).from(() -> rest[0].add(right.scale(0.44)).add(f.scale(-0.46)).add(0, -0.05, 0)).to(() -> rest[0].add(right.scale(0.36)).add(f.scale(-0.38)).add(0, -0.06, 0)).look(() -> rest[0].add(right.scale(0.08)).add(f.scale(0.52)).add(0, 0.18, 0)).lookTo(() -> rest[0].add(right.scale(0.06)).add(f.scale(0.60)).add(0, 0.10, 0)).fov(0.0F, -0.08F).roll(3, 0).ease(CutList::linear);
+        // 二: 球のそば。景色ごと曲がり、引かれてくる者たち。締まるたびに寄る
         int lr = l.side(core, 9, -0.6, 4, core);
-        l.cut(31 - 14).from(l.aim(core, lr * 10.5, -1.2, 5.5)).to(l.aim(core, lr * 7.8, -1.6, 4.0)).look(CutList.at(core)).fov(0.02F, -0.10F).roll(lr * -7, lr * -2).ease(CutList::linear).free().wipe(Sakuga.Wipe.HARAI, 5, 0xD8DEE8);
-        // 三: 正面。握り締める手と、振り切れたまま鳴らない鈴
-        l.cut(HAJIKE - 1 - 31).from(l.me(0.70, 1.30, 2.45)).to(l.me(0.50, 1.32, 1.95)).look(l.me(0.10, 1.38, 0.2)).fov(-0.10F, -0.26F).roll(-3, 0).ease(CutList::linear);
-        // 四: 白い球。術者の背から
-        l.cut(OWARI - HAJIKE + 1).from(l.me(1.7, 1.25, -2.2)).to(l.me(1.25, 1.34, -1.25)).look(() -> e.position().add(0, 1.4, 0).lerp(core, 0.55)).fov(0.10F, -0.04F).roll(5, 0);
+        l.cut(40 - 20).from(l.aim(core, lr * 10.0, -1.4, 5.0)).to(l.aim(core, lr * 6.4, -1.7, 3.2)).look(CutList.at(core.add(0, 0.2, 0))).fov(0.04F, -0.12F).roll(lr * -8, lr * -2).ease(CutList::linear).free().wipe(Sakuga.Wipe.HARAI, 5, 0xD8DEE8);
+        // 三: 正面。握り締める手と、振り切れたまま鳴らない鈴。もう何の音もしない
+        l.cut(HAJIKE - 1 - 40).from(l.me(0.62, 1.16, 2.25)).to(l.me(0.40, 1.24, 1.62)).look(l.me(0.12, 1.28, 0.2)).fov(-0.10F, -0.24F).roll(-4, 0).ease(CutList::in);
+        // 四: 芯のそば。白い球がこちらを呑んで過ぎる
+        l.cut(14).from(l.aim(core, lr * -3.0, -1.5, 8.0)).to(l.aim(core, lr * -4.2, -0.9, 12.5)).look(CutList.at(core)).lookTo(CutList.at(core.add(0, 0.8, 0))).fov(0.10F, 0.02F).roll(lr * 6, 0).free();
+        // 五: 始めと同じ絵。風の戻った野に、鈴だけが揺れて、いまさら鳴る
+        l.cut(OWARI - HAJIKE - 13).from(() -> rest[0].add(right.scale(0.38)).add(f.scale(-0.42)).add(0, 0.02, 0)).to(() -> rest[0].add(right.scale(0.52)).add(f.scale(-0.56)).add(0, 0.02, 0)).look(() -> rest[0].add(right.scale(0.08)).add(f.scale(0.54)).add(0, 0.10, 0)).lookTo(() -> rest[0].add(right.scale(0.14)).add(f.scale(0.48)).add(0, 0.16, 0)).fov(-0.06F, 0.02F).roll(0, 2).ease(CutList::linear);
         l.out(8);
-        l.gaze(3, 7, () -> core, 0.9F, -2, 0).gaze(SHIME2, 5, () -> core.add(0, -0.4, 0), 0.95F, 3, -0.4F).gaze(HAJIKE, 3, () -> core.add(0, 1.6, 0), 0.8F, -4, 1.2F).gaze(NARU - 4, 9, () -> core.add(0, -2, 0), 0.4F).gaze(OWARI - 9, 9, null, 0);
+        l.gaze(4, 7, () -> core, 0.9F, -2, 0).gaze(SHIME2, 5, () -> core.add(0, -0.4, 0), 0.95F, 3, -0.4F).gaze(HAJIKE, 3, () -> core.add(0, 1.6, 0), 0.8F, -4, 1.2F).gaze(NARU - 4, 9, () -> core.add(0, -2, 0), 0.4F).gaze(OWARI - 9, 9, null, 0);
         l.play();
     }
 }

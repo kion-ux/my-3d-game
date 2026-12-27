@@ -48,6 +48,7 @@ public final class YashaClient {
         var bus = NeoForge.EVENT_BUS;
         Ame.init(modBus);
         Hokuto.init();
+        Mizukagami.init(modBus);
         Serifu.init();
         bus.addListener(ClientTickEvent.Post.class, e -> tick(Minecraft.getInstance()));
         bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
@@ -101,6 +102,7 @@ public final class YashaClient {
         STAGES.values().forEach(Butai::step);
         Ame.tick(mc);
         Hokuto.tick();
+        Mizukagami.tick();
     }
 
     private static void clear() {
@@ -108,6 +110,7 @@ public final class YashaClient {
         STAGES.clear();
         Ame.clear();
         Hokuto.clear();
+        Mizukagami.clear();
         Serifu.clear();
     }
 }

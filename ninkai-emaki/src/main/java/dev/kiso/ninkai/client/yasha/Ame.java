@@ -103,6 +103,15 @@ public final class Ame {
         return rate;
     }
 
+    static float weight() {
+        return amount;
+    }
+
+    /** 降った長さ。止まれば止まり、逆さに降れば戻る */
+    static double flow(float pt) {
+        return Mth.lerp(pt, fallO, fall);
+    }
+
     /** 粒が一斉に光る */
     public static void flash(float k) {
         flash = Math.max(flash, k);
@@ -158,7 +167,7 @@ public final class Ame {
         }
     }
 
-    private static int top(ClientLevel l, int x, int z) {
+    static int top(ClientLevel l, int x, int z) {
         int i = (x & GRID - 1) + (z & GRID - 1) * GRID;
         long key = (long) x << 32 ^ z & 0xFFFFFFFFL ^ (l.getGameTime() / 40) << 58;
         if (TOP_AT[i] != key) {

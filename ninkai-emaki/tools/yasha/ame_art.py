@@ -68,3 +68,39 @@ def hoshi(n=64):
 
 
 hoshi()
+
+
+def susuki(n=96):
+    """芒の株が二つ。細い葉が弓なりに分かれ、上に穂が三、四本、片側へなびく"""
+    rng = np.random.default_rng(9)
+    img = np.zeros((n, n * 2, 4))
+    yy, xx = np.mgrid[0:n, 0:n]
+    for k in range(2):
+        cell = img[:, k * n:(k + 1) * n]
+        def stroke(p0, p1, p2, w0, w1, col, a=1.):
+            t = np.linspace(0, 1, 160)[:, None]
+            pts = (1 - t) ** 2 * np.array(p0) + 2 * t * (1 - t) * np.array(p1) + t ** 2 * np.array(p2)
+            for (x, y), u in zip(pts, t[:, 0]):
+                w = w0 + (w1 - w0) * u
+                m = np.hypot(xx - x, yy - y) <= max(.55, w)
+                cell[m, :3] = np.array(col) * (.72 + .28 * u)
+                cell[m, 3] = a
+        for i in range(17):
+            s = rng.uniform(-1, 1)
+            h = rng.uniform(.35, .72)
+            x0 = n * (.5 + s * .10)
+            stroke((x0, n), (x0 + s * n * .10, n * (1 - h * 1.15)), (n * (.5 + s * .47), n * (1 - h * rng.uniform(.55, .95))), 1.5, .5, (.62, .74, .60) if i % 3 else (.80, .80, .62))
+        for i in range(4):
+            s = rng.uniform(-.7, .7)
+            x0, top = n * (.5 + s * .10), rng.uniform(.05, .20) * n
+            x1 = n * (.5 + s * .30)
+            stroke((x0, n), (x0 + s * 3, n * .5), (x1, top + n * .16), .9, .6, (.78, .76, .60))
+            for q in range(9):      # 穂: 房が片側へ垂れる
+                u = q / 8
+                sx, sy = x1 + u * 3, top + n * .22 * (1 - u)
+                stroke((sx, sy), (sx + 6, sy - 3), (sx + 10 + 5 * (1 - u), sy + 5 + 5 * (1 - u)), .9, .5, (.98, .97, .93))
+    a = img[..., 3]
+    save('susuki', img[..., :3], a)
+
+
+susuki()

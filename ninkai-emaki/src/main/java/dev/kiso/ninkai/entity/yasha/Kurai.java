@@ -31,8 +31,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Kurai {
     /** 場の広さ。ここを出れば、相手は去る */
     public static final double RADIUS = 48;
-    /** 燃える果たし状と、そのあとの三秒の静けさ */
-    public static final int BURN = 84;
+    /** 燃える果たし状と、そのあとのひと呼吸の静けさ */
+    public static final int BURN = 48;
     /** 開いた時にこの近さにいた者は、初めから加わる */
     private static final double JOIN = 16;
     private static final Map<UUID, Kurai> ALL = WorldLeftovers.track(new HashMap<>());

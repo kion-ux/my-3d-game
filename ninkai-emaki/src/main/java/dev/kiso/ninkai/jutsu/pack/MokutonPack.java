@@ -7,6 +7,7 @@ import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.mokuton.Daijukai;
+import dev.kiso.ninkai.jutsu.pack.mokuton.JujishiAoarashi;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** 木遁の10術を登録する。 */
@@ -15,6 +16,9 @@ public final class MokutonPack {
 
     public static final DeferredHolder<Jutsu, Daijukai> DAIJUKAI = NkJutsu.register(S, "daijukai",
         () -> new Daijukai(Jutsu.props(S, JutsuRank.S, GASSHO, TORA, TORI, USHI, NE, I, MI).chakra(96).cooldown(1100).charge(40).pose("cast_clap").ai(4, 36)));
+
+    public static final DeferredHolder<Jutsu, JujishiAoarashi> JUJISHI_AOARASHI = NkJutsu.register(S, "jujishi_aoarashi",
+        () -> new JujishiAoarashi(Jutsu.props(S, JutsuRank.A, U, INU, U, TORI, MI).chakra(56).cooldown(360).pose("cast_ground").ai(5, 26)));
 
     private MokutonPack() {}
 

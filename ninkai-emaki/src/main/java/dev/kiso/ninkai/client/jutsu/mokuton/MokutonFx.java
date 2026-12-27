@@ -6,5 +6,6 @@ public final class MokutonFx {
 
     public static void init() {
         DaijukaiFx.register();
+        JujishiFx.register();
     }
 }

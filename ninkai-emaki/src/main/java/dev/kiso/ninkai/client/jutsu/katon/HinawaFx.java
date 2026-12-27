@@ -143,12 +143,12 @@ final class HinawaFx {
                     float u = j / (float) n;
                     Vec3 w = grip.lerp(out(tip(s, t + (1 - u) * lag, v), v), u), g = grip.lerp(low, u).add(0.05 * Mth.sin(u * 7 - a * 1.6F) * u, 0, 0);
                     w = w.lerp(g, CoreCurve.clamp(hang));
-                    path.add(w, (v ? 0.045F : 0.075F) * (0.85F + 0.15F * u));
+                    path.add(w, (v ? 0.045F : 0.085F) * (0.85F + 0.15F * u));
                 }
                 h.ribbon(rope.frameAt(Mth.frac(a / 9)).heat(1).erode(gone), path);
                 Vec3 q = path.point(n);
                 // 光の輪: 先の火の通った跡。太い炎の帯と、白い芯
-                float wide = (v ? 0.13F : 0.20F) * in * live;
+                float wide = (v ? 0.14F : 0.27F) * in * live;
                 if (wide > 0.01F) {
                     int m = 34;
                     float len = Math.min(6.9F, Math.max(0, t - OTO));

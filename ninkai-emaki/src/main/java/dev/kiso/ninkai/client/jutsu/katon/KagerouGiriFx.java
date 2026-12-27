@@ -48,7 +48,7 @@ final class KagerouGiriFx {
         c.draw(6, (d, t, a) -> {
             Vec3 o = who.getPosition(d.partial());
             float k = CoreCurve.smooth(a / 3) * (1 - CoreCurve.smooth((a - 4) / 2));
-            for (int i = 0; i < 3; i++) d.warpHeat(o.add(0, 0.35 + 0.65 * i, 0), 1.0F + 0.2F * i, 1.5F * k);
+            for (int i = 0; i < 3; i++) d.warpHeat(o.add(0, 0.35 + 0.65 * i, 0), 1.0F + 0.2F * i, 0.34F * k);
             for (int i = 0; i < 7; i++) {
                 float an = i * 0.9F + 0.4F, r = 0.42F + 0.12F * (i % 3);
                 path.clear();
@@ -75,8 +75,8 @@ final class KagerouGiriFx {
         FxPath path = new FxPath();
         c.draw(20, (d, t, a) -> {
             // 逃げ水: 抜け殻の周りと、通った道の低い所が揺れ続ける
-            for (int i = 0; i < 3; i++) d.warpHeat(from.add(0, 0.3 + 0.75 * i + 0.03 * a, 0), 1.2F, 1.6F * (1 - t));
-            for (int i = 1; i <= 5; i++) d.warpHeat(from.lerp(to, i / 6F).add(0, 0.25, 0), 0.9F, 1.0F * (1 - t) * (1 - t));
+            for (int i = 0; i < 3; i++) d.warpHeat(from.add(0, 0.3 + 0.75 * i + 0.03 * a, 0), 1.2F, 0.42F * (1 - t));
+            for (int i = 1; i <= 5; i++) d.warpHeat(from.lerp(to, i / 6F).add(0, 0.25, 0), 0.9F, 0.30F * (1 - t) * (1 - t));
             for (int i = 0; i < 8; i++) {
                 float an = i * 0.785F, r = 0.34F + 0.10F * (i % 3), rise = a * 0.05F;
                 path.clear();
@@ -145,7 +145,7 @@ final class KagerouGiriFx {
         float th = (main ? 21 : no % 2 == 0 ? 38 : -28) * Mth.DEG_TO_RAD, half = (main ? 2.7F : 1.5F) + (e == null ? 0 : e.getBbWidth() * 0.4F), h = e == null ? 0 : e.getBbHeight() * 0.56F;
         Vec3 L = r.scale(Mth.cos(th)).add(0, Mth.sin(th), 0), U = r.scale(-Mth.sin(th)).add(0, Mth.cos(th), 0);
         FxStyle hair = FxStyle.strip().ramp(KAGE).heat(1.05F).glow(0.4F).bloom(0.2F).soft(0), hot = FxStyle.strip().ramp(HI).glow(1).bloom(1).soft(0), star = FxStyle.flare().ramp(HI).heat(1.5F).glow(1).bloom(1).soft(0), core = FxStyle.glow().ramp(HI).heat(1.4F).glow(1).bloom(1).soft(0);
-        FxStyle moon = FxStyle.tile("flame", "noise").uvA(3.2F, 0.8F).scrollA(0.05F, 0.05F).uvB(4, 1.4F).scrollB(0.03F, 0.08F).warp(0.45F).calm(0.45F).ramp(HI).glow(0.4F).bloom(0.9F).edge(0.04F, 0.30F).edgeSoft(0.20F), curtain = Homura.fire(HI, 1.2F, 0.75F, 0.09F).glow(0.25F).bloom(0.8F);
+        FxStyle moon = FxStyle.tile("flame", "noise").uvA(3.2F, 0.8F).scrollA(0.05F, 0.05F).uvB(4, 1.4F).scrollB(0.03F, 0.08F).warp(0.45F).calm(0.45F).ramp(HI).glow(0.4F).bloom(0.9F).edge(0.04F, 0.30F).edgeSoft(0.20F), curtain = Homura.fire(HI, 1.2F, 0.75F, 0.09F).glow(0.25F).bloom(0.8F), kaze = FxStyle.tile("flame", "noise").uvA(2.6F, 0.8F).scrollA(-0.10F, 0.02F).uvB(3.4F, 1.3F).scrollB(-0.14F, 0.03F).warp(0.5F).calm(0.4F).ramp(HI).glow(0.4F).bloom(0.7F).edge(0.12F, 0.32F).edgeSoft(0.25F).soft(0.2F);
         FxPath path = new FxPath();
         float seed = c.rand(0, 20), burst = pre + MOE - YAKE, slide = pre + ZURE - YAKE;
         Vec3[] last = {c.pos.add(0, h, 0)};
@@ -205,8 +205,21 @@ final class KagerouGiriFx {
                 d.billboard(core.alpha(1 - after / 5), o, 1.5F * big, 0);
                 d.billboard(star.alpha(1 - after / 5), o, 3.0F * big * (1 - after / 8), -th * Mth.RAD_TO_DEG);
             }
+            // 火の風: 燃え上がった勢いが、背を向けた術者の両脇を低く抜けていく
+            if (main && after < 13) for (int i = -2; i <= 2; i++) {
+                if (i == 0) continue;
+                float run = 9.5F * CoreCurve.out((after - Math.abs(i) * 0.5F) / 9), tail = 9.5F * CoreCurve.smooth((after - Math.abs(i) * 0.5F - 2) / 10), off = i * 0.62F + Math.signum(i) * 0.35F;
+                if (run <= 0.1F) continue;
+                path.clear();
+                for (int j = 0; j <= 14; j++) {
+                    float v = j / 14F, q = Mth.lerp(v, tail, run);
+                    path.add(o.x + f.x * q + r.x * (off + 0.12 * q * Math.signum(i)) + r.x * 0.12 * Mth.sin(q * 1.6F - a * 0.8F + i), o.y - h * 0.35 + 0.28 * Mth.sin(q * 0.8F + i * 1.7F + seed) + (Math.abs(i) - 1) * 0.55, o.z + f.z * q + r.z * (off + 0.12 * q * Math.signum(i)), (0.17F + 0.05F * Math.abs(i)) * Mth.sin(Mth.PI * (0.06F + 0.92F * v)), 1);
+                }
+                d.ribbon(kaze.heat(1.35F - 0.06F * after).erode(0.05F + 0.95F * CoreCurve.smooth((after - 4) / 9)), path);
+            }
+            d.light(o.add(f.scale(5 * CoreCurve.out(after / 8))), 8 * big, 0xFF8C3C, 2.0F * (1 - burn));
             d.light(o, 13 * big, 0xFF8C3C, 3.4F * (1 - burn) * (0.9F + 0.1F * Mth.sin(a * 2)));
-            d.warpHeat(o.add(0, 0.8 + after * 0.04, 0), 2.0F * big, 1.4F * (1 - burn));
+            d.warpHeat(o.add(0, 0.8 + after * 0.04, 0), 2.0F * big, 0.40F * (1 - burn));
         });
         c.after((int) pre, () -> c.every(4, i -> {
             if (i == 0) return;
@@ -219,7 +232,7 @@ final class KagerouGiriFx {
                 c.emit(FxStyle.spark()).ramp(Homura.SPARKS).glow(1).bloom(1).at(p).dir(U.add(f.scale(1.3)), 34).speed(0.14F, 0.52F).gravity(0.018F).drag(0.94F).bounce(0.35F).life(12, 32).size(0.02F, 0.055F).streak(1.5F).burst(main ? 7 : 3);
             }
             // 舞い上がり、術者の両脇を抜けていく火の粉
-            c.emit("fire_ember").ramp(HI).glow(0.7F).bloom(0.6F).at(last[0]).sphere(1.3F).dir(f.add(0, 0.35, 0), 40).speed(0.08F, 0.26F).lift(0.012F).drag(0.965F).turbulence(0.012F, 0.6F).life(22, 48).size(0.05F, 0.12F).burst(main ? 16 : 6);
+            c.emit("fire_ember").ramp(HI).glow(0.7F).bloom(0.6F).at(last[0]).sphere(1.3F).dir(f.add(0, 0.14, 0), 24).speed(0.16F, 0.55F).lift(0.006F).drag(0.955F).turbulence(0.012F, 0.6F).life(22, 48).size(0.05F, 0.12F).burst(main ? 26 : 8);
             c.emit("smoke_loop").ramp(FxRamp.stops(0F, 0x140A12, 0.5F, 0x46303A, 1F, 0x9A7F80)).lit(0.6F).glow(0).bloom(0).at(last[0].add(0, 0.6, 0)).sphere(0.9F).upward(24).speed(0.02F, 0.07F).lift(0.02F).drag(0.94F).life(26, 44).size(0.25F, 0.55F).sizeCurve(Curve.POP).alpha(0.40F, Curve.HOLD_FADE).rotation(0, 360).randomStart().after(6).burst(6);
             FxScreen.shake(main ? 0.34F : 0.18F, 7, last[0], 26);
         });

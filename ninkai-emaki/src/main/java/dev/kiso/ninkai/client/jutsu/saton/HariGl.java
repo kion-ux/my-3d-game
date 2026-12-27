@@ -72,16 +72,16 @@ final class HariGl {
                 .set("Right", view.m00(), view.m10(), view.m20()).set("Up", view.m01(), view.m11(), view.m21())
                 .set("FogColor", fog).set("FogRange", fogStart, fogEnd).set("ScreenSize", (float) main.width, (float) main.height)
                 .set("Tiles", 1).set("SceneColor", 2).set("SceneDepth", 3).set("LightMap", 5).set("NoiseLayer", (float) FxShared.tileLayer("noise"));
+            // turnOnLightLayer は、いま開いている口へ灯りの絵を結ぶ。先に専用の口を開けておかないと、奥行きの絵が上書きされる
+            GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + 5);
+            Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
+            GlStateManager._bindTexture(RenderSystem.getShaderTexture(2));
             GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + 1);
             GL11C.glBindTexture(GL30C.GL_TEXTURE_2D_ARRAY, FxShared.tiles());
             GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + 2);
             GlStateManager._bindTexture(copy == null ? 0 : copy.getColorTextureId());
             GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + 3);
             GlStateManager._bindTexture(copy == null ? 0 : copy.getDepthTextureId());
-            Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
-            int lm = RenderSystem.getShaderTexture(2);
-            GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + 5);
-            GlStateManager._bindTexture(lm);
             return s;
         }
     }

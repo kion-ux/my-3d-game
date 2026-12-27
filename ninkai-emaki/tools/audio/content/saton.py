@@ -937,3 +937,244 @@ def _(k):
     plates = mix(s, *[(metal(1.8, (98, 131, 147, 110, 175, 165, 196, 123, 220)[i], 5630 + i, .34, .85, 9), .03 + .10 * i + .02 * (i % 3), .55 - .035 * i) for i in range(9)])
     sand = zaa(s, 5650, np.interp(t, [0, .4, 1.4, 2.8, s], [2600, 3000, 1900, 700, 300]), .8) * env(s, (0, 0), (.15, .7), (1.0, .8), (2.6, .2), (s, 0))
     return reverb(drive(crack + dying * .9 + plates + sand, 1.6), 2.4, .22, lo=70, hi=5000)
+
+
+# ---------------------------------------------------------------- 砂絵・払い
+
+@sound('saton.sunae.egaku', ja='五色の砂が絵を描く', en='Five-coloured sand draws a picture', dist=70, dens=2.4)
+def _(k):
+    s = 2.5
+    t = T(s)
+    rate = np.interp(t, [0, .15, 1.2, 2.0, 2.2, s], [100, 700, 1100, 900, 120, 0])
+    base = sara(s, 5700, rate, 1500, 6200, .8) * (1 + .35 * np.sin(2 * np.pi * np.cumsum(np.interp(t, [0, 2.1], [2.2, 6.5])) / SR))
+    # 五つの筆が、線を置くたびに短く鳴く。だんだん速く、内へ近づくほど高く
+    r = np.random.default_rng(5702)
+    x, at = [], .16
+    while at < 2.05:
+        q = at / 2.05
+        f = 520 * 2 ** (q * 1.1) * r.choice([1, 1.122, 1.335, 1.498, 1.682])
+        d = .16 - .07 * q
+        w = bp(noise(d, 5710 + len(x), .2), f * .9, f * 2.6) * swell(d, .4) + sine(glide(d, f, f * 1.12)) * swell(d, .5) * .22
+        x.append((w * .7, at, .55 + .25 * q))
+        at += .15 - .075 * q
+    return drive(base + mix(s, *x), 1.4)
+
+
+@sound('saton.sunae.haru', ja='ぺたんと絵に張り付く', en='Pressed flat into the picture', var=3, dist=40)
+def _(k):
+    s = .6
+    slap = bp(noise(s, 5740 + k, .3), 260, 2600) * hit(s, .001, .030) * 1.5 + thump(s, 210 - 18 * k, 80, .02, .07) * 1.1
+    rub = later(sine(glide(.25, 380 + 40 * k, 620 + 50 * k, .1)) * swell(.25, .4) * .22, .05)
+    return drive(mix(s, (slap, 0, 1), (rub, 0, 1)) + sara(s, 5745 + k, 900 * np.exp(-T(s) / .12), 1500, 6000) * .5, 1.6)
+
+
+@sound('saton.sunae.tsubu', ja='最後の一粒を置く', en='The last grain is set down', dist=48)
+def _(k):
+    s = 1.8
+    ton = modes(.5, 640 * np.array([1, 2.72, 5.1]), [.05, .025, .012], [1, .4, .2], 5750) + thump(.5, 180, 110, .015, .05) * .7
+    return reverb(mix(s, (ton, 0, 1), (sine(320, 1.2) * hit(1.2, .004, .35) * .16, .01, 1)), 1.6, .32, lo=200, hi=5200, pre=.02)
+
+
+@sound('saton.sunae.harau', ja='掌のひと払いで絵が吹き飛ぶ', en='One sweep of the palm blows the picture away', dist=110, dens=2.6)
+def _(k):
+    s = 2.8
+    t = T(s)
+    gust = tvf(noise(s, 5760, .5), 90, np.interp(t, [0, .10, .32, .9, s], [500, 3200, 4600, 1600, 500]), slope=11, res=3) * env(s, (0, 0), (.07, .9), (.30, 1), (.9, .35), (s, 0)) * 1.3
+    slap = bp(noise(s, 5761, .4), 200, 2200) * hit(s, .001, .045) * 1.3 + drive(sine(glide(s, 130, 42, .09)) * hit(s, .001, .22), 1.6) * 1.2
+    sand = sara(s, 5762, np.interp(t, [0, .06, .4, 1.4, s], [200, 1600, 1300, 300, 0]), 1300, 6400, 1.0)
+    # 五色がばらばらの高さで駆け抜ける
+    col = mix(s, *[(tvf(noise(.7, 5770 + i, .3), 300 + 160 * i, np.interp(T(.7), [0, .25, .7], [700 + 300 * i, 1500 + 520 * i, 600 + 200 * i]), slope=16, res=9) * swell(.7, .35), .04 + .06 * i, .5) for i in range(5)])
+    return reverb(drive(gust + slap + sand * .8 + col, 1.5), 1.2, .16, lo=120, hi=5600)
+
+
+# ---------------------------------------------------------------- 砂滝
+
+@sound('saton.taki.ana', ja='空に穴があく', en='A hole opens in the sky', dist=70)
+def _(k):
+    s = 1.6
+    t = T(s)
+    # くびれを指でなぞるような、かすれた硝子の唸り。最後に栓が抜ける
+    suu = bp(noise(s, 5800, .5), 300, 1500) * swell(s, .30, 2.4, 2.0) * .9
+    fue = sine(glide(s, 392, 523, .30)) * swell(s, .34, 2.0, 2.4) * .22 + sine(glide(s, 784.6, 1047, .30)) * swell(s, .30, 2.0, 3.0) * .08
+    pon = later(thump(.5, 520, 170, .02, .05) * .9 + modes(.5, 700 * np.array([1, 2.1]), [.04, .02], [1, .4], 5801) * .4, .22)
+    return reverb(mix(s, (suu + fue, 0, 1), (pon, 0, .8), (sara(s, 5802, np.interp(t, [0, .3, .9, s], [0, 60, 420, 200]), 2200, 6500) * .5, 0, 1)), 1.4, .26, lo=220, hi=5200)
+
+
+@sound('saton.taki.sara', ja='細い砂がこぼれ落ちる', en='A thin thread of sand spills down', dist=48, dens=2.4)
+def _(k):
+    s = 1.3
+    t = T(s)
+    return sara(s, 5810, np.interp(t, [0, .12, .9, s], [0, 900, 1300, 0]), 2000, 6500, 1.1) + bp(noise(s, 5811, .2), 900, 2600) * swell(s, .5, 1.4, 1.4) * .16 * wobble(s, 22, .6, 5812)
+
+
+@sound('saton.taki.futoi', ja='砂の滝が太くなる', en='The sandfall swells', dist=70, dens=2.4)
+def _(k):
+    s = 1.55
+    t = T(s)
+    # 1 秒かけて太り、つまんだように切れる
+    e = np.interp(t, [0, .3, .95, 1.06, 1.2, s], [.10, .45, 1, .9, .06, 0])
+    return drive(zaa(s, 5820, np.interp(t, [0, 1.0, s], [900, 3200, 1800])) * e * 1.2 + sara(s, 5823, 1500 * e, 1500, 6400) * .8, 1.4)
+
+
+@sound('saton.taki.dosa', ja='残りの砂がどさっと落ちる', en='All the rest comes down at once', dist=110, dens=2.6)
+def _(k):
+    s = 2.6
+    t = T(s)
+    body = drive(sine(glide(s, 118, 38, .10)) * hit(s, .002, .34) * 1.6 + thump(s, 190, 58, .04, .20) * 1.2, 1.7)
+    don = bp(noise(s, 5830, .7), 110, 1300) * hit(s, .003, .11) * 1.7
+    zu = zaa(s, 5831, np.interp(t, [0, .08, .6, s], [3400, 2400, 1100, 500])) * env(s, (0, 0), (.02, 1), (.35, .55), (1.3, .16), (s, 0)) * 1.1
+    ato = sara(s, 5834, np.interp(t, [0, .2, .7, 1.8, s], [300, 900, 700, 160, 0]), 1500, 6200) * .8
+    return reverb(drive(body + don + zu + ato, 1.5), 1.0, .14, lo=110, hi=4800)
+
+
+@sound('saton.taki.kuzure', ja='砂の山が崩れて平らになる', en='The heap slumps flat', dist=48, dens=2.4)
+def _(k):
+    s = 1.5
+    t = T(s)
+    return drive(zaa(s, 5840, np.interp(t, [0, .3, s], [1000, 2100, 700])) * swell(s, .25, 1.6, 1.8) + sara(s, 5843, 900 * swell(s, .35, 1.4, 1.4), 1400, 6000) * .8, 1.3)
+
+
+# ---------------------------------------------------------------- 砂の小城
+
+def koe(s, f, seed, a=(720, 1250), hosoku=.5):
+    """指ほどの兵の声: 高く短い母音。a=響きの山"""
+    x = saw(f * (1 + .02 * np.sin(2 * np.pi * 7 * T(s) + seed)), seed=seed) * .5
+    return (peak(peak(bp(x, 500, 4200), a[0] * 1.9, 5, 5), a[1] * 1.9, 6, 4)) * hosoku
+
+
+@sound('saton.shiro.oke', ja='砂を桶に固める', en='Sand is patted into a pail', dist=40)
+def _(k):
+    s = .95
+    pata = lambda i: drive(bp(noise(.2, 5850 + i, .3), 240, 2200) * hit(.2, .001, .022) * 1.4 + thump(.2, 300 - 14 * i, 170, .010, .022) * .45, 1.5)
+    gyu = bp(noise(.3, 5855, .3), 420, 2400) * swell(.3, .6) * wobble(.3, 95, .85, 5856) * .9
+    return mix(s, (pata(0), .18, .8), (pata(1), .28, .85), (pata(2), .38, .9), (gyu, .52, 1), (sara(s, 5857, np.interp(T(s), [0, .15, .5, s], [900, 500, 120, 0]), 1500, 6000) * .5, 0, 1))
+
+
+@sound('saton.shiro.nuku', ja='すぽん、と城が抜ける', en='Pop, out comes the castle', dist=48)
+def _(k):
+    s = 1.2
+    pon = sine(glide(.3, 190, 620, .035)) * hit(.3, .002, .060) * 1.3 + bp(noise(.3, 5860, .4), 300, 1800) * hit(.3, .002, .03) * .8
+    # 塔が下から順に、ぽこ、ぽこ、ぽこ
+    poko = [(thump(.25, 300 * 1.19 ** i, 130 * 1.15 ** i, .015, .045) * .8 + sine(420 * 1.19 ** i, .25) * hit(.25, .002, .035) * .3, .10 + .085 * i, .8) for i in range(5)]
+    return reverb(mix(s, (pon, 0, 1), *poko, (sara(s, 5861, 700 * np.exp(-T(s) / .25), 1500, 6000) * .5, 0, 1)), .5, .12)
+
+
+@sound('saton.shiro.taiko', ja='小さな陣太鼓と、わらわら出てくる足音', en='A tiny war drum and thirty pairs of tiny feet', dist=48)
+def _(k):
+    s = 2.6
+    don = lambda f: modes(.4, f * np.array([1, 1.59, 2.14, 2.65]), [.09, .05, .03, .02], [1, .5, .35, .2], 5870, bend=.12, bend_tau=.02) + bp(noise(.4, 5871, .2), 900, 3200) * hit(.4, .001, .008) * .4
+    beat = [(don(330 if i % 4 else 262), q, .9 if i % 4 == 0 else .55) for i, q in enumerate((0, .30, .45, .60, .90, 1.20, 1.50, 1.65, 1.80, 2.10))]
+    r = np.random.default_rng(5872)
+    ashi = [(bp(noise(.04, 5880 + i, .2), 900, 3800) * hit(.04, .001, .006), .05 + 2.1 * r.random(), .16 + .14 * r.random()) for i in range(70)]
+    return reverb(mix(s, *beat, *ashi), .5, .10)
+
+
+@sound('saton.shiro.yumi', ja='小さな弓の一斉射', en='A volley from tiny bows', dist=48)
+def _(k):
+    s = 1.15
+    r = np.random.default_rng(5890)
+    ei = koe(.13, glide(.13, 820, 1040, .05), 5891) * env(.13, (0, 0), (.015, 1), (.09, .7), (.13, 0))
+    tsuru = [(pluck(r.uniform(620, 900), .22, .985, .7, .2, 5892 + i) * .55, .45 + r.random() * .05, .5) for i in range(9)]
+    hyuu = [(bp(noise(.28, 5905 + i, .1), 2200, 4800) * swell(.28, .4) * .35, .48 + r.random() * .05, .5) for i in range(5)]
+    ata = [(bp(noise(.05, 5912 + i, .3), 700, 3200) * hit(.05, .001, .008) * .8, .74 + r.random() * .08, .5) for i in range(10)]
+    return mix(s, (ei, .22, .55), *tsuru, *hyuu, *ata)
+
+
+@sound('saton.shiro.toki', ja='小さな鬨の声で駆け出す', en='A very small war cry', dist=48)
+def _(k):
+    s = 1.5
+    r = np.random.default_rng(5920)
+    wa = []
+    for i in range(12):
+        d, f = r.uniform(.75, 1.05), r.uniform(560, 900)
+        wa.append((koe(d, glide(d, f * .82, f * 1.12, .16), 5921 + i, (r.uniform(700, 860), r.uniform(1150, 1400))) * env(d, (0, 0), (.05, 1), (d * .6, .8), (d, 0)) * wobble(d, 9, .25, 5940 + i), r.uniform(0, .12), .22))
+    ashi = [(bp(noise(.04, 5960 + i, .2), 900, 3800) * hit(.04, .001, .006), .25 + 1.1 * r.random(), .3 * r.random() + .1) for i in range(60)]
+    return mix(s, *wa, *ashi)
+
+
+@sound('saton.shiro.tsutsuku', ja='足首をちくちく突かれる', en='Ankles are being poked', var=3, dist=32)
+def _(k):
+    s = .38
+    r = np.random.default_rng(5970 + k)
+    p = [(bp(noise(.05, 5975 + 10 * k + i, .3), 800, 3600) * hit(.05, .001, .007) + thump(.05, 520, 380, .006, .008) * .18, .028 * i + .012 * r.random() * (i > 0), .45 + .3 * r.random()) for i in range(7)]
+    e = koe(.09, glide(.09, 900 + 60 * k, 1120 + 60 * k, .03), 5978 + k) * hit(.09, .008, .04)
+    return mix(s, *p, (e, .04, .4), (e, .16, .3))
+
+
+@sound('saton.shiro.nawa', ja='縄を張って、せえの', en='A rope is stretched: heave!', dist=48)
+def _(k):
+    s = 2.3
+    r = np.random.default_rng(5980)
+    ashi = [(bp(noise(.04, 5981 + i, .2), 900, 3800) * hit(.04, .001, .006), r.random() * 1.0, .12 + .12 * r.random()) for i in range(34)]
+    kui = bp(noise(.35, 6020, .3), 380, 2000) * swell(.35, .8) * wobble(.35, 40, .9, 6021) * .8
+    see = mix(.5, *[(koe(.22, glide(.22, f, f * 1.05, .1), 6022 + i) * env(.22, (0, 0), (.03, 1), (.16, .8), (.22, 0)), .01 * i, .3) for i, f in enumerate((640, 720, 810))])
+    no = mix(.5, *[(koe(.20, glide(.20, f * 1.3, f, .05), 6026 + i) * env(.20, (0, 0), (.01, 1), (.10, .6), (.20, 0)), .008 * i, .34) for i, f in enumerate((640, 720, 810))])
+    korin = drive(thump(.7, 170, 62, .03, .14) * 1.3 + bp(noise(.7, 6030, .5), 200, 1500) * hit(.7, .002, .06) * 1.1, 1.5)
+    return mix(s, *ashi, (kui, 1.12, .8), (see, 1.10, 1), (no, 1.46, 1), (korin, 1.66, 1), (sara(.6, 6031, 700 * np.exp(-T(.6) / .15), 1500, 6000) * .5, 1.66, 1))
+
+
+@sound('saton.shiro.banzai', ja='ちいさな万歳', en='A tiny cheer', dist=48)
+def _(k):
+    s = 1.9
+    r = np.random.default_rng(6040)
+    x = []
+    for q in (0, .56, 1.12):
+        for i in range(7):
+            f = r.uniform(620, 980)
+            a = koe(.17, glide(.17, f, f * 1.03, .1), 6041 + i, (780, 1300)) * env(.17, (0, 0), (.02, 1), (.12, .8), (.17, 0))
+            b = koe(.24, glide(.24, f * 1.34, f * 1.12, .12), 6050 + i, (820, 1500)) * env(.24, (0, 0), (.02, 1), (.14, .8), (.24, 0))
+            x += [(a, q + r.uniform(0, .03), .24), (b, q + .19 + r.uniform(0, .03), .28)]
+    return mix(s, *x)
+
+
+@sound('saton.shiro.tataku', ja='砂の城が叩かれる', en='The sandcastle is struck', var=2, dist=40)
+def _(k):
+    s = .8
+    return drive(thump(s, 180 - 16 * k, 72, .025, .09) * 1.2 + bp(noise(s, 6060 + k, .4), 260, 1900) * hit(s, .002, .05) * 1.2 + sara(s, 6063 + k, 900 * np.exp(-T(s) / .2), 1500, 6000) * .8, 1.5)
+
+
+@sound('saton.shiro.kuzure', ja='波が来て、城が砂に戻る', en='A wave comes, and the castle is sand again', dist=70, dens=2.4)
+def _(k):
+    s = 3.0
+    t = T(s)
+    # 寄せて、覆って、引いていく
+    yose = tvf(noise(s, 6070, .6), 120, np.interp(t, [0, .6, 1.0, 2.0, s], [500, 1500, 3000, 1200, 500]), slope=13, res=3) * env(s, (0, 0), (.7, .6), (1.0, 1), (1.6, .5), (2.4, .2), (s, 0))
+    kowareru = later(thump(.6, 150, 60, .05, .14) * .8 + bp(noise(.6, 6071, .5), 200, 1400) * hit(.6, .006, .10) * .7, .55)
+    hiku = sara(s, 6072, np.interp(t, [0, .8, 1.3, 2.4, s], [100, 700, 1100, 500, 0]), 1700, 6400) * .8
+    return reverb(drive(mix(s, (yose * 1.2, 0, 1), (kowareru, 0, 1), (hiku, 0, 1)), 1.3), .9, .12, lo=140, hi=5000)
+
+
+# ---------------------------------------------------------------- 砂蜥蜴
+
+@sound('saton.tokage.kuzureru', ja='体がさらりと崩れて走り出す', en='A body slips into sand and scurries off', dist=48)
+def _(k):
+    s = 1.15
+    t = T(s)
+    kuzu = sara(s, 6080, np.interp(t, [0, .05, .22, .5, s], [200, 1700, 700, 250, 0]), 1500, 6400, 1.1) + bp(noise(s, 6081, .4), 260, 1500) * hit(s, .012, .06) * .8
+    # 四つ足が、砂を細かく掻いて遠ざかる
+    ashi = [(bp(noise(.06, 6082 + i, .25), 500 + 60 * (i % 4), 3000) * hit(.06, .002, .012) + thump(.06, 260, 150, .01, .015) * .4, .15 + .040 * i, .85 - .035 * i) for i in range(13)]
+    return mix(s, (kuzu, 0, 1), *ashi)
+
+
+@sound('saton.tokage.modoru', ja='砂が立って人に戻る', en='The sand stands up as a person again', dist=48)
+def _(k):
+    s = .9
+    t = T(s)
+    up = tvf(noise(s, 6100, .4), 200, np.interp(t, [0, .28, .4, s], [600, 3000, 1500, 600]), slope=13, res=6) * env(s, (0, 0), (.24, 1), (.34, .4), (.6, 0), (s, 0))
+    return drive(mix(s, (up + sara(s, 6101, np.interp(t, [0, .25, .5, s], [300, 1200, 300, 0]), 1500, 6200) * .7, 0, 1), (thump(.3, 210, 96, .02, .05), .27, .8)), 1.4)
+
+
+@sound('saton.tokage.haneru', ja='切れた尾がぴちぴち跳ねる', en='The shed tail thrashes about', var=3, dist=32)
+def _(k):
+    s = .42
+    r = np.random.default_rng(6110 + k)
+    p = [(drive(bp(noise(.07, 6112 + 8 * k + i, .3), 420, 2600) * hit(.07, .001, .014) * 1.5 + thump(.07, 360 - 20 * i, 200, .008, .012) * .35, 1.4), .085 * i + .02 * r.random() * (i > 0), .95 - .16 * i) for i in range(4)]
+    return mix(s, *p, (sara(s, 6118 + k, 500 * np.exp(-T(s) / .12), 1700, 6000) * .5, 0, 1))
+
+
+@sound('saton.tokage.wa', ja='砂の輪が足を締める', en='A ring of sand closes on the ankles', dist=40)
+def _(k):
+    s = .8
+    shu = tvf(noise(.26, 6120, .3), 300, glide(.26, 900, 3400, .08), slope=14, res=8) * swell(.26, .7) * 1.0
+    gyu = bp(noise(s, 6121, .3), 360, 2300) * env(s, (0, 0), (.02, 1), (.16, .5), (.34, 0), (s, 0)) * wobble(s, 88, .85, 6122) * 1.4
+    return mix(s, (shu, 0, 1), (drive(gyu * 1.4 + thump(s, 230, 120, .015, .035) * .55, 1.5), .16, 1))

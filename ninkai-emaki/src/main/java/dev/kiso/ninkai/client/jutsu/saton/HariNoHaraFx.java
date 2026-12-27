@@ -255,9 +255,9 @@ final class HariNoHaraFx {
         FxStyle shibori = FxStyle.ring(0.86F, 0.10F).ramp(FxRamp.stops(0F, 0xBFE8D8, 0.5F, 0xFFF2C8, 1F, 0xFFFFFF)).glow(1).bloom(0.8F), nijimi = FxStyle.glow().ramp(FxRamp.WHITE).glow(1).bloom(0.5F);
         c.draw(ATSUME - 2, HARI - ATSUME + 2, (d, t, age) -> {
             float q = Mth.lerp(CoreCurve.in(t), (float) HIROSA * 0.95F, 0.6F);
-            d.decal(shibori.alpha(0.35F + 0.6F * t), b.yuka(0, 0, 0), q, age * 2, 4);
-            d.decal(shibori.alpha(0.25F + 0.5F * t), b.yuka(0, 0, 0), q * 0.62F, -age * 3, 4);
-            d.decal(nijimi.alpha(0.20F + 0.6F * t * t), b.yuka(0, 0, 0), q * 1.1F, 0, 4);
+            d.decal(shibori.alpha(0.35F + 0.4F * t), b.yuka(0, 0, 0), q, age * 2, 4);
+            d.decal(shibori.alpha(0.22F + 0.3F * t), b.yuka(0, 0, 0), q * 0.62F, -age * 3, 4);
+            d.decal(nijimi.alpha(0.06F + 0.30F * t * t * t), b.yuka(0, 0, 0), q * 0.8F, 0, 4);
         });
         c.draw(HARI, NUI + 5, (d, t, a) -> {
             float age = a + HARI, thin = 1 - smooth((age - HARI - NUI) / 5F), hit = CoreCurve.out(a / 3F);
@@ -426,9 +426,12 @@ final class HariNoHaraFx {
                 double x = Math.sin(a) * q + (h1 - 0.5) * 0.7, z = Math.cos(a) * q + (h2 - 0.5) * 0.7, path = Math.abs(x - 1.8 * Math.sin(z * 0.28));
                 if (z < 6 && path < 0.55 + 0.4 * h3) continue;
                 if (Math.hypot(x, z + b.far) < 1.7) continue;
+                // 花を折る手もとを撮る所（右の前）は、丈の低い草だけにする
+                boolean temoto = x > -1.2 && x < 3.4 && z + b.far > 0 && z + b.far < 4.2;
+                if (temoto && h1 < 0.6F) continue;
                 float flower = SunaNami.hash(i * 5 + 7) + 0.25F * Mth.sin((float) (x * 0.5 + z * 0.37));
                 int s = flower > 0.86F ? 2 : flower > 0.58F ? 1 : 0;
-                put(c, out[s], x, z, s == 0 ? 0.70F + 0.75F * h3 : 0.72F + 0.62F * h3, 0.10F, i + 40, false);
+                put(c, out[temoto ? 0 : s], x, z, temoto ? 0.30F + 0.15F * h3 : s == 0 ? 0.70F + 0.75F * h3 : 0.72F + 0.62F * h3, 0.10F, i + 40, false);
             }
             // 折り取られる一輪と、その隣の花
             put(c, out[1], 0.10, -b.far + 0.95, 0.80F, 0.02F, 990, false);
@@ -468,10 +471,11 @@ final class HariNoHaraFx {
         @Override
         public void floor(HariGl.Frame f) {
             float age = f.age(born);
-            if (age < HARI - 6 || age > HAJIKU + 60) return;
+            if (age < 1 || age > OWARI + 24) return;
             FxShader s = set(f, age, "YUKA");
             if (s == null) return;
-            s.set("Mae", (float) b.f.x, (float) b.f.z).set("Shizumu", smooth((age - HAJIKU - 40) / 20F));
+            s.set("Mae", (float) b.f.x, (float) b.f.z).set("Shizumu", smooth((age - HAJIKU - 40) / 20F))
+                .set("Michi", (float) (b.at.y - Math.floor(b.at.y)), smooth((OWARI + 24 - age) / 6F));
             hako.draw();
         }
 
@@ -514,7 +518,7 @@ final class HariNoHaraFx {
         // 二: 術者の背から見上げる。砂鉄の蓮が空いっぱいに開く
         l.cut(ATSUME + 1 - HIRAKU).from(l.me(1.5, 0.45, -3.4)).to(l.me(2.0, 0.40, -5.2)).look(CutList.at(b.on(0, -3, 12 + 9 * h))).lookTo(CutList.at(b.on(0, -2, 10 + 13 * h))).roll(6, -3).fov(0.18F, 0.30F).wipe(Sakuga.Wipe.SUMI, 7, 0x10131A);
         // 三: 鏡の高さから真下。白い原と、小さな人。針が落ちる
-        l.cut(13).from(CutList.at(b.on(3, -5, 7 + 25 * h))).to(CutList.at(b.on(2, -4, 5 + 23 * h))).look(CutList.at(b.on(0, -1.5, 0))).lookTo(CutList.at(b.at)).roll(-14, -6).fov(0.10F, 0.02F).free();
+        l.cut(13).from(CutList.at(b.on(7, -8, 5 + 22 * h))).to(CutList.at(b.on(6, -7, 3 + 19 * h))).look(CutList.at(b.on(0, -1.5, 0))).lookTo(CutList.at(b.at)).roll(-14, -6).fov(0.10F, 0.02F).free();
         // 四: 地面すれすれ。針がこちらへ走り、後ろから硝子が芽吹く
         l.cut(19).from(CutList.at(b.yuka(4.2, 5.4, 0.42))).to(CutList.at(b.yuka(7.0, 8.6, 0.60))).look(CutList.at(b.yuka(0.3, 0, 0.9))).lookTo(CutList.at(b.yuka(0, 0.5, 1.6))).roll(4, -2).fov(0.10F, 0.18F).free().wipe(Sakuga.Wipe.KIRI, 5, 0xFFF4D8);
         // 五: 育つ木々の間を、後ろへ引きながら昇る
@@ -524,10 +528,10 @@ final class HariNoHaraFx {
         // 七: 一輪を折る。花の高さで
         l.cut(18).from(l.me(1.9, 0.62, 2.5)).to(l.me(1.55, 0.75, 2.1)).look(l.me(0.15, 0.75, 0.5)).lookTo(l.me(0.1, 1.15, 0.4)).roll(3, 0).fov(-0.04F, -0.12F);
         // 八: 指と花。向こうに沈む日。ここで止まる
-        l.cut(HAJIKU + 4 - ORU - 18).from(l.me(0.42, 1.36, -0.02)).to(l.me(0.34, 1.40, 0.06)).look(l.me(0.05, 1.42, 1.0)).roll(-4, 0).fov(-0.06F, -0.16F);
+        l.cut(HAJIKU + 4 - ORU - 18).from(l.me(0.82, 1.66, -0.95)).to(l.me(0.70, 1.62, -0.72)).look(l.me(0.16, 1.40, 1.0)).roll(-4, 0).fov(-0.10F, -0.20F);
         // 九: 砕けていく波を、横から追いかける
         int s = l.side(b.at, 13, 3, 0, b.on(0, 6, 1));
-        l.cut(18).from(CutList.at(b.yuka(s * 12.5, -9.5, 1.5))).to(CutList.at(b.yuka(s * 13.5, 10, 2.0))).look(CutList.at(b.yuka(0, -5, 1.4))).lookTo(CutList.at(b.yuka(-s * 2, 15, 2.6))).ease(CutList::linear).roll(3 * s, -3 * s).fov(0.16F, 0.20F).free().wipe(Sakuga.Wipe.YABURE, 6, 0xFFF1DC);
+        l.cut(18).from(CutList.at(b.yuka(s * 11.5, -9.5, 2.2))).to(CutList.at(b.yuka(s * 12.0, 10, 2.8))).look(CutList.at(b.yuka(0, -5, 1.4))).lookTo(CutList.at(b.yuka(-s * 2, 15, 2.6))).ease(CutList::linear).roll(3 * s, -3 * s).fov(0.16F, 0.20F).free().wipe(Sakuga.Wipe.YABURE, 6, 0xFFF1DC);
         // 十: 割れた日を背に、光の雨
         l.cut(OWARI - 18 - HAJIKU - 22).from(l.me(-2.2, 0.35, -3.6)).to(l.me(-1.6, 0.30, -4.6)).look(CutList.at(b.on(1, 6, 6.5))).lookTo(CutList.at(b.on(0, 4, 5.0))).fov(0.20F, 0.24F).ease(CutList::linear).wipe(Sakuga.Wipe.HIKARI, 6, 0xFFE6C0);
         // 十一: 残心。足もとに、一輪だけ

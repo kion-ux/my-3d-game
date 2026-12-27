@@ -15,9 +15,14 @@ import dev.kiso.ninkai.jutsu.pack.saton.Ryuusa;
 import dev.kiso.ninkai.jutsu.pack.saton.Sarekidan;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaByoubu;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaKashiwade;
+import dev.kiso.ninkai.jutsu.pack.saton.SunaTokage;
+import dev.kiso.ninkai.jutsu.pack.saton.Sunadaki;
+import dev.kiso.ninkai.jutsu.pack.saton.Sunae;
+import dev.kiso.ninkai.jutsu.pack.saton.Sunanoshiro;
 import dev.kiso.ninkai.jutsu.pack.saton.Sunaho;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaKyojin;
 import dev.kiso.ninkai.jutsu.pack.saton.SunaTsunami;
+import dev.kiso.ninkai.jutsu.pack.saton.Tsurigane;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -57,6 +62,21 @@ public final class SatonPack {
 
     public static final DeferredHolder<Jutsu, HariNoHara> HARI_NO_HARA = NkJutsu.register(S, "hari_no_hara",
         () -> new HariNoHara(Jutsu.props(S, JutsuRank.S, GASSHO, UMA, TORI, I, UMA, MI, HITSUJI).chakra(96).cooldown(1300).pose("jutsu_hari_no_hara").ai(5, 32)));
+
+    public static final DeferredHolder<Jutsu, Tsurigane> TSURIGANE = NkJutsu.register(S, "tsurigane",
+        () -> new Tsurigane(Jutsu.props(S, JutsuRank.A, SARU, INU, UMA, TORI, HITSUJI).chakra(56).cooldown(460).pose("jutsu_tsurigane").ai(3, 18)));
+
+    public static final DeferredHolder<Jutsu, Sunae> SUNAE = NkJutsu.register(S, "sunae",
+        () -> new Sunae(Jutsu.props(S, JutsuRank.B, TORI, U, UMA, HITSUJI).chakra(38).cooldown(220).pose("jutsu_sunae").ai(2, 16)));
+
+    public static final DeferredHolder<Jutsu, Sunadaki> SUNADAKI = NkJutsu.register(S, "sunadaki",
+        () -> new Sunadaki(Jutsu.props(S, JutsuRank.C, NE, TORI, HITSUJI).chakra(26).cooldown(120).pose("jutsu_sunadaki").ai(3, 20)));
+
+    public static final DeferredHolder<Jutsu, Sunanoshiro> SUNANOSHIRO = NkJutsu.register(S, "sunanoshiro",
+        () -> new Sunanoshiro(Jutsu.props(S, JutsuRank.C, USHI, TORI, HITSUJI).chakra(26).cooldown(180).pose("jutsu_sunanoshiro").ai(0, 18)));
+
+    public static final DeferredHolder<Jutsu, SunaTokage> SUNA_TOKAGE = NkJutsu.register(S, "suna_tokage",
+        () -> new SunaTokage(Jutsu.props(S, JutsuRank.D, UMA, HITSUJI).chakra(14).cooldown(70).pose("jutsu_suna_tokage").ai(0, 10)));
 
     private SatonPack() {}
 

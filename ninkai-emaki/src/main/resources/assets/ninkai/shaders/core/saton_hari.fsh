@@ -32,6 +32,7 @@ uniform mat4 Inv;
 uniform vec3 Off;
 uniform vec2 Mae;       // 術者の正面（xz）
 uniform float Shizumu;  // 1=床が消える
+uniform vec2 Michi;     // 原点の高さの端数, 白く見せる濃さ。わずかに低い土の道を砂の色へ
 
 float tokeru(vec2 q) {
     float r = length(q) / 20.0, th = atan(q.x, q.y) / 6.2831853;
@@ -56,7 +57,9 @@ void main() {
     vec3 base = texelFetch(SceneColor, ivec2(gl_FragCoord.xy), 0).rgb;
     // 線が来る直前、照り返しで砂が染まる
     float near = smoothstep(-5.0, 0.0, t);
-    if (near <= 0.0) discard;
+    float michi = step(abs(fract(p.y + Michi.x) - 0.9375), 0.012) * step(0.9, n.y) * smoothstep(0.0, 1.5, Age - r / 1.3) * Michi.y;
+    if (near <= 0.0 && michi <= 0.0) discard;
+    base = mix(base, vec3(0.90, 0.885, 0.87) * (0.35 + 0.65 * dot(base, vec3(0.30, 0.59, 0.11)) / 0.46), michi);
     vec3 col = base + hot(0.45) * near * near * 0.35 * (1.0 - step(0.0, t));
     float hit = Age - Oto.z - length(p.xz - Oto.xy) / Oto.w;
     if (t > 0.0) {

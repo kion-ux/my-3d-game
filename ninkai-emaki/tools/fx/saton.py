@@ -565,7 +565,249 @@ def kane_nawa():
     grey('kane_nawa', np.floor(np.clip(g, 0, 1) * 9) / 9)
 
 
-ALL = dict(kane_mon=kane_mon, kane_nawa=kane_nawa, satetsu=satetsu, jikai_ban=jikai_ban, ho=ho, mode_icons=mode_icons, byoubu=byoubu, hane=hane, tegata=tegata, karesansui=karesansui, sunanami=sunanami, sunazume=sunazume, hari_kakera=hari_kakera, hari_hikari=hari_hikari, hari_hibi=hari_hibi, hari_hana=hari_hana)
+# ---------------------------------------------------------------- 砂絵・払い
+E_AO, E_SHU, E_KI, E_SHIRO, E_SUMI, E_SHITA = '2f7f88', 'cc4630', 'e9b23c', 'f6ecd6', '37284a', 'd9c39a'
+
+
+class Suna:
+    """円い砂絵。中心 0、半径 1 の座標で描く。色を重ね、縁に下地の細い線を残す"""
+
+    def __init__(self, S=320, k=4):
+        from PIL import ImageDraw
+        self.S, self.n = S, S * k
+        self.im = Image.new('RGBA', (self.n, self.n), (0, 0, 0, 0))
+        self.d = ImageDraw.Draw(self.im)
+
+    def p(self, q):
+        return [((x * .985 + 1) * self.n / 2, (y * .985 + 1) * self.n / 2) for x, y in q]
+
+    @staticmethod
+    def c(h):
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+
+    def disc(self, x, y, r, col):
+        self.poly([(x + r * math.cos(a), y + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 72)], col)
+
+    def poly(self, q, col, line=None, w=.008):
+        self.d.polygon(self.p(q), fill=self.c(col))
+        if line:
+            self.line(list(q) + [q[0]], line, w)
+
+    def line(self, q, col, w):
+        """w が列なら先細りの線"""
+        q = np.array(q, float)
+        z = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
+        t = np.linspace(0, z[-1], max(2, int(z[-1] / .004)))
+        q = np.stack([np.interp(t, z, q[:, 0]), np.interp(t, z, q[:, 1])], 1)
+        ws = np.interp(np.linspace(0, 1, len(q)), np.linspace(0, 1, np.size(w)), np.atleast_1d(w))
+        for (x, y), r in zip(q, ws):
+            a, b = self.p([(x - r / 2, y - r / 2), (x + r / 2, y + r / 2)])
+            self.d.ellipse([a, b], fill=self.c(col))
+        if np.ptp(ws) < 1e-6:
+            self.d.line(self.p(q), fill=self.c(col), width=max(1, int(ws[0] * self.n / 2)))
+
+    def turn(self, n, f, off=0.0):
+        """同じ形を n 回まわして描く。f(R) は点の列を回す関数を受け取る"""
+        for i in range(n):
+            a = 2 * math.pi * (i + off) / n
+            f(lambda q, a=a: [(x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)) for x, y in q], i)
+
+    def save(self, name, seed):
+        S = self.S
+        t = np.asarray(self.im.resize((S, S), Image.NEAREST)).astype(float)
+        r = np.random.default_rng(seed)
+        # 砂の粒: 一粒ごとの明暗と、隣の色がわずかに混じる縁
+        dx, dy = r.integers(-1, 2, (S, S)) * (r.random((S, S)) < .34), r.integers(-1, 2, (S, S)) * (r.random((S, S)) < .34)
+        Y, X = np.mgrid[0:S, 0:S]
+        t = t[np.clip(Y + dy, 0, S - 1), np.clip(X + dx, 0, S - 1)]
+        g = 1 + (r.random((S, S)) - .5) * .20 + (fbm(X * .10, Y * .10, seed, 3) - .5) * .22
+        t[..., :3] = np.clip(t[..., :3] * g[..., None], 0, 255)
+        t[..., 3] = np.where(t[..., 3] > 128, 255, 0)
+        Image.fromarray(t.astype(np.uint8), 'RGBA').quantize(64, method=Image.Quantize.FASTOCTREE).save(os.path.join(TEX, name + '.png'), optimize=True)
+
+
+def arc(x, y, r, a0, a1, n=24, sy=1.0):
+    return [(x + r * math.cos(a), y + r * sy * math.sin(a)) for a in np.linspace(math.radians(a0), math.radians(a1), n)]
+
+
+def bez(*q, n=26):
+    q = [np.array(v, float) for v in q]
+    out = []
+    for t in np.linspace(0, 1, n):
+        w = q
+        while len(w) > 1:
+            w = [a + (b - a) * t for a, b in zip(w, w[1:])]
+        out.append(tuple(w[0]))
+    return out
+
+
+def fuchi(e, a, b, c, n):
+    """共通の外周。色の組と山の数を変える"""
+    e.disc(0, 0, 1.0, E_SUMI)
+    e.disc(0, 0, .975, a)
+    e.turn(n, lambda R, i: e.poly(R([(.975, 0), (.90, .045), (.86, 0), (.90, -.045)]), b, E_SHIRO, .006))
+    e.turn(n, lambda R, i: e.disc(*R([(.945, 0)])[0], .013, c), .5)
+    e.disc(0, 0, .845, E_SHIRO)
+    e.disc(0, 0, .83, E_SUMI)
+    e.disc(0, 0, .815, E_SHITA)
+
+
+def sunae():
+    """五色の砂の円い絵 4 種（1 画素 = 5cm）"""
+    os.makedirs(TEX, exist_ok=True)
+    # 一: 尾の長い鳥が三羽、風の渦を追う
+    e = Suna()
+    fuchi(e, E_AO, E_KI, E_SHU, 36)
+    e.disc(0, 0, .80, 'e7d3a8')
+    e.turn(12, lambda R, i: e.line(R(bez((.10, 0), (.40, .10), (.55, .40), (.60, .52))), E_AO if i % 2 else E_SHIRO, [.05, .03, .006]))
+
+    def tori(R, i):
+        body, wing = (E_SHU, E_KI, E_SUMI)[i], (E_KI, E_AO, E_SHU)[i]
+        for k, (b, w) in enumerate(((.10, .07), (.0, .06), (-.10, .05))):           # 長い尾
+            q = bez((-.02, -.52), (-.26, -.60 - b * .5), (-.46, -.44 - b), (-.62, -.12 - b * 1.6))
+            e.line(R(q), E_SHIRO, [w + .02, w * .8 + .02, .03])
+            e.line(R(q), wing if k == 1 else body, [w, w * .8, .012])
+            e.disc(*R([q[-1]])[0], .032, E_SHIRO)
+            e.disc(*R([q[-1]])[0], .022, body)
+        for s, L in ((-1, .30), (1, .36)):                                          # 翼: 羽根を一枚ずつ
+            for j in range(6):
+                a = math.radians(-100 * s + s * -14 * j if s > 0 else 78 + 13 * j)
+                r0, l = (.10 + .012 * j), L * (1 - .10 * j)
+                x, y = .06 - .03 * j, -.53
+                tip = (x + l * math.cos(a), y + l * math.sin(a) * .8)
+                e.line(R(bez((x, y), ((x + tip[0]) / 2 + .03, (y + tip[1]) / 2), tip)), E_SHIRO, [.05, .066, .012])
+                e.line(R(bez((x, y), ((x + tip[0]) / 2 + .03, (y + tip[1]) / 2), tip)), wing if j % 2 else body, [.035, .050, .004])
+        e.line(R(bez((-.10, -.52), (.06, -.60), (.20, -.54), (.27, -.46))), E_SHIRO, [.05, .13, .10, .07])
+        e.line(R(bez((-.10, -.52), (.06, -.60), (.20, -.54), (.27, -.46))), body, [.03, .11, .08, .055])
+        e.poly(R([(.27, -.475), (.345, -.415), (.262, -.432)]), E_KI, E_SUMI, .005)
+        e.disc(*R([(.262, -.466)])[0], .012, E_SHIRO)
+        for k in range(3):                                                          # 冠羽
+            e.line(R(bez((.25, -.49), (.23 - .03 * k, -.56), (.17 - .05 * k, -.585))), wing, [.012, .016, .010])
+    e.turn(3, tori)
+    e.disc(0, 0, .185, E_SHIRO)
+    e.disc(0, 0, .17, E_SUMI)
+    e.turn(5, lambda R, i: e.line(R(bez((.0, 0), (.08, .02), (.13, .07), (.11, .13))), (E_KI, E_SHU, E_SHIRO, E_AO, E_KI)[i], [.05, .035, .012]))
+    e.save('sunae_tori', 91)
+
+    # 二: 波が八方から巻き、間に小舟と月
+    e = Suna()
+    fuchi(e, E_SUMI, E_AO, E_KI, 28)
+    e.disc(0, 0, .80, E_KI)
+    e.disc(0, 0, .74, 'f0d9a0')
+
+    def nami(R0, W, H, body, suji, n, off):
+        """外から内へ立つ波の輪。W=幅（周に沿う） H=高さ（中心へ向かう）"""
+        def at(q):
+            return [((R0 - v * H) * math.cos(u * W / R0), (R0 - v * H) * math.sin(u * W / R0)) for u, v in q]
+        back = bez((-.62, -.10), (-.20, .05), (-.02, .62), (.10, 1.0), (.42, 1.02), n=30)
+        curl = bez((.42, 1.02), (.74, 1.00), (.80, .62), (.54, .58), (.46, .74), n=22)
+        face = bez((.50, .66), (.22, .70), (.16, .30), (.50, -.02), (.78, -.10), n=26)
+
+        def f(R, i):
+            e.poly(R(at(back + curl[:12] + face)), body)
+            for k in range(3):
+                q = [(x + .10 * (k + 1), y - .16 * (k + 1)) for x, y in back[6:27 - 3 * k]]
+                e.line(R(at(q)), suji if k % 2 else E_SHIRO, [.004, .013, .005])
+            e.line(R(at(back + curl)), E_SHIRO, [.010, .030, .042, .034, .014])
+            e.line(R(at(face)), E_SUMI, [.010, .012, .004])
+            for x, y, r in ((.62, 1.20, .016), (.84, 1.02, .013), (.90, .78, .010), (.40, 1.26, .011)):
+                e.disc(*R(at([(x, y)]))[0], r + .006, E_SUMI)
+                e.disc(*R(at([(x, y)]))[0], r, E_SHIRO)
+        e.turn(n, f, off)
+    nami(.80, .42, .30, E_SUMI, E_AO, 12, 0)
+    nami(.70, .38, .27, E_AO, E_SUMI, 11, .3)
+    nami(.55, .34, .23, '58a7a4', E_AO, 9, .1)
+    e.line(arc(0, 0, .81, 0, 360, 90), E_SUMI, .02)
+    e.disc(0, 0, .17, E_SUMI)
+    e.disc(0, 0, .155, E_SHU)
+    e.disc(0, 0, .11, E_KI)
+    e.disc(0, 0, .07, E_SHIRO)
+    e.save('sunae_nami', 92)
+
+    # 三: 花。重なる花弁を、色を替えて五重に
+    e = Suna()
+    fuchi(e, E_SHU, E_SHIRO, E_SUMI, 32)
+    e.disc(0, 0, .80, E_AO)
+    e.turn(24, lambda R, i: e.line(R([(.60, 0), (.80, 0)]), '3f9a98' if i % 2 else E_SUMI, [.02, .04]))
+
+    def hana(n, r0, r1, w, col, vein, off):
+        def f(R, i):
+            q = bez((r0, 0), (r0 + .06, w), (r1 - .10, w * 1.35), (r1, w * .30), (r1 - .045, 0))
+            q = q + [(x, -y) for x, y in q[::-1]]
+            e.poly(R(q), col, E_SHIRO, .014)
+            for k in (-1, 0, 1):
+                e.line(R([(r0 + .05, k * w * .22), (r1 - .09, k * w * .52)]), vein, [.016, .006])
+        e.turn(n, f, off)
+    e.turn(8, lambda R, i: (e.poly(R(bez((.40, 0), (.56, .16), (.70, .13), (.795, 0)) + bez((.795, 0), (.70, -.13), (.56, -.16), (.40, 0))), '2d6a52', E_SHIRO, .010), e.line(R([(.45, 0), (.77, 0)]), E_KI, [.018, .006])), .5)
+    hana(8, .20, .745, .17, E_SHU, 'f08a5a', 0)
+    hana(8, .16, .56, .13, E_KI, E_SHU, .5)
+    hana(8, .12, .41, .095, E_SHIRO, E_SHU, 0)
+    hana(8, .08, .275, .062, E_SUMI, E_KI, .5)
+    e.disc(0, 0, .125, E_SHIRO)
+    e.disc(0, 0, .112, E_KI)
+    e.turn(13, lambda R, i: e.disc(*R([(.075, 0)])[0], .013, E_SHU))
+    e.disc(0, 0, .035, E_SUMI)
+    e.save('sunae_hana', 93)
+
+    # 四: 月と、灯に寄る蛾の輪
+    e = Suna()
+    fuchi(e, E_KI, E_SUMI, E_SHU, 24)
+    e.disc(0, 0, .80, E_SUMI)
+    rg = np.random.default_rng(7)
+    for k in range(70):                                                             # 星
+        a, r = rg.uniform(0, 6.283), rg.uniform(.28, .79)
+        e.disc(r * math.cos(a), r * math.sin(a), rg.choice([.005, .008, .012]), rg.choice([E_SHIRO, E_KI, E_AO]))
+
+    def ga(R, i):
+        a, b = ((E_SHU, E_KI), (E_AO, E_SHIRO))[i % 2]
+        for s in (-1, 1):
+            up = bez((.55, 0), (.60, s * .16), (.74, s * .30), (.80, s * .33), n=14) + bez((.80, s * .33), (.74, s * .40), (.62, s * .37), (.565, s * .32), n=10) + bez((.565, s * .32), (.55, s * .18), (.53, s * .08), (.50, 0), n=12)
+            lo = bez((.53, 0), (.52, s * .12), (.53, s * .24), (.48, s * .29), n=14) + bez((.48, s * .29), (.36, s * .33), (.29, s * .22), (.36, s * .16), n=12) + bez((.36, s * .16), (.40, s * .08), (.44, s * .04), (.46, 0), n=10)
+            for q, col in ((lo, b), (up, a)):
+                e.poly(R(q), col, E_SHIRO, .012)
+            for k in range(3):
+                e.line(R(bez((.565, s * .04), (.61 + .03 * k, s * .16), (.60 + .075 * k, s * (.335 - .005 * k)))), b, [.006, .016, .012])
+                e.line(R(bez((.49, s * .04), (.46 - .02 * k, s * .14), (.475 - .055 * k, s * (.27 - .012 * k)))), a, [.006, .014, .010])
+            e.disc(*R([(.665, s * .215)])[0], .046, E_SHIRO)                       # 羽に小さな月
+            e.disc(*R([(.665, s * .215)])[0], .036, E_SUMI)
+            e.disc(*R([(.675, s * .222)])[0], .024, E_KI)
+            e.line(R(bez((.585, s * .01), (.64, s * .025), (.68, s * .06))), E_SHIRO, [.008, .006])
+        e.line(R([(.40, 0), (.59, 0)]), E_SHIRO, [.02, .066, .05])
+        e.line(R([(.41, 0), (.585, 0)]), E_SUMI if i % 2 else 'a83420', [.008, .046, .034])
+    e.turn(6, ga)
+    e.turn(6, lambda R, i: e.line(R(arc(0, 0, .285, -22, 22)), E_KI, [.004, .022, .004]), .5)
+    e.disc(0, 0, .225, E_SHIRO)
+    e.disc(0, 0, .205, E_KI)
+    e.disc(.055, -.02, .165, E_SUMI)
+    e.disc(.075, -.02, .06, E_SHU)
+    e.save('sunae_tsuki', 94)
+
+
+def sunadaki_ana():
+    """空の穴を下から見た絵: 崩れた砂の縁の奥に、砂時計のくびれ。藍の闇へ金の砂が巻き落ちていく"""
+    n = 128
+    y, x = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    rim = .90 + .05 * fbm(a * 2.2 + 9, a * 0 + 1, 3) + .03 * np.sin(a * 5 + 1)
+    pal = lambda *h: np.array([[int(q[i:i + 2], 16) / 255 for i in (0, 2, 4)] for q in h])
+    kin, yami = pal('5a3410', 'a06a22', 'dfa63e', 'fad983', 'fffbe4'), pal('05060f', '0b1030', '1a2258', '3a3a86', '6a5aa8')
+    pick = lambda p, t: p[np.clip((t * len(p)).astype(int), 0, len(p) - 1)]
+    k = np.clip(r / rim, 0, 1)
+    uzu = .5 + .5 * np.sin(a * 5 + 9.5 * np.log(k + .06) + 1.4 * fbm(x * 3 + 5, y * 3 + 5, 8))
+    # 外 = 漏斗の斜面を流れる砂、奥 = 夜の色。境はちぎれて混じる
+    fuka = smooth(k + .16 * (fbm(x * 5 + 3, y * 5 + 3, 21) - .5), .34, .62)
+    suna = pick(kin, np.clip(.18 + .62 * k ** 1.6 + .28 * (uzu - .5) + .12 * (fbm(x * 14 + 9, y * 14 + 9, 5) - .5), 0, .999))
+    yoru = pick(yami, np.clip(.10 + .55 * k + .26 * (uzu - .5), 0, .999))
+    img = suna * fuka[..., None] + yoru * (1 - fuka[..., None])
+    hoshi = np.random.default_rng(4).random((n, n)) > .992
+    img[hoshi & (fuka < .3)] = (.98, .93, .78)
+    suji = (np.abs(((a * 3 / math.pi + 3.2 * np.log(k + .06)) % 1) - .5) < .07) & (k > .10) & (fuka < .8)
+    img[suji] = kin[3]
+    al = (r < rim).astype(float)
+    Image.fromarray(np.dstack([q8(img[..., 0]), q8(img[..., 1]), q8(img[..., 2]), q8(al)]), 'RGBA').save(os.path.join(TEX, 'sunadaki_ana.png'), optimize=True)
+
+
+ALL = dict(sunadaki_ana=sunadaki_ana, sunae=sunae, kane_mon=kane_mon, kane_nawa=kane_nawa, satetsu=satetsu, jikai_ban=jikai_ban, ho=ho, mode_icons=mode_icons, byoubu=byoubu, hane=hane, tegata=tegata, karesansui=karesansui, sunanami=sunanami, sunazume=sunazume, hari_kakera=hari_kakera, hari_hikari=hari_hikari, hari_hibi=hari_hibi, hari_hana=hari_hana)
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL:
         ALL[n]()

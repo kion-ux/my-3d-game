@@ -325,3 +325,210 @@ def hari_no_hara():
         k.fill(poly(p), m, .62, line=.8, ink='#0a2430')
     ic.put(k)
     return ic
+
+
+@icon('saton/tsurigane')
+def tsurigane():
+    """宙に下がる大鐘を、左から丸太が撞く。撞座から音の輪が割れて走る"""
+    ic = Icon(ink(SC, 24, (36, 30), 'burst', power=1.0))
+    ic.glow(disc((22, 40), 10), '#ffe2a8', 12, .8)
+    w = Layer()
+    for r, t in ((31, .34), (26.5, .44)):                                    # 音の輪
+        for a0, a1 in ((-70, 40), (62, 118), (150, 196)):
+            p = [(38 + r * math.cos(math.radians(a)), 32 + r * .96 * math.sin(math.radians(a))) for a in np.linspace(a0, a1, 14)]
+            w.fill(line_(curve(p), [.4, 2.0, .4]), SUNA, t + .25, line=.6, ink=INKC)
+    ic.put(w)
+    l = Layer()
+    for s in (-1, 1):                                                        # 竜頭の二つの波
+        l.fill(line_(curve([(39 + s * 6, 13), (39 + s * 7, 7), (39 + s * 2, 3.6), (39 - s * .6, 5.4)]), [3.4, 3.2, 2.6, 1.0]), TETSU, .50, line=1.0, ink=INKC)
+    body = blob([(28.5, 13), (39, 10.6), (49.5, 13), (52, 24), (53, 38), (56.5, 51), (39, 54.5), (21.5, 51), (25, 38), (26, 24)])
+    t = .26 + .50 * np.exp(-((XX - 32) / 5.5) ** 2) + .16 * np.exp(-((XX - 51) / 2.6) ** 2)
+    curveY = YY + ((XX - 39) / 14) ** 2 * -3
+    for y in (17, 27.5, 41, 47.5):
+        t = t + np.where(np.abs(curveY - y) < .9, .22, 0) - np.where(np.abs(curveY - y - 1.8) < .8, .14, 0)
+    l.fill(body, TETSU, np.clip(t, 0, 1), line=1.3, ink=INKC)
+    for x in (30, 36, 42, 48):                                               # 乳
+        for y in (20.0, 24.0):
+            l.fill(disc((x, y - ((x - 39) / 14) ** 2 * -2), 1.3), TETSU, .82, line=.5, ink=INKC)
+    for a, b in (((31, 33), 3.2), ((44, 34), 3.6)):                          # 渦雲
+        p = [(a[0] + b * (1 - q) * math.cos(q * 9), a[1] + b * (1 - q) * math.sin(q * 9)) for q in np.linspace(0, .9, 16)]
+        l.fill(line_(curve(p), [.9, .9, .6]), SUNA, .74)
+    l.fill(line_(curve([(20.6, 51.4), (39, 55.6), (57.4, 51.4)]), [3.4, 4.2, 3.4]), TETSU, .66, line=1.1, ink=INKC)
+    l.outline(INKC, 1.2)
+    ic.put(l, shadow=.35)
+    m = Layer()                                                              # 撞木
+    log = poly([(-4, 38), (17.5, 35), (19, 46), (-4, 52)])
+    m.fill(log, SUYAKI, np.clip(.70 - np.abs(YY - 41) * .045 + .06 * np.sin(XX * 1.1 + YY * 3), 0, 1), line=1.2, ink=INKC)
+    m.fill(oval((18.4, 40.6), 3.0, 5.8, -6), SUYAKI, np.clip(.92 - .10 * (np.hypot((XX - 18.4) * 2, YY - 40.6) % 2.2 > 1.4), 0, 1), line=1.0, ink=INKC)
+    m.fill(poly([(8, 36.0), (11.4, 35.6), (12, 48.4), (8.6, 49.2)]), SUNA, .56, line=.8, ink=INKC)
+    m.fill(line_(curve([(10, 36), (13, 20), (15, -2)]), [2.0, 2.0, 2.0]), SUNA, .52, line=.8, ink=INKC)
+    ic.put(m, shadow=.3)
+    k = Layer()
+    for a, r in ((200, 9), (165, 12), (238, 11), (128, 10)):                  # 当たりの火花
+        x, y = 22 + r * math.cos(math.radians(a)) * .5, 40 + r * math.sin(math.radians(a))
+        k.fill(line_([(22, 40), (x, y)], [1.8, .3]), AKA, .86, line=.4, ink=INKC)
+    grit(k, ((54, 58, 1.4), (24, 58, 1.2), (60, 47, 1.0)), TETSU)
+    ic.put(k)
+    return ic
+
+
+E_AO, E_SHU, E_KI, E_SHIRO, E_SUMI = (ramp(q) for q in ('#0c2a30 #1c5058 #2f7f88 #5cb0b0 #a4dcd4 #e4faf4', '#4a100c #8a2a1c #cc4630 #ea7650 #f8b08c #ffe6d4', '#5a3608 #a87018 #e9b23c #f8d070 #fde6a4 #fff8dc', '#6e6048 #b4a27c #e8d8b4 #f6ecd6 #fdf8ea #ffffff', '#0e0818 #221634 #37284a #5a4678 #8a74ac #c8b6e4'))
+
+
+@icon('saton/sunae')
+def sunae():
+    """円い砂絵の右上が、五色の筋になって吹き払われる"""
+    ic = Icon(ink(SC, 25, (30, 34), 'sky', power=1.0))
+    c, R = (27, 38), 23.5
+    th, rr = np.arctan2(YY - c[1], (XX - c[0])), np.hypot(XX - c[0], YY - c[1])
+    left = (XX - c[0]) * .72 - (YY - c[1]) * .70                              # 風の向きに測った遠さ
+    ragged = left + 3.2 * np.sin(YY * 1.3 + XX * .7) + 2.2 * np.sin(YY * .5)
+    keep = ragged < 9.5
+    l = Layer()
+    base = np.where((rr < R) & keep, 1.0, 0.0)
+    g = .50 + .10 * np.sin(XX * 2.3 + YY * 1.7) * np.sin(YY * 2.9)
+    l.fill(base, E_SUMI, g, line=1.2, ink=INKC)
+    band = lambda a, b: np.where((rr > a) & (rr < b) & keep, 1.0, 0.0)
+    l.fill(band(17.5, 22), E_AO, g + .06)
+    l.fill(np.where((np.abs((th / (2 * np.pi) * 16) % 1 - .5) < .24) & (rr > 18.4) & (rr < 21.2) & keep, 1.0, 0.0), E_KI, g + .2)
+    l.fill(band(15.6, 17.5), E_SHIRO, g + .18)
+    pet = lambda n, a, b, o, w: np.where((np.abs((th / (2 * np.pi) * n + o) % 1 - .5) < w * np.maximum(np.sin(np.pi * np.clip((rr - a) / (b - a), 0, 1)), 0) ** .6) & (rr > a) & (rr < b) & keep, 1.0, 0.0)
+    l.fill(pet(8, 6, 15.4, 0, .44), E_SHU, g + .10, line=.6, ink='#f6ecd6')
+    l.fill(pet(8, 3.5, 10.5, .5, .42), E_KI, g + .16, line=.6, ink='#f6ecd6')
+    l.fill(band(0, 4.2), E_SHIRO, g + .3, line=.8, ink=INKC)
+    l.fill(band(0, 2.0), E_SHU, g + .1)
+    l.outline(INKC, 1.1)
+    ic.put(l, shadow=.35)
+    w = Layer()
+    for k, (rp, o) in enumerate(((E_SUMI, -13.5), (E_AO, -7), (E_SHIRO, -.5), (E_SHU, 6), (E_KI, 12.5))):
+        x0, y0 = c[0] + 6 + o * .68, c[1] - 6 + o * .74
+        p = curve([(x0, y0), (x0 + 9, y0 - 11), (x0 + 17 + o * .10, y0 - 14 - o * .22), (x0 + 24, y0 - 27)])
+        w.fill(line_(p, [1.6, 6.2, 4.6, .4]), rp, .60, line=1.0, ink=INKC)
+        w.fill(line_(move(p, (-.8, -.8)), [.4, 1.8, 1.2, .2]), rp, .86)
+    ic.put(w, shadow=.3)
+    k = Layer()
+    for x, y, r, rp in ((52, 40, 1.6, E_SHU), (57, 33, 1.3, E_KI), (47, 46, 1.2, E_AO), (30, 9, 1.4, E_AO), (24, 13, 1.1, E_SUMI), (60, 24, 1.2, E_SHU), (38, 5, 1.3, E_SHIRO), (55, 48, 1.0, E_KI)):
+        k.fill(disc((x, y), r), rp, .72, line=.6, ink=INKC)
+    ic.put(k)
+    return ic
+
+
+KIN = ramp('#3e2208 #8a5516 #c98c2a #efbd55 #fbe09a #fffbe4')
+MIDORI = ramp('#0c2016 #1c4028 #34683c #5e9450 #9cc474 #e0f0b8')
+
+
+@icon('saton/sunadaki')
+def sunadaki():
+    """空の穴から落ちる金の砂が、首まで埋めた。出ているのは頭だけ"""
+    ic = Icon(ink(SC, 26, (32, 16), 'sky', power=1.0))
+    ic.glow(oval((32, 9), 14, 5), '#ffe0a0', 9, .7)
+    h = Layer()
+    h.fill(oval((32, 9), 17.5, 7.2), KIN, np.clip(.62 + .10 * np.sin(np.arctan2(YY - 9, XX - 32) * 5 + np.hypot(XX - 32, (YY - 9) * 2.4) * .5), 0, 1), line=1.2, ink=INKC)
+    h.fill(oval((32, 9.6), 11.6, 4.2), ramp('#05060f #0b1030 #1a2258 #3a3a86 #6a5aa8 #b0a4e0'), np.clip(.10 + .02 * np.hypot(XX - 32, (YY - 9.6) * 2.6), 0, 1), line=.8, ink=INKC)
+    ic.put(h, shadow=.2)
+    y0 = Layer()                                                             # 山
+    m = blob([(1, 63), (8, 55), (18, 46.5), (27, 41.5), (37, 41.5), (46, 46.5), (56, 55), (63, 63), (32, 67)])
+    slope = np.clip(.66 - (XX - 30) * .012 - (YY - 42) * .008 + .07 * np.sin((XX - 32) * (18 / np.maximum(8, YY - 34)) * 1.1), 0, 1)
+    y0.fill(m, KIN, slope, line=1.3, ink=INKC)
+    ic.put(y0, shadow=.3)
+    a = Layer()                                                              # 頭と笠
+    a.fill(blob([(24.6, 36), (25.4, 44), (32, 47), (38.6, 44), (39.4, 36), (32, 32)]), P.BONE, np.clip(.62 - (XX - 30) * .03, 0, 1), line=1.1, ink=INKC)
+    for s in (-1, 1):
+        a.fill(oval((32 + s * 3.0, 40.2), 1.3, 1.7), TETSU, .08)
+        a.fill(line_([(32 + s * 1.4, 37.0), (32 + s * 5.0, 35.9)], [1.1, .7]), TETSU, .08)
+    a.fill(oval((32, 44.2), 1.5, 1.0), AKA, .12, line=.5, ink=INKC)
+    a.outline(INKC, 1.0)
+    ic.put(a)
+    b = Layer()                                                              # 首もとの砂と、頭に当たる滝
+    b.fill(blob([(20, 47.6), (26, 44.8), (32, 46.4), (38, 44.8), (44, 47.6), (40, 51.5), (24, 51.5)]), KIN, slope + .10)
+    b.fill(poly([(29.6, 10), (34.4, 10), (35.6, 30), (37.4, 36), (32, 38.5), (26.6, 36), (28.4, 30)]), KIN, np.clip(.70 + .16 * np.sin(XX * 2.6 + YY * .22), 0, 1), line=1.0, ink=INKC)
+    b.fill(line_([(31.2, 11), (31, 34)], [1.0, 1.4]), KIN, .98)
+    ic.put(b)
+    k = Layer()
+    for x, y, r in ((20, 33, 1.3), (24, 28, 1.0), (43, 32, 1.4), (47, 38, 1.0), (16, 40, 1.0), (40, 26, 1.0), (51, 44, 1.1), (12, 48, 1.0)):
+        k.fill(disc((x, y), r), KIN, .78, line=.6, ink=INKC)
+    ic.put(k)
+    return ic
+
+
+@icon('saton/sunanoshiro')
+def sunanoshiro():
+    """桶で抜いた砂の城に、貝と葉の旗。足もとに、弓を引く小さな兵"""
+    ic = Icon(ink(SC, 27, (30, 26), 'sky', power=1.0))
+    # 城は縦に長いので、図を 0.84 に縮めて収める
+    K = .84
+    Q = lambda q: (32 + (q[0] - 30) * K, 34.6 + (q[1] - 30) * K)
+    XX, YY = (globals()['XX'] - 32) / K + 30, (globals()['YY'] - 34.6) / K + 30
+    g = globals()
+    poly, blob, curve, line_ = lambda ps: g['poly']([Q(q) for q in ps]), lambda ps: g['blob']([Q(q) for q in ps]), lambda ps: g['curve']([Q(q) for q in ps]), lambda ps, w: g['line_'](ps, [q * K for q in w])
+    disc = lambda c, r: g['disc'](Q(c), r * K)
+    l = Layer()
+    noise_ = .05 * np.sin(XX * 2.7 + YY * 1.9) * np.sin(YY * 3.1)
+    def oke(x, y0, y1, w0, w1, t):
+        m = poly([(x - w0, y0), (x - w1, y1), (x + w1, y1), (x + w0, y0)])
+        l.fill(m, SUNA, np.clip(t + .24 - np.abs(XX - x + w0 * .35) / w0 * .34 + noise_, 0, 1), line=1.2, ink=INKC)
+    oke(30, 21, 11.5, 6.6, 5.2, .56)
+    l.fill(poly([(23.6, 12), (30, 4.4), (36.4, 12)]), SUNA, np.clip(.86 - (XX - 26) * .03, 0, 1), line=1.2, ink=INKC)
+    for x in (20.5, 27, 33.4, 39.5):
+        l.fill(disc((x, 21.4), 2.4), SUNA, .74, line=.9, ink=INKC)
+    oke(30, 36, 22, 13, 10.4, .50)
+    for x in (14, 21, 30, 39, 46):
+        l.fill(disc((x, 36.2), 2.7), SUNA, .72, line=.9, ink=INKC)
+    oke(30, 56, 37, 20.5, 17, .46)
+    for x in (9.4, 50.6):
+        oke(x, 58, 39, 6.6, 5.2, .50)
+        l.fill(poly([(x - 6.4, 39.4), (x, 31), (x + 6.4, 39.4)]), SUNA, np.clip(.84 - (XX - x + 3) * .03, 0, 1), line=1.1, ink=INKC)
+    l.fill(blob([(24.4, 57), (24.4, 48), (30, 43.6), (35.6, 48), (35.6, 57)]), TETSU, .06, line=1.0, ink=INKC)
+    SAKURA = ramp('#5a2430 #a04c58 #e08c90 #f6bcb4 #fde2d8 #ffffff')
+    for x, y, r, rp in ((30, 29.6, 3.4, SAKURA), (19.4, 47.6, 3.2, P.BONE), (41, 47.6, 3.2, SAKURA)):       # 貝
+        t = np.arctan2(XX - x, y + r * .8 - YY)
+        l.fill(np.where((np.hypot(XX - x, YY - y - r * .7) < r * 1.35) & (np.abs(t) < 1.15), 1.0, 0.0), rp, np.clip(.66 + .16 * np.sin(t * 9), 0, 1), line=.8, ink=INKC)
+    l.fill(line_(curve([(30, 5), (30.6, 0), (30.2, -6)]), [1.4, 1.3, 1.1]), SUYAKI, .32, line=.8, ink=INKC)
+    l.fill(blob([(31, -2), (38, -1.6), (46, 3.4), (37, 6.2), (31, 3.4)]), MIDORI, np.clip(.62 - .10 * np.abs(YY - 2.2), 0, 1), line=1.0, ink=INKC)
+    l.outline(INKC, 1.1)
+    ic.put(l, shadow=.35)
+    k = Layer()                                                              # 兵
+    for x, y in ((13, 58.5), (23, 60.5), (37, 60.5), (47, 58.5)):
+        k.fill(blob([(x - 2.6, y + 4), (x - 2.0, y - 1.4), (x + 2.0, y - 1.4), (x + 2.6, y + 4)]), SUNA, .66, line=.8, ink=INKC)
+        k.fill(poly([(x - 4.4, y - 2.0), (x, y - 6.0), (x + 4.4, y - 2.0)]), SUYAKI, .46, line=.8, ink=INKC)
+        for s in (-.9, .9):
+            k.fill(disc((x + s, y - .6), .55), TETSU, .05)
+    ic.put(k, shadow=.25)
+    return ic
+
+
+@icon('saton/suna_tokage')
+def suna_tokage():
+    """砂を蹴って走り去る蜥蜴。切れた尾が、手前で跳ねる"""
+    ic = Icon(ink(SC, 28, (40, 22), 'slash', -35, power=1.1))
+    swoosh(ic, [(12, 58), (26, 44), (42, 30)], [.5, 5, 9], SUNA, 5, .5, .5)
+    l = Layer()
+    B = curve([(22, 44), (28, 36), (33, 30), (41, 23), (47, 17), (52, 12)])
+    for p, q in (([(29, 36), (21, 33), (18, 25)], -1), ([(33, 34), (41, 39), (41, 47)], 1), ([(42, 23), (36, 15), (39, 7)], -1), ([(46, 22), (55, 25), (60, 33)], 1)):
+        l.fill(line_(curve(p), [4.6, 3.8, 2.8]), SUNA, .44, line=1.1, ink=INKC)
+        x, y = p[-1]
+        for a in (-50, -18, 16, 48):
+            b = math.atan2(p[-1][1] - p[-2][1], p[-1][0] - p[-2][0]) + math.radians(a)
+            l.fill(line_([(x, y), (x + 5.0 * math.cos(b), y + 5.0 * math.sin(b))], [1.7, .7]), SUNA, .52, line=.7, ink=INKC)
+    body = line_(B, [6.5, 9.6, 10.2, 9.0, 6.6, 6.0])
+    l.fill(body, SUNA, np.clip(inflate(body, 5, .5) * .62 + .24 + .08 * np.sin(XX * 1.9) * np.sin(YY * 1.9), 0, 1), line=1.3, ink=INKC)
+    hd = blob([(46.4, 13.6), (50, 7.4), (57, 3.0), (62, 3.0), (61.4, 8), (56.4, 14.6), (50, 18)])
+    l.fill(hd, SUNA, np.clip(inflate(hd, 5, .5) * .6 + .34, 0, 1), line=1.2, ink=INKC)
+    for x, y in ((51.4, 9.0), (56.2, 13.4)):
+        l.fill(disc((x, y), 1.9), TETSU, .10, line=.6, ink='#fbeec8')
+        l.fill(disc((x + .5, y - .6), .6), TETSU, .98)
+    for x, y, r in ((27, 38.4, 2.0), (31, 33.4, 2.1), (35.4, 29, 2.1), (40, 24.6, 1.9), (44.4, 20.6, 1.6)):       # 背の帯
+        l.fill(oval((x, y), r * 1.5, .9, 42), SUNA, .16)
+    l.outline(INKC, 1.1)
+    ic.put(l, shadow=.35)
+    o = Layer()                                                              # 尾
+    T_ = curve([(9, 47), (15, 54), (23, 58), (31, 54), (36, 56.5), (39, 62)])
+    t = line_(T_, [6.8, 6.4, 5.2, 3.8, 2.2, .5])
+    o.fill(t, SUNA, np.clip(inflate(t, 4, .5) * .6 + .32 + .10 * np.sin(XX * 1.5 + YY * .4), 0, 1), line=1.2, ink=INKC)
+    o.fill(oval((8.4, 46.4), 3.2, 2.4, 50), SUNA, .20, line=.9, ink=INKC)
+    o.outline(INKC, 1.0)
+    ic.put(o, shadow=.3)
+    k = Layer()
+    grit(k, ((14, 40, 1.4), (6, 39, 1.2), (3, 45, 1.0), (19, 47, 1.1), (44, 56, 1.3), (49, 50, 1.0), (26, 48, 1.2), (10, 58, 1.0)))
+    ic.put(k)
+    return ic

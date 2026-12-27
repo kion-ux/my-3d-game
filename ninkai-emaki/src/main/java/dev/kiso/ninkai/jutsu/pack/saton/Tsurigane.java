@@ -71,7 +71,7 @@ public final class Tsurigane extends Jutsu {
             }
         }
         // 鐘の重さで、縁の形に土がへこむ
-        Terrain.by(ctx).lasting(360).noRim().debris(10, 0.35F).crater(k.at, 3.4, 0.9);
+        Terrain.by(ctx).lasting(360).noRim().debris(0, 0).crater(k.at, 3.4, 0.9);
     }
 
     /** 中の者は壁を抜けられない。外の者は、中へ入れない */
@@ -108,7 +108,7 @@ public final class Tsurigane extends Jutsu {
             if (n < 2) h.knockback(0).hitstop(2).effect(NkEffects.CONFUSION, 30).apply(e);
             else h.dir(way).knockback(1.7).launch(0.65).hitstop(5).effect(NkEffects.STAGGER, 60).apply(e);
         }
-        if (n == 1) Terrain.by(ctx).lasting(320).delay(1).spreadSpeed(1.2).noRim().debris(6, 0.25F).crater(k.at, 5, 0.8);
+        if (n == 1) Terrain.by(ctx).lasting(320).delay(1).spreadSpeed(1.2).noRim().debris(0, 0).crater(k.at, 5, 0.8);
         if (n == 2) {
             k.naka.clear();
             Terrain.by(ctx).lasting(420).spreadSpeed(1.6).debris(26, 0.6F).crater(k.at, 5.2, 2.2);

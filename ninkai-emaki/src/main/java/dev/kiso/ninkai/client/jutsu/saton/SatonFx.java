@@ -17,6 +17,11 @@ public final class SatonFx {
         SunaTsunamiFx.register();
         KuroganeFx.register();
         HariNoHaraFx.register();
+        TsuriganeFx.register();
+        SunaeFx.register();
+        SunadakiFx.register();
+        SunanoshiroFx.register();
+        SunaTokageFx.register();
         SunaKyojinFx.register(ModLoadingContext.get().getActiveContainer().getEventBus());
     }
 }

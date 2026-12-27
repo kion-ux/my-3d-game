@@ -98,8 +98,8 @@ public final class HariNoHara extends Jutsu {
                 if (Double.isNaN(y)) continue;
                 BlockPos top = BlockPos.containing(px, y - 0.01, pz);
                 BlockState now = ctx.level.getBlockState(top);
-                // 土の道や耕した土（わずかに低い）も塗る
-                if (!now.getFluidState().isEmpty() || !now.isSolid() || now.getCollisionShape(ctx.level, top).max(net.minecraft.core.Direction.Axis.Y) < 0.9) continue;
+                // 土の道や耕した土（わずかに低い）を満丈の砂に変えると、上に立つ者が中へ落ちる。そこは絵の側で白く見せる
+                if (!now.getFluidState().isEmpty() || !now.isCollisionShapeFullBlock(ctx.level, top)) continue;
                 for (int h = 1; h < 3; h++) grass.add(top.above(h));
                 // 粉は、下が空いている所と水ぎわでは使わない（落ちる・固まる）
                 boolean dry = ctx.level.getBlockState(top.below()).isCollisionShapeFullBlock(ctx.level, top.below());

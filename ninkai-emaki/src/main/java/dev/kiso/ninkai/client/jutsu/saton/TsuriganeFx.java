@@ -252,6 +252,7 @@ final class TsuriganeFx {
     private static void naka(FxContext c, Ba b) {
         FxStyle kabe = FxStyle.tile("noise").uvA(5, 2).calm(0.3F).ramp(FxRamp.stops(0F, 0x000001, 0.5F, 0x08080B, 0.85F, 0x1A1712, 1F, 0x3A3020)).glow(0).bloom(0).lit(0).soft(0).solid(true);
         FxStyle fuchi = FxStyle.tile("noise", "flow").uvA(9, 1).uvB(4, 1).scrollB(0.01F, 0).ramp(HIKARI).glow(1).bloom(1.1F).soft(0).edge(0, 0.42F), suji = FxStyle.strip().ramp(HIKARI).glow(1).bloom(0.4F).soft(0.3F).edge(0.02F, 0), yuka = FxStyle.ring(0.95F, 0.16F).ramp(HIKARI).glow(1).bloom(0.4F);
+        FxStyle akari = FxStyle.tile("noise").uvA(5, 1).calm(0.6F).ramp(FxRamp.stops(0F, 0x1A120A, 0.5F, 0x6A4A24, 1F, 0xC89A58)).glow(0.35F).bloom(0.2F).lit(0).soft(0).edge(0, 0.5F).edgeSoft(0.9F);
         FxStyle furue = FxStyle.tile("flow", "noise").uvA(12, 1).uvB(5, 1).ramp(OTO).glow(1).bloom(0.8F).soft(0).edge(0, 0.4F);
         c.draw(OCHI + 1, TSUKU[2] - OCHI - 1, (d, t, a) -> {
             if (!inside(b)) return;
@@ -269,6 +270,8 @@ final class TsuriganeFx {
                 }
             }
             float iki = 0.85F + 0.15F * Mth.sin(age * 0.3F) + gata * 0.6F;
+            // 壁の裾がぼうっと明るみ、囚われた影が黒く浮く
+            d.at(q.add(0, -1.4, 0)).cylinder(akari.alpha((0.6F + 0.3F * gata) * iki), 2.30F, 1.85F, 3.4F);
             d.at(q).cylinder(fuchi.alpha(0.95F * iki), 2.26F, 2.25F, 0.10F + 0.05F * gata);
             d.decal(yuka.alpha(0.55F * iki), q, 2.45F, 0, 1);
             // 縁の隙から床を這う光の筋
@@ -355,7 +358,7 @@ final class TsuriganeFx {
         for (int i = 0; i < 18; i++) {
             float a = Mth.TWO_PI * i / 18;
             Vec3 o = new Vec3(Mth.cos(a), 0, Mth.sin(a));
-            c.emit("smoke_poof").ramp(dust).matte().at(b.at.add(o.scale(KUCHI)).add(0, 0.2, 0)).sphere(0.2F).dir(o.add(0, 0.35, 0), 14).speed(0.18F, 0.42F).drag(0.88F).life(16, 30).size(0.5F, 1.1F).sizeCurve(Curve.POP).alpha(0.75F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.4F, 0.1F, 1, 1)).burst(2);
+            c.emit("smoke_poof").ramp(dust).matte().at(b.at.add(o.scale(KUCHI + 0.7)).add(0, 0.2, 0)).sphere(0.2F).dir(o.add(0, 0.35, 0), 14).speed(0.18F, 0.42F).drag(0.88F).life(16, 30).size(0.5F, 1.1F).sizeCurve(Curve.POP).alpha(0.75F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.4F, 0.1F, 1, 1)).burst(2);
         }
         c.debris(b.at.add(0, 0.2, 0), new Vec3(0, 1, 0), 70, 0.5F, 26, 0.24F);
     }
@@ -383,11 +386,9 @@ final class TsuriganeFx {
             });
         }
         // 紋様: 砂鉄が跳ねて、揺れない線に集まる
-        if (n < 2 || true) {
-            FxStyle mon = FxStyle.sprite("kane_mon").frame(n).ramp(SATETSU).glow(0).bloom(0).lit(0.3F);
-            float big = 6.5F + 1.6F * n;
-            c.draw(n == 2 ? 30 : 22, (d, t, age) -> d.decal(mon.alpha(0.92F).erode(Math.max(1 - smooth(age / 4F), smooth((t - 0.55F) / 0.45F))), b.at, big * (0.9F + 0.1F * CoreCurve.out(age / 5F)), 0, 2));
-        }
+        FxStyle mon = FxStyle.sprite("kane_mon").frame(n).ramp(SATETSU).glow(0).bloom(0).lit(0.3F);
+        float big = 6.5F + 1.6F * n;
+        c.draw(n == 2 ? 30 : 22, (d, t, age) -> d.decal(mon.alpha(0.92F).erode(Math.max(1 - smooth(age / 4F), smooth((t - 0.55F) / 0.45F))), b.at, big * (0.9F + 0.1F * CoreCurve.out(age / 5F)), 0, 2));
         c.every(n == 1 ? 9 : 5, t -> c.emit("sand_grain").ramp(SATETSU).lit(0.6F).at(b.at.add(0, 0.1, 0)).ring(3.2F + 1.2F * n, 2.4F + n).upward(14).speed(0.05F, 0.16F * s).gravity(0.03F).bounce(0.4F).life(8, 16).size(0.03F, 0.08F).pickFrame().burst(18 + 10 * n));
         // 二つ目は、地面そのものが波打って粉を噴く
         if (n == 1) {
@@ -410,7 +411,7 @@ final class TsuriganeFx {
         FxScreen.flash(0xF4ECD8, 0.35F * FxScreen.near(b.at, 40), 4);
         FxStyle hibi = FxStyle.sprite("hari_hibi").ramp(FxRamp.WHITE).glow(1).bloom(1);
         c.draw(5, (d, t, age) -> d.at(b.tsukiza().add(b.back.scale(0.2))).face(b.back).quad(hibi.alpha(1 - t), 4.4F, 4.4F));
-        c.emit("metal_shard").ramp(KANE).lit(0.7F).at(mid).box(1.6F, 2.6F, 1.6F).dir(way.add(0, 0.35, 0), 55).speed(0.2F, 0.75F).gravity(0.035F).bounce(0.3F).life(18, 34).size(0.10F, 0.32F).pickFrame().tumble().burst(46);
+        c.emit("rock_chip_2").ramp(KANE).lit(0.7F).at(mid).box(1.6F, 2.6F, 1.6F).dir(way.add(0, 0.35, 0), 55).speed(0.2F, 0.75F).gravity(0.035F).bounce(0.3F).life(18, 34).size(0.10F, 0.32F).pickFrame().tumble().burst(46);
         c.emit(FxStyle.spark()).ramp(KuroganeFx.AKA).heat(1.6F).glow(1).bloom(1).at(b.tsukiza()).sphere(0.4F).dir(way.add(0, 0.3, 0), 70).speed(0.25F, 0.7F).gravity(0.03F).drag(0.96F).life(8, 18).size(0.03F, 0.06F).streak(3).burst(50);
         c.emit("smoke_poof").ramp(dust).matte().at(b.at.add(0, 0.6, 0)).ring(2.6F, 1).outward().lift(0.06F).speed(0.12F, 0.34F).drag(0.90F).life(20, 38).size(0.7F, 1.5F).sizeCurve(Curve.POP).alpha(0.7F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.4F, 0.1F, 1, 1)).burst(26);
         c.debris(b.at.add(0, 0.3, 0), way.add(0, 0.8, 0), 60, 0.7F, 40, 0.28F);

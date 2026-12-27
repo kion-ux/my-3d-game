@@ -17,7 +17,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 
 /** 名所探し: 始まりの地と、眺めの良い所 */
 public final class Meisho {
-    /** 種類・場所・向き（度。谷なら流れの向き） */
+    /** 種類・場所（谷と岩門は谷底の高さ、岩峰と峰はてっぺん）・向き（度。谷なら流れの向き） */
     public record Sight(String kind, int x, int y, int z, float yaw) {
         @Override
         public String toString() {
@@ -117,12 +117,12 @@ public final class Meisho {
                 if (k.m > 0.95 && (peak == null || k.high > peak.y)) peak = new Sight("峰", x, (int) k.high, z, 0);
                 if (k.m > 0.97 && Math.abs(k.g) < 12 && k.lift < 1) {
                     double a = land.knot((int) (x + k.nx * 34) >> 2, (int) (z + k.nz * 34) >> 2).high, b = land.knot((int) (x - k.nx * 34) >> 2, (int) (z - k.nz * 34) >> 2).high;
-                    if (Math.min(a, b) > 97) add(out, new Sight("谷", x, (int) Math.min(a, b), z, (float) Math.toDegrees(Math.atan2(k.nz, k.nx))), 200);
+                    if (Math.min(a, b) > 97) add(out, new Sight("谷", x, bed(land, x, z), z, (float) Math.toDegrees(Math.atan2(k.nz, k.nx))), 200);
                 }
             }
         }
         if (peak != null) out.add(peak);
-        for (Rock k : land.rocks.near(x0, z0, r)) add(out, new Sight(k.gate ? "岩門" : "岩峰", (int) k.x, (int) k.top, (int) k.z, k.gate ? (float) Math.toDegrees(Math.atan2(k.lz, k.lx)) : 0), k.gate ? 40 : 150);
+        for (Rock k : land.rocks.near(x0, z0, r)) add(out, new Sight(k.gate ? "岩門" : "岩峰", (int) k.x, k.gate ? bed(land, (int) k.x, (int) k.z) : (int) k.top, (int) k.z, k.gate ? (float) Math.toDegrees(Math.atan2(k.lz, k.lx)) : 0), k.gate ? 40 : 150);
         for (int cz = z0 - r >> 4; cz <= z0 + r >> 4; cz++) {
             for (int cx = x0 - r >> 4; cx <= x0 + r >> 4; cx++) {
                 for (Rows.Tree t : land.rows.in(cx, cz)) add(out, new Sight("大杉", t.x(), (int) land.knot(t.x() >> 2, t.z() >> 2).high, t.z(), 0), 170);
@@ -130,6 +130,11 @@ public final class Meisho {
             }
         }
         return out;
+    }
+
+    /** 谷底の高さ */
+    private static int bed(Land land, int x, int z) {
+        return land.tile(x >> 4, z >> 4).floorOf((z & 15) << 4 | x & 15) + 2;
     }
 
     private static void add(List<Sight> out, Sight s, int apart) {

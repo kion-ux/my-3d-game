@@ -4,4 +4,4 @@
 source "$(dirname "$0")/env.sh"
 LIBS="$(echo "$NK_CP" | tr ':' '\n' | grep -v 'ninkai-emaki/build/\(classes\|resources\)' | paste -sd:)"
 mkdir -p "$NK_OUT/lab"; cd "$NK_OUT/lab"
-exec "$JAVA_HOME/bin/java" -Xmx2g -cp "$NK_OUT/main/classes:$NK_OUT/harness:$NK_OUT/main/resources:$LIBS" ${NK_JVM:-} dev.kiso.ninkai.dev.world.ChikeiLab "$@" 2>&1 | grep -v "StatusConsoleListener\|^WARN"
+exec "$JAVA_HOME/bin/java" -Xmx2g -Dstdout.encoding=UTF-8 -cp "$NK_OUT/main/classes:$NK_OUT/harness:$NK_OUT/main/resources:$LIBS" ${NK_JVM:-} dev.kiso.ninkai.dev.world.ChikeiLab "$@" 2>&1 | grep -v "StatusConsoleListener\|^WARN"

@@ -224,7 +224,7 @@ public final class Land {
         double t = 1 - 2 * Math.abs(ph - Math.rint(ph)); // 稜線で1、谷筋で0
         t = t * t * (1.7 - 0.7 * t);
         // 峰と鞍部
-        double peak = 0.80 + 0.40 * at(seed + 22, x, z, 230);
+        double peak = 0.82 + 0.55 * at(seed + 22, x, z, 215);
         // 支尾根
         double amp = 1, sum = 0, cell = 128, wx = x + 22 * at(seed + 23, x, z, 90), wz = z + 22 * at(seed + 24, x, z, 90), carry = 1;
         for (int o = 0; o < 4; o++) {

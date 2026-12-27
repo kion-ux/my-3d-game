@@ -138,6 +138,27 @@ final class Ki {
         }
     }
 
+    /** 山肌に立つ細い杉。高さ 9〜17 */
+    boolean sugi(BlockPos base) {
+        int x = base.getX(), y = base.getY(), z = base.getZ();
+        if (!soil(x, y - 1, z) || !l.getBlockState(p.set(x, y, z)).canBeReplaced() || !l.getFluidState(p).isEmpty()) return false;
+        int high = 9 + r.nextInt(9), crown = 2 + r.nextInt(3);
+        for (int k = 0; k < high - 1; k++) log(x, y + k, z, LOG);
+        for (int k = crown; k <= high; k++) {
+            double t = (high - k) / (double) (high - crown), rad = 0.4 + 2.5 * Math.pow(t, 0.8) - ((high - k) % 2 == 1 ? 0 : 0.9 * Math.min(1, t * 3));
+            if (k == crown) rad -= 0.8;
+            int e = (int) Math.ceil(rad);
+            for (int i = -e; i <= e; i++) {
+                for (int j = -e; j <= e; j++) {
+                    double far = Math.sqrt(i * i + j * j);
+                    if (far > rad + 0.25 || far > 1.8 && r.nextInt(5) == 0) continue;
+                    leaf(x + i, y + k, z + j, Math.abs(i) + Math.abs(j));
+                }
+            }
+        }
+        return true;
+    }
+
     // ------------------------------------------------------------ 松
 
     /** 岩に立つ、曲がった松 */

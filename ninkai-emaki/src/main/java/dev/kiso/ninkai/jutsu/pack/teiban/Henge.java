@@ -57,9 +57,9 @@ public final class Henge extends Jutsu {
     private static final class Bake {
         final Sugata.Katachi katachi;
         @Nullable Vec3 mae;
-        /** 見破られている残り / 尾を見られた長さ / 化けてからの tick */
-        int barero, shippo, tatta = -1;
-        boolean ugoki, toku;
+        /** 見破られている残り / 尾を見られた長さ / 化けてからの tick / 動き続けている tick（打ち込みの一歩では気づかれない） */
+        int barero, shippo, tatta = -1, ugoki;
+        boolean toku;
 
         Bake(Sugata.Katachi k) {
             katachi = k;
@@ -69,7 +69,7 @@ public final class Henge extends Jutsu {
         boolean mieru(LivingEntity seer, LivingEntity who) {
             if (tatta < 0 || barero > 0 || Boss.is(seer)) return true;
             double d = seer.distanceToSqr(who);
-            return (who.isSprinting() && d < 64 || ugoki && katachi.shurui() != Sugata.Shurui.IKIMONO && d < 81) && seer.hasLineOfSight(who);
+            return (who.isSprinting() && d < 64 || ugoki > 8 && katachi.shurui() != Sugata.Shurui.IKIMONO && d < 81) && seer.hasLineOfSight(who);
         }
     }
 
@@ -200,7 +200,7 @@ public final class Henge extends Jutsu {
         if (b.tatta < 0) return;
         b.tatta++;
         Vec3 now = me.position();
-        b.ugoki = b.mae != null && now.subtract(b.mae).horizontalDistanceSqr() > 0.0009;
+        b.ugoki = b.mae != null && now.subtract(b.mae).horizontalDistanceSqr() > 0.0009 ? b.ugoki + 1 : 0;
         b.mae = now;
         if (b.barero > 0) b.barero--;
         // 羽のある物は、ふわりと落ちる

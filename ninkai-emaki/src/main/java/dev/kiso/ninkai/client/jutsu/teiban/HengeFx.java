@@ -68,6 +68,7 @@ public final class HengeFx {
         FxRegistry.register("ninpo/henge/bareta", HengeFx::bareta);
         FxRegistry.register("ninpo/henge/fuiuchi", HengeFx::fuiuchi);
         dev.kiso.ninkai.client.combat.melee.KikenAura.HIDDEN.add(who -> KARI.containsKey(who.getId()));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> KARI.clear());
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, RenderPlayerEvent.Pre.class, e -> {
             if (kakaeru(e.getEntity(), e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), e.getPartialTick())) e.setCanceled(true);
         });
@@ -310,7 +311,7 @@ public final class HengeFx {
         Entity e = c.entity();
         boolean fp = e != null && FxAnchor.firstPerson(e);
         Vec3 foot = c.pos, mid = foot.add(0, h * 0.5, 0);
-        float r = Mth.clamp(Math.max(w * 0.95F, h * 0.62F), 0.85F, 2.1F) * (toku ? 0.95F : 1.1F), mae = w * 0.75F + 0.35F; // mae: 姿の手前まで煙を出す
+        float r = Mth.clamp(Math.max(w * 0.95F, h * 0.62F), 0.85F, 2.1F) * (toku ? 0.74F : 1.1F), mae = w * 0.75F + 0.35F; // mae: 姿の手前まで煙を出す
         if (!fp) {
             // 見ている人へ正面を向く: 頬のふくらんだ顔と、丸い耳が二つ
             FxStyle fluff = FxStyle.sprite("smoke_poof").ramp(SHIRO).matte().soft(0.2F);
@@ -421,8 +422,8 @@ public final class HengeFx {
         float tilt = c.rand(-34, -20);
         c.draw(13, (d, t, age) -> {
             float go = CoreCurve.out(age / 3.5F), er = CoreCurve.smooth((age - 4) / 9);
-            d.at(at.subtract(dir.scale(1.1))).face(dir).rotZ(tilt).slash(sumi.erode(0.05F + 0.95F * er), 1.05F, 1.9F, -86, -86 + 172 * go);
-            d.at(at.subtract(dir.scale(1.1))).face(dir).rotZ(tilt).slash(shiro.erode(0.1F + 0.9F * CoreCurve.smooth((age - 2) / 7)), 1.30F, 1.66F, -80, -80 + 160 * go);
+            d.at(at.subtract(dir.scale(1.1))).face(dir).rotZ(tilt).slash(sumi.erode(0.05F + 0.95F * er), 1.2F, 2.5F, -96, -96 + 192 * go);
+            d.at(at.subtract(dir.scale(1.1))).face(dir).rotZ(tilt).slash(shiro.erode(0.1F + 0.9F * CoreCurve.smooth((age - 2) / 7)), 1.6F, 2.1F, -90, -90 + 180 * go);
         });
         for (int i = 1; i <= 4; i++)
             c.emit("leaf_" + i).ramp(KAKI).matte().at(at).sphere(0.3F).dir(dir.add(0, 0.3, 0), 50).speed(0.18F, 0.42F).drag(0.88F).gravity(0.012F).turbulence(0.02F, 0.6F).life(24, 46).size(0.07F, 0.13F).tumble().pickFrame().erode(Curve.of(0, 0, 0.8F, 0, 1, 1)).burst(4);

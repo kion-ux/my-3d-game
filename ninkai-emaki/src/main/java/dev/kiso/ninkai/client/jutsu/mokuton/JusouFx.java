@@ -40,9 +40,9 @@ final class JusouFx {
         side = side.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : side.normalize();
         Vec3 up = side.cross(look);
         // 三つに裂けた太い根もとから、七本へ分かれる
-        double lead = (i - 3) * 0.10;
+        double lead = (i - 3) * 0.075;
         Vec3 start = from.subtract(look.scale(0.15)).add(side.scale(lead)), split = from.add(Jusou.way(look, i < 2 ? 1 : i < 5 ? 3 : 5).scale(len * 0.22)).add(side.scale(lead * 0.8));
-        Vec3 end = from.add(d.scale(len));
+        Vec3 end = from.add(0, 0.30, 0).add(d.scale(len));
         Vec3[] p = new Vec3[n + 1];
         for (int j = 0; j <= n; j++) {
             double u = j / (double) n, w = 0.20 * Math.sin(Math.PI * u);
@@ -55,8 +55,8 @@ final class JusouFx {
     private static void nobiru(FxContext c) {
         Vec3 from = c.pos, look = c.dir.normalize();
         boolean fp = c.entity() != null && FxAnchor.firstPerson(c.entity());
-        // 一人称では、掌の少し先・少し下から生やして視界を空ける
-        Vec3 o = fp ? from.add(look.scale(0.5)).add(0, -0.28, 0) : from;
+        // 腰を落とした掌の高さから生やす。一人称では、掌の先・画面の下から出して視界を空ける
+        Vec3 o = fp ? from.add(look.scale(0.55)).add(0, -0.46, 0) : from.add(look.scale(0.10)).add(0, -0.40, 0);
         int n = 13;
         Vec3[][] at = new Vec3[HON][];
         float[] len = new float[HON];
@@ -76,7 +76,8 @@ final class JusouFx {
                 float fat = 0.21F - 0.018F * Math.abs(i - 3);
                 k.vine(0, thin, p, null, j -> {
                     float u = j / (float) n;
-                    return fat * (1 - 0.62F * u) * (1 + 0.20F * Mth.sin(j * 2.3F)) + 0.012F;
+                    // 掌の間では細く絞り、押し出されて太る
+                    return fat * (1 - 0.62F * u) * (1 + 0.20F * Mth.sin(j * 2.3F)) * Math.min(1, 0.30F + 0.70F * j / 2.5F) + 0.012F;
                 }, 7, 0, 0.9F);
                 // 途中の折れ枝。刺さる向きへ寝ている
                 for (int b = 0; b < 3; b++) {

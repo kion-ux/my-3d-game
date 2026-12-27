@@ -6,10 +6,8 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
-import dev.kiso.ninkai.jutsu.pack.raiton.Dendendaiko;
 import dev.kiso.ninkai.jutsu.pack.raiton.Denkou;
 import dev.kiso.ninkai.jutsu.pack.raiton.IkazuchiTorii;
-import dev.kiso.ninkai.jutsu.pack.raiton.Inabikari;
 import dev.kiso.ninkai.jutsu.pack.raiton.InazumaGuruma;
 import dev.kiso.ninkai.jutsu.pack.raiton.Raigai;
 import dev.kiso.ninkai.jutsu.pack.raiton.Raigasa;
@@ -69,12 +67,6 @@ public final class RaitonPack {
 
     public static final DeferredHolder<Jutsu, InazumaGuruma> INAZUMA_GURUMA = NkJutsu.register(S, "inazuma_guruma",
         () -> new InazumaGuruma(Jutsu.props(S, JutsuRank.C, UMA, TATSU, USHI).chakra(28).cooldown(90).pose("jutsu_inazuma_guruma").ai(2, 12)));
-
-    public static final DeferredHolder<Jutsu, Dendendaiko> DENDENDAIKO = NkJutsu.register(S, "dendendaiko",
-        () -> new Dendendaiko(Jutsu.props(S, JutsuRank.D, INU, USHI).chakra(12).cooldown(40).channel(50, 10).pose("jutsu_dendendaiko").ai(1, 8)));
-
-    public static final DeferredHolder<Jutsu, Inabikari> INABIKARI = NkJutsu.register(S, "inabikari",
-        () -> new Inabikari(Jutsu.props(S, JutsuRank.C, TATSU, HITSUJI, USHI).chakra(26).cooldown(140).pose("jutsu_inabikari").ai(0, 14)));
 
     private RaitonPack() {}
 

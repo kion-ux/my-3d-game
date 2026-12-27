@@ -27,7 +27,7 @@ tools/dev/sheet.py -o sheet.png --cols 4 --width 480 [--crop x,y,w,h] 出力先/
 
 台本は1行1命令、`#` はコメント。
 ```
-world flat                      # flat|normal|large  seed= structures= mobs= gamemode= difficulty= feedback=
+world flat                      # flat|normal|large|shinobi(忍びの国)  seed= structures= mobs= gamemode= difficulty= feedback=
 cmd time set 6000
 cmd tick rate 5                 # 世界を遅くする。1tick に何枚も描けるので、速い動きの撮影と burst に必須
 view back                       # first | back | front

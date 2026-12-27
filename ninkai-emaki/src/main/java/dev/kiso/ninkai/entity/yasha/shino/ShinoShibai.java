@@ -449,8 +449,8 @@ public final class ShinoShibai extends Shibai {
     private void owari(ServerPlayer foe) {
         if (age < 44) face(foe.position(), 6);
         if (age == 6) {
-            // 雨の帳をくぐって、六歩の向こうへ下がる
-            Vec3 d = self.position().subtract(foe.position()).multiply(1, 0, 1).normalize(), p = ground(foe.position().add(d.scale(5.4)));
+            // 雨の帳をくぐって、四歩の向こうへ下がる
+            Vec3 d = self.position().subtract(foe.position()).multiply(1, 0, 1).normalize(), p = ground(foe.position().add(d.scale(4.2)));
             if (Math.abs(p.y - foe.getY()) < 3.5 && level().getBlockState(BlockPos.containing(p)).getCollisionShape(level(), BlockPos.containing(p)).isEmpty()) self.teleportTo(p.x, p.y, p.z);
         }
         if (age == 44) speak("owari");

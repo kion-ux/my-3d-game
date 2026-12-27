@@ -21,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -51,6 +52,7 @@ public final class Ishidatami {
     private static final List<Tourou> LAMPS = new ArrayList<>();
     private static final float[] LIT = new float[8], TONE = {1.05F, 0.80F, 0.58F}, TONE_TO = TONE.clone();
     @Nullable private static Vec3 home;
+    @Nullable private static ClientLevel level;
     private static Vec3 heart = Vec3.ZERO;
     private static float live, liveO, to, hop, snow, snowTo;
     private static int age, hopAt = -100, lamps;
@@ -61,6 +63,13 @@ public final class Ishidatami {
     static void init() {
         if (ready) return;
         ready = true;
+        // 芝居が終わった後も、石が沈み切るまで自分で進む
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (home == null || mc.isPaused()) return;
+            if (mc.level != level) clear();
+            else tick();
+        });
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, e -> {
             if (home == null || e.getStage() != RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) return;
             // 地形のすぐ後の段では、視点の向きがまだ行列に入っていない
@@ -79,6 +88,7 @@ public final class Ishidatami {
         if (home == null || home.distanceToSqr(at) > 1) {
             clear();
             home = heart = at;
+            level = Minecraft.getInstance().level;
             lay();
         }
         to = 1;
@@ -90,6 +100,7 @@ public final class Ishidatami {
 
     static void clear() {
         home = null;
+        level = null;
         STONES.clear();
         LEAVES.clear();
         WAVES.clear();

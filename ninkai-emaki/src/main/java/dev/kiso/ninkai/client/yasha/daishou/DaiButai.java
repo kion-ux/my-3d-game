@@ -240,7 +240,6 @@ public final class DaiButai extends Butai {
     @Override
     protected void tick() {
         age++;
-        Ishidatami.tick();
         if (chain == null || !chain.alive()) chain = kusari();
         if (inside()) {
             if (age % 6 == 0) FxScreen.vignette(0x050302, 0.55F, 9, 8);

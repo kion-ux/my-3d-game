@@ -26,7 +26,7 @@ public enum Keshin {
 
     /** 作り終えて、遊びに出してよい物か */
     public boolean ready() {
-        return this == HIOUGI;
+        return true;
     }
 
     @Nullable

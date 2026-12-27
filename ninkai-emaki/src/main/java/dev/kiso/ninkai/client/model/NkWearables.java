@@ -196,7 +196,18 @@ public final class NkWearables {
             NkModel.Bone b = BODY.get(name);
             return b != null && body.bone(b, out);
         }, pose, root, buffers, light, overlay, vis, dissolve);
+        if (vis == NkDraw.Visibility.NORMAL && body.bone(BODY.get("head"), HEAD)) for (OnFace f : FACES) f.render(e, pose.mul(root, new Matrix4f()).mul(HEAD), buffers, light, dissolve);
     }
+
+    /** 顔に着ける、nk モデルでない物（化身の面） */
+    @FunctionalInterface
+    public interface OnFace {
+        /** @param head 頭の骨の座標(px、y が上、-z が顔の前) → 描く空間 */
+        void render(LivingEntity e, Matrix4f head, MultiBufferSource buffers, int light, float dissolve);
+    }
+
+    public static final List<OnFace> FACES = new CopyOnWriteArrayList<>();
+    private static final Matrix4f HEAD = new Matrix4f();
 
     /** 体の骨を名前だけで尋ねるための、骨組みだけの骨（布の物理が使う） */
     private static final Map<String, NkModel.Bone> BODY = new HashMap<>();

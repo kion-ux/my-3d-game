@@ -353,6 +353,8 @@ public final class KeshinLogic {
             end(who, false);
             return;
         }
+        // 緋扇をまとう者に、火は燃え移らない
+        if (s.kind == Keshin.HIOUGI && who.isOnFire()) who.clearFire();
         int t = (int) (now - s.actAt);
         switch (s.phase) {
             case OPEN -> {

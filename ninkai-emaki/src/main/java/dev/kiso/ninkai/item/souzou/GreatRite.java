@@ -157,6 +157,7 @@ public final class GreatRite {
             for (NinjaStat s : NinjaStat.values()) NinjaLogic.setStat(p, s, CoreRules.server().statCap());
             NinjaLogic.setLevel(p, CoreRules.server().maxLevel());
         }
+        for (dev.kiso.ninkai.keshin.Keshin k : dev.kiso.ninkai.keshin.Keshin.values()) if (only == null || k.school == only) dev.kiso.ninkai.keshin.KeshinLogic.learn(p, k);
         NinjaData d = NinjaData.of(p);
         NinjaLogic.addChakra(p, d.maxChakra());
         NinjaLogic.addStamina(p, d.maxStamina());

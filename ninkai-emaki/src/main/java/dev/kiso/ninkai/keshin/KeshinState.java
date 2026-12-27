@@ -126,6 +126,12 @@ public final class KeshinState {
         return s != null && s.phase == Phase.OUT;
     }
 
+    /** 舞納めのあと、肩で息をしている間か */
+    public static boolean breathless(Entity e) {
+        KeshinState s = get(e);
+        return s != null && s.phase == Phase.NONE && e.level().getGameTime() < s.breathUntil;
+    }
+
     public Phase phase() {
         return phase;
     }

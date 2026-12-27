@@ -1,10 +1,11 @@
 package dev.kiso.ninkai.client.keshin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.kiso.ninkai.client.camera.CameraCinematic;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxNode;
-import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.keshin.Kata.Ch;
+import dev.kiso.ninkai.client.sound.LoopSound;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.keshin.Furi;
 import dev.kiso.ninkai.keshin.Keshin;
@@ -23,7 +24,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
@@ -41,10 +41,8 @@ final class Odori extends FxNode {
     private final Kata.Spring spring = new Kata.Spring();
     private final float[] goal = new float[Kata.N], pose = new float[Kata.N];
     final Hone hone = new Hone(), now = new Hone();
-    final Koromo koromo = new Koromo();
-    private final Honoo.Mane mane;
-    private final Honoo.Ato[] ato = {new Honoo.Ato(), new Honoo.Ato()};
-    private final FxStyle hemFire, hemDeep, trail, trailDeep;
+    final Koromo koromo;
+    final Hashira nari;
 
     // ---- 足元と向き。前の tick と今の tick
     private Vec3 root = Vec3.ZERO, rootO = Vec3.ZERO, rootV = Vec3.ZERO, rootVO = Vec3.ZERO;
@@ -67,7 +65,6 @@ final class Odori extends FxNode {
     final float[] burn = {1, 1, 1, 1, 1, 1, 1, 1};
     float propBurn = 1, power;
     boolean fromHem;
-    private float lastFrame = -1;
     @Nullable private Hirogari show;
     final int seed;
 
@@ -77,11 +74,9 @@ final class Odori extends FxNode {
         kind = s.kind();
         mai = Mai.of(kind);
         seed = who.getId();
-        mane = new Honoo.Mane(kind);
-        hemFire = Honoo.paint(Honoo.ramp(kind), 7, 1, 0.012F).uvA(7, 1.1F).scrollA(0.006F, 0.050F).uvB(5, 1.6F).scrollB(-0.004F, 0.075F).edge(0, 0.30F);
-        hemDeep = Honoo.paint(Honoo.deep(kind), 5, 1, 0.010F).uvA(5, 0.9F).scrollA(-0.005F, 0.036F).uvB(4, 1.3F).scrollB(0.006F, 0.055F).edge(0, 0.34F).glow(0.05F);
-        trail = Honoo.paint(Honoo.ramp(kind), 2.2F, 1.2F, -0.05F).edge(0.02F, 0.12F).glow(0.10F).bloom(0.5F);
-        trailDeep = Honoo.paint(Honoo.deep(kind), 1.6F, 1, -0.03F).edge(0.02F, 0.10F).glow(0.03F).bloom(0.2F).bias(-0.06F);
+        nari = Hashira.of(this);
+        koromo = new Koromo(kind);
+        hone.girth = now.girth = Koromo.cut(kind).wide();
         yaw = yawO = who.getYRot();
         root = rootO = target(mine() && first());
         wasAt = who.position();
@@ -100,6 +95,7 @@ final class Odori extends FxNode {
             power = 1;
             openAge = 9999;
         }
+        LoopSound.follow(who, kind == Keshin.HIOUGI ? "keshin.mai_loop" : "keshin." + kind.id + ".mai_loop", 0.55F, () -> alive() && fallAge < 0).fade(30, 24).swell(() -> power * (0.6 + 0.4 * Math.min(1, rootV.length() * 3)));
     }
 
     boolean mine() {
@@ -117,8 +113,11 @@ final class Odori extends FxNode {
 
     // ------------------------------------------------------------ 立つ所
 
+    /** 術者の左へ離れて立つ。後ろから見ても、術者と敵をふさがない */
+    private static final float SIDE = 3.9F;
+
     private Vec3 target(boolean inside) {
-        float x = inside ? 0 : 2.9F, z = inside ? -0.35F : -2.3F;
+        float x = inside ? 0 : SIDE, z = inside ? -0.35F : -0.4F;
         float y = yaw * Mth.DEG_TO_RAD;
         return who.position().add(Mth.cos(y) * x - Mth.sin(y) * z, 0, Mth.sin(y) * x + Mth.cos(y) * z);
     }
@@ -179,18 +178,28 @@ final class Odori extends FxNode {
         hone.set(after(), yaw);
         if (age % 2 == 0) floor = (float) (ground() - root.y);
         koromo.floor = floor;
+        nari.tick();
         if (show != null) show.tick();
         Vec3 dr = root.subtract(rootO);
         float wind = 1.1F * Mth.sin(time * 0.021F);
         koromo.tick(hone, hone.yaw, (float) dr.x, (float) dr.y, (float) dr.z, 1.6F + wind, 0.9F - wind, time % 24000, fallAge >= 0);
-        if (power > 0.3F) DancerFx.living(this, age);
+        if (power > 0.3F) nari.living(age);
     }
 
     private final float[] shown = new float[Kata.N];
 
+    /** 盾の道具は、離れて立つ踊り手の前ではなく、術者の前へ寄せる */
+    private void cover(float[] c) {
+        if (guard <= 0 || eyes()) return;
+        float k = guard * (SIDE + c[Ch.X.ordinal()]);
+        c[Ch.RX.ordinal()] -= k;
+        c[Ch.LX.ordinal()] -= k;
+    }
+
     /** この tick の終わりの姿 */
     private float[] after() {
         System.arraycopy(spring.b, 0, shown, 0, Kata.N);
+        cover(shown);
         return shown;
     }
 
@@ -201,7 +210,7 @@ final class Odori extends FxNode {
             show.stop();
             show = null;
         }
-        DancerFx.fall(this);
+        nari.fall();
     }
 
     private void follow(KeshinState s, long time) {
@@ -219,7 +228,7 @@ final class Odori extends FxNode {
             act = s.act();
             actAt = s.actAt();
             actYaw = s.actYaw();
-            if (act != Furi.NONE && time - actAt < 6) DancerFx.act(this, act);
+            if (act != Furi.NONE && time - actAt < 6) nari.act(act);
         }
         actAge = act == Furi.NONE ? 99 : (int) (time - actAt);
     }
@@ -232,19 +241,20 @@ final class Odori extends FxNode {
 
     private void act(KeshinState s, long time, Vec3 speed) {
         System.arraycopy(mai.stand, 0, goal, 0, Kata.N);
+        if (eyes()) mai.look(goal);
         float t = time % 24000 + seed * 7;
         // ---- 生きて待つ: 息・重さの移し替え・面のうなずき
-        add(Ch.Y, 0.14F * Mth.sin(t * 0.052F));
-        add(Ch.SWAY, 3.6F * Mth.sin(t * 0.034F));
-        add(Ch.TWIST, 5.0F * Mth.sin(t * 0.027F + 1));
-        add(Ch.CR, 0.10F * Mth.sin(t * 0.052F + 2.2F));
-        add(Ch.RY, 0.22F * Mth.sin(t * 0.048F + 0.6F));
-        add(Ch.LY, 0.20F * Mth.sin(t * 0.044F + 2.4F));
+        add(Ch.Y, 0.20F * Mth.sin(t * 0.075F));
+        add(Ch.SWAY, 5.0F * Mth.sin(t * 0.047F));
+        add(Ch.TWIST, 9.0F * Mth.sin(t * 0.038F + 1));
+        add(Ch.CR, 0.14F * Mth.sin(t * 0.075F + 2.2F));
+        add(Ch.RY, 0.42F * Mth.sin(t * 0.066F + 0.6F));
+        add(Ch.LY, 0.38F * Mth.sin(t * 0.060F + 2.4F));
         add(Ch.RX, 0.12F * Mth.sin(t * 0.037F));
-        add(Ch.RC, 6 * Mth.sin(t * 0.041F));
-        add(Ch.LC, 6 * Mth.sin(t * 0.038F + 1.4F));
+        add(Ch.RC, 11 * Mth.sin(t * 0.058F));
+        add(Ch.LC, 11 * Mth.sin(t * 0.053F + 1.4F));
         add(Ch.RB, 5 * Mth.sin(t * 0.045F + 0.8F));
-        add(Ch.MR, 5 * Mth.sin(t * 0.031F + 0.5F));
+        add(Ch.MR, 9 * Mth.sin(t * 0.043F + 0.5F));
         add(Ch.MP, 3 * Mth.sin(t * 0.043F + 1.9F));
         // ---- 進む勢い
         float y = yaw * Mth.DEG_TO_RAD;
@@ -277,7 +287,7 @@ final class Odori extends FxNode {
         // ---- 盾
         guard = Mth.approach(guard, phase == Phase.OUT && CombatState.guarding(who) ? 1 : 0, 0.34F);
         guardAge = guard > 0 ? guardAge + 1 : 0;
-        if (guard > 0) mai.guard.apply(guardAge + 1, goal, guard);
+        if (guard > 0) (eyes() && mai.eyesGuard != null ? mai.eyesGuard : mai.guard).apply(guardAge + 1, goal, guard);
         // ---- 舞
         Kata k = phase == Phase.OUT ? mai.furi.get(act) : null;
         if (k != null && actAge <= k.end) k.apply(actAge + 1, goal, 1);
@@ -347,6 +357,7 @@ final class Odori extends FxNode {
 
     private void ready(float f) {
         spring.pose(f, pose);
+        cover(pose);
         now.set(pose, Mth.rotLerp(f, yawO, yaw));
     }
 
@@ -362,33 +373,44 @@ final class Odori extends FxNode {
         if (dist > 160) return;
         int fine = dist < NEAR ? 3 : dist < FAR ? 2 : 1, light = LevelRenderer.getLightColor(who.level(), BlockPos.containing(r.add(0, 4.5, 0)));
         float ox = (float) o.x, oy = (float) o.y, oz = (float) o.z;
+        own = mine();
+        if (own) {
+            // 自分の三人称では、まとう者と狙う先を化身で隠さない
+            Vec3 e = who.getEyePosition(partial).subtract(cam);
+            Nui.veilX = (float) e.x;
+            Nui.veilY = (float) e.y - 0.5F;
+            Nui.veilZ = (float) e.z;
+            Nui.veil = first() || CameraCinematic.cutting() || fallAge >= 0 ? 0 : 1;
+        }
         Nui.Fude c = Nui.fude(buffers, kind, Nui.CLOTH, light);
+        c.own = own;
         c.inner = 0.35F + 0.65F * Math.min(1, power * now.fire);
+        koromo.blind = eyes();
         koromo.draw(c, now, partial, fine, ox, oy, oz, burn, fromHem);
-        props(buffers, light, ox, oy, oz);
+        props(buffers, light, partial, ox, oy, oz);
         mask(buffers, light, ox, oy, oz, dist, partial);
     }
 
     private final Matrix4f m = new Matrix4f();
-    private final Vector3f v = new Vector3f(), w = new Vector3f();
 
-    private void props(MultiBufferSource buffers, int light, float ox, float oy, float oz) {
+    private boolean own;
+
+    private void props(MultiBufferSource buffers, int light, float partial, float ox, float oy, float oz) {
         if (propBurn >= 1) return;
         Nui.Fude c = Nui.fude(buffers, kind, Nui.FAN, light);
+        c.own = own;
         c.burn = propBurn;
         c.inner = 0.6F;
-        for (int s = 0; s < 2; s++) {
-            now.propMatrix(s, m);
-            m.setTranslation(m.m30() + ox, m.m31() + oy, m.m32() + oz);
-            new Quaternionf(now.prop[s]).conjugate().transform(v.set(0, -1, 0));
-            Ougi.draw(c, m, now.open[s], v);
-        }
+        nari.props(c, partial, ox, oy, oz);
     }
 
     private void mask(MultiBufferSource buffers, int light, float ox, float oy, float oz, double dist, float partial) {
         boolean placed = show != null && show.mask(partial, rootAt(partial), now, m);
         if (maskBurn >= 1 || fallAge < 0 && (placed ? show.hidesBody() || eyes() && openAge >= 38 : eyes())) return;
         Nui.Fude c = Nui.fude(buffers, kind, Nui.MASK, light);
+        c.own = own;
+        // 着ける前の面の目は、ただの穴。力が宿ると奥に熾火が灯る
+        c.inner = fallAge >= 0 ? Math.max(0, 1 - fallAge / 10F) : show != null && openAge < 42 ? 0 : power;
         c.burn = maskBurn;
         Omote men = Omote.of(kind);
         int step = dist < 22 ? 1 : 2;
@@ -412,60 +434,8 @@ final class Odori extends FxNode {
         float f = d.partial();
         Vec3 r = rootAt(f);
         ready(f);
-        float dt = lastFrame < 0 ? 0 : Math.max(0, age - lastFrame);
-        lastFrame = age;
-        float p = power * Math.max(0.3F, now.fire);
-        boolean inside = eyes();
-        if (p > 0.02F && fallAge < 0) {
-            Vec3 at = r.add(0, Math.max(0.12, floor + 0.12), 0);
-            koromo.hem(0, v);
-            float rad = 2.05F * (1 + 0.8F * Math.max(0, now.flare));
-            Honoo.hem(d, hemDeep, at, rad * 0.92F, 2.0F + now.flare, age, p);
-            Honoo.hem(d, hemFire, at, rad * 0.74F, 1.5F + now.flare, age + 40, p);
-            d.light(r.add(0, 1.2, 0), 9, 0xFF8A34, 0.75F * p);
-            d.light(r.add(0, 7.2, 0), 10, 0xFFA04A, 0.55F * p);
-            if (!inside) {
-                Vector3f up = new Vector3f(0, 1, 0).rotate(now.chest), back = new Vector3f(0, 0, -1).rotate(now.chest), left = new Vector3f(1, 0, 0).rotate(now.chest);
-                mane.draw(d, r.add(now.neck.x, now.neck.y - 0.18, now.neck.z), vec(up), vec(back), vec(left), 1.15F, p, dt);
-            }
-            for (int s = 0; s < 2; s++) cuff(d, r, s, age, p, dt);
-        }
-        // 扇の跡
-        for (int s = 0; s < 2; s++) {
-            boolean swinging = phase == Phase.OUT && (act == Furi.NAGI && s == 0 || act == Furi.KAESHI && s == 1 || act == Furi.OTOSHI) && actAge >= act.hit - 4 && actAge <= act.hit + 3;
-            if (swinging && propBurn < 0.5F) {
-                now.propMatrix(s, m);
-                m.transformPosition(0, Ougi.INNER, 0, v);
-                m.transformPosition(0, Ougi.LONG + 0.5F, 0, w);
-                ato[s].add(r.add(v.x, v.y, v.z), r.add(w.x, w.y, w.z), age, 1);
-            }
-            ato[s].draw(d, trailDeep, age, 11);
-            ato[s].draw(d, trail, age, 8);
-        }
+        nari.render(d, age, r, power * Math.max(0.3F, now.fire), now);
         if (show != null) show.render(d, age);
-    }
-
-    private final Honoo.Curl[] cuffs = new Honoo.Curl[6];
-    private FxStyle cuffDeep, cuffFire;
-
-    /** 袖口からこぼれ、持ち物の柄へ巻きつく舌。手の代わり */
-    private void cuff(FxDraw d, Vec3 r, int s, float age, float p, float dt) {
-        if (cuffDeep == null) {
-            cuffDeep = Honoo.paint(Honoo.deep(kind), 0.9F, 1, 0.05F).edge(0.12F, 0.32F);
-            cuffFire = Honoo.paint(Honoo.ramp(kind), 1.0F, 1, 0.07F).edge(0.12F, 0.40F).bias(0.05F);
-        }
-        now.arm(s, 0.90F, v);
-        w.set(now.hand[s]).sub(v).normalize();
-        Vec3 dir = vec(w), hand = r.add(now.hand[s].x, now.hand[s].y, now.hand[s].z);
-        for (int i = 0; i < 3; i++) {
-            int k = s * 3 + i;
-            if (cuffs[k] == null) cuffs[k] = new Honoo.Curl(8, k + 11);
-            float a = i * 2.1F + age * 0.10F;
-            Vec3 root = r.add(v.x, v.y - 0.25 - 0.42 * i, v.z), to = hand.add(Mth.cos(a) * 0.16, 0.25 + 0.16 * Mth.sin(a) - 0.1 * i, Mth.sin(a) * 0.16);
-            cuffs[k].advance(root, to.subtract(root).normalize().add(dir.scale(0.4)).normalize(), 1.25F - 0.18F * i, dt);
-            cuffs[k].draw(d, cuffDeep.erode(0.12F), 0.30F * p, k);
-            cuffs[k].draw(d, cuffFire.erode(0.22F), 0.18F * p, k + 2);
-        }
     }
 
     static Vec3 vec(Vector3f v) {
@@ -486,6 +456,11 @@ final class Odori extends FxNode {
         return show != null && show.hidesBody();
     }
 
+    /** 盾を構えている割合 */
+    float guard() {
+        return guard;
+    }
+
     float floor() {
         return floor;
     }
@@ -500,6 +475,11 @@ final class Odori extends FxNode {
 
     Furi furi() {
         return act;
+    }
+
+    /** いま打っている舞。打っていなければ NONE */
+    Furi swinging() {
+        return phase == Phase.OUT && propBurn < 0.5F ? act : Furi.NONE;
     }
 
     int actAge() {

@@ -9,7 +9,6 @@ import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.fx.stage.Sakuga;
-import dev.kiso.ninkai.client.fx.stage.SkyTone;
 import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.hud.Daiji;
 import dev.kiso.ninkai.client.input.MoveClientConfig;
@@ -36,7 +35,6 @@ import org.joml.Vector3f;
 final class Hirogari {
     /** 面が落ち始める・止まる・裏を向けて動き出す・顔に着く・目が開く・衣が来始める */
     private static final int FALL = 4, HOVER = 26, DON = 32, SHUT = 38, WAKE = 47, ROBES = 50;
-    private static final SkyTone SKY = SkyTone.of(0x12060C, 0x4A0F18, 0xD8502A).glow(0xFFB060, 0.8F).streak(0xFF7A30, 0.35F).cloud(0.75F, 0x1E080E, 0xE8662E).land(0xFF9A5C, 0.42F, 0.24F);
     private final Odori o;
     private final int ticks, stamp;
     private final boolean full;
@@ -80,8 +78,8 @@ final class Hirogari {
                 Stage.hush(5);
                 if (staged) Stage.quiet(ticks + 4);
             }
-            Stage.sky(sky, 110, SKY, 5, ticks - 14, 26).glowAt(() -> home.add(f.scale(-60)).add(0, 26, 0));
-            Stage.shine(() -> home.add(f.scale(-3)).add(0, 6, 0), 60, 0xFF9A50, 0.55F, 46, ticks - 60, 26);
+            Stage.sky(sky, 110, o.nari.sky(), 5, ticks - 14, 26).glowAt(() -> home.add(f.scale(-60)).add(0, 26, 0));
+            Stage.shine(() -> home.add(f.scale(-3)).add(0, 6, 0), 60, o.nari.lamp, 0.55F, 46, ticks - 60, 26);
             c.after(FALL, () -> NkSounds.play(o.who.level(), sky, "keshin.men_ochiru", 1.4F, 0.92F));
             c.after(HOVER, () -> NkSounds.play(o.who, "keshin.kon", 0.9F, 1F));
             c.after(SHUT - 1, () -> NkSounds.play(o.who, "keshin.men_tsuku", 1.3F, 1F));
@@ -120,9 +118,18 @@ final class Hirogari {
         l.cut(HOVER - 1).from(() -> men(-1.4).add(r.scale(0.75)).add(0, 0.85, 0)).to(() -> men(-1.15).add(r.scale(-0.55)).add(0, 0.55, 0)).look(() -> face(o.openAge + part()).lerp(home.add(0, 1, 0), 0.05)).roll(-7, 3).fov(-0.02F, -0.10F).free();
         l.cut(SHUT - 1 - HOVER + 1).from(l.me(2.3, 1.75, 0.75)).to(l.me(1.75, 1.68, 0.55)).look(l.me(0, 1.62, 0.52)).fov(-0.16F, -0.24F).ease(CutList::linear);
         l.cut(ROBES + 4 - SHUT).from(this::pov).to(this::pov).look(() -> pov().add(f.scale(10)).add(0, o.openAge < SHUT + 4 ? 0 : -2.4, 0)).fov(0.05F, 0.12F).free();
-        l.cut(76 - ROBES - 4).from(l.me(-6.5, 3.2, 12.5)).to(l.me(4.5, 1.5, 13.5)).look(l.me(-1.4, 4.6, -1.5)).lookTo(l.me(-1.6, 5.2, -1.5)).roll(4, -2).fov(0.02F, 0.06F).wipe(Sakuga.Wipe.YABURE, 6, 0xFFB45A);
-        l.cut(ticks - 76).from(l.me(3.4, 0.5, 10.2)).to(l.me(2.5, 0.35, 11.4)).look(l.me(-1.6, 5.9, -1.4)).lookTo(l.me(-1.6, 5.2, -1.4)).roll(-5, -2).fov(0.12F, 0.20F).wipe(Sakuga.Wipe.KIRI, 6, 0xFFD27A);
+        // 敵の間を抜けて、結ばれていく衣へ寄る
+        l.cut(73 - ROBES - 4).from(l.me(-6.9, 2.0, 12.8)).to(l.me(-5.8, 0.9, 6.9)).look(l.me(-3.5, 3.4, -0.4)).lookTo(l.me(-3.8, 5.0, -0.4)).roll(5, -3).fov(0.04F, 0.10F).wipe(Sakuga.Wipe.YABURE, 6, o.nari.paper);
+        // 面の高さで向き合う。覆いが割れて、面が現れる
+        l.cut(stamp - 2 - 73).from(l.me(-2.9, 6.6, 6.0)).to(l.me(-4.3, 7.4, 5.2)).look(this::menOfDancer).roll(6, -4).fov(-0.06F, 0.02F).free().wipe(Sakuga.Wipe.HARAI, 5, o.nari.paper);
+        // 足元から仰ぐ。踏み込みと名乗り
+        l.cut(ticks - stamp + 2).from(l.me(-0.9, 0.5, 7.0)).to(l.me(-1.4, 0.35, 8.8)).look(l.me(-3.6, 4.7, -0.4)).roll(-6, -2).fov(0.14F, 0.22F).wipe(Sakuga.Wipe.KIRI, 5, o.nari.paper);
         l.out(10).play();
+    }
+
+    /** 踊り手の面のある所 */
+    private Vec3 menOfDancer() {
+        return o.world(o.now.mask, part()).add(0, -0.3, 0);
     }
 
     /** 面の少し手前（術者から見て）の点 */
@@ -194,7 +201,7 @@ final class Hirogari {
         float t = o.openAge + partial;
         if (!staged || t < DON + 2.6F || t > WAKE + 8) return null;
         // 三人称は、面の内のカットの間だけ
-        if (!eyes && (!CameraCinematic.cutting() || t < SHUT - 1)) return null;
+        if (!eyes && !within()) return null;
         float in = CoreCurve.clamp((t - DON - 2.6F) / (SHUT - DON - 2.6F)), size = eyes ? Mth.lerp(in * in * in, 0.42F, 1.20F) : 1.20F;
         float bump = t > SHUT ? 0.05F * (float) Math.exp(-(t - SHUT) * 0.9F) * Mth.sin((t - SHUT) * 2.6F) : 0;
         // 鼓動に合わせて、わずかに寄る
@@ -208,14 +215,19 @@ final class Hirogari {
 
     /** 術者の体を隠す: 面の内から見ている間 */
     boolean hidesBody() {
-        return staged && !eyes && CameraCinematic.cutting() && o.openAge >= SHUT - 1 && o.openAge < ROBES + 4;
+        return staged && !eyes && o.openAge < ROBES + 6 && within();
+    }
+
+    /** 三人称のカメラが、いま面の内（目の位置）に置かれているか */
+    private boolean within() {
+        return CameraCinematic.cutting() && o.openAge >= SHUT - 4 && net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(pov()) < 0.36;
     }
 
     // ------------------------------------------------------------ 衣
 
     /** 布きれごと: 来始める tick・着く tick・来る方向（左 上 前）・回り */
     private static final float[][] KURU = {
-        {50, 66, 9, 5, -13, 5.2F}, {60, 73, -4, 9, -15, -6}, {55, 70, -15, 1, 5, 7}, {57, 72, 15, 4, 4, -7}, {63, 76, 7, 13, -6, 9}, {65, 77, -8, 13, -5, -9}, {58, 70, -4, 8, 6, 5}, {58, 70, 4, 8, 6, -5}};
+        {50, 66, 5, 3, 14, 5.2F}, {60, 73, -4, 9, -15, -6}, {55, 70, -11, 1, 11, 7}, {57, 72, 12, 6, 10, -7}, {63, 76, 7, 13, -6, 9}, {65, 77, -8, 13, -5, -9}, {58, 70, -4, 8, 6, 5}, {58, 70, 4, 8, 6, -5}};
 
     void tick() {
         int t = o.openAge;
@@ -250,15 +262,15 @@ final class Hirogari {
         }
         if (t == WAKE && full) {
             FxContext c = ctx(home);
-            c.light(16, 0xFF9A44, 2.2F, 12);
+            c.light(16, o.nari.lamp, 2.2F, 12);
             Vec3 top = home.add(0, 7, 0);
-            c.emit("fire_ember").ramp(Honoo.ramp(o.kind)).glow(0.9F).bloom(0.9F).at(top).sphere(1.2F).outward().speed(0.15F, 0.6F).turbulence(0.03F, 0.5F).drag(0.92F).life(20, 50).size(0.05F, 0.14F).playSpeed().burst(60);
+            o.nari.mote(c).at(top).sphere(1.2F).outward().speed(0.15F, 0.6F).turbulence(0.03F, 0.5F).drag(0.92F).life(20, 50).burst(60);
             if (o.mine()) FxScreen.radialBlur(0.30F, 8);
         }
         if (t == stamp && ticks > KeshinLogic.OPEN_QUICK) {
-            DancerFx.stamp(o);
+            o.nari.stamp();
             if (staged) {
-                Sakuga.look(Sakuga.Look.HANGA, 1, 6, 9, 0x1A0508, 0xFFB45A);
+                Sakuga.look(Sakuga.Look.HANGA, 1, 6, 9, o.nari.ink, o.nari.paper);
                 Sakuga.hold(3, 0.05F);
             }
         }
@@ -275,7 +287,7 @@ final class Hirogari {
         };
         int k = o.who.getRandom().nextInt(n.size());
         Vec3 at = o.rootAt(1).add(n.x[k], n.y[k], n.z[k]);
-        ctx(at).emit("fire_ember").ramp(Honoo.ramp(o.kind)).glow(0.9F).bloom(0.8F).at(at).sphere(0.6F).upward(80).speed(0.02F, 0.12F).turbulence(0.02F, 0.5F).drag(0.95F).life(12, 30).size(0.05F, 0.12F).playSpeed().burst(5);
+        o.nari.mote(ctx(at)).at(at).sphere(0.6F).upward(80).speed(0.02F, 0.12F).turbulence(0.02F, 0.5F).drag(0.95F).life(12, 30).burst(5);
     }
 
     /** 布が形に収まった時の、ひと締め */
@@ -301,8 +313,8 @@ final class Hirogari {
         float t = o.openAge + d.partial(), a = CoreCurve.smooth((t - SHUT - 6) / 10F) * (1 - CoreCurve.smooth((t - 64) / 10F));
         if (a <= 0.01F) return;
         if (bodyDeep == null) {
-            bodyDeep = Honoo.paint(Honoo.deep(o.kind), 1, 1, 0).uvA(2, 1.6F).scrollA(0.004F, 0.07F).uvB(3, 2.2F).scrollB(-0.006F, 0.10F).edge(0, 0.16F);
-            bodyFire = Honoo.paint(Honoo.ramp(o.kind), 1, 1, 0).uvA(2, 1.9F).scrollA(-0.005F, 0.10F).uvB(3, 2.6F).scrollB(0.006F, 0.14F).edge(0, 0.20F);
+            bodyDeep = o.nari.paint(true, 1, 1, 0).uvA(2, 1.6F).scrollA(0.004F, 0.07F).uvB(3, 2.2F).scrollB(-0.006F, 0.10F).edge(0, 0.16F);
+            bodyFire = o.nari.paint(false, 1, 1, 0).uvA(2, 1.9F).scrollA(-0.005F, 0.10F).uvB(3, 2.6F).scrollB(0.006F, 0.14F).edge(0, 0.20F);
         }
         Vec3 root = o.rootAt(d.partial());
         for (int q = 0; q < 2; q++) {

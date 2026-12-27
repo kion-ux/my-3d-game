@@ -770,5 +770,83 @@
         "attenuation_distance": 60
       }
     ]
+  },
+  "doton.shougidaoshi.pachi": {
+    "subtitle": "subtitles.ninkai.doton.shougidaoshi.pachi",
+    "sounds": [
+      {
+        "name": "ninkai:doton/shougidaoshi/pachi_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:doton/shougidaoshi/pachi_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:doton/shougidaoshi/pachi_3",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:doton/shougidaoshi/pachi_4",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "doton.shougidaoshi.ou": {
+    "subtitle": "subtitles.ninkai.doton.shougidaoshi.ou",
+    "sounds": [
+      {
+        "name": "ninkai:doton/shougidaoshi/ou",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "doton.shougidaoshi.osu": {
+    "subtitle": "subtitles.ninkai.doton.shougidaoshi.osu",
+    "sounds": [
+      {
+        "name": "ninkai:doton/shougidaoshi/osu",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "doton.shougidaoshi.kata": {
+    "subtitle": "subtitles.ninkai.doton.shougidaoshi.kata",
+    "sounds": [
+      {
+        "name": "ninkai:doton/shougidaoshi/kata_1",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "ninkai:doton/shougidaoshi/kata_2",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "ninkai:doton/shougidaoshi/kata_3",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "ninkai:doton/shougidaoshi/kata_4",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "doton.shougidaoshi.gura": {
+    "subtitle": "subtitles.ninkai.doton.shougidaoshi.gura",
+    "sounds": [
+      {
+        "name": "ninkai:doton/shougidaoshi/gura",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "doton.shougidaoshi.taoreru": {
+    "subtitle": "subtitles.ninkai.doton.shougidaoshi.taoreru",
+    "sounds": [
+      {
+        "name": "ninkai:doton/shougidaoshi/taoreru",
+        "attenuation_distance": 120
+      }
+    ]
   }
 }

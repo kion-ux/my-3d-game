@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Shougidaoshi extends Jutsu {
     private static final double REACH = 32;
     /** 駒が立ち終わる / 術者が押す / 王がぐらつく間 / 王が倒れるのにかかる / 倒れた駒が残る tick */
-    public static final int PUSH = 27, TEETER = 15, TOPPLE = 9, REST = 70, FADE = 26;
+    public static final int PUSH = 24, TEETER = 14, TOPPLE = 8, REST = 70, FADE = 26;
 
     public Shougidaoshi(Properties p) {
         super(p);
@@ -71,15 +71,15 @@ public final class Shougidaoshi extends Jutsu {
                 Vec3 w = way.get(k), to = k2 == k ? way.get(k).subtract(way.get(k - 2)) : way.get(k2).subtract(w);
                 float u = i / (float) Math.max(1, n - 1), tall = (float) q[1];
                 int kind = Math.min(6, (int) (u * 7));
-                Koma m = koma(level, at, w, to.normalize(), tall, kind, 2 + Math.round(20F * i / n), fall, 5 + tall * 0.55F);
+                Koma m = koma(level, at, w, to.normalize(), tall, kind, 3 + Math.round(17F * i / n), fall, 4 + tall * 0.5F);
                 if (m != null) all.add(m);
                 // 「カタ、カタ、カタカタカタ…」と詰まっていく
-                fall += Mth.lerp((float) Math.pow(u, 0.6), 4.6F, 1.0F);
+                fall += Mth.lerp((float) Math.pow(u, 0.6), 3.6F, 0.8F);
             }
             // 王。渦の終わりから真ん中へ倒れる
             Vec3 last = way.get(way.size() - 1), out = last.normalize().scale(4.6 * size), k = new Vec3(out.x, 0, out.z);
             float t0 = (float) Math.ceil(fall + 2);
-            Koma oh = koma(level, at, k, k.scale(-1).normalize(), 9.2F * size, 7, 24, t0 + TEETER, TOPPLE);
+            Koma oh = koma(level, at, k, k.scale(-1).normalize(), 9.2F * size, 7, 22, t0 + TEETER, TOPPLE);
             if (oh != null) all.add(oh);
             king = (int) t0 + TEETER;
             end = king + TOPPLE;
@@ -100,6 +100,13 @@ public final class Shougidaoshi extends Jutsu {
         public static float lean(Koma k, float t) {
             float q = Mth.clamp((t - k.fall) / k.time, 0, 1);
             return q * q * (0.35F + 0.65F * q);
+        }
+
+        /** 王のぐらつき（度）。押されて傾ぎ、戻り、また傾ぎ……まっすぐ止まる */
+        public static float teeter(float t) {
+            if (t <= 0 || t >= TEETER) return 0;
+            float k = 1 - t / (TEETER - 4F);
+            return k <= 0 ? 0 : 11F * Mth.sin(t * 0.86F) * k;
         }
 
         /** 実体の param から */

@@ -669,3 +669,52 @@ def _(k):
     s = 4.0
     b = bell(392, 3.2, 8800)
     return reverb(nami(s, 8801, 200, 1100) * .8 + mix(s, (b, .10, .28), (kamome(8802, .9), 1.5, .05), (kamome(8803, 1.0), 1.85, .035)) + rumble(s, 8804, 50, 260) * env(s, (0, .5), (s, 0)) * .3, 1.8, .25)
+
+
+# ---------------------------------------------------------------- 将棋倒し
+def koma(s, base, seed, size=1.0):
+    """石の駒が石を打つ「パチリ」: 乾いた高い当たりのすぐ下に、重い石の鳴り"""
+    y = modes(s, np.array([1, 1.62, 2.41, 3.77, 5.6]) * base, np.array([.085, .06, .036, .018, .010]) * size, [1, .8, .7, .5, .35], seed, bend=.04)
+    return drive(y + bp(noise(s, seed + 1), 1100, 6500) * hit(s, .0003, .006) * 1.5 + sine(glide(s, 190 / size, 74 / size, .03)) * hit(s, .001, .075 * size) * .8, 1.6)
+
+
+@sound('doton.shougidaoshi.pachi', ja='石の駒が打たれる「パチリ」', en='A stone piece is played', var=4, dist=48)
+def _(k):
+    return reverb(koma(.6, 520 + 34 * k, 9000 + 9 * k), .5, .14)
+
+
+@sound('doton.shougidaoshi.ou', ja='王の駒が据わる', en='The king is set down', dist=72)
+def _(k):
+    s = 1.6
+    return reverb(mix(s, (koma(1.0, 230, 9050, 2.2), 0, 1.0), (thump(1.0, 160, 42, .06, .26), 0, 1.1), (crack(.9, 9051, 1.3), .01, .35)), 1.1, .18)
+
+
+@sound('doton.shougidaoshi.osu', ja='最初の一枚を押す', en='The first piece is pushed', dist=24)
+def _(k):
+    s = .7
+    rub = bp(noise(.35, 9060, .4), 300, 2200) * env(.35, (0, 0), (.08, .6), (.35, 0)) * .5
+    return mix(s, (rub, 0, 1), (koma(.4, 430, 9061, .7), .12, .5))
+
+
+@sound('doton.shougidaoshi.kata', ja='駒が駒を倒す「カタ」', en='Piece topples piece', var=4, dist=56)
+def _(k):
+    s = .8
+    return reverb(mix(s, (koma(.6, 390 + 26 * k, 9100 + 11 * k, 1.3), 0, 1.0), (clack(.4, 9101 + 11 * k, 250 + 18 * k), .012, .6), (thump(.5, 165, 58, .035, .12), .10, .75), (grains(.6, np.interp(T(.6), [0, .1, .6], [60, 200, 0]), 9102 + 11 * k, 400, 3200, (.002, .012)), .08, .35)), .5, .10)
+
+
+@sound('doton.shougidaoshi.gura', ja='王がぐらつき、止まる', en='The king rocks... and stands', dist=72)
+def _(k):
+    s = 1.0
+    t = T(s)
+    rock = mix(s, *[(clack(.4, 9150 + 5 * i, 165 + 14 * i, 1), x, g) for i, (x, g) in enumerate(((0, 1.0), (.18, .85), (.34, .6), (.45, .4), (.52, .22)))])
+    groan = lp(saw(np.interp(t, [0, .5, s], [58, 46, 44]), seed=9160), 500) * env(s, (0, .4), (.2, .6), (.52, 0), (s, 0)) * .7
+    return drive(rock + groan, 1.4)
+
+
+@sound('doton.shougidaoshi.taoreru', ja='王が倒れる', en='The king falls', dist=120)
+def _(k):
+    s = 3.0
+    t = T(s)
+    slam = thump(2.0, 190, 34, .06, .48) * 1.9 + bp(noise(2.0, 9200, .5), 220, 3800) * hit(2.0, .0006, .10) * 1.8 + modes(2.0, np.array([104, 168, 247, 372, 561, 840]), [.5, .42, .3, .2, .12, .07], [1, .9, .8, .6, .4, .3], 9201, bend=.12)
+    y = mix(s, (slam, 0, 1), (crack(1.0, 9210, 1.7), .004, .9), (crack(1.0, 9220, 1.4), .11, .5), (koma(.8, 260, 9230, 1.8), .24, .5), (koma(.6, 330, 9231, 1.4), .40, .32), (koma(.5, 420, 9232, 1.0), .52, .2))
+    return reverb(drive(y + rumble(s, 9240, 70, 600) * env(s, (0, 0), (.08, .7), (.9, .3), (s, 0)) + grains(s, np.interp(t, [0, .15, .9, s], [60, 300, 90, 0]), 9241, 300, 3200, (.003, .016)) * .5, 1.7), 1.5, .16, hi=3000)

@@ -135,5 +135,33 @@ def jutsu_kunibiki_musubu():
     return c
 
 
+# ================================================================ 将棋倒し
+def jutsu_shougidaoshi():
+    """印から右手を高く掲げ、駒を打つように振り下ろす(5)。立ち並ぶ間、開いた手を前へ流して列を送り(〜18)、一歩出て、掌で最初の一枚をとんと押す(24)。押した手を残し(30)、腕を組んで見届ける(40〜)"""
+    c = cast('jutsu_shougidaoshi', 92, fade=(1, 8))
+    b = dict(STAND, reachw_r=1, reachw_l=1, elbow_r=0, elbow_l=0)
+    c.key(0, b, SEAL, hips_pos=(0, -.6, 0), head=(6, 0, 0))
+    c.key(2.4, b, hips=(4, 16, 0), hips_pos=(0, -.4, .8), torso=(4, 6, 0), chest=(8, 12, 0), head=(8, -26, 0), foot_r=(3.2, 0, 2.4, 0, 32), foot_l=(-2.8, 0, -2.0, 0, 4), reach_r=(6.4, 33.0, -1.0), reach_l=(-4.6, 14.6, -6.0), elbow_r=20, elbow_l=20, ease='out_cubic')
+    c.key(4.6, b, hips=(-10, -14, 0), hips_pos=(0, -3.0, -1.6), torso=(-10, -6, 0), chest=(-14, -14, 0), head=(24, 28, 0), foot_r=(3.2, 0, 3.4, -10, 32), foot_l=(-2.8, 0, -4.0, 0, 4), reach_r=(3.0, 13.4, -14.0), reach_l=(-7.2, 12.0, 1.0), elbow_r=0, elbow_l=26, ease='out_expo')
+    c.hold(4.6, 7.4, dict(hips_pos=(0, .3, 0)))
+    # 列を送る: 掌を伏せて、前へ、外へ
+    c.key(13, b, hips=(-3, -8, 0), hips_pos=(0, -1.4, -.8), torso=(-3, 0, 0), chest=(-4, -14, 0), head=(6, 18, 0), foot_r=(3.2, 0, 3.0, 0, 30), foot_l=(-2.8, 0, -3.4, 0, 4), reach_r=(2.6, 20.6, -15.6), reach_l=(-6.4, 12.6, -.6), elbow_r=10, elbow_l=24, ease='inout_sine')
+    c.key(18.6, b, hips=(0, 20, 0), hips_pos=(0, -1.2, .4), torso=(2, 8, 0), chest=(4, 20, 0), head=(2, -44, 0), foot_r=(3.2, 0, 3.0, 0, 34), foot_l=(-2.8, 0, -3.4, 0, 4), reach_r=(8.6, 21.0, -5.4), reach_l=(-2.6, 15.0, -9.0), elbow_r=30, elbow_l=10, ease='inout_sine')
+    # とん、と押す
+    c.key(21, b, hips=(2, 26, 0), hips_pos=(0, -1.6, 1.0), torso=(4, 10, 0), chest=(6, 24, 0), head=(0, -54, 0), foot_r=(3.2, 0, 3.0, 0, 34), foot_l=(-2.8, 1.4, -4.4, 12, 4), reach_r=(6.8, 20.0, -1.0), reach_l=(-2.0, 17.0, -10.4), elbow_r=34, elbow_l=6, ease='inout_quad')
+    c.key(24, b, hips=(-8, -24, 0), hips_pos=(0, -2.6, -4.4), torso=(-8, -10, 0), chest=(-8, -24, 0), head=(16, 54, 0), foot_r=(3.4, 0, 3.6, -26, 36), foot_l=(-2.6, 0, -7.4, 0, 4), reach_r=(1.4, 22.0, -18.0), reach_l=(-7.4, 13.0, 1.6), elbow_r=0, elbow_l=30, ease='out_expo')
+    c.hold(24, 31, dict(hips_pos=(0, .1, -.4), reach_r=(0, .1, -.5)))
+    # 腕を組む
+    K = dict(STAND, hips=(0, 0, 0), hips_pos=(0, -.4, 0), torso=(1, 0, 0), chest=(4, 0, 0), head=(0, 0, 0), foot_r=(3.4, 0, .6, 0, 22), foot_l=(-3.4, 0, -.4, 0, 14), reachw_r=1, reachw_l=1)
+    c.key(40, K, reach_r=(-3.4, 18.6, -5.2), reach_l=(3.4, 17.0, -6.4), elbow_r=34, elbow_l=34, ease='inout_sine')
+    c.hold(40, 80, dict(chest=(1.4, 0, 0), hips_pos=(0, .15, 0), head=(5, 0, 0)))
+    c.key(92, STAND, reachw_r=0, reachw_l=0, reach_r=(5, 12, -1), reach_l=(-5, 12, -1), elbow_r=0, elbow_l=0, ease='inout_sine')
+    c.view('r', [(0, (1.6, -3.6, -10.8), (8, -10, -4.4), 10), (2.4, (7.4, 3.0, -9.4), (11.4, -5.4, -4), 40, 'out_cubic'), (4.6, (5.0, -7.4, -13.4), (9.4, -13.6, -5), 88, 'out_expo'), (7.4, (5.0, -7.2, -13.4), (9.4, -13.4, -5), 88), (13, (4.6, -6.4, -15.6), (9.2, -12.6, -7), 88, 'inout_sine'),
+                 (18.6, (9.4, -6.6, -12.0), (13, -13, -4), 70, 'inout_sine'), (21, (8.0, -7.0, -8.0), (12.4, -13.4, -1), 20, 'inout_quad'), (24, (4.4, -4.2, -17.6), (8.8, -10.6, -9), 4, 'out_expo'), (31, (4.4, -4.4, -17.6), (8.8, -10.8, -9), 4, 'out_sine'), (40, *FP_OFF_R, 'inout_sine')])
+    c.view('l', [(0, (-1.6, -3.6, -10.8), (-8, -10, -4.4), 10), (3, (-8.4, -9.6, -9), (-12, -15.6, -2), 60, 'inout_sine'), (18.6, (-6.6, -9.4, -11), (-11, -15.4, -3), 80, 'inout_sine'), (24, *FP_OFF_L, 'out_cubic')])
+    c.cam(rot=[[0, 0, 0, 0], [2.4, -1.0, 0, 0, 'out_cubic'], [4.6, 1.8, 0, 0, 'out_expo'], [9, 0, 0, 0, 'inout_sine'], [21, -.4, -.8, 0, 'inout_sine'], [24, 1.2, .6, 0, 'out_expo'], [31, 0, 0, 0, 'inout_sine']])
+    return c
+
+
 def clips():
-    return {f.__name__: f() for f in (jutsu_kunibiki_nage, jutsu_kunibiki_hold, jutsu_kunibiki_hiku, jutsu_kunibiki_seou, jutsu_kunibiki_musubu)}
+    return {f.__name__: f() for f in (jutsu_kunibiki_nage, jutsu_kunibiki_hold, jutsu_kunibiki_hiku, jutsu_kunibiki_seou, jutsu_kunibiki_musubu, jutsu_shougidaoshi)}

@@ -5640,7 +5640,7 @@
   "type": "INSTANT",
   "chakra": 56,
   "cooldown": 460,
-  "pose": "cast_point",
+  "pose": "jutsu_shougidaoshi",
   "ai": [
    6,
    32

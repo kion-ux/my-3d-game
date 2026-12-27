@@ -6,6 +6,7 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.doton.Dohyou;
 import dev.kiso.ninkai.jutsu.pack.doton.Doronuma;
 import dev.kiso.ninkai.jutsu.pack.doton.Ganken;
 import dev.kiso.ninkai.jutsu.pack.doton.Ishitsubute;
@@ -14,6 +15,7 @@ import dev.kiso.ninkai.jutsu.pack.doton.Iwayoroi;
 import dev.kiso.ninkai.jutsu.pack.doton.Fugangun;
 import dev.kiso.ninkai.jutsu.pack.doton.Jiware;
 import dev.kiso.ninkai.jutsu.pack.doton.Kunibiki;
+import dev.kiso.ninkai.jutsu.pack.doton.Shougidaoshi;
 import dev.kiso.ninkai.jutsu.pack.doton.Moguri;
 import dev.kiso.ninkai.jutsu.pack.doton.Yamakuzushi;
 import dev.kiso.ninkai.jutsu.pack.doton.Tsuchikabe;
@@ -55,6 +57,12 @@ public final class DotonPack {
     // ---- 追加の術
     public static final DeferredHolder<Jutsu, Kunibiki> KUNIBIKI = NkJutsu.register(S, "kunibiki",
         () -> new Kunibiki(Jutsu.props(S, JutsuRank.S, GASSHO, SARU, INU, NE, MI, U, I).chakra(96).channel(100, 14).cooldown(1300).pose("jutsu_kunibiki").ai(10, 44)));
+
+    public static final DeferredHolder<Jutsu, Shougidaoshi> SHOUGIDAOSHI = NkJutsu.register(S, "shougidaoshi",
+        () -> new Shougidaoshi(Jutsu.props(S, JutsuRank.A, INU, HITSUJI, U, MI, I).chakra(56).cooldown(460).pose("jutsu_shougidaoshi").ai(6, 32)));
+
+    public static final DeferredHolder<Jutsu, Dohyou> DOHYOU = NkJutsu.register(S, "dohyou",
+        () -> new Dohyou(Jutsu.props(S, JutsuRank.B, UMA, MI, HITSUJI, I).chakra(38).cooldown(240).pose("jutsu_dohyou").ai(0, 8)));
 
     private DotonPack() {}
 

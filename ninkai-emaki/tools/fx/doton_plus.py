@@ -53,7 +53,34 @@ def tsuna(n=128):
     tile('tsuna', np.round(np.clip(h, .03, 1) * 14) / 14, fbm(n, 8, 21))
 
 
-NAMES = {'tsuna': tsuna}
+def koma_moji(n=64, z=6):
+    """駒の彫り文字。1コマ=歩香桂銀 金角飛王。溝の底は暗く、右下の溝の壁だけが光を受ける。B=欠けの順"""
+    from PIL import ImageDraw, ImageFont, ImageFilter
+    f = ImageFont.truetype(os.path.join(OUT, '..', '..', 'font', 'fude.ttf'), int(n * z * .88))
+    H, O, A = (np.zeros((n * 2, n * 4)) for _ in range(3))
+    for i, ch in enumerate('歩香桂銀金角飛王'):
+        im = Image.new('L', (n * z, n * z))
+        d = ImageDraw.Draw(im)
+        b = d.textbbox((0, 0), ch, font=f)
+        d.text(((n * z - b[2] - b[0]) / 2, (n * z - b[3] - b[1]) / 2), ch, font=f, fill=255)
+        q = max((b[2] - b[0]), (b[3] - b[1])) / (n * z * .92)
+        if q > 1:
+            im = im.resize((int(n * z / q),) * 2).crop((0, 0, n * z, n * z))
+        im = im.filter(ImageFilter.MaxFilter(5))
+        g = np.asarray(im.resize((n, n), Image.LANCZOS), float) / 255
+        m = (g > .42).astype(float)
+        up = np.roll(np.roll(m, 1, 0), 1, 1)       # 左上の壁は陰
+        dn = np.roll(np.roll(m, -1, 0), -1, 1)     # 右下の壁は光
+        h = np.where(up < .5, .02, np.where(dn < .5, .62, .22 + .10 * (fbm(64, 8, 60 + i) - .5)))
+        # 溝の外の、欠けて白い縁
+        lip = np.clip(np.roll(np.roll(m, 1, 0), 1, 1) - m, 0, 1)
+        r, c = divmod(i, 4)
+        sl = (slice(r * n, r * n + n), slice(c * n, c * n + n))
+        H[sl], O[sl], A[sl] = np.where(m > 0, h, .92), fbm(64, 8, 80 + i), np.where(m > 0, 1, lip * .55)
+    save('koma_moji', H, np.zeros_like(H), O, A, 4, 2)
+
+
+NAMES = {'tsuna': tsuna, 'koma_moji': koma_moji}
 
 if __name__ == '__main__':
     for k in sys.argv[1:] or NAMES:

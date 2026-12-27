@@ -70,3 +70,56 @@ def kunibiki():
     for x, y, r in ((13, 10, 4.2), (6, 16, 3.0), (54, 8, 3.2)):
         ic.fill(line([(x - r, y - r * .35), (x - r * .4, y - r * .6), (x, y), (x + r * .4, y - r * .6), (x + r, y - r * .35)], 1.3), '#ffffff', 1)
     return ic
+
+
+KOMA = ramp('#4a2e16 #8a5f30 #c79a58 #ecca8c #fff0c8')
+
+
+def koma(l, base, h, lean, ch=None, tone=0., red=False):
+    """将棋の駒を横から少し見た形。base=下の真ん中 lean=傾き（度、右へ倒れる）"""
+    a = math.radians(lean)
+    X, Y = (math.cos(a), math.sin(a)), (math.sin(a), -math.cos(a))
+    P = lambda x, y: (base[0] + X[0] * x * h + Y[0] * y * h, base[1] + X[1] * x * h + Y[1] * y * h)
+    d = .13
+    # 厚み（左の側面）と表
+    l.fill(poly([P(-.40 - d, .03), P(-.40, 0), P(-.31, .80), P(-.31 - d * .7, .82)]), KOMA, .16 + tone, line=1.2, ink=INKC)
+    l.fill(poly([P(-.31 - d * .7, .82), P(-.31, .80), P(0, 1.0), P(-d * .7, 1.02)]), KOMA, .98, line=1.0, ink=INKC)
+    f = poly([P(-.40, 0), P(.40, 0), P(.31, .80), P(0, 1.0), P(-.31, .80)])
+    l.fill(f, KOMA, np.clip(.66 + tone + (noise(4, 7, 2) - .5) * .16 - .004 * (YY - base[1] + h), .05, .97), line=1.2, ink=INKC)
+    if ch:
+        for s_, w in ch:
+            q = [P(x, y) for x, y in s_]
+            l.fill(line([(x + .8, y + .8) for x, y in q], w), KOMA, 1.0)
+            l.fill(line(q, w), '#a02412 #e0502c' if red else '#180c08 #3a2416', .3)
+
+
+OU = [([(-.17, .76), (.17, .76)], 2.6), ([(-.15, .49), (.15, .49)], 2.4), ([(-.22, .20), (.22, .20)], 2.8), ([(0, .76), (0, .20)], 2.6)]
+FU = [([(0, .82), (0, .52)], 2.0), ([(0, .70), (.14, .70)], 1.8), ([(-.20, .52), (.20, .52)], 2.0), ([(.12, .44), (-.14, .14)], 2.0), ([(-.12, .42), (-.16, .32)], 1.6)]
+
+
+@icon('doton/shougidaoshi')
+def shougidaoshi():
+    # 左から順に大きくなる駒が右へ倒れ、王にのしかかる
+    ic = Icon(ink(SC, 302, (44, 26), 'splash', power=1.15))
+    g = Layer()
+    g.fill(blob([(-3, 57, 1), (12, 54.6), (32, 55.6), (52, 54), (67, 57, 1), (67, 67, 1), (-3, 67, 1)]), CLAY, np.clip(.40 - .02 * (YY - 54), .06, .9), line=1.0, ink=INKC)
+    ic.put(g)
+    l = Layer()
+    koma(l, (43.5, 58), 54, 4, OU, .06, True)
+    l.rim('#fff6dc', .5)
+    l.outline(INKC, 1.3)
+    ic.put(l, shadow=.35)
+    k = Layer()
+    for x, h, a, t in ((19.5, 25, 40, .0), (9.5, 19, 56, -.05), (2.0, 14, 72, -.10)):
+        koma(k, (x, 58), h, a, FU if h > 22 else None, t)
+    k.rim('#fff0cc', .5)
+    k.outline(INKC, 1.3)
+    ic.put(k, shadow=.35)
+    d = Layer()
+    for x, y, r in ((8, 59, 3.6), (22, 60, 4.2), (36, 60.6, 4.0), (56, 60, 3.4)):
+        d.fill(blob([(x - r * 1.5, y + r * .5, 1), (x - r, y - r * .5), (x, y - r * .8), (x + r, y - r * .4), (x + r * 1.5, y + r * .5, 1)]), P.SAND, np.clip(.75 - .09 * (YY - y), .2, .95), line=.8, ink=INKC)
+    ic.put(d)
+    # 倒れる勢い
+    for p, w in (([(6, 17), (14, 18), (21, 25)], 2.0), ([(1, 29), (7, 30), (12, 36)], 1.6)):
+        ic.fill(Ribbon(p, [.4, w, .4]).mask, P.SAND, .95)
+    return ic

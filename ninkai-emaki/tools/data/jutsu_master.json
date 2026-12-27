@@ -5166,7 +5166,7 @@
   "type": "INSTANT",
   "chakra": 56,
   "cooldown": 460,
-  "pose": "cast_throw",
+  "pose": "jutsu_ikazuchi_torii",
   "ai": [
    10,
    48

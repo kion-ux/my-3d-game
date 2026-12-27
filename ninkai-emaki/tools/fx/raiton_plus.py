@@ -281,7 +281,30 @@ def senri_sakure(n=256, s=2):
     save('senri_sakure', .30 + .62 * np.exp(-(np.abs(x) / .10) ** 1.2) * a, np.full_like(a, .2), np.clip(1 - np.abs(x) * .8 - .25 * smooth(n, 20, 3), .05, 1), np.clip(a * 1.4, 0, 1) * np.clip((1 - np.abs(y)) * 8, 0, 1), filt='linear')
 
 
-FNS = dict(senri_wa=senri_wa, senri_sakure=senri_sakure, tengen_sensu=tengen_sensu, kinpaku=kinpaku, tengen_ban=tengen_ban, tengen_kaya=tengen_kaya, tengen_yake=tengen_yake, tengen_shida=tengen_shida)
+def senri_shide(n=24):
+    """千切れた紙垂。稲妻に折った和紙の切れはし。四枚"""
+    out = [np.zeros((n, n * 4)) for _ in range(4)]
+    for k, (cut, m) in enumerate(((3, 1), (2, 1), (2, -1), (1, 1))):
+        s = 6
+        im, sh = Image.new('L', (n * s, n * s)), Image.new('L', (n * s, n * s))
+        d, e = ImageDraw.Draw(im), ImageDraw.Draw(sh)
+        w, h = .42, .52
+        y0 = -h * cut / 2 - .1
+        for j in range(cut):
+            x0 = m * (j - (cut - 1) / 2) * .30
+            q = [(x0 - w / 2, y0 + j * h), (x0 + w / 2, y0 + j * h), (x0 + w / 2 + m * .12, y0 + (j + 1.12) * h), (x0 - w / 2 + m * .12, y0 + (j + 1.12) * h)]
+            q = [((a + 1) * n * s / 2, (b + 1) * n * s / 2) for a, b in q]
+            d.polygon(q, fill=255)
+            e.polygon(q, fill=255 if j % 2 == 0 else 170)
+            e.line([q[0], q[1]], fill=110, width=s)
+        a, t = (box(np.asarray(i, float) / 255, n, s) for i in (im, sh))
+        y, x = (np.mgrid[0:n, 0:n] + .5) / n * 2 - 1
+        c = np.s_[:, k * n:(k + 1) * n]
+        out[0][c], out[1][c], out[2][c], out[3][c] = .25 + .70 * t, 0, np.clip(1 - np.hypot(x, y) * .8, .05, 1), a > .45
+    save('senri_shide', *out, cols=4)
+
+
+FNS = dict(senri_shide=senri_shide, senri_wa=senri_wa, senri_sakure=senri_sakure, tengen_sensu=tengen_sensu, kinpaku=kinpaku, tengen_ban=tengen_ban, tengen_kaya=tengen_kaya, tengen_yake=tengen_yake, tengen_shida=tengen_shida)
 if __name__ == '__main__':
     for k in sys.argv[1:] or FNS:
         FNS[k]()

@@ -103,7 +103,7 @@ vec3 tsukiE(vec2 p, vec2 v) {
     float l = length(q) / Tsuki.z, kake = Tsuki.w;
     // 欠ける所: ずらした円の内側。太刀の角度が過ぎた順に消える
     float inner = length(q - vec2(-0.30, 0.13) * Tsuki.z) / Tsuki.z, ang = fract((atan(q.x, q.y) + 3.1416) / 6.28318 + 0.5);
-    float eaten = smoothstep(0.985, 0.955, inner) * step(ang, kake * 1.02);
+    float eaten = smoothstep(0.985, 0.955, inner) * smoothstep(0.012, -0.012, ang - kake * 1.03);
     float disc = smoothstep(1.0, 0.985, l);
     float umi = smoothstep(0.42, 0.66, kumo(q / Tsuki.z * 1.6 + 5.0));
     vec3 tsuki = mix(vec3(0.985, 0.975, 0.890), vec3(0.830, 0.860, 0.880), umi * 0.62) * (1.0 - 0.10 * smoothstep(0.75, 1.0, l));
@@ -127,6 +127,7 @@ vec3 tsukiE(vec2 p, vec2 v) {
     }
     // 薄野。風に傾く
     float yk = 0.5 * (v.y + 1.02);
+    c = mix(c, vec3(0.020, 0.034, 0.115), smoothstep(0.03, -0.04, yk));
     for (int k = 1; k >= 0; k--) {
         float z = k == 0 ? 0.42 : 0.33, e = max(yk, 0.0) / z;
         vec2 t = vec2((v.x * (k == 0 ? 1.0 : 0.82) + (0.055 + 0.050 * sin(v.x * 2.2 - Toki.x * 0.10 + float(k))) * e * e) * 0.52 / z * 0.42 + float(k) * 0.37, 1.0 - e);

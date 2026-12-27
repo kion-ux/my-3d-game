@@ -604,5 +604,85 @@
         "attenuation_distance": 192
       }
     ]
+  },
+  "hyoton.setsugetsuka.kamae": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.kamae",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/kamae",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.yuki": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.yuki",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/yuki",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.tsuki": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.tsuki",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/tsuki",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.hana": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.hana",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/hana",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.kiru": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.kiru",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/kiru_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:hyoton/setsugetsuka/kiru_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:hyoton/setsugetsuka/kiru_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.chin": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.chin",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/chin",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.saku": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.saku",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/saku",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "hyoton.setsugetsuka.chiru": {
+    "subtitle": "subtitles.ninkai.hyoton.setsugetsuka.chiru",
+    "sounds": [
+      {
+        "name": "ninkai:hyoton/setsugetsuka/chiru",
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

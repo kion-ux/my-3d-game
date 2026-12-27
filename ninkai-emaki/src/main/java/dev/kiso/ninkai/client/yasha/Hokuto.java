@@ -61,7 +61,7 @@ public final class Hokuto {
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         for (int i = 0; i < 7; i++) {
             float tw = 0.85F + 0.15F * Mth.sin(t * 0.23F + i * 1.9F);
-            star(b, i, 2.7F * tw, 0xDDE8F2, 0.80F * in * tw);
+            star(b, i, 3.8F * tw, 0xDDE8F2, 0.95F * in * tw);
         }
         float f = t - 18;
         if (f > 0) {

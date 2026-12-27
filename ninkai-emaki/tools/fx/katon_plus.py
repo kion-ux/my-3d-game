@@ -5,6 +5,8 @@
 hanabi_o     … 花火の尾。粒の火が先(右)ほど密で明るい。6コマで瞬く
 hanabi_sen   … 先割れ。星の終わりに乾いた火花が四方へ弾ける。8コマ
 susuki_kage  … 丘の芒の影。3株
+rousoku      … 地に立つ和蝋燭。上が開き、蝋が垂れる。背の違う4本
+rousoku_hi   … 蝋燭の炎。芯の暗い所と、揺れる先。8コマで回る
 """
 import json
 import os
@@ -123,7 +125,57 @@ def susuki():
     return save('susuki_kage', out, 3, 1, False, 'nearest')
 
 
-ALL = [hanabi_o, hanabi_sen, susuki]
+def rousoku():
+    """和蝋燭: 口が朝顔のように開き、左から照らされ、火の近くだけ蝋が透ける"""
+    W, H, S = 14, 40, 6
+    out = []
+    y, x = np.mgrid[0:H * S, 0:W * S] / S
+    for k, (h, w, seed) in enumerate(((34, 3.0, 1), (25, 3.5, 2), (18, 3.2, 3), (30, 2.6, 4))):
+        r = np.random.default_rng(60 + seed)
+        v = (H - y) / h                                          # 0=根元 1=口
+        half = w * (.80 + .10 * np.clip(1 - v * 5, 0, 1) + .42 * np.clip((v - .72) / .28, 0, 1) ** 1.6)
+        n = (x - W / 2) / half
+        m = (np.abs(n) < 1) & (v <= 1) & (v >= 0)
+        z = np.sqrt(np.clip(1 - n * n, 0, 1))
+        t = .34 + .34 * z - .26 * n + .30 * np.clip((v - .55) / .45, 0, 1) ** 1.5 - .16 * np.clip(1 - v * 2.2, 0, 1)
+        t[(v > .955) & m] += .16
+        for _ in range(4):                                       # 垂れた蝋
+            cx, L, ww = r.uniform(-.75, .75), r.uniform(.14, .5), r.uniform(.8, 1.3)
+            q = np.hypot((x - W / 2 - cx * w) / ww, np.maximum(0, (1 - L) - v) * h / ww)
+            d = (q < 1) & (v < 1) & (v > 1 - L - .06)
+            m |= d
+            t = np.where(d, .80 - .22 * ((x - W / 2 - cx * w) / ww), t)
+        wick = (np.abs(x - W / 2) < .8) & (y > H - h - 3) & (y <= H - h)
+        t, m = np.where(wick, .04, t), m | wick
+        cov = m.reshape(H, S, W, S).mean((1, 3))
+        tt = (t * m).reshape(H, S, W, S).sum((1, 3)) / np.maximum(m.reshape(H, S, W, S).sum((1, 3)), 1)
+        yy = (np.mgrid[0:H, 0:W][0] + .5) / H
+        out.append(np.stack([np.clip(tt, .02, 1), np.zeros_like(cov), np.clip(yy, .05, 1), np.where(cov > .45, 1.0, 0)], -1))
+    return save('rousoku', out, 4, 1, False, 'nearest')
+
+
+def rousoku_hi():
+    W, H, F = 24, 40, 8
+    y, x = np.mgrid[0:H, 0:W] + .5
+    out = []
+    for f in range(F):
+        a = 2 * np.pi * f / F
+        v = (H - 2 - y) / (H - 5) / (.90 + .08 * np.sin(a))      # 0=芯 1=先
+        q = np.clip(v, 0, 1)
+        cx = W / 2 + 1.7 * np.sin(a + 2.2) * q ** 2 + 1.0 * np.sin(2 * a + 5 * q) * q ** 2
+        half = 6.3 * np.sin(np.pi * np.clip(q, 0, 1) ** .62) ** 1.0 * (1 - .22 * q) + .2
+        n = np.abs(x - cx) / np.maximum(half, .3)
+        m = (n < 1) & (v > 0) & (v < 1)
+        body = np.clip(1 - n, 0, 1)
+        heat = np.where(m, .52 + .46 * body ** .7 * (1 - .55 * q ** 2), 0)
+        heat -= np.where(m, .42 * np.exp(-((x - W / 2) / 2.0) ** 2 - ((v - .10) / .10) ** 2), 0)      # 芯のまわりの暗い所
+        heat = np.where(m & (v < .16) & (n > .5), .40, heat)
+        al = np.where(m, np.clip(.62 + body * 1.4, 0, 1), 0)
+        out.append(np.stack([np.clip(heat, 0, 1), np.full_like(heat, .75), np.clip(.15 + .8 * (1 - q), .02, 1), al], -1))
+    return save('rousoku_hi', out, 8, 16, True, 'linear')
+
+
+ALL = [hanabi_o, hanabi_sen, susuki, rousoku, rousoku_hi]
 
 if __name__ == '__main__':
     r = [f() for f in ALL]

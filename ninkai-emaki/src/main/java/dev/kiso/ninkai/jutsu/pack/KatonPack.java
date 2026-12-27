@@ -13,6 +13,9 @@ import dev.kiso.ninkai.jutsu.pack.katon.Hibana;
 import dev.kiso.ninkai.jutsu.pack.katon.Hitsubame;
 import dev.kiso.ninkai.jutsu.pack.katon.InseiOtoshi;
 import dev.kiso.ninkai.jutsu.pack.katon.Kaijinbaku;
+import dev.kiso.ninkai.jutsu.pack.katon.KagerouGiri;
+import dev.kiso.ninkai.jutsu.pack.katon.Kiseru;
+import dev.kiso.ninkai.jutsu.pack.katon.Mandoue;
 import dev.kiso.ninkai.jutsu.pack.katon.Sanjakudama;
 import dev.kiso.ninkai.jutsu.pack.katon.ShakunetsuIbuki;
 import dev.kiso.ninkai.jutsu.pack.katon.Shiranui;
@@ -52,6 +55,15 @@ public final class KatonPack {
 
     public static final DeferredHolder<Jutsu, Sanjakudama> SANJAKUDAMA = NkJutsu.register(S, "sanjakudama",
         () -> new Sanjakudama(Jutsu.props(S, JutsuRank.S, GASSHO, SARU, NE, INU, I, UMA, TORA).chakra(95).cooldown(1200).pose("jutsu_sanjakudama").ai(6, 32)));
+
+    public static final DeferredHolder<Jutsu, Mandoue> MANDOUE = NkJutsu.register(S, "mandoue",
+        () -> new Mandoue(Jutsu.props(S, JutsuRank.A, UMA, MI, U, HITSUJI, TORA).chakra(54).cooldown(440).charge(40).pose("jutsu_mandoue").ai(0, 18)));
+
+    public static final DeferredHolder<Jutsu, Kiseru> KISERU = NkJutsu.register(S, "kiseru",
+        () -> new Kiseru(Jutsu.props(S, JutsuRank.B, USHI, TATSU, NE, TORA).chakra(36).cooldown(200).pose("jutsu_kiseru").ai(3, 18)));
+
+    public static final DeferredHolder<Jutsu, KagerouGiri> KAGEROU_GIRI = NkJutsu.register(S, "kagerou_giri",
+        () -> new KagerouGiri(Jutsu.props(S, JutsuRank.C, U, TATSU, TORA).chakra(28).cooldown(100).pose("jutsu_kagerou_giri").ai(2, 9)));
 
     private KatonPack() {}
 

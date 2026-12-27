@@ -3927,7 +3927,7 @@
   "type": "INSTANT",
   "chakra": 28,
   "cooldown": 100,
-  "pose": "cast_slash_big",
+  "pose": "jutsu_kagerou_giri",
   "ai": [
    2,
    9
@@ -4002,7 +4002,7 @@
   "type": "INSTANT",
   "chakra": 36,
   "cooldown": 200,
-  "pose": "cast_breath",
+  "pose": "jutsu_kiseru",
   "ai": [
    3,
    18
@@ -4131,7 +4131,7 @@
   "charge": 40,
   "chakra": 54,
   "cooldown": 440,
-  "pose": "cast_breath_big",
+  "pose": "jutsu_mandoue",
   "ai": [
    0,
    18

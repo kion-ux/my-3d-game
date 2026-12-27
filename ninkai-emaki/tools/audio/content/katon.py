@@ -849,3 +849,224 @@ def _(k):
     for i in range(7):  # 板が一枚ずつ倒れる
         y = mix(s, (y, 0, 1), (wood(.5, 250 + 31 * (i * 3 % 5), 3550 + i, .09) + thump(.5, 170 - 6 * i, 70, .04, .09) * .7, 1.18 + .075 * i + .02 * (i % 2), .75))
     return reverb(drive(y, 1.5), 1.2, .16)
+
+
+# ---------------------------------------------------------------- 万灯・一息
+
+@sound('katon.mandoue.tomosu', ja='灯が灯を呼ぶ', en='One flame lights another', dist=32)
+def _(k):
+    """指の火が芯に移る → 手燭を置く → 近くの灯がぽ、ぽ、ぽ、とともる"""
+    s = 2.4
+    t = T(s)
+    y = tvf(noise(s, 3600, .7), 260, np.interp(t, [0, .05, .3, s], [1200, 3800, 1500, 700])) * env(s, (0, 0), (.004, 1), (.16, .5), (.5, .12), (s, 0)) * 1.3
+    y += sine(glide(s, 420, 250, .03)) * hit(s, .001, .05) * .5
+    y = mix(s, (y, 0, 1), (thump(.5, 210, 120, .03, .07) * .6 + metal(.5, 760, 3601, .12, .4) * .25, .82, 1))
+    for i in range(16):
+        at = .98 + 1.25 * (i / 16) ** .8
+        p = tvf(noise(.22, 3610 + i, .8), 300, 2600 - 60 * i) * swell(.22, .10, 1, 2) + sine(glide(.22, 520 + 37 * (i * 5 % 7), 330, .02)) * hit(.22, .002, .035) * .7
+        y = mix(s, (y, 0, 1), (p, at, .60 - .022 * i))
+    return reverb(drive(y, 1.4), 1.2, .2)
+
+
+@sound('katon.mandoue.yura', ja='千の灯が揺れる', en='A thousand flames waver', loop=True, dist=32)
+def _(k):
+    s = 4.0
+    t = T(s)
+    x = tvf(noise(s, 3640, 1.1), 180, 720 + 260 * np.sin(2 * np.pi * .5 * t)) * wobble(s, 9, .45, 3641) * 1.2
+    x += bp(noise(s, 3642, .4), 1500, 3600) * wobble(s, 15, .7, 3643) * .22
+    x += (sine(196, s) * .10 + sine(294, s) * .07 + sine(392, s) * .05) * (.7 + .3 * np.sin(2 * np.pi * .75 * t))
+    return loop(drive(x + crackle(s, 3644, 14) * .35, 1.2), .5)
+
+
+@sound('katon.mandoue.fuku', ja='ひと息で万の灯が消える', en='One breath, and every flame dies', dist=64)
+def _(k):
+    """ふっ → 灯が内から外へ消えていく → 何も鳴らない"""
+    s = 1.6
+    t = T(s)
+    lip = bp(noise(s, 3660, .3), 700, 3400) * env(s, (0, 0), (.006, 1), (.07, .85), (.20, 0), (s, 0)) * 1.5 + tvf(noise(s, 3661, .9), 180, 900) * env(s, (0, 0), (.008, 1), (.16, .4), (.26, 0), (s, 0)) * 1.4
+    wave = tvf(noise(s, 3662, .7), np.interp(t, [0, .5, s], [500, 220, 150]), np.interp(t, [0, .10, .5, s], [900, 3600, 1300, 300])) * env(s, (0, 0), (.06, .2), (.18, 1), (.46, .25), (.62, 0), (s, 0)) * wobble(s, 38, .75, 3663) * 1.6
+    puffs = grains(s, np.interp(t, [0, .06, .22, .55, .7, s], [0, 60, 190, 60, 0, 0]), 3664, 280, 1500, (.004, .014), (.3, 1)) * .9
+    wick = lp(tvf(noise(s, 3665, .2), 1800, 4200), 5000) * env(s, (0, 0), (.4, 0), (.6, .16), (1.2, .05), (s, 0))
+    return reverb(lp(drive(lip * 1.2 + wave * 1.3 + puffs, 1.5), 3600) + wick * .6, 1.6, .16)
+
+
+@sound('katon.mandoue.hari', ja='火が針になって並ぶ', en='The flames rise as needles', dist=64)
+def _(k):
+    s = 1.3
+    t = T(s)
+    y = lp(grains(s, np.interp(t, [0, .05, .4, .62, s], [0, 60, 260, 40, 0]), 3680, 1500, 4400, (.004, .02), (.2, 1)), 5200) * .5
+    y += tvf(noise(s, 3681, .5), np.interp(t, [0, .5, s], [240, 900, 500]), np.interp(t, [0, .5, s], [900, 3200, 800]), res=5) * env(s, (0, 0), (.004, .3), (.5, 1), (.58, .15), (s, 0)) * .8
+    for i, f in enumerate((740, 988, 1109, 1480, 1976)):
+        y = mix(s, (y, 0, 1), (metal(.9, f, 3685 + i, .30, .35) * .6 + bell(f, .9, 3690 + i, .3) * .5, .06 + .085 * i, .26))
+    return reverb(drive(y, 1.4), 1.8, .28)
+
+
+@sound('katon.mandoue.nuu', ja='金の針が縫い止める', en='Golden needles stitch', dist=64)
+def _(k):
+    """しゅっ・とんとんとん（運針）→ 糸が張る"""
+    s = 1.5
+    t = T(s)
+    y = np.zeros_like(t)
+    for i in range(22):
+        at = .004 + .48 * (i / 22) ** .95
+        q = 3700 + 3 * i
+        fly = tvf(noise(.12, q, .3), 900, 3800 - 40 * i, res=4) * swell(.12, .6, 1.5, 3) * .7
+        hitn = sine(glide(.10, 560 - 9 * (i * 7 % 11), 300, .012)) * hit(.10, .0008, .022) + bp(noise(.10, q + 1, .3), 900, 3600) * hit(.10, .0004, .007) * 1.1
+        y = mix(s, (y, 0, 1), (fly, max(0, at - .07), .55), (hitn, at, .85))
+    ten = bp(saw(np.interp(t, [0, .52, .74, s], [180, 200, 330, 326]) * (1 + .004 * np.sin(2 * np.pi * 23 * t))), 300, 2400) * env(s, (0, 0), (.48, 0), (.56, .7), (.74, 1), (.95, .2), (s, 0)) * .7
+    pin = koto(660, .9, 3770) * .8
+    return reverb(drive(mix(s, (y + ten, 0, 1), (pin, .60, .8)), 1.6), 1.1, .16)
+
+
+@sound('katon.mandoue.moeru', ja='縫い目から火が噴く', en='The stitches burst into flame', var=2, dist=64)
+def _(k):
+    s = 2.0
+    q = 3800 + 20 * k
+    t = T(s)
+    run = lp(crackle(s, q, np.interp(t, [0, .10, .14, s], [240, 420, 30, 5]), body=1.1), 5200) * .6
+    puff = tvf(noise(s, q + 2, .9), 150, np.interp(t, [0, .06, .10, .35, s], [600, 900, 5200, 1900, 350])) * env(s, (0, .2), (.07, .4), (.09, 1), (.4, .5), (s, 0), curve=1.2) * wobble(s, 23, .5, q + 3) * 1.8
+    body = sine(glide(s, 168, 74, .08)) * np.roll(hit(s, .002, .20), int(.08 * len(t) / s)) * 1.3
+    return reverb(drive(run + puff + body, 1.9), 1.3, .15, hi=3600)
+
+
+@sound('katon.mandoue.kesu', ja='最後の灯をつまむ', en='The last flame is pinched out', dist=16)
+def _(k):
+    s = .9
+    y = smack(s, 3840, 500, 2600, .012, 1.4) * .7 + sine(glide(s, 480, 300, .02)) * hit(s, .001, .03) * .5
+    y = y + lp(tvf(noise(s, 3841, .2), 1400, 4300), 5000) * env(s, (0, 0), (.02, 0), (.05, .7), (.22, .3), (.6, 0), (s, 0)) * .6 + tvf(noise(s, 3842, .8), 300, 900) * env(s, (0, 0), (.02, 0), (.06, .5), (.3, 0), (s, 0)) * .6
+    return reverb(drive(y, 1.3), .9, .2)
+
+
+# ---------------------------------------------------------------- 煙管・紫煙の輪
+
+@sound('katon.kiseru.mawasu', ja='大煙管を回す', en='The great pipe twirls', dist=24)
+def _(k):
+    s = 1.0
+    t = T(s)
+    y = metal(s, 980, 3900, .22, .5) * hit(s, .001, .22) * .35
+    for i in range(4):  # 風を切る四回り。だんだん速い
+        w = .20 - .025 * i
+        y = mix(s, (y, 0, 1), (tvf(noise(w + .06, 3902 + i, .5), 260 + 60 * i, 1500 + 500 * i, res=6) * swell(w + .06, .5, 2, 2), [.0, .16, .29, .40][i], .8 + .12 * i))
+    grip = smack(.2, 3910, 300, 1900, .016) * .8 + wood(.2, 640, 3911, .03) * .5
+    return reverb(drive(mix(s, (y, 0, 1), (grip, .54, .9)), 1.5), .7, .12)
+
+
+@sound('katon.kiseru.suu', ja='一服つける', en='A long draw on the pipe', dist=16)
+def _(k):
+    s = .75
+    t = T(s)
+    air = tvf(noise(s, 3920, .5), np.interp(t, [0, .4, s], [500, 1100, 700]), np.interp(t, [0, .4, s], [1500, 3600, 1600]), res=4) * env(s, (0, 0), (.004, .3), (.38, 1), (.46, 0), (s, 0)) * .9
+    return lp(drive(air + crackle(s, 3921, np.interp(t, [0, .1, .4, .5, s], [10, 90, 170, 10, 0]), body=1.4) * .6 + tvf(noise(s, 3922, 1), 200, 800) * env(s, (0, 0), (.4, .7), (.5, .1), (s, 0)) * 1.0, 1.4), 3400)
+
+
+@sound('katon.kiseru.wa', ja='煙の輪を吐く', en='A smoke ring puffs out', var=3, dist=32)
+def _(k):
+    """ぽっ、と唇が鳴り、輪が唸りながら離れていく"""
+    s = 1.1
+    t = T(s)
+    q = 3930 + 10 * k
+    f = [196, 233, 277][k]
+    lip = sine(glide(s, f * 2.6, f * 1.2, .03)) * hit(s, .001, .06) * 1.3 + bp(noise(s, q, .4), 500, 2800) * hit(s, .0008, .020) * 1.0
+    ring = (sine(f * (1 + .02 * np.sin(2 * np.pi * 9 * t))) * .5 + tvf(noise(s, q + 1, .8), f * 1.4, f * 5, res=9) * 1.1) * env(s, (0, 0), (.05, .9), (.4, .6), (s, 0)) * (.7 + .3 * np.sin(2 * np.pi * 13 * t))
+    puff = tvf(noise(s, q + 2, .6), 400, np.interp(t, [0, .1, s], [3800, 2200, 600])) * env(s, (0, 0), (.01, 1), (.12, .35), (.5, 0), (s, 0)) * .8
+    return reverb(drive(lip + ring + puff, 1.5), 1.1, .18)
+
+
+@sound('katon.kiseru.shimaru', ja='煙の輪が締まる', en='The smoke ring tightens', var=3, dist=32)
+def _(k):
+    s = .8
+    t = T(s)
+    q = 3960 + 10 * k
+    sq = bp(saw(np.interp(t, [0, .16, s], [150, 330 + 30 * k, 300]) * (1 + .02 * np.sin(2 * np.pi * 31 * t))), 300, 2200) * env(s, (0, 0), (.02, .5), (.15, 1), (.20, .2), (s, 0)) * wobble(s, 40, .7, q) * .6
+    y = tvf(noise(s, q + 1, .7), 300, np.interp(t, [0, .15, s], [900, 3400, 700])) * swell(s, .18, 1.6, 2.4) * .9 + sq
+    return reverb(drive(mix(s, (y, 0, 1), (thump(.4, 330 + 30 * k, 170, .03, .045) * .7 + smack(.4, q + 2, 400, 2600, .02) * 1.2, .14, .8)), 1.5), .8, .12)
+
+
+@sound('katon.kiseru.kan', ja='雁首を「カン」と打つ', en='The pipe bowl strikes: clang', dist=48)
+def _(k):
+    s = 1.8
+    y = metal(s, 1240, 3990, .42, .8) * 1.0 + metal(s, 830, 3991, .26, .6) * .5 + wood(s, 520, 3992, .05) * .9 + bp(noise(s, 3993, .3), 700, 4200) * hit(s, .0004, .012) * 1.4 + sine(glide(s, 360, 230, .02)) * hit(s, .001, .06) * .8
+    ko = mix(s, (sine(glide(.3, 700, 420, .02)) * hit(.3, .001, .03) * .6 + crackle(.3, 3994, 60) * .4, .26, .7))  # 火種が落ちる
+    return reverb(drive(y, 1.4) + ko, 1.8, .24)
+
+
+@sound('katon.kiseru.hashiru', ja='火種が煙を伝って走る', en='An ember races along the smoke', dist=48)
+def _(k):
+    s = .95
+    t = T(s)
+    q = np.clip(t / .7, 0, 1)
+    y = tvf(noise(s, 4000, .3), 700 + 700 * q, 3000 + 2200 * q, res=5) * wobble(s, 37, .7, 4001) * env(s, (0, 0), (.004, .6), (.6, 1), (.74, 0), (s, 0)) * .9
+    y += tvf(noise(s, 4002, .9), 180, 500 + 900 * q) * env(s, (0, 0), (.02, .5), (.66, 1), (.78, 0), (s, 0)) * 1.0
+    return lp(drive(y + crackle(s, 4003, np.interp(t, [0, .7, .76, s], [120, 260, 20, 0]), body=1.2) * .8, 1.6), 5400)
+
+
+@sound('katon.kiseru.moeru', ja='煙の輪が内から燃える', en='The smoke rings burn from within', var=2, dist=64)
+def _(k):
+    s = 2.1
+    q = 4020 + 40 * k
+    t = T(s)
+    y = tvf(noise(s, q, .9), 150, np.interp(t, [0, .05, .35, 1.0, s], [900, 4600, 2600, 1100, 300])) * env(s, (0, 0), (.006, .8), (.25, 1), (.7, .4), (s, 0), curve=1.2) * wobble(s, 21, .5, q + 1) * 1.5
+    for i in range(3):  # 足、胴、首
+        p = sine(glide(.7, 200 + 34 * i, 84 + 12 * i, .05)) * hit(.7, .0015, .15) * 1.4 + tvf(noise(.7, q + 5 + i, .7), 200, 5200) * hit(.7, .001, .07) * 1.5
+        y = mix(s, (y, 0, 1), (p, .0 + .10 * i, .8 + .15 * i))
+    return reverb(drive(y, 1.9) + crackle(s, q + 9, np.interp(t, [0, .2, .8, s], [40, 130, 50, 0])) * .4, 1.3, .16, hi=3800)
+
+
+# ---------------------------------------------------------------- 陽炎斬り
+
+@sound('katon.kagerou_giri.yuragi', ja='輪郭が陽炎に揺らぐ', en='The air shimmers with heat', dist=24)
+def _(k):
+    s = .8
+    t = T(s)
+    y = tvf(noise(s, 4100, .8), 300, np.interp(t, [0, .2, s], [700, 2600, 600]), res=7) * wobble(s, 19, .7, 4101) * env(s, (0, 0), (.004, .5), (.18, 1), (.24, .2), (s, 0))
+    y += (sine(330 * (1 + .012 * np.sin(2 * np.pi * 17 * t))) + sine(337 * (1 + .012 * np.sin(2 * np.pi * 13 * t)))) * .22 * swell(s, .22, 1.4, 2)
+    return drive(mix(s, (y, 0, 1), (smack(.3, 4103, 400, 2400, .014) * .8 + sine(glide(.3, 420, 260, .02)) * hit(.3, .001, .04) * .5, .14, .7)), 1.5)
+
+
+@sound('katon.kagerou_giri.nuke', ja='音もなく抜ける', en='Gone past, without a sound', dist=32)
+def _(k):
+    """すっ、と抜けた後に、鈴のような耳鳴りだけが残る"""
+    s = 1.3
+    t = T(s)
+    cut = tvf(noise(s, 4110, .3), np.interp(t, [0, .10, s], [500, 1500, 900]), np.interp(t, [0, .05, .16, s], [1400, 4300, 2200, 900]), res=6) * env(s, (0, 0), (.004, .8), (.04, 1), (.13, 0), (s, 0)) * 1.3
+    low = sine(glide(s, 260, 120, .05)) * hit(s, .002, .06) * .8
+    ring = (sine(1480, s) * .5 + sine(1487, s) * .5) * env(s, (0, 0), (.10, 0), (.24, .20), (s, 0))
+    return reverb(drive(cut + low, 1.5) + ring, 1.2, .16)
+
+
+@sound('katon.kagerou_giri.yaku', ja='線が白く灼ける', en='The cut line sears white', dist=48)
+def _(k):
+    s = .7
+    t = T(s)
+    q = np.clip(t / .2, 0, 1)
+    y = tvf(noise(s, 4120, .2), 700 + 900 * q, 2600 + 2400 * q, res=8) * env(s, (0, 0), (.003, .7), (.18, 1), (.24, .3), (s, 0)) * 1.0
+    y += bp(saw(np.interp(t, [0, .2, s], [420, 980, 960])), 700, 3400) * env(s, (0, 0), (.02, .4), (.19, .9), (.25, .1), (s, 0)) * .35
+    return lp(drive(y + crackle(s, 4121, np.interp(t, [0, .2, .3, s], [160, 320, 60, 0]), body=1.3) * .8 + sine(glide(s, 480, 300, .02)) * hit(s, .001, .04) * .5, 1.6), 5000)
+
+
+@sound('katon.kagerou_giri.zure', ja='世界が線でずれる', en='The world slips along the cut', dist=48)
+def _(k):
+    s = 1.2
+    t = T(s)
+    slip = bp(saw(np.interp(t, [0, .05, .17, s], [240, 130, 176, 170]) * (1 + .03 * np.sin(2 * np.pi * 29 * t))), 220, 1900) * env(s, (0, 0), (.003, 1), (.06, .8), (.18, .15), (s, 0)) * 1.0
+    glass = metal(s, 1130, 4130, .28, .7) * .55 + metal(s, 740, 4131, .20, .5) * .45
+    return reverb(drive(slip + glass + bp(noise(s, 4132, .3), 600, 3600) * hit(s, .0005, .018) * 1.5 + sine(glide(s, 230, 118, .04)) * hit(s, .001, .10) * 1.0, 1.6), 1.0, .18)
+
+
+@sound('katon.kagerou_giri.moeru', ja='遅れて線が火を噴く', en='The line bursts into flame', var=2, dist=64)
+def _(k):
+    s = 2.0
+    q = 4140 + 20 * k
+    t = T(s)
+    slash = tvf(noise(s, q, .3), np.interp(t, [0, .12, s], [500, 1400, 800]), np.interp(t, [0, .03, .15, s], [2000, 5000, 2400, 800]), res=5) * env(s, (0, 0), (.002, 1), (.06, .9), (.18, 0), (s, 0)) * 1.1
+    fire = tvf(noise(s, q + 1, .9), 160, np.interp(t, [0, .04, .4, s], [1400, 5000, 2000, 300])) * env(s, (0, 0), (.004, 1), (.22, .8), (.8, .3), (s, 0), curve=1.3) * wobble(s, 22, .5, q + 2) * 1.6
+    body = sine(glide(s, 190, 78, .07)) * hit(s, .0015, .20) * 1.4
+    return reverb(drive(slash + fire + body, 1.9) + crackle(s, q + 3, np.interp(t, [0, .3, 1, s], [90, 120, 40, 0])) * .4, 1.3, .16, hi=3800)
+
+
+@sound('katon.kagerou_giri.harau', ja='指の火を払う', en='Fire is flicked from the fingers', dist=16)
+def _(k):
+    s = .7
+    t = T(s)
+    y = tvf(noise(s, 4180, .6), 350, np.interp(t, [0, .06, .16, s], [1200, 3600, 1300, 500]), res=5) * env(s, (0, 0), (.004, .6), (.06, 1), (.16, .1), (s, 0)) * 1.2
+    return lp(drive(y + mix(s, (smack(.3, 4181, 500, 2600, .010) * .7 + sine(glide(.3, 520, 330, .02)) * hit(.3, .001, .03) * .5, .07, .8)) + crackle(s, 4182, np.interp(t, [0, .08, .3, s], [0, 110, 30, 0]), body=1.4) * .5, 1.4), 3400)

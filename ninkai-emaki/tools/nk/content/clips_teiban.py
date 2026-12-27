@@ -68,7 +68,96 @@ def henge_toku():
     return c
 
 
-ALL = [henge, henge_toku]
+# ================================================================ 鼠算・千人分身
+#   拍子木の拍(Java の BAI)= 6 13 19 24 28、号令 = 38、締めは別のクリップ
+def nezumizan():
+    """胸の前で合掌(3)。拍ごとに肩から「ずるり」と右へ左へ抜けかけては戻る。大きく振りかぶり(34)、腕を前へ薙いで号令(38)。指したまま前のめりで見送る。"""
+    c = cast('jutsu_nezumizan', 68, mask='full', fade=(1, 5))
+    GA = dict(BASE, hips=(-6, 0, 0), hips_pos=(0, -4.6, -.4), torso=(-8, 0, 0), chest=(-10, 0, 0), look=(-6, 0, 0), foot_r=(4.4, 0, .8, 0, 26), foot_l=(-4.4, 0, -.8, 0, 20), knee_r=20, knee_l=20,
+              aim_r=(-.50, .06, -1), forearm_r=(70, 0, 0), elbow_r=30, aim_l=(.50, .06, -1), forearm_l=(70, 0, 0), elbow_l=30, **JI)
+    c.key(0, GA, hips_pos=(0, -2, .8), chest=(8, 0, 0), look=(4, 0, 0), aim_r=(.80, .10, -.60), aim_l=(-.80, .10, -.60))
+    c.key(1.6, GA, hips_pos=(0, -1.6, 1.4), chest=(16, 0, 0), torso=(6, 0, 0), look=(8, 0, 0), aim_r=(1, .40, -.10), aim_l=(-1, .40, -.10), forearm_r=(40, 0, 0), forearm_l=(40, 0, 0), ease='out_quad')
+    c.key(3, GA, ease='in_quad')
+    # 拍: 体が一拍ごとに横へ抜け、合わせた手だけが芯に残る。間が詰まるほど小さく速く
+    for i, t in enumerate((6, 13, 19, 24, 28)):
+        g, w = (1, -1)[i % 2], (1.0, .85, .7, .6, .55)[i]
+        c.key(t - .9, GA, hips_pos=(-g * 1.4 * w, -4.0, -.4), chest=(-6, 0, -g * 4 * w), ease='inout_sine')
+        c.key(t + .8, GA, hips_pos=(g * 3.6 * w, -5.8, -.5), hips=(-6, g * 10 * w, g * 7 * w), chest=(-12, g * 8 * w, g * 8 * w), look=(-6, -g * 6 * w, -g * 6 * w), ease='out_expo')
+        c.key(t + 3.2, GA, hips_pos=(g * .8 * w, -4.4, -.4), chest=(-9, 0, g * 2 * w), look=(-4, 0, 0), ease='inout_sine')
+    c.key(34, GA, hips=(6, 26, 0), hips_pos=(.6, -1.4, 2.4), torso=(8, 14, 0), chest=(14, 24, 0), look=(4, 0, 0), foot_r=(4.4, 0, 3.6, 0, 40), foot_l=(-3.4, 0, -2.6, 0, 8), aim_r=(.50, 1, .50), forearm_r=(34, 0, 0), elbow_r=0, aim_l=(-.30, .20, -1), forearm_l=(50, 0, 0), elbow_l=0, ease='inout_sine')
+    YUKE = dict(BASE, hips=(-26, -34, 0), hips_pos=(-.4, -5.6, -4.4), torso=(-14, -12, 0), chest=(-14, -18, 0), look=(0, 0, 0), foot_r=(3.4, 0, 6.6, -34, 40), foot_l=(-3.0, 0, -8.6, 0, 4), knee_l=16, aim_r=(-.06, .12, -1), forearm_r=(4, 0, 0), aim_l=(-.70, -.40, .80), forearm_l=(26, 0, 0), **JI)
+    c.key(37.8, YUKE, ease='out_expo')
+    c.key(40, YUKE, hips_pos=(-.4, -6.0, -5.0), aim_r=(-.04, .02, -1), ease='out_quad')
+    c.key(56, YUKE, hips_pos=(-.4, -5.4, -4.6), chest=(-11, -16, 0), look=(2, 0, 0), ease='inout_sine')
+    c.key(68, END, foot_r=(3.2, 0, 3.4, 0, 30), foot_l=(-2.8, 0, -3.8, 0, 6), ease='inout_sine')
+    c.tremble(.7, 4, 33, bones=('chest', 'arm_r', 'arm_l'))
+    both(c, [(0, *FP_SEAL_R), (1.6, (11.4, -3.0, -10), (15, -9, -2.6), -8, 'out_quad'), (3, (2.4, -7.2, -11.4), (9.4, -12.6, -4.8), 0, 'in_quad'), (6, (3.0, -7.0, -11.4), (10, -12.4, -4.8), 0, 'inout_sine'), (28.8, (2.4, -7.4, -11.4), (9.4, -12.8, -4.8), 0, 'inout_sine')])
+    fp(c, 'r', (34, (10.4, 1.8, -8.6), (14, -6.6, -2), 0, 'inout_sine'), (37.8, (5.2, -5.0, -15.4), (9.6, -11.4, -5.0), 60, 'out_expo'), (56, (5.6, -5.8, -15.0), (10, -12.0, -5.0), 62, 'inout_sine'), off(67))
+    fp(c, 'l', (34, (-6.4, -8.4, -10.6), (-11, -14.6, -4), 40, 'inout_sine'), off(38, 'out_quad'))
+    c.cam(rot=[[0, 0, 0, 0], [1.6, 1.6, 0, 0, 'out_quad'], [3, -1.8, 0, 0, 'in_quad'], [6.8, 0, 0, 2.2, 'out_quad'], [13.8, 0, 0, -2.0, 'out_quad'], [19.8, 0, 0, 1.6, 'out_quad'], [24.8, 0, 0, -1.4, 'out_quad'], [28.8, 0, 0, 1.2, 'out_quad'], [34, 3.0, 0, 0, 'inout_sine'], [38, -2.6, 0, 0, 'out_expo'], [46, 0, 0, 0, 'inout_sine']])
+    c.ev([2.9, 'sound:ninpo.nezumizan.gasshou'], [36.6, 'sound:taijutsu.whoosh_heavy'])
+    return c
+
+
+def nezumizan_shime():
+    """算盤の上から玉を蹴り落として降る。膝を抱えて溜め(0〜4)、踵を真下へ突き落とす(8)。着いたら玉の雨の中で低く残心(8〜20)、両手を払って「ご破算」。"""
+    c = cast('jutsu_nezumizan_shime', 40, mask='full', fade=(0, 6))
+    MARU = dict(BASE, hips=(-14, -10, 0), hips_pos=(0, 2, 0), torso=(-14, 0, 0), chest=(-16, 0, 0), look=(-34, 0, 0), leg_r=(104, 0, 6), shin_r=(-112, 0, 0), leg_l=(64, 0, -6), shin_l=(-96, 0, 0), aim_r=(.90, .60, .10), forearm_r=(30, 0, 0), aim_l=(-.90, .60, .10), forearm_l=(30, 0, 0), **SORA)
+    c.key(0, MARU)
+    c.key(4, MARU, hips=(-20, -14, 0), hips_pos=(0, 4, 0), leg_r=(122, 0, 6), shin_r=(-128, 0, 0), aim_r=(.70, 1, .20), aim_l=(-.70, 1, .20), ease='inout_sine')
+    c.key(7.2, MARU, hips=(10, -8, 0), hips_pos=(0, 1, 0), torso=(4, 0, 0), chest=(4, 0, 0), look=(-46, 0, 0), leg_r=(16, 0, 3), shin_r=(-2, 0, 0), leg_l=(70, 0, -6), shin_l=(-118, 0, 0), aim_r=(.80, .90, .40), aim_l=(-.80, .90, .40), ease='in_quad')
+    DON = dict(BASE, hips=(-24, -20, 0), hips_pos=(0, -9.0, 0), torso=(-18, -6, 0), chest=(-18, -8, 0), look=(-10, 0, 0), foot_r=(3.6, 0, -4.6, 0, 20), foot_l=(-4.0, 0, 5.2, -40, 14), knee_r=26, knee_l=26, leg_r=(90, 0, 4), shin_r=(-100, 0, 0), leg_l=(20, 0, -6), shin_l=(-110, 0, 0), aim_r=(.80, -.50, -.30), forearm_r=(20, 0, 0), aim_l=(-.80, -.40, .50), forearm_l=(20, 0, 0), **JI)
+    c.key(8.4, DON, ease='out_expo')
+    c.key(10, DON, hips_pos=(0, -9.8, 0), chest=(-24, -8, 0), ease='out_quad')
+    c.key(18, DON, hips_pos=(0, -8.4, 0), chest=(-14, -8, 0), look=(-4, 0, 0), ease='inout_sine')
+    # ご破算: 右手で、宙の玉をひと払い
+    c.key(21, DON, hips=(-14, -40, 0), hips_pos=(0, -7.0, 0), chest=(-10, -24, 0), look=(0, 0, 0), aim_r=(-.80, .10, -.90), forearm_r=(50, 0, 0), aim_l=(-.60, -.70, .40), ease='inout_sine')
+    c.key(24.4, DON, hips=(-8, 6, 0), hips_pos=(0, -5.4, 0), chest=(-4, 26, 0), look=(2, 0, 0), aim_r=(1, .10, -.40), forearm_r=(4, 0, 0), aim_l=(-.60, -.70, .40), ease='out_expo')
+    c.key(30, DON, hips=(-7, 4, 0), hips_pos=(0, -4.8, 0), chest=(-4, 22, 0), look=(2, 0, 0), aim_r=(1, 0, -.36), forearm_r=(8, 0, 0), aim_l=(-.56, -.74, .30), ease='inout_sine')
+    c.key(40, END, foot_r=(3.2, 0, 3.0, 0, 30), foot_l=(-2.8, 0, -3.4, 0, 6), leg_r=(0, 0, 0), shin_r=(0, 0, 0), leg_l=(0, 0, 0), shin_l=(0, 0, 0), ease='inout_sine')
+    fp(c, 'r', (0, (10, 2, -10), (14, -6, -3), -10), (4, (10.6, 4.4, -10), (14.4, -4, -3), -20, 'inout_sine'), (8.4, (9.6, -8.6, -10.4), (13.4, -15.4, -3.4), 50, 'out_expo'), (18, (9.6, -8.2, -10.4), (13.4, -15, -3.4), 50, 'inout_sine'), (21, (-1.6, -5.0, -12.4), (7.4, -11, -5), 80, 'inout_sine'), (24.4, (12.8, -4.6, -12), (15.4, -10.8, -4), 60, 'out_expo'), off(36))
+    fp(c, 'l', (0, (-10, 2, -10), (-14, -6, -3), -10), (4, (-10.6, 4.4, -10), (-14.4, -4, -3), -20, 'inout_sine'), (8.4, (-9.8, -9.0, -10.2), (-13.6, -15.8, -3.4), 50, 'out_expo'), off(24))
+    c.cam(rot=[[0, 0, 0, 0], [4, 2, 0, 0, 'inout_sine'], [8.4, -4.4, 0, 0, 'out_expo'], [12, 1.0, 0, 0, 'out_quad'], [24.4, 0, 0, -1.6, 'out_expo'], [32, 0, 0, 0, 'inout_sine']])
+    c.ev([7.8, 'fx:core/step_dust@root'], [22, 'sound:taijutsu.whoosh_light'])
+    return c
+
+
+def _kamae(name, k, d):
+    """分身の構え。息をする輪"""
+    c = cast(name, 28, 'loop', mask='full', fade=(3, 3))
+    c.key(0, k)
+    c.set(14, 'inout_sine', **d)
+    c.key(28, k, ease='inout_sine')
+    return c
+
+
+def nezumi_a():
+    """虎: 片手を地に、尻を高く"""
+    k = dict(BASE, hips=(-58, 0, 0), hips_pos=(0, -7.4, 0), torso=(-14, 0, 0), chest=(-8, 0, 0), look=(-4, 0, 0), foot_r=(4.4, 0, 3.6, -30, 24), foot_l=(-4.0, 0, -2.6, 0, 18), knee_r=30, knee_l=30, aim_r=(.30, -1, -.40), forearm_r=(8, 0, 0), aim_l=(-.80, -.10, .90), forearm_l=(20, 0, 0), **JI)
+    return _kamae('jutsu_nezumi_a', k, dict(hips_pos=(0, -8.1, -.3), aim_l=(-.80, .06, .90)))
+
+
+def nezumi_b():
+    """鶴: 片足で立ち、腕を翼に"""
+    k = dict(BASE, hips=(0, -20, 0), hips_pos=(.6, -.6, 0), torso=(2, 0, 0), chest=(4, -4, 0), look=(-6, 0, 0), foot_r=(.6, 0, .4, 0, 16), footw_l=0, leg_l=(88, 0, -8), shin_l=(-92, 0, 0), aim_r=(1, .50, -.30), forearm_r=(26, 0, 0), aim_l=(-1, .50, -.30), forearm_l=(26, 0, 0), knee_r=10, footw_r=1, aimw_r=1, aimw_l=1)
+    k.pop('footw_r')
+    k['footw_r'] = 1
+    return _kamae('jutsu_nezumi_b', k, dict(hips_pos=(.6, -1.3, 0), aim_r=(1, .30, -.30), aim_l=(-1, .30, -.30)))
+
+
+def nezumi_c():
+    """仁王: 腕を組んで胸を張る"""
+    k = dict(BASE, hips=(3, 0, 0), hips_pos=(0, -1.2, 0), torso=(4, 0, 0), chest=(6, 0, 0), look=(-8, 0, 0), foot_r=(4.0, 0, .6, 0, 26), foot_l=(-4.0, 0, .6, 0, 26), knee_r=14, knee_l=14, aim_r=(-1, .10, -.62), forearm_r=(96, 0, 0), elbow_r=30, aim_l=(1, -.04, -.62), forearm_l=(96, 0, 0), elbow_l=30, **JI)
+    return _kamae('jutsu_nezumi_c', k, dict(chest=(9, 0, 0), hips_pos=(0, -1.5, 0)))
+
+
+def nezumi_d():
+    """見得: 大きく腰を割り、片腕を天へ"""
+    k = dict(BASE, hips=(-6, 30, 0), hips_pos=(0, -5.4, 0), torso=(-4, 8, 0), chest=(-2, 10, 0), look=(0, 0, -7), foot_r=(6.0, 0, -2.0, 0, 44), foot_l=(-6.0, 0, 2.4, 0, 40), knee_r=26, knee_l=26, aim_r=(.40, 1, -.20), forearm_r=(30, 0, 0), aim_l=(-.70, -.10, -1), forearm_l=(8, 0, 0), **JI)
+    return _kamae('jutsu_nezumi_d', k, dict(hips_pos=(0, -6.1, 0), aim_r=(.46, 1, -.12), aim_l=(-.70, -.20, -1)))
+
+
+ALL = [henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d]
 
 
 def clips():

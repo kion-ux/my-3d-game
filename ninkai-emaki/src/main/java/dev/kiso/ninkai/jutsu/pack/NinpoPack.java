@@ -5,6 +5,7 @@ import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.teiban.Henge;
+import dev.kiso.ninkai.jutsu.pack.teiban.Nezumizan;
 import dev.kiso.ninkai.jutsu.pack.teiban.Teiban;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -16,6 +17,9 @@ public final class NinpoPack {
 
     public static final DeferredHolder<Jutsu, Henge> HENGE = NkJutsu.register(S, "henge",
         () -> new Henge(Jutsu.props(S, JutsuRank.C, HITSUJI, UMA, GASSHO).chakra(18).cooldown(40).toggle(2).pose("jutsu_henge").ai(0, 10)));
+
+    public static final DeferredHolder<Jutsu, Nezumizan> NEZUMIZAN = NkJutsu.register(S, "nezumizan",
+        () -> new Nezumizan(Jutsu.props(S, JutsuRank.A, UMA, NE, TATSU, I, GASSHO).chakra(62).cooldown(200).pose("jutsu_nezumizan").ai(4, 22)));
 
     private NinpoPack() {}
 

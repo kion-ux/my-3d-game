@@ -57,3 +57,56 @@ def henge():
     ic.put(h, shadow=.4)
     ic.sparks([(54, 14, 2), (9, 16, 1)], '#ffffff', '#ffd890')
     return ic
+
+
+SHU = ramp('#4a120a #82261a #b8402a #de6a48 #f4a884 #fde6d4')
+AIIRO = ramp('#0c1630 #1c3468 #34609c #5c90c0 #a0c4dc #e6f2f6')
+KOKU = ramp('#120a0a #2a1814 #4a2c20 #74503a #a47c5c #dcb890')
+TSUGE = ramp('#4a2a10 #7a4c20 #a87438 #d0a058 #ecc988 #fff2cc')
+
+
+def hito(l, x, y, k, rmp, line=1.0):
+    """右へ駆ける忍びの影絵: 前のめりの胴、後ろへ伸ばした両腕、なびく鉢巻、大きな歩幅"""
+    P = lambda *q: [(x + a * k, y + b * k) for a, b in q]
+    l.fill(line_(P((-1.5, -4.5), (-6, -5.5), (-10, -8.5)), [2.0 * k, 1.7 * k, 1.1 * k]), rmp, .22, line=line, ink=INK)
+    l.fill(line_(P((-2.5, 2), (-6.5, 5.5), (-11, 3.5)), [2.8 * k, 2.2 * k, 1.3 * k]), rmp, .24, line=line, ink=INK)
+    l.fill(line_(P((3.6, -6.5), (-2.4, 2)), [4.8 * k, 3.6 * k]), rmp, .46, line=line, ink=INK)
+    l.fill(line_(P((-2, 2), (4.6, 3.4), (5.6, 8.6)), [3.2 * k, 2.5 * k, 1.6 * k]), rmp, .52, line=line, ink=INK)
+    l.fill(line_(P((1.6, -6.4), (-3.4, -4.2), (-8.4, -4.6)), [2.2 * k, 1.9 * k, 1.1 * k]), rmp, .62, line=line, ink=INK)
+    l.fill(line_(P((4, -11.4), (-2.6, -13.4), (-7, -11.8)), [1.5 * k, 1.1 * k, .4 * k]), rmp, .95)
+    l.fill(disc((x + 6.0 * k, y - 10.6 * k), 3.0 * k), rmp, .50, line=line, ink=INK)
+    l.fill(line_(P((3.4, -11.6), (8.8, -11.2)), [1.1 * k, 1.0 * k]), rmp, .97)
+
+
+@icon('ninpo/nezumizan')
+def nezumizan():
+    ic = Icon(ink('ninpo', 11, (32, 26), 'wash', 20, power=1.1))
+    # 大算盤: 弾かれた玉が、右へゆくほど倍になる
+    s = Layer()
+    for i in range(5):
+        x = 13.5 + i * 9.2
+        s.fill(line_([(x, 8), (x, 33)], [1.3, 1.3]), TSUGE, .62, line=.6, ink=INK)
+        for j in range((0, 1, 2, 3, 4)[i] or 1):
+            y = 29.2 - j * 5.2
+            b = blob([(x - 4.4, y), (x - 1.6, y - 2.4), (x + 1.6, y - 2.4), (x + 4.4, y), (x + 1.6, y + 2.4), (x - 1.6, y + 2.4)])
+            s.fill(b, SHU, np.clip(.62 - (YY - y) * .13 - (XX - x) * .03, 0, 1), line=.8, ink=INK)
+    for y in (6.4, 34.6):
+        s.fill(line_([(6, y), (58, y)], [4.4, 4.4]), KOKU, np.clip(.55 - (YY - y) * .14, 0, 1), line=1, ink=INK)
+    for x in (6.8, 57.2):
+        s.fill(line_([(x, 6), (x, 35)], [3.6, 3.6]), KOKU, .5, line=1, ink=INK)
+        for y in (6.4, 34.6):
+            s.fill(disc((x, y), 2.6), TSUGE, .8, line=.8, ink=INK)
+    s.outline(INK, 1.2)
+    ic.put(s, shadow=.35)
+    # 版ずれの三人: 朱、藍、そして墨の本人
+    a = Layer()
+    hito(a, 14, 50, .95, AIIRO)
+    hito(a, 52, 50, .95, SHU)
+    a.outline(INK, 1)
+    ic.put(a, shadow=.3)
+    h = Layer()
+    hito(h, 33, 49, 1.45, ramp('#0c0a0a #2a2428 #4a424c #746a78 #b0a8b4 #f8f2ea'))
+    h.outline('#f4ead4', 1)
+    h.outline(INK, 1)
+    ic.put(h, shadow=.45)
+    return ic

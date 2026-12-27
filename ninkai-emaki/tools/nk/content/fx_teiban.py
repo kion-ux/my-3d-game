@@ -196,6 +196,45 @@ def soroban_tama():
     return m
 
 
+KOKUTAN = (0x120A0A, 0x33201A, 0x7A4C38)
+
+
+def soroban_waku():
+    """大算盤の枠。原点は下の框の中央、左右 86px・高さ 46px（描く時は2倍）。竹の軸が8本、玉は別の模型。角に真鍮、上の框に天の梁"""
+    m = Model('jutsu/soroban_waku', density=1.5, seed=41, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    yoko, tate = wood(KOKUTAN, axis='x', tone=.46, seed=2), wood(KOKUTAN, axis='y', tone=.44, seed=5)
+    for y in (0, 43):
+        r.box((-43, y, -3), (43, y + 3.6, 3), yoko, name='kamachi')
+        r.box((-43.4, y + 1.3, -3.3), (43.4, y + 2.3, 3.3), lacquer((0x3A0E0A, 0x8A2A1C, 0xE07050), tone=.5), name='shu')
+    for x in (-43, 39.4):
+        r.box((x, 3.6, -2.7), (x + 3.6, 43, 2.7), tate, name='tsuma')
+    r.box((-39.4, 34.6, -1.7), (39.4, 36.4, 1.7), wood((0x4A3A22, 0xA88858, 0xE8D0A0), axis='x', tone=.5, seed=9), name='hari')
+    for i in range(8):
+        x = (i - 3.5) * 9.6
+        r.tube([(x, 3, 0), (x, 20, 0), (x, 43.4, 0)], .62, wood((0x4A3414, 0xA8843C, 0xEAD08A), axis='y', tone=.55, seed=i), segs=6, n=2, name='jiku')
+        if i % 3 == 1:                                    # 位取りの点
+            r.lathe([(0, .25), (.7, .2), (.75, 0)], gold(), center=(x, 36.4, 0), segs=6, name='ten')
+    for x in (-1, 1):
+        for y in (0, 43):
+            r.box((min(x * 43.7, x * 37), y - .3, -3.5), (max(x * 43.7, x * 37), y + 3.9, 3.5), gold(tone=.46), name='kado')
+    return m
+
+
+def soroban_ore():
+    """算盤の欠片: ささくれた框に、折れた竹の軸が二本"""
+    m = Model('jutsu/soroban_ore', density=1.5, seed=43, max_size=256)
+    r = m.bone('root', None, (0, 0, 0))
+    k = wood(KOKUTAN, axis='x', tone=.46, seed=12)
+    r.box((-6.5, -1.6, -2.6), (5.5, 1.6, 2.6), k, name='kamachi')
+    r.taper((5.4, -1.6, -2.6), (9.5, .9, 1.4), k, top=(.3, .5), name='togeR')
+    r.taper((-9.0, -.7, -1.2), (-6.4, 1.6, 2.6), k, top=(.4, .4), name='togeL')
+    r.box((-6.6, -.4, -2.9), (5.6, .5, 2.9), lacquer((0x3A0E0A, 0x8A2A1C, 0xE07050), tone=.5), name='shu')
+    for x, h, b in ((-3.4, 8.5, 1.2), (3.2, 5.0, -1.8)):
+        r.tube([(x, 1, 0), (x + b * .3, h * .6, 0), (x + b, h, .4)], .62, wood((0x4A3414, 0xA8843C, 0xEAD08A), axis='y', tone=.55, seed=3), segs=6, n=2, name='jiku')
+    return m
+
+
 # ================================================================ 飯綱: 管狐の頭
 KUDA = [0, 0x20242C, .3, 0x6A7280, .55, 0xB8B4A8, .8, 0xF2E8D2, 1, 0xFFFFFF]
 
@@ -247,7 +286,7 @@ def fuda_skins():
 IRO = [0, 0x120E0C, .5, 0x9A8468, 1, 0xFFF8E4]
 BEASTS = {
     'kaki_no_ha': (kaki_no_ha, lambda: [], None, IRO), 'tanuki_o': (tanuki_o, lambda: [], None, IRO), 'chagama': (chagama, lambda: [], None, IRO),
-    'tatami': (tatami, lambda: [], None, IRO), 'soroban_tama': (soroban_tama, lambda: [], None, IRO),
+    'tatami': (tatami, lambda: [], None, IRO), 'soroban_tama': (soroban_tama, lambda: [], None, IRO), 'soroban_waku': (soroban_waku, lambda: [], None, IRO), 'soroban_ore': (soroban_ore, lambda: [], None, IRO),
     'kudagitsune': (kudagitsune, lambda: [], fuda_skins, KUDA), 'kudagitsune_o': (kudagitsune_o, lambda: [], None, KUDA),
 }
 if __name__ == '__main__':

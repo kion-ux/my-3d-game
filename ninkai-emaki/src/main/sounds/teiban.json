@@ -68,5 +68,82 @@
         "attenuation_distance": 30
       }
     ]
+  },
+  "ninpo.nezumizan.gasshou": {
+    "subtitle": "subtitles.ninkai.ninpo.nezumizan.gasshou",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/nezumizan/gasshou",
+        "volume": 0.9
+      }
+    ]
+  },
+  "ninpo.nezumizan.hyoushigi": {
+    "subtitle": "subtitles.ninkai.ninpo.nezumizan.hyoushigi",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/nezumizan/hyoushigi",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "ninpo.nezumizan.tama": {
+    "subtitle": "subtitles.ninkai.ninpo.nezumizan.tama",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/nezumizan/tama_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:ninpo/nezumizan/tama_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ninkai:ninpo/nezumizan/tama_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "ninpo.nezumizan.irekae": {
+    "subtitle": "subtitles.ninkai.ninpo.nezumizan.irekae",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/nezumizan/irekae",
+        "volume": 0.9
+      }
+    ]
+  },
+  "ninpo.nezumizan.kakare": {
+    "subtitle": "subtitles.ninkai.ninpo.nezumizan.kakare",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/nezumizan/kakare",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ninpo.nezumizan.koro": {
+    "subtitle": "subtitles.ninkai.ninpo.nezumizan.koro",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/nezumizan/koro_1",
+        "volume": 0.7,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:ninpo/nezumizan/koro_2",
+        "volume": 0.7,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "ninpo.nezumizan.gohasan": {
+    "subtitle": "subtitles.ninkai.ninpo.nezumizan.gohasan",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/nezumizan/gohasan",
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

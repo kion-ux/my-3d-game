@@ -329,8 +329,8 @@ public final class DaiButai extends Butai {
         ha();
         FxGround g = c.ground(4);
         Vec3 h = who.position();
-        // 影が先に落ちてくる
-        c.draw(fall, (d, t, a) -> d.groundRing(KAGE.alpha(0.75F * t), h, 0, 0.3F + 1.1F * t * t, 0.12F, g));
+        // 影が先に落ちてくる。広く薄い影が、近づくほど濃く締まる
+        c.draw(fall, (d, t, a) -> d.groundRing(KAGE.alpha(Math.min(1, a / 6F) * (0.30F + 0.55F * t * t)), h, 0, Mth.lerp(t * t, 3.2F, 1.15F), 0.12F, g));
         c.after(Math.max(1, fall - 12), () -> sound("yasha.dai.nageru", 0.7F, 0.7F));
         c.after(fall, () -> {
             sound("yasha.dai.ochiru", 1.3F, 0.94F);
@@ -355,7 +355,7 @@ public final class DaiButai extends Butai {
         if (full) {
             Vec3 f = forward(), r = new Vec3(-f.z, 0, f.x);
             // 石畳すれすれ。葉だけの境内に、空から
-            l.cut(42).from(CutList.at(h.add(f.scale(6.4)).add(r.scale(-1.6)).add(0, 1.55, 0))).to(CutList.at(h.add(f.scale(5.7)).add(r.scale(-1.4)).add(0, 0.80, 0))).look(CutList.at(h.add(0, 0.1, 0))).lookTo(CutList.at(h.add(0, 1.7, 0))).fov(0.02F, 0.06F).roll(-2, 0).ease(CutList::linear).free();
+            l.cut(42).from(CutList.at(h.add(f.scale(6.4)).add(r.scale(-1.6)).add(0, 2.9, 0))).to(CutList.at(h.add(f.scale(5.7)).add(r.scale(-1.4)).add(0, 0.80, 0))).look(CutList.at(h.add(0, 0.1, 0))).lookTo(CutList.at(h.add(0, 1.7, 0))).fov(0.02F, 0.06F).roll(-2, 0).ease(CutList::linear).free();
             // 挑む者の肩ごしに、黙っている鐘
             l.cut(34).from(l.me(1.0, 2.0, -3.4)).to(l.me(0.85, 1.9, -3.0)).look(CutList.at(h.add(0, 1.5, 0))).fov(-0.42F, -0.48F).ease(CutList::linear);
             // 縁が浮き、裸足が見える

@@ -84,7 +84,7 @@ final class KageshurikenFx {
             for (int i = 0; i < n; i++) {
                 float a = age - tatsu(i, n);
                 if (a < 0 || a > 13) continue;
-                float g = Mth.TWO_PI * (i * 0.382F), tatsu = CoreCurve.out(a / 3.5F), nuke = CoreCurve.in(CoreCurve.clamp((a - 3) / 9)), r = Mth.lerp(CoreCurve.smooth(a / 7), 1.55F, 0.35F) + 1.5F * nuke, y = -0.6F + 1.5F * tatsu + 3.2F * nuke, dai = i == n - 1 ? 1.45F : 0.95F;
+                float g = Mth.TWO_PI * (i * 0.382F), tatsu = CoreCurve.out(a / 3.5F), nuke = CoreCurve.in(CoreCurve.clamp((a - 3) / 9)), r = Mth.lerp(CoreCurve.smooth(a / 7), 1.55F, 0.35F) + 1.5F * nuke, y = -0.6F + 1.5F * tatsu + 3.2F * nuke, dai = i == n - 1 ? 2.0F : 1.2F;
                 Vec3 p = o.add(Math.sin(g + a * 0.10) * r, y, Math.cos(g + a * 0.10) * r);
                 // 横から見ると一本の線になる薄さ。抜けるころには細く裂けて消える
                 d.at(p).rotY(g * Mth.RAD_TO_DEG + 90 + a * 6).rotX(-90 * (1 - tatsu)).rotZ(a * 62).quad(kuro.erode(CoreCurve.smooth((a - 7) / 6)), dai, dai);

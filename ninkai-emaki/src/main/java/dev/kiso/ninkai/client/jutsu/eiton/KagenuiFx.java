@@ -3,6 +3,7 @@ package dev.kiso.ninkai.client.jutsu.eiton;
 import static dev.kiso.ninkai.jutsu.pack.eiton.Kagenui.*;
 
 import dev.kiso.ninkai.client.fx.Curve;
+import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxRamp;
@@ -110,6 +111,12 @@ final class KagenuiFx {
         d.pop();
     }
 
+    /** 糸を握る手。自分の目からは、画面の右下へ細く入って来る */
+    private static Vec3 te(Entity e, float partial) {
+        Vec3 f = e.getViewVector(partial), r = new Vec3(-f.z, 0, f.x).normalize();
+        return FxAnchor.firstPerson(e) ? e.getEyePosition(partial).add(f.scale(1.3)).add(r.scale(0.75)).add(0, -0.62, 0) : e.getPosition(partial).add(0, 1.15, 0).add(r.scale(0.35)).add(f.multiply(1, 0, 1).scale(0.45));
+    }
+
     private static void tomeru(FxContext c) {
         Vec3 at = c.pos, f = c.dir;
         Entity foe = c.targetEntity();
@@ -130,10 +137,10 @@ final class KagenuiFx {
             Vec3 me = d.toWorld(0, NAGASA * 1.03F, 0);
             // 朱の糸: 環から術者の側へ垂れ、引くと一直線に張る
             float haru = h >= 0 ? CoreCurve.out(h / 3) : 0;
-            Vec3 te = haru > 0 && c.entity() != null ? me.lerp(c.entity().getPosition(d.partial()).add(0, 1.2, 0), 1) : g.add(f.scale(-1.6)).add(f.yRot(1.57F).scale(1.1)).add(0, 0.06, 0);
+            Vec3 te = haru > 0 && c.entity() != null ? te(c.entity(), d.partial()) : g.add(f.scale(-1.6)).add(f.yRot(1.57F).scale(1.1)).add(0, 0.06, 0);
             d.at(me).cloth(ito, 1, 14, (u, v, o) -> {
                 Vec3 q = me.lerp(te, v).subtract(me);
-                double tare = Math.sin(v * Math.PI) * (1 - haru) * (0.35 + 0.10 * Math.sin(age * 0.23 + v * 5)), w = (u - 0.5) * 0.13;
+                double tare = Math.sin(v * Math.PI) * (1 - haru) * (0.35 + 0.10 * Math.sin(age * 0.23 + v * 5)), w = (u - 0.5) * 0.13 * (1 - 0.8 * v * haru);
                 o.set((float) (q.x + f.z * w + f.x * tare), (float) (q.y - tare * 0.6), (float) (q.z - f.x * w + f.z * tare));
             });
         });

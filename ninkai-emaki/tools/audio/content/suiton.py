@@ -582,3 +582,258 @@ def _(k):
     host = sum(later(np.pad(orca_call(1.1, [(0, b, 0), (.08, b * 1.2, .8), (.5, b * 1.9, 1), (.8, b * 1.6, .5), (1.1, b * 1.3, 0)], i, .45), (0, n(s))), at)[:n(s)] for i, (at, b) in enumerate(((.10, 560), (.22, 740), (.38, 930)))) * .38
     rain = bubbles(s, np.interp(t, [0, 1.0, 1.8, s], [60, 110, 150, 14]), 2883, 700, 3000, (.004, .02)) * .8
     return drive(crack + boom + taiko * .9 + jet + host + rain, 2.0)
+
+
+# ================================================================ 追加の二十
+# ---------------------------------------------------------------- 海割り
+
+def shou(s, names, seed, breath=.0):
+    """笙: 息で満ちていく竹の和音。簧の細い倍音が、わずかにずれてうなる"""
+    t = T(s)
+    y = np.zeros(n(s))
+    for i, nm in enumerate(names):
+        f = band.hz(nm)
+        for q, g in ((1, 1), (2, .55), (3, .42), (4, .20), (5, .16), (7, .07)):
+            if f * q < 7000:
+                y += np.sin(2 * np.pi * f * q * (1 + .0007 * ((i * 7 + q) % 5 - 2)) * t + i * 1.7 + q) * g * (1 + .16 * np.sin(2 * np.pi * (.7 + .13 * i) * t + seed + i))
+    return y / len(names) * .55
+
+
+def whale_song(s, pts, seed):
+    """鯨の声: 低い喉のうなりが、水の中を滑って上がり、裏返る"""
+    t = T(s)
+    f = np.interp(t, [p[0] for p in pts], [p[1] for p in pts]) * (1 + .018 * np.sin(2 * np.pi * 5.3 * t + seed) * np.clip(t / s * 2, 0, 1))
+    a = np.interp(t, [p[0] for p in pts], [p[2] for p in pts])
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = sum(np.sin(q * ph + q * .7) * g for q, g in ((1, 1), (2, .72), (3, .50), (4, .28), (5, .20), (6, .10)))
+    grate = .72 + .28 * np.sin(2 * np.pi * np.cumsum(np.full(n(s), 31.)) / SR)
+    return peak(peak(y * a * grate, 520, 2.2, 2.0), 1250, 2.6, 1.7) * .5
+
+
+@sound('suiton.umiwari.call', ja='空が水の幕のように裂ける', en='The air tears open like wet silk', dist=60)
+def _(k):
+    s = 1.9
+    t = T(s)
+    tear = tvf(noise(s, 5000, .1), 700 + 2600 * np.clip(t / .32, 0, 1), 2400 + 5200 * np.clip(t / .32, 0, 1), slope=16, res=5) * env(s, (0, 0), (.13, .12), (.17, 1), (.34, .8), (.62, 0), (s, 0), curve=1.2) * (.55 + .45 * wobble(s, 46, .9, 5001)) * 1.2
+    body = later(slap(s, 5002, 1.5, .8), .16) * 1.1
+    run = later(tvf(noise(s, 5004, .4), 500, 900 + 2600 * T(s) / .8, slope=17, res=9) * env(s, (0, 0), (.06, 1), (.7, .35), (1.3, 0), (s, 0)), .26) * .75  # 光の筋が果てへ走る
+    bell = suikin(s, 587, .8, .55, .24) + suikin(s, 880, .6, .42, .32) + suikin(s, 1175, .45, .30, .42) + suikin(s, 1568, .35, .22, .54)
+    return drive(tear + body + run + bell, 1.6)
+
+
+@sound('suiton.umiwari.rise', ja='海が二つに割れて立ち上がる', en='The sea parts and stands', dist=130)
+def _(k):
+    s = 4.4
+    t = T(s)
+    boom = sine(glide(s, 190, 66, .30)) * hit(s, .004, .5) * 1.1
+    c = 330 + 2100 * np.clip(t / 1.1, 0, 1) ** 1.2 - 1300 * np.clip((t - 1.3) / 2.2, 0, 1)
+    wall = tvf(noise(s, 5010, .55), c * .32, c * 1.6, slope=16, res=7) * env(s, (0, 0), (.08, .7), (1.0, 1), (2.0, .5), (s, 0), curve=1.3) * 1.7
+    far = later(tvf(noise(s, 5011, .4), 420, 2900, slope=16, res=5) * env(s, (0, 0), (.3, 1), (1.0, .4), (2.2, 0), (s, 0)), .7) * .8
+    reed = shou(s, ['E5', 'A5', 'B5', 'D6', 'E6', 'A4'], 1) * env(s, (0, 0), (.5, .15), (1.6, .9), (2.8, 1), (s, 0)) * .95
+    return drive(boom + wall + far + reed + bubbles(s, np.interp(t, [0, 1, s], [60, 150, 20]), 5013, 300, 1800, (.01, .04)) * .55, 1.8)
+
+
+@sound('suiton.umiwari.loop', ja='両側で海が低くうなる', en='Walls of sea murmur on both sides', loop=True, dist=60)
+def _(k):
+    s = 7.0
+    t = T(s)
+    sea = tvf(noise(s, 5020, .65), 170, 520 + 170 * np.sin(2 * np.pi * t / 3.5), slope=18, res=9) * wobble(s, 3, .35, 5021) * 1.1
+    fall = bp(noise(s, 5022, .2), 1300, 4200) * wobble(s, 8, .6, 5023) * .22
+    reed = shou(s, ['E5', 'A5', 'B5', 'E6'], 3) * (.5 + .5 * np.sin(2 * np.pi * t / 7 - 1.2)) * .26
+    drops = sum(suikin(s, f, .4, .16, at) for f, at in ((880, .6), (1175, 2.1), (988, 3.8), (1319, 5.2)))
+    return loop(drive(sea + fall + reed + drops + bubbles(s, 22, 5024, 300, 1200) * .5, 1.3), .8)
+
+
+@sound('suiton.umiwari.kujira', ja='鯨が頭上で歌う', en='A whale sings overhead', dist=120)
+def _(k):
+    s = 4.0
+    t = T(s)
+    a = whale_song(s, [(0, 170, 0), (.25, 185, .8), (.9, 230, 1), (1.35, 420, .9), (1.6, 610, .7), (1.9, 560, .35), (2.1, 250, 0), (s, 240, 0)], 0)
+    b = whale_song(s, [(0, 300, 0), (1.9, 300, 0), (2.1, 330, .7), (2.7, 290, .9), (3.3, 205, .5), (3.8, 180, 0), (s, 180, 0)], 2) * .8
+    pour = tvf(noise(s, 5030, .3), 500, 2600, slope=16, res=5) * env(s, (0, 0), (.6, .1), (1.5, .8), (2.6, .7), (s, 0)) * .45       # 腹から落ちる水
+    return drive(reverb(a + b, 1.6, wet=.4, tail=False)[:n(s)] * 1.2 + pour + bubbles(s, 34, 5031, 260, 1100, (.014, .05)) * .5, .8)
+
+
+@sound('suiton.umiwari.te', ja='壁から水の手が伸びる', en='A hand of water lunges from the wall', var=3, dist=32)
+def _(k):
+    s = .75
+    t = T(s)
+    lunge = tvf(noise(s, 5040 + 5 * k, .4), 380 + 1200 * t / s, 900 + 2900 * np.exp(-((t - .10) / .09) ** 2), slope=18, res=9) * env(s, (0, 0), (.08, 1), (.17, .5), (s, 0), curve=1.4) * 1.4
+    grip = later(slap(s, 5041 + 5 * k, .7, .9), .12) * .9
+    gulp = later(sine(glide(s, 410 - 40 * k, 180, .07)) * hit(s, .003, .10), .13) * .8
+    return drive(lunge + grip + gulp + bubbles(s, 55, 5043 + 5 * k, 380, 1500) * .55, 1.6)
+
+
+@sound('suiton.umiwari.kashiwade', ja='海の底に柏手が一つ', en='A single clap on the sea floor', dist=70)
+def _(k):
+    s = 1.5
+    t = T(s)
+    clap = bp(noise(s, 5050, 0), 800, 4600) * hit(s, .0004, .016) * 2.2 + modes(s, [540, 910, 1480], [.045, .03, .02], [1, .7, .5], 5051) * .9
+    echo = sum(later(bp(noise(s, 5052 + i, .1), 700 - 90 * i, 3200 - 500 * i) * hit(s, .002, .03), at) * g for i, (at, g) in enumerate(((.085, .34), (.17, .20), (.27, .11))))
+    ring = suikin(s, 440, .55, .40, .01) + suikin(s, 660, .4, .22, .02)
+    return drive(clap + echo + ring, 1.5)
+
+
+@sound('suiton.umiwari.close', ja='海が閉じて来る', en='The sea comes shut', dist=140)
+def _(k):
+    s = 2.0
+    t = T(s)
+    c = 420 + 3000 * np.clip(t / .60, 0, 1) ** 1.8 - 1900 * np.clip((t - .65) / 1.0, 0, 1)
+    rush = tvf(noise(s, 5060, .5), c * .30, c * 1.6, slope=16, res=7) * env(s, (0, .1), (.55, 1), (.75, .8), (1.3, .25), (s, 0), curve=1.1) * 1.8
+    pound = sum(later(sine(glide(s, 260, 110, .05)) * hit(s, .001, .13), .06 * i + .02) * (.25 + .10 * i) for i in range(9))     # 果てから順にぶつかる
+    return drive(rush + pound + sine(glide(s, 90, 230, .5)) * env(s, (0, 0), (.5, .7), (.8, 0), (s, 0)) * .7, 1.8)
+
+
+@sound('suiton.umiwari.gekitotsu', ja='二つの海がぶつかる', en='Two seas collide', dist=170)
+def _(k):
+    s = 4.8
+    t = T(s)
+    crack = bp(noise(s, 5070, 0), 1000, 6000) * hit(s, .0006, .055) * 1.8
+    boom = sine(glide(s, 240, 54, .15)) * hit(s, .0015, .55) * 1.2 + sine(glide(s, 480, 190, .08)) * hit(s, .001, .16) * .8
+    c = 1000 + 3000 * np.exp(-((t - .22) / .4) ** 2)
+    up = tvf(noise(s, 5071, .5), c * .27, c * 1.7, slope=15, res=6) * env(s, (0, 0), (.03, 1), (.8, .85), (1.9, .25), (s, 0), curve=1.4) * 1.8
+    second = later(slap(s, 5073, 2.4, .9), .30) * 1.0 + later(slap(s, 5075, 2.6, .7), .62) * .7
+    rain = later(bp(noise(s, 5077, 0), 1700, 6200) * env(s, (0, 0), (.8, .5), (2.0, .35), (s, 0)), .9) * .32
+    return drive(crack + boom + up + second + rain + bubbles(s, np.interp(t, [0, .9, 2, s], [70, 150, 110, 14]), 5078, 520, 2800, (.005, .025)) * .8, 2.0)
+
+
+@sound('suiton.umiwari.ame', ja='海が雨になって降る', en='The sea falls as rain', dist=60)
+def _(k):
+    s = 4.4
+    t = T(s)
+    e = env(s, (0, 0), (.5, 1), (2.4, .7), (s, 0))
+    rain = bp(noise(s, 5080, .1), 1500, 6000) * e * wobble(s, 13, .3, 5081) * .55 + tvf(noise(s, 5082, .5), 300, 1100, slope=18, res=4) * e * .4
+    reed = shou(s, ['A5', 'B5', 'E6', 'A4'], 5) * env(s, (0, 0), (1.0, .9), (2.6, .7), (s, 0)) * .55
+    drops = sum(suikin(s, f, .5, .20, at) for f, at in ((1175, .9), (880, 1.6), (1319, 2.2), (988, 2.9), (1175, 3.4)))
+    return drive(rain + reed + drops + bubbles(s, np.interp(t, [0, 1, s], [20, 90, 12]), 5083, 700, 2800, (.005, .02)) * .8, 1.3)
+
+
+@sound('suiton.umiwari.uo', ja='落ちてきた鯛が跳ねる', en='A fallen sea bream flops', var=3, dist=24)
+def _(k):
+    s = .42
+    wet = bp(noise(s, 5090 + 4 * k, .2), 500, 3600) * hit(s, .0006, .022) * 1.7
+    flap = sum(later(bp(noise(s, 5091 + 4 * k + i, .2), 700, 3000) * hit(s, .001, .012), .07 + (.048 - .004 * k) * i) * (.7 - .12 * i) for i in range(4))
+    thud = sine(glide(s, 330 - 30 * k, 170, .03)) * hit(s, .001, .05) * 1.1
+    return drive(wet + flap + thud + bubbles(s, 40, 5095 + k, 700, 2200) * .4, 1.5)
+
+
+# ---------------------------------------------------------------- 白糸千条
+
+def ito_note(s, f, seed, bow=0.0):
+    """濡れた細い糸の鳴り: 琴より細く、立ち上がりに水の粒が付く"""
+    x = pluck(f, s, .9972, .72, .06, seed)
+    return (x * (1 + bow * np.sin(2 * np.pi * 6 * T(s) + seed)) + bp(noise(s, seed + 1, 0), 2400, 6800) * hit(s, .0003, .004) * .35)[:n(s)]
+
+
+@sound('suiton.shiraito.haru', ja='水の糸が音もなく張られる', en='Threads of water are strung', dist=44)
+def _(k):
+    s = 2.4
+    t = T(s)
+    r = rng(5100)
+    hiss = tvf(noise(s, 5101, 0), 1500 + 2600 * np.clip(t / .3, 0, 1), 4200 + 3600 * np.clip(t / .3, 0, 1), slope=17, res=6) * env(s, (0, 0), (.05, .8), (.32, .5), (.7, 0), (s, 0)) * .55 * (.4 + .6 * wobble(s, 60, .9, 5102))
+    zing = sum(later(ito_note(s, f, 5110 + i), .03 + .035 * i + r.uniform(0, .02)) * (.55 - .03 * i) for i, f in enumerate((587, 880, 698, 1175, 932, 1397, 784, 1568, 1047, 1760)))
+    breath = shou(s, ['D5', 'A5', 'E6'], 9) * env(s, (0, 0), (.4, .2), (1.2, .7), (s, 0)) * .45
+    return drive(hiss + zing + breath + slap(s, 5120, .4, .6) * .5, 1.4)
+
+
+@sound('suiton.shiraito.shizuku', ja='雫が糸を伝う', en='A drop slides along a thread', dist=36)
+def _(k):
+    s = 1.5
+    t = T(s)
+    f = 520 * 2 ** (np.clip(t / .74, 0, 1) ** 1.6 * 1.25)
+    slide = np.sin(2 * np.pi * np.cumsum(f * (1 + .01 * np.sin(2 * np.pi * 13 * t))) / SR) * env(s, (0, 0), (.10, .35), (.62, .6), (.75, 0), (s, 0)) * .5
+    silk = bp(noise(s, 5130, .1), 1600, 4200) * env(s, (0, 0), (.1, .4), (.7, .8), (.76, 0), (s, 0)) * wobble(s, 28, .7, 5131) * .20
+    plink = suikin(s, 1175, .42, .75, .76) + later(sine(glide(s, 620, 1500, .02)) * hit(s, .001, .035), .755) * .8
+    return drive(slide + silk + plink, 1.3)
+
+
+@sound('suiton.shiraito.hiku', ja='千の糸がいっせいに引かれる', en='A thousand threads pull tight', dist=90)
+def _(k):
+    s = 2.4
+    t = T(s)
+    r = rng(5140)
+    snap = bp(noise(s, 5141, 0), 1100, 6500) * hit(s, .0004, .02) * 1.7 + modes(s, [310, 742, 1190, 1920], [.10, .07, .05, .03], [1, .8, .6, .4], 5142) * 1.0
+    wires = sum(later(ito_note(s, f, 5150 + i, .2), .004 * i) * .42 for i, f in enumerate((294, 392, 440, 587, 659, 880, 988, 1175, 1319, 1760, 1976, 2349)))
+    rip = grains(s, 150, 5160, 1500, 6500, (.002, .009), (.3, 1), 7)[:n(s)] * env(s, (0, 0), (.02, 1), (.34, .5), (.62, 0), (s, 0)) * .9            # 白い線が走る
+    shift = later(tvf(noise(s, 5161, .6), 200, 900, slope=18, res=8) * env(s, (0, 0), (.05, 1), (.35, .4), (.7, 0), (s, 0)), .10) * 1.1      # 景色が滑る
+    thud = sine(glide(s, 230, 92, .07)) * hit(s, .001, .16) * .9
+    return drive(snap + wires + rip + shift + thud, 1.8)
+
+
+@sound('suiton.shiraito.kire', ja='水の糸が斬る', en='A water thread cuts', var=3, dist=28)
+def _(k):
+    s = .34
+    t = T(s)
+    thin = tvf(noise(s, 5170 + 4 * k, .1), 1500, 4800 - 7000 * t, slope=18, res=10) * env(s, (0, 0), (.006, 1), (.07, .35), (s, 0), curve=1.6) * 1.2
+    ring = ito_note(s, (988, 1175, 880)[k % 3], 5171 + 4 * k) * .8
+    wet = bp(noise(s, 5172 + 4 * k, .3), 380, 1500) * hit(s, .002, .040) * 2.0
+    return drive(thin + ring + wet, 1.4)
+
+
+@sound('suiton.shiraito.taki', ja='糸が水に戻って落ちる', en='The threads fall as plain water', dist=44)
+def _(k):
+    s = 2.2
+    t = T(s)
+    sheet = tvf(noise(s, 5180, .4), 420, 1500 + 1600 * np.exp(-((t - .35) / .3) ** 2), slope=17, res=5) * env(s, (0, 0), (.12, .4), (.40, 1), (.9, .35), (s, 0), curve=1.3) * 1.2
+    patter = bubbles(s, np.interp(t, [0, .3, .9, s], [10, 150, 60, 4]), 5181, 620, 2700, (.005, .022)) * 1.0
+    last = suikin(s, 880, .5, .25, 1.15) + suikin(s, 587, .5, .20, 1.45)
+    return drive(sheet + patter + last, 1.4)
+
+
+# ---------------------------------------------------------------- 海月の衣
+
+def glass(s, f, seed, tau=.6):
+    """濡れた硝子の縁をこする音: ゆっくり満ちて、わずかに揺れる"""
+    t = T(s)
+    v = 1 + .004 * np.sin(2 * np.pi * 4.3 * t + seed)
+    return sum(np.sin(2 * np.pi * np.cumsum(f * q * v) / SR + seed * q) * g for q, g in ((1, 1), (2.01, .34), (3.04, .16), (4.9, .06)))
+
+
+@sound('suiton.kurage.on', ja='大きな海月が傘をひらく', en='A great jellyfish opens its bell', dist=32)
+def _(k):
+    s = 2.0
+    t = T(s)
+    rise = bubbles(s, np.interp(t, [0, .1, .5, s], [40, 110, 40, 4]), 5200, 300, 1500, (.012, .045)) * .8
+    swell_ = tvf(noise(s, 5201, .5), 200, 380 + 1300 * np.exp(-((t - .5) / .22) ** 2), slope=18, res=10) * env(s, (0, 0), (.2, .3), (.5, 1), (.85, .25), (s, 0)) * 1.4
+    puff = later(sine(glide(s, 210, 430, .09)) * hit(s, .02, .16), .42) * .8
+    halo = (glass(s, 523, 1) + .8 * glass(s, 784, 2) + .5 * glass(s, 1175, 3)) * env(s, (0, 0), (.45, .1), (.8, .8), (s, 0), curve=1.4) * .22
+    return drive(rise + swell_ + puff + halo, 1.4)
+
+
+@sound('suiton.kurage.loop', ja='海月がゆっくり息をする', en='The jellyfish breathes slowly', loop=True, dist=16, vol=.7)
+def _(k):
+    s = 6.6
+    t = T(s)
+    b = (t / 2.2) % 1
+    push = np.exp(-((b - .16) / .10) ** 2)
+    water = tvf(noise(s, 5210, .6), 190, 380 + 620 * push, slope=20, res=9) * (.22 + .78 * push) * 1.0
+    halo = sum(glass(s, f, i) * (.5 + .5 * np.sin(2 * np.pi * t / 6.6 * (i + 1) + i * 2)) for i, f in enumerate((392, 587, 880))) * .10
+    beads = sum(suikin(s, f, .25, .10, at) for f, at in ((1175, .4), (1319, 1.5), (988, 2.7), (1568, 3.9), (1175, 5.1)))
+    return loop(drive(water + halo + beads + bubbles(s, 7, 5211, 500, 1500) * .5, 1.2), .7)
+
+
+@sound('suiton.kurage.sasu', ja='触手が刺す', en='Tentacles sting', var=3, dist=24)
+def _(k):
+    s = .8
+    lash = tvf(noise(s, 5220 + 4 * k, .2), 700, 3600 - 3200 * T(s), slope=17, res=10) * env(s, (0, 0), (.03, 1), (.12, .3), (s, 0), curve=1.5) * 1.0
+    prick = sum(later(modes(s, [1480 + 170 * i + 60 * k, 2630 + 190 * i], [.030, .016], [1, .5], 5221 + i) * .8, .07 + .035 * i) for i in range(5))
+    numb = later(sine(330 + 24 * np.sin(2 * np.pi * 27 * T(s))) * hit(s, .02, .16), .09) * .8
+    return drive(lash + prick + numb + bubbles(s, 30, 5223 + k, 500, 1700) * .4, 1.5)
+
+
+@sound('suiton.kurage.fuwa', ja='海月の傘が打撃を受け流す', en='The bell cushions a blow', var=3, dist=24)
+def _(k):
+    s = .7
+    boing = sine(glide(s, 520 - 40 * k, 205, .06) * (1 + .05 * np.sin(2 * np.pi * 11 * T(s)) * np.exp(-T(s) / .2))) * hit(s, .003, .15) * 1.2
+    wet = tvf(noise(s, 5230 + 4 * k, .5), 240, 700 + 1700 * np.exp(-T(s) / .06), slope=18, res=8) * hit(s, .004, .09) * 1.3
+    return drive(boing + wet + bubbles(s, np.interp(T(s), [0, .15, s], [60, 50, 3]), 5231 + k, 420, 1700) * .6, 1.4)
+
+
+@sound('suiton.kurage.off', ja='海月が泳ぎ去る', en='The jellyfish drifts away', dist=28)
+def _(k):
+    s = 1.6
+    t = T(s)
+    squeeze = tvf(noise(s, 5240, .5), 230, 500 + 1500 * np.exp(-((t - .12) / .10) ** 2), slope=18, res=9) * env(s, (0, 0), (.09, 1), (.35, .35), (1.0, 0), (s, 0)) * 1.4
+    up = (glass(s, 587, 1) * .7 + glass(s, 880, 2) * .5) * env(s, (0, .1), (.15, .7), (s, 0)) * .30 * (1 + 0 * t)
+    trail = bubbles(s, np.interp(t, [0, .2, 1.0, s], [30, 100, 30, 2]), 5241, 600, 2400, (.007, .026)) * .8
+    return drive(squeeze + up + trail, 1.4)

@@ -1,14 +1,18 @@
 {
   "jutsu.ninkai.suiton.mizukiri": "Skipping Stone",
   "jutsu.ninkai.suiton.asatsuyu": "Morning Dew",
+  "jutsu.ninkai.suiton.asatsuyu.desc": "A single drop gathered on a leaf falls on a wound and heals it.",
   "jutsu.ninkai.suiton.shizukuuchi": "The Single Drop",
   "jutsu.ninkai.suiton.tsurube": "The Well Bucket",
   "jutsu.ninkai.suiton.kingyo": "Goldfish Guard",
+  "jutsu.ninkai.suiton.kingyo.desc": "Goldfish swimming in orbs of water gulp down whatever is shot at you.",
   "jutsu.ninkai.suiton.kanketsusen": "Leaping Geysers",
   "jutsu.ninkai.suiton.sudaredaki": "Curtain Falls",
   "jutsu.ninkai.suiton.suisha": "The Great Waterwheel",
+  "jutsu.ninkai.suiton.suisha.desc": "Rolls out a creaking waterwheel that scoops enemies up and drops them on the far side.",
   "jutsu.ninkai.suiton.ukai": "Cormorant Fishing",
   "jutsu.ninkai.suiton.kurage": "Jellyfish Mantle",
+  "jutsu.ninkai.suiton.kurage.desc": "Wraps you in a drifting jellyfish whose touch leaves enemies numb.",
   "jutsu.ninkai.suiton.michihi": "Jewels of the Tide",
   "jutsu.ninkai.suiton.suikinkutsu": "The Buried Harp",
   "jutsu.ninkai.suiton.kappa": "Kappa Sumo",
@@ -17,6 +21,8 @@
   "jutsu.ninkai.suiton.funayuurei": "The Ghost Ship",
   "jutsu.ninkai.suiton.minasoko": "The Shadow Beneath the Water",
   "jutsu.ninkai.suiton.shiraito": "A Thousand White Threads",
+  "jutsu.ninkai.suiton.shiraito.desc": "Strings a thousand threads of water finer than hair; whatever moves among them is cut.",
   "jutsu.ninkai.suiton.umiwari": "The Parted Sea",
+  "jutsu.ninkai.suiton.umiwari.desc": "Parts the sea and walks its floor; one clap at the far end brings both walls down.",
   "jutsu.ninkai.suiton.tsuki_no_shizuku": "The Sea in the Sky"
 }

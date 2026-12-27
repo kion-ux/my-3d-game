@@ -1,0 +1,12 @@
+{
+ "length": 12,
+ "loop": "loop",
+ "mask": "full",
+ "fade": [1,1],
+ "bones": {
+  "body": {"rot":[[0,0.0,14.0,0.0,"smooth"],[3,0.0,-16.0,0.0,"inout_sine"],[6,0.0,14.0,0.0,"inout_sine"],[9,0.0,-10.0,0.0,"inout_sine"],[12,0.0,14.0,0.0,"inout_sine"]]},
+  "o": {"rot":[[0,0.0,30.0,0.0,"smooth"],[3,0.0,-38.0,0.0,"inout_sine"],[6,0.0,34.0,0.0,"inout_sine"],[9,0.0,-24.0,0.0,"inout_sine"],[12,0.0,30.0,0.0,"inout_sine"]]},
+  "mune_r": {"rot":[[0,0.0,0.0,0.0,"smooth"],[4,0.0,40.0,0.0,"inout_sine"],[8,0.0,6.0,0.0,"inout_sine"],[12,0.0,0.0,0.0,"inout_sine"]]},
+  "mune_l": {"rot":[[0,0.0,0.0,0.0,"smooth"],[4,0.0,-40.0,0.0,"inout_sine"],[8,0.0,-6.0,0.0,"inout_sine"],[12,0.0,0.0,0.0,"inout_sine"]]}
+ }
+}

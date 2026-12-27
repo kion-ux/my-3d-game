@@ -192,7 +192,8 @@ public final class ChikeiProbe {
     /** ±半径 を 分け数×分け数 に割り、それぞれの中の1か所（一辺 size）を本当に作って、全体の割合を見積もる */
     private static void share(ServerLevel l, int r, int k, int size) {
         long t = System.nanoTime();
-        int dry = 0, gentle = 0, all = 0, chunks = 0;
+        int dry = 0, gentle = 0, all = 0, chunks = 0, same = 0, plain = 0, plainOk = 0;
+        Land land = LandSculpt.of(l.getChunkSource().randomState());
         StringBuilder each = new StringBuilder();
         Random rnd = new Random(11);
         for (int j = 0; j < k; j++) {
@@ -206,7 +207,14 @@ public final class ChikeiProbe {
                         all++;
                         if (c.wet[q]) continue;
                         d++;
-                        if (c.slope(q) < 0.364) g++;
+                        boolean ok = c.slope(q) < 0.364;
+                        if (ok) g++;
+                        if (land == null || (a & 1) + (b & 1) > 0) continue;
+                        int wx = c.bx + a, wz = c.bz + b; // 骨だけで見た値とくらべる
+                        if (Math.hypot(land.view(wx + 8, wz).height() - land.view(wx - 8, wz).height(), land.view(wx, wz + 8).height() - land.view(wx, wz - 8).height()) / 16 < 0.364) same += 4;
+                        if (land.view(wx, wz).m() > 0) continue;
+                        plain++;
+                        if (ok) plainOk++;
                     }
                 }
                 dry += d;
@@ -215,6 +223,7 @@ public final class ChikeiProbe {
             }
         }
         say("share ±%d %d か所（%d チャンク %.0f s）: 陸 %.0f%%  なだらか %.1f%%  | %s", r, k * k, chunks, (System.nanoTime() - t) / 1e9, 100.0 * dry / all, 100.0 * gentle / Math.max(1, dry), each);
+        if (land != null) say("  同じ場所を骨だけで見ると %.1f%%。山でない所（陸の %.0f%%）だけなら、本物で %.1f%%", 100.0 * same / Math.max(1, dry), 400.0 * plain / Math.max(1, dry), 100.0 * plainOk / Math.max(1, plain));
     }
 
     /** 谷すじと山腹を12ブロックずつ進み、48ブロック以内・上10〜60度・左右50度に糸の掛かる所があるかを数える */

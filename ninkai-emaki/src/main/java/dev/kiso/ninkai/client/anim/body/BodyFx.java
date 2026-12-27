@@ -35,7 +35,7 @@ public final class BodyFx {
         if (s == null) return;
         int foot = (int) c.param(0, 0);
         BlockState ground = FxDebris.below(c.level, c.pos);
-        if (ground.isAir()) return;
+        if (ground == null || ground.isAir()) return;
         boolean soft = ground.getSoundType() == net.minecraft.world.level.block.SoundType.GRASS || ground.is(net.minecraft.tags.BlockTags.DIRT) || ground.is(net.minecraft.tags.BlockTags.SAND);
         double[] end = {c.pos.x, c.pos.y, c.pos.z};
         boolean[] done = {false};

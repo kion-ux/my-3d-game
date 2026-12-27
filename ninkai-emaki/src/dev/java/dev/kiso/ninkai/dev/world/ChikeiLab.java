@@ -46,6 +46,10 @@ public final class ChikeiLab {
                 for (var v : dev.kiso.ninkai.world.chikei.Meisho.list(land, cx, cz, size * step / 2)) System.out.println(v);
                 continue;
             }
+            if (a[0].equals("walk")) { // 歩きの下調べ（式の高さだけ）
+                System.out.println(a[i] + ChikeiProbe.walk(new ChikeiProbe.Copy(land, cx, cz, size * step / 2)));
+                continue;
+            }
             long t = System.nanoTime();
             float[] h = new float[size * size], mm = new float[size * size];
             boolean vanilla = a[0].equals("vanilla");

@@ -232,7 +232,7 @@ public final class WireFx extends FxNode {
             .life(10, 18).size(0.3F, 0.6F).burst(8 + (int) (10 * k));
         if (k > 0.25F) { // 足が滑った跡へ、前に伸びる砂
             c.emit("smoke_poof_small").ramp(dust).matte().alpha(0.7F, Curve.HOLD_FADE).at(at).dir(flat.normalize().add(0, 0.25, 0), 24).speed(0.12F, 0.32F * k + 0.14F).drag(0.84F).life(8, 14).size(0.22F, 0.42F).burst(7);
-            FxDebris.burst(c.level, FxDebris.below(c.level, e.position()), at, new Vec3(0, 1, 0), 0.9F, 0.16F + 0.08F * k, 5, 0.07F, c.random);
+            FxDebris.burst(c.level, at, new Vec3(0, 1, 0), 0.9F, 0.16F + 0.08F * k, 5, 0.07F, c.random);
         }
         c.light(4F + 2F * k, 0xFFF0D6, 0.7F + 0.8F * k, 5);
         NkSounds.play(e.level(), at, "move.wire_land", 0.6F + 0.6F * k, 1F, 0.05F);

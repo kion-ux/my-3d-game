@@ -36,7 +36,7 @@ import org.slf4j.Logger;
 /**
  * 専用サーバーで本物のチャンクを作り、地形を数字にする（tools/dev/chikei_probe.sh）。台本(-Dninkai.chikei) 1行1命令:
  * {@code time x z 半径} 作る速さ / {@code land x z 半径 [絵の名前]} なだらかさ・起伏・歩き / {@code share 半径 分け数 一辺} 広い範囲から抜き出したなだらかさ
- * / {@code ito x z 半径} 糸の掛かり / {@code near} 始まりの地 / {@code sights x z 半径} 名所 / {@code towns 半径} 構造物の数
+ * / {@code ito x z 半径} 糸の掛かり / {@code near} 始まりの地 / {@code sights x z 半径} 名所 / {@code towns 半径} 構造物の数 / {@code gen x0 z0 x1 z1} 作っておくだけ
  */
 @Mod(value = "ninkai_dev", dist = Dist.DEDICATED_SERVER)
 public final class ChikeiProbe {
@@ -70,6 +70,7 @@ public final class ChikeiProbe {
             case "land" -> land(l, n(a[1]), n(a[2]), n(a[3]), a.length > 4 ? a[4] : null);
             case "share" -> share(l, n(a[1]), n(a[2]), n(a[3]));
             case "ito" -> ito(l, n(a[1]), n(a[2]), n(a[3]));
+            case "gen" -> gen(l, n(a[1]), n(a[2]), n(a[3]), n(a[4]));
             case "near" -> say("始まりの地 %s", l.getSharedSpawnPos().toShortString());
             case "sights" -> dev.kiso.ninkai.world.chikei.Meisho.list(LandSculpt.of(l.getChunkSource().randomState()), n(a[1]), n(a[2]), n(a[3])).forEach(s -> say("%s", s));
             case "towns" -> towns(l, n(a[1]));
@@ -99,6 +100,21 @@ public final class ChikeiProbe {
         say("time %d,%d: %d チャンク %.0f ms = %.2f ms/チャンク", x, z, n, ms, ms / n);
     }
 
+    /** 四角い範囲を作っておくだけ。できた世界は run/chikei*&#47;world に残り、台本の {@code world load=…} で開ける */
+    private static void gen(ServerLevel l, int x0, int z0, int x1, int z1) {
+        long t = System.nanoTime();
+        int n = 0;
+        for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+            for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
+                l.getChunk(cx, cz);
+                n++;
+            }
+            if ((cz & 3) == 0) l.getChunkSource().tick(() -> true, false); // 済んだチャンクを手放す
+        }
+        l.save(null, true, false);
+        say("gen %d チャンク %.0f 秒", n, (System.nanoTime() - t) / 1e9);
+    }
+
     // ------------------------------------------------------------ 地形
 
     /** 実際に作ったチャンクの写し: 地面の高さ（樹と葉は除く）・水・固い物 */
@@ -107,6 +123,21 @@ public final class ChikeiProbe {
         final int[] h;
         final boolean[] wet;
         final long[] solid;
+
+        /** ゲームを動かさず、式の高さだけで作る写し（歩きの下調べ用） */
+        Copy(Land land, int x0, int z0, int r) {
+            n = r * 2 >> 4 << 4;
+            bx = x0 - n / 2 >> 4 << 4;
+            bz = z0 - n / 2 >> 4 << 4;
+            h = new int[n * n];
+            wet = new boolean[n * n];
+            solid = null;
+            java.util.stream.IntStream.range(0, n * n).parallel().forEach(k -> {
+                int y = (int) land.view(bx + k % n, bz + k / n).height() - 1;
+                wet[k] = y < 62;
+                h[k] = Math.max(y, 62);
+            });
+        }
 
         Copy(ServerLevel l, int x0, int z0, int r) {
             n = r * 2 >> 4 << 4;
@@ -183,7 +214,7 @@ public final class ChikeiProbe {
         say("land %d,%d %d四方 (%.0f s): 陸 %.0f%%  なだらか %.1f%%  高さ 最低%d 中央%d 95%%点%d 最高%d", x0, z0, n, gen, 100.0 * dry / ((n - 16) * (n - 16)), 100.0 * gentle / Math.max(1, dry),
             sorted[0], sorted[n * n / 2], sorted[(int) (n * n * 0.95)], sorted[n * n - 1]);
         say("  256四方ごとの高低差: %s", rel);
-        walk(c);
+        say("%s", walk(c));
         if (name != null) {
             float[] f = new float[n * n];
             for (int i = 0; i < f.length; i++) f[i] = c.wet[i] ? 58 : c.h[i] + 1;
@@ -296,7 +327,7 @@ public final class ChikeiProbe {
     }
 
     /** なだらかな地点どうしを、歩いて（1段上る・3段下りる・泳ぐ）行けるか */
-    private static void walk(Copy c) {
+    static String walk(Copy c) {
         Random r = new Random(5);
         int tries = 0, ok = 0, never = 0;
         double worst = 0;
@@ -317,7 +348,7 @@ public final class ChikeiProbe {
             if (q <= 2.2) ok++;
             else far.append(String.format(Locale.ROOT, "%.1f ", q));
         }
-        say("  歩き: %d 組のうち 2.2倍以内 %d、着けない %d、最大 %.1f 倍 %s", tries, ok, never, worst, far);
+        return String.format(Locale.ROOT, "  歩き: %d 組のうち 2.2倍以内 %d、着けない %d、最大 %.1f 倍 %s", tries, ok, never, worst, far);
     }
 
     private static int spot(Copy c, Random r) {

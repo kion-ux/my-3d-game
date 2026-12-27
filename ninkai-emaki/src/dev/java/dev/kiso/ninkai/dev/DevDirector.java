@@ -134,6 +134,22 @@ final class DevDirector {
             joinServer(mc);
             return;
         }
+        if (opts.containsKey("load")) { // 前に作った世界の写しを開く
+            Path from = Path.of(opts.get("load")), to = mc.gameDirectory.toPath().resolve("saves/nkdev");
+            try (var all = Files.walk(from)) {
+                for (Path q : (Iterable<Path>) all::iterator) {
+                    Path t = to.resolve(from.relativize(q));
+                    if (Files.isDirectory(q)) Files.createDirectories(t);
+                    else if (!q.endsWith("session.lock")) Files.copy(q, t);
+                }
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            phase = Phase.LOADING;
+            bootTicks = 0;
+            mc.createWorldOpenFlows().openWorld("nkdev", () -> NinkaiDev.log("world load: 開けなかった"));
+            return;
+        }
         boolean flat = opts.get("type").equals("flat");
         long seed = Long.parseLong(opts.getOrDefault("seed", "20250101"));
         boolean structures = Boolean.parseBoolean(opts.getOrDefault("structures", flat ? "false" : "true"));

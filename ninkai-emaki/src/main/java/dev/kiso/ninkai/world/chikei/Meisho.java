@@ -134,6 +134,17 @@ public final class Meisho {
         return out;
     }
 
+    /** まわりの大杉を1本ずつ（根もとの高さ） */
+    public static List<Sight> trees(Land land, int x0, int z0, int r) {
+        List<Sight> out = new ArrayList<>();
+        for (int cz = z0 - r >> 4; cz <= z0 + r >> 4; cz++) {
+            for (int cx = x0 - r >> 4; cx <= x0 + r >> 4; cx++) {
+                for (Rows.Tree t : land.rows.in(cx, cz)) out.add(new Sight("大杉", t.x(), (int) land.knot(t.x() >> 2, t.z() >> 2).high, t.z(), 0));
+            }
+        }
+        return out;
+    }
+
     /** 谷底の高さ */
     private static int bed(Land land, int x, int z) {
         return land.tile(x >> 4, z >> 4).floorOf((z & 15) << 4 | x & 15) + 2;

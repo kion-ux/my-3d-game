@@ -321,6 +321,14 @@ public final class MoveEngine {
         if (!handled && speed > v.horizontalDistance() && speed < 1.0 && v.horizontalDistance() > 0.01) {
             v = new Vec3(moved.x, v.y, moved.z);
         }
+        if (!landAhead(p, v)) {
+            p.move(MoverType.SELF, new Vec3(0, -0.04, 0));
+            p.setDeltaMovement(v);
+            p.fallDistance = 0F;
+            handled = true;
+            publish(p);
+            return true;
+        }
         boolean ground = p.onGround();
         updateGroundInfo(p, ground);
         updateRunning(p);
@@ -330,6 +338,15 @@ public final class MoveEngine {
         publish(p);
         if (result) p.calculateEntityAnimation(false);
         return result;
+    }
+
+    /** 次に入る所の土地がもう届いているか。糸は土地の届く速さを追い越すことがあり、無い土地へ入ると底まで落ちて引き戻される。届くまで、勢いを持ったまま宙で待つ */
+    private static boolean landAhead(LocalPlayer p, Vec3 v) {
+        for (int i = 0; i <= 1; i++) {
+            int x = Mth.floor(p.getX() + v.x * 1.3 * i) >> 4, z = Mth.floor(p.getZ() + v.z * 1.3 * i) >> 4;
+            if (p.level().getChunkSource().getChunkNow(x, z) == null) return false;
+        }
+        return true;
     }
 
     private static void timers() {

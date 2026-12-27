@@ -1,6 +1,6 @@
 #!/bin/bash
 # 忍びの国の地形を、ゲームを起動せずに絵と数字で確かめる（約8秒）。sights なら谷・岩峰・岩門・大杉・滝の場所を並べる。
-#   tools/dev/chikei_lab.sh land|vanilla|sights <一辺の画素> <1画素のブロック数> <出力先の頭> <種>[,x,z] …
+#   tools/dev/chikei_lab.sh land|vanilla|sights|walk <一辺の画素> <1画素のブロック数> <出力先の頭> <種>[,x,z] …
 source "$(dirname "$0")/env.sh"
 LIBS="$(echo "$NK_CP" | tr ':' '\n' | grep -v 'ninkai-emaki/build/\(classes\|resources\)' | paste -sd:)"
 mkdir -p "$NK_OUT/lab"; cd "$NK_OUT/lab"

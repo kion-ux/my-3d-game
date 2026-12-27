@@ -15,5 +15,11 @@ public final class KatonFx {
         EnryuHoukouFx.register();
         SuzakuFx.register();
         InseiOtoshiFx.register();
+        SanjakudamaFx.register();
+        MandoueFx.register();
+        KiseruFx.register();
+        KagerouGiriFx.register();
+        TsuriChouchinFx.register();
+        HinawaFx.register();
     }
 }

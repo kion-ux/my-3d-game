@@ -155,7 +155,7 @@ def sanjaku_zutsu():
 
 def zutsu_moves():
     """chiru: 撃ち終えた筒。口の箍が弾け、残りの箍が順に滑り落ち、板が花のように開いて倒れる"""
-    m = Moves('sanjaku_zutsu/chiru', 46)
+    m = Moves('sanjaku_zutsu/chiru', 46, 'hold')
     for j, y in enumerate(YS):
         t0 = 2 + (5 - j) * 2.4
         m.k(0, **{f'taga{j}_pos': (0, 0, 0)}, **{f'taga{j}': (0, 0, 0)})
@@ -168,8 +168,11 @@ def zutsu_moves():
     rng = np.random.default_rng(5)
     for i in range(12):
         q = math.radians(i * 30 + 15)
-        ax = V(-math.cos(q), 0, math.sin(q))                # 外へ倒す軸
-        t0 = 15 + rng.uniform(0, 5) + (i % 3) * 1.4
+        # 術者は正面(-Z)に立つ。正面の板は向こうへ、その隣は真横へ倒し、頭上へ落とさない
+        far = min(i, 11 - i)
+        a = q if far > 2 else math.radians({0: 160, 1: 98, 2: 92}[far]) * (1 if i < 6 else -1)
+        ax = V(-math.cos(a), 0, math.sin(a))                # 外へ倒す軸
+        t0 = 15 + rng.uniform(0, 5) + (i % 3) * 1.4 + (6 if far == 0 else 0)
         lean = lambda d: tuple(ax * d * 1.0)
         m.k(0, **{f'ita{i}': (0, 0, 0)}).k(t0, 'linear', **{f'ita{i}': (0, 0, 0)})
         m.k(t0 + 4, 'in_quad', **{f'ita{i}': lean(9)})
@@ -241,7 +244,157 @@ def hyoushigi():
     return m
 
 
-MODELS = dict(sanjaku_zutsu=(sanjaku_zutsu, zutsu_moves), sanjakudama=(sanjakudama, list), hyoushigi=(hyoushigi, list))
+# ================================================================ 万灯・一息
+ROU = (0x8E6A48, 0xE8CFA0, 0xFFF4D6)        # 和蝋燭の蝋
+
+
+@layer
+def suke(c, y0, y1):
+    """火の近くだけ、蝋が内から透ける"""
+    c.tone += .26 * smoothstep(y0, y1, c.P[..., 1])
+
+
+def _rousoku(b, x, y, z, h, r, seed):
+    """朝顔に開いた蝋燭。垂れた蝋と、焦げた芯"""
+    prof = [(.02, y + h - .15), (r * .75, y + h - .05), (r * 1.28, y + h + .28), (r * 1.30, y + h - .3), (r * 1.02, y + h * .74), (r * .86, y + h * .45), (r * .92, y + .3), (r * .95, y)]
+    b.lathe(prof, paper(ROU, .56) + suke(y + h * .4, y + h), center=(x, 0, z), segs=10, smooth=True, density=5, name='rou')
+    rng = np.random.default_rng(seed)
+    for i in range(5):
+        a, L = i * 2 * math.pi / 5 + rng.uniform(-.4, .4), h * rng.uniform(.18, .55)
+        q = r * 1.12
+        p = lambda k, yy: (x + math.sin(a) * q * k, yy, z + math.cos(a) * q * k)
+        b.tube([p(1.10, y + h + .1), p(1.0, y + h - L * .5), p(.96, y + h - L)], [.26 * r, .22 * r, .34 * r], paper(ROU, .66) + suke(y + h * .4, y + h), segs=5, n=4, density=5, name='tare')
+    b.tube([(x, y + h - .2, z), (x + .06, y + h + .7, z), (x + .22, y + h + 1.15, z)], [.13, .12, .09], P.solid((0x120A08, 0x2A1812, 0x5A3020), .4) if hasattr(P, 'solid') else steel(KURO, tone=.3), segs=5, n=3, density=5, name='shin')
+
+
+def teshoku():
+    """手燭: 受け皿に短い脚が三つ、後ろへ長い柄。握る所が原点"""
+    m = Model('jutsu/teshoku', density=5, seed=330, max_size=256)
+    b = m.bone('te', None, (0, 0, 0))
+    z0 = -7.5
+    b.lathe([(.02, .5), (2.9, .45), (3.5, 1.15), (3.75, 1.15), (3.1, .05), (.02, -.05)], steel(KURO, angle=0, bands=.7, tone=.48), center=(0, 0, z0), segs=14, density=4, two_sided=False, name='sara')
+    for k in range(3):
+        a = math.radians(k * 120 + 60)
+        e = V(math.sin(a), 0, math.cos(a))
+        b.tube([tuple(V(0, 0, z0) + e * 2.6), tuple(V(0, -.8, z0) + e * 3.0), tuple(V(0, -1.3, z0) + e * 2.7)], [.3, .26, .34], steel(KURO, tone=.44), segs=5, n=4, density=4, name='ashi')
+    b.tube([(0, .7, z0 + 3.4), (0, 1.0, z0 + 5.4), (0, .2, z0 + 8.6), (0, 0, z0 + 11.4)], [.42, .38, .46, .62], steel(KURO, tone=.50), segs=6, n=10, density=4, name='e')
+    b.lathe([(.9, .5), (.75, 1.3), (.25, 1.5)], steel(KURO, tone=.6), center=(0, 0, z0), segs=8, density=4, name='uke')
+    _rousoku(b, 0, 1.2, z0, 5.2, 1.15, 3)
+    m.locator('hi', 'te', (.22, 7.5, z0))
+    return m
+
+
+def shokudai():
+    """燭台: 三つ足の鉄の台。高い所に太い蝋燭を一本"""
+    m = Model('jutsu/shokudai', density=4, seed=331, max_size=512)
+    b = m.bone('dai', None, (0, 0, 0))
+    fe = steel(KURO, angle=0, bands=.8, tone=.50)
+    for k in range(3):
+        a = math.radians(k * 120 + 30)
+        e = V(math.sin(a), 0, math.cos(a))
+        b.tube([tuple(V(0, 4.4, 0) + e * .4), tuple(V(0, 3.9, 0) + e * 2.2), tuple(V(0, 1.6, 0) + e * 3.6), tuple(V(0, .3, 0) + e * 4.2), tuple(V(0, .55, 0) + e * 5.0)], [.42, .40, .34, .34, .22], fe, segs=6, n=12, density=4, name='ashi')
+    b.lathe([(.5, 17.2), (.42, 12.6), (.95, 11.8), (.95, 11.2), (.42, 10.4), (.42, 5.6), (1.0, 4.9), (.8, 3.9), (.2, 3.6)], fe, segs=8, density=4, name='sao')
+    b.lathe([(.02, 17.5), (3.0, 17.3), (3.7, 18.1), (3.95, 18.1), (3.2, 16.8), (.4, 16.4)], fe, segs=14, density=4, name='sara')
+    _rousoku(b, 0, 17.6, 0, 6.6, 1.45, 5)
+    m.locator('hi', 'dai', (.22, 25.4, 0))
+    return m
+
+
+GIN = (0x3C4258, 0xA6B2C6, 0xF6FAFF)       # 銀
+SHI = (0x1A0E26, 0x3E2458, 0x8A62B4)       # 紫がかった漆
+HISUI = (0x145040, 0x2E9474, 0xA6EBC8)
+
+
+def kiseru():
+    """大煙管: 銀の雁首と吸い口、紫漆に金蒔絵の羅宇。握る所が原点、火皿は -Z の先で +Y へ開き、吸い口は +Z"""
+    m = Model('jutsu/kiseru', density=5, seed=341, max_size=512)
+    b = m.bone('kan', None, (0, 0, 0))
+    gin = steel(GIN, angle=0, bands=.8, tone=.60)
+    hori = steel(GIN, angle=0, bands=.7, tone=.62) + P.karakusa(delta=-.30, scale=3.2, seed=5)
+    ok = dict(axis='z', segs=12, two_sided=False)
+
+    def jiku(prof):                                # 軸 z の回転体は、高さが -z へ伸びる。(半径, z) で書いて裏返す
+        return sorted([(r, -z) for r, z in prof], key=lambda q: -q[1])
+
+    b.lathe(jiku([(.02, 13.4), (.42, 13.35), (.50, 12.2), (.42, 11.0), (.62, 8.6), (1.02, 6.4), (1.16, 5.2), (1.02, 4.6)]), gin, density=5, name='suikuchi', **ok)
+    b.lathe(jiku([(.98, 4.7), (.94, -4), (1.0, -13.4)]), P.lacquer(SHI, tone=.46) + P.karakusa(r=0xE8BC54, scale=4.4, seed=3, th=.40), density=5, name='rao', **ok)
+    b.lathe(jiku([(1.02, -13.2), (1.34, -13.5), (1.34, -14.3), (1.10, -14.6), (1.16, -19.0), (.94, -22.0), (.90, -23.2)]), hori, density=5, name='gankubi', **ok)
+    for z, r in ((4.7, 1.24), (-13.9, 1.44)):
+        b.torus((0, 0, z), r - .12, .26, gold(tone=.58), segs=14, ring=5, axis='z', density=4, name='wa')
+    b.tube([(0, 0, -23.0), (0, .12, -24.4), (0, .8, -25.6), (0, 2.0, -26.3), (0, 3.4, -26.5)], [.90, .86, .82, .80, .92], gin, segs=10, n=12, density=5, name='kubi')
+    c = (0, 0, -26.5)
+    b.lathe([(1.62, 7.0), (2.10, 6.9), (2.16, 5.6), (1.86, 4.3), (1.02, 3.3), (.86, 3.0)], hori, center=c, segs=14, density=5, two_sided=False, name='hizara')
+    b.lathe([(1.62, 7.0), (1.50, 5.9), (.02, 5.7)], steel(KURO, tone=.30), center=c, segs=14, density=4, two_sided=False, name='uchi')
+    b.lathe([(.02, 6.9), (.8, 6.7), (1.5, 6.1)], P.ember(tone=.62), center=c, segs=10, density=5, two_sided=False, name='hidane')
+    # 羅宇に提げた根付: 紫の組紐に翡翠の玉と房
+    prev, y = 'kan', -1.3
+    for i in range(4):
+        h = m.bone(f'himo{i}', prev, (0, y, -11.6), dyn=dict(stiff=.10, damp=.90, grav=.7, drag=.8, limit=[80, 40, 80]))
+        if i == 0:
+            m.bones['kan'].torus((0, 0, -11.6), 1.12, .20, rope((0x3A1440, 0x7A3690, 0xC48AE0), 1.0, .5), segs=12, ring=4, axis='z', density=4, name='himo') if hasattr(m, 'bones') else None
+        if i < 2:
+            h.tube([(0, y, -11.6), (0, y - 1.9, -11.6)], [.22, .22], rope((0x3A1440, 0x7A3690, 0xC48AE0), 1.0, .5), segs=5, n=3, density=4, name='himo')
+            y -= 1.9
+        elif i == 2:
+            h.lathe([(.02, y + .1), (.7, y - .2), (.86, y - .8), (.6, y - 1.4), (.02, y - 1.6)], P.porcelain(tone=.5) + P.color(HISUI), center=(0, 0, -11.6), segs=8, density=4, two_sided=False, name='tama')
+            y -= 1.6
+        else:
+            h.lathe([(.3, y), (.5, y - .5), (.62, y - 3.0), (.5, y - 3.1)], P.straw((0x3A1440, 0x7A3690, 0xC48AE0), .52), center=(0, 0, -11.6), segs=8, density=4, two_sided=True, name='fusa')
+        prev = h.name
+    m.locator('hi', 'kan', (0, 7.0, -26.5))
+    m.locator('kuchi', 'kan', (0, 0, 13.4))
+    return m
+
+
+BENI = (0x5A0A10, 0xD8281C, 0xFF7A46)
+MOJI = '火の用心御'
+
+
+def chouchin(ji):
+    """赤い吊り提灯: 竹ひごの畝が十一段、黒塗りの重化に金の縁、下に房。原点は胴の中心"""
+    def build():
+        m = Model(f'jutsu/chouchin_{MOJI.index(ji)}', density=4, seed=351, max_size=512)
+        b = m.bone('dou', None, (0, 0, 0))
+        N, H, R = 11, 7.2, 6.4
+
+        def r_at(y):
+            k = min(1.0, abs(y) / H)
+            return 2.9 + (R - 2.9) * (1 - k ** 2.6) ** .62
+        prof = []
+        for i in range(N * 2 + 1):                      # ひごの所で張り、間で紙がへこむ
+            y = H - 2 * H * i / (N * 2)
+            prof.append((r_at(y) * (1.0 if i % 2 == 0 else .945), y))
+
+        @layer
+        def tomori(c):
+            """中の火: 腹の下寄りが明るく、ひごは影の筋、上は煤ける"""
+            y = c.P[..., 1]
+            g = np.clip(1.05 - np.abs(y + 1.4) / 7.4, 0, 1)
+            rib = np.abs(((y + H) / (2 * H) * N) % 1 - .5) * 2      # 1=ひご
+            c.tone += .34 * g - .20 * (rib > .80) + .10 * (fbm(c.P, .9, 7, 2) - .5)
+            a = np.arctan2(c.P[..., 0], -c.P[..., 2]) / (2 * math.pi) * 8 % 1
+            c.tone[a < .035] -= .12                      # 貼り継ぎ
+        b.lathe(prof, paper(BENI, .46) + tomori() + moji(ji, (-3.4, -3.9, 3.4, 3.9), 0x14070C, uv=lambda c: (-c.P[..., 0] * np.where(c.P[..., 2] < 0, 1, 99), -c.P[..., 1])) + moji(ji, (-3.4, -3.9, 3.4, 3.9), 0x14070C, uv=lambda c: (c.P[..., 0] * np.where(c.P[..., 2] > 0, 1, 99), -c.P[..., 1])), segs=18, density=5, two_sided=False, smooth=False, name='kami')
+        for s in (1, -1):
+            nuri = P.lacquer((0x08060A, 0x1C1418, 0x5A4A50), tone=.44)
+            q = [(2.6, H + 1.5), (3.35, H + 1.4), (3.45, H - .1), (3.0, H - .35)]
+            b.lathe(q if s > 0 else [(r, -y) for r, y in q[::-1]], nuri, segs=14, density=4, two_sided=False, name='juuke')
+            b.torus((0, s * (H + 1.42), 0), 3.1, .30, gold(tone=.58), segs=16, ring=5, axis='y', density=4, name='kin')
+        b.lathe([(.02, H + 1.3), (2.7, H + 1.3)], P.ember(tone=.78), segs=12, density=4, two_sided=False, name='kuchi')
+        b.torus((0, H + 3.3, 0), 2.1, .20, steel(KURO, tone=.5), segs=12, ring=4, axis='z', density=4, arc=(0, 180), name='tsuru')
+        # 房: 金の玉と、揺れる赤い糸
+        t = m.bone('fusa', 'dou', (0, -H - 1.3, 0), dyn=dict(stiff=.10, damp=.90, grav=.6, drag=.9, limit=[60, 30, 60]))
+        t.tube([(0, -H - 1.3, 0), (0, -H - 2.9, 0)], [.24, .24], rope(BENI, 1.0, .52), segs=5, n=3, density=4, name='himo')
+        t.lathe([(.02, -H - 2.7), (.85, -H - 3.2), (.85, -H - 3.9), (.4, -H - 4.4)], gold(tone=.56), segs=8, density=4, two_sided=False, name='tama')
+        u = m.bone('ito', 'fusa', (0, -H - 4.2, 0), dyn=dict(stiff=.08, damp=.90, grav=.7, drag=.9, limit=[70, 30, 70]))
+        u.lathe([(.4, -H - 4.2), (.75, -H - 4.8), (.95, -H - 8.4), (.8, -H - 8.6)], P.straw(BENI, .56), segs=9, density=4, two_sided=True, name='ito')
+        m.locator('hi', 'dou', (0, -1.4, 0))
+        m.locator('tsuri', 'dou', (0, H + 5.4, 0))
+        return m
+    return build
+
+
+MODELS = dict({f'chouchin_{i}': (chouchin(j), list) for i, j in enumerate(MOJI)}, kiseru=(kiseru, list), teshoku=(teshoku, list), shokudai=(shokudai, list), sanjaku_zutsu=(sanjaku_zutsu, zutsu_moves), sanjakudama=(sanjakudama, list), hyoushigi=(hyoushigi, list))
 
 
 def view(name, out):

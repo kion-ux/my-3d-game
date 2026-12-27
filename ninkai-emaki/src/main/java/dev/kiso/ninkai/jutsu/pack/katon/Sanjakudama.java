@@ -31,6 +31,8 @@ public final class Sanjakudama extends Jutsu {
     public static final int NOBORI = 13, NOBORI_SAN = 21;
     /** 筒が崩れ始める / 全部終わる */
     public static final int CHIRU = 164, END = 214;
+    /** 見得を切り始める */
+    public static final int MIE = 168;
     /** 屋外で玉が昇る高さ、筒の外の半径・高さ、筒の中の玉の高さと半径（屋外での大きさ） */
     public static final double TALL = 46, TUTSU_R = 4.7, TUTSU_H = 15, TAMA_Y = 3.4, TAMA_R = 2.5;
     private static final double REACH = 32;
@@ -107,7 +109,11 @@ public final class Sanjakudama extends Jutsu {
             ctx.sound("katon.sanjakudama.douka", 1.8F, 1F);
         });
         ctx.later(UCHI - 3, () -> pose(ctx, "jutsu_sanjakudama_uchi"));
-        ctx.later(HANA[SAN] + 7, () -> pose(ctx, "jutsu_sanjakudama_mie"));
+        ctx.later(CHIRU, () -> ctx.soundAt(s.at.add(0, 5 * s.scale, 0), "katon.sanjakudama.chiru", 2.6F, 1F));
+        // 金の雨を背に、見得。附け打ちの「バタ」「バッタリ」
+        ctx.later(MIE, () -> pose(ctx, "jutsu_sanjakudama_mie"));
+        ctx.later(MIE + 9, () -> ctx.sound("katon.sanjakudama.tsuke", 1.5F, 1F));
+        ctx.later(MIE + 18, () -> ctx.sound("katon.sanjakudama.kimari", 1.8F, 1F));
         for (int i = BOTAN; i <= SAN; i++) {
             int n = i, up = i == SAN ? NOBORI_SAN : NOBORI;
             ctx.later(HANA[i] - up, () -> {

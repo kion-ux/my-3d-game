@@ -388,3 +388,69 @@ def insei_otoshi():
     ic.glow(oval((13, 55), 9, 2.4), '#ff8a30', 6, .8)
     embers(ic, c, 26, 14, 135, 120, 4, rmin=.6)
     return ic
+
+
+@icon('katon/sanjakudama')
+def sanjakudama():
+    # 夜を埋める金の大輪と、それを打ち上げた箍巻きの大筒
+    ic = Icon(ink(SC, 101, (39, 23), 'burst', power=.9, rmp='#070a1e #0d1434 #17224e #24346c #37508e #5470ae'))
+    c = np.array((38., 23.))
+    ic.glow(disc(c, 9), '#ff8a3a', 14, .5)
+    KIN = ramp('#7a2410 #c8561a #f28c22 #ffc040 #ffe684 #fffbe0')
+    rng = np.random.default_rng(7)
+    l = Layer()
+    tips = []
+    for ring_, n, r0, r1, w in ((0, 14, 9, 28, 3.3), (1, 9, 5, 17, 3.4)):
+        for i in range(n):
+            a = 2 * math.pi * (i + .5 * ring_) / n + rng.uniform(-.05, .05)
+            d = np.array((math.cos(a), math.sin(a)))
+            L = r1 * rng.uniform(.92, 1.06)
+            e = c + d * L + (0, L * .10)
+            p = [tuple(c + d * r0), tuple(c + d * L * .62 + (0, .3)), tuple(e)]
+            r = Ribbon(p, [.6, w * .62, w])
+            l.fill(r.mask, KIN, np.clip(.30 + .66 * r.u - .2 * r.v ** 2 + .08 * ring_, 0, .98), line=.5, ink='#3a0c18', thr=.4)
+            if ring_ == 0:
+                tips.append(e)
+    for i, e in enumerate(tips):
+        l.fill(disc(e, 2.4), ramp('#7a0e24 #d8283a #ff6a58 #ffc4a4'), .45 + .5 * grad((e[0], e[1] + 2), (e[0], e[1] - 2)), line=.5, ink='#3a0c18')
+    ic.put(l)
+    k = Layer()
+    for i in range(9):
+        a = 2 * math.pi * i / 9 + .2
+        e = c + 7.4 * np.array((math.cos(a), math.sin(a)))
+        k.fill(disc(e, 1.9), ramp('#143a9a #3f8cf0 #a4dcff #f4fcff'), .4 + .55 * grad((e[0], e[1] + 2), (e[0], e[1] - 2)), line=.4, ink='#0a1440')
+    k.fill(disc(c, 3.6), P.FIRE, .99)
+    ic.put(k)
+    ic.glow(disc(c, 3), '#fff0c0', 8, .7)
+    # 大筒: 左下から花へ傾く
+    l = Layer()
+    A, B = np.array((13., 66.)), np.array((22.5, 39.))
+    ax = (B - A) / np.linalg.norm(B - A)
+    q = np.array((-ax[1], ax[0]))
+    def P2(u, v): return tuple(A + ax * u + q * v)
+    H = float(np.linalg.norm(B - A))
+    body = poly([P2(0, -11), P2(H, -9.4), P2(H, 9.4), P2(0, 11)])
+    WD = ramp('#1c0e16 #3c1e1c #6a3a26 #96582e #c08448 #e6b878')
+    side = ((XX - A[0]) * q[0] + (YY - A[1]) * q[1]) / 11
+    l.fill(body, WD, np.clip(.50 - .38 * side - .16 * (np.abs(side) > .82) - .12 * (np.abs(np.mod(side * 3.6 + .5, 1) - .5) < .10), .04, .95), line=1.1, ink='#0c0812')
+    for u in (3.5, 14.5):
+        b = Ribbon([P2(u, -11.2 + u * .05), P2(u - 1.6, 0), P2(u, 11.2 - u * .05)], 3.4)
+        l.fill(b.mask, ramp('#14162a #262a44 #404a68 #66748e #a0b0c0'), np.clip(.5 - .5 * side - .2 * b.v, .05, .95), line=.8, ink='#0c0812')
+    b = Ribbon([P2(H - 2.4, -10.6), P2(H - 4.2, 0), P2(H - 2.4, 10.6)], 5.0)
+    l.fill(b.mask, ramp('#4a2c18 #8c6430 #c8a056 #ecd08c #fff2c4'), np.clip(.66 - .34 * side - .25 * b.v + .16 * np.sin(b.s * 1.5 + b.v * 2.2), .05, .98), line=.8, ink='#1c0e16')
+    m = oval(P2(H + .4, 0), 9.2, 3.0, math.degrees(math.atan2(q[1], q[0])))
+    l.fill(m, P.FIRE, .55 + .42 * inflate(m, 3), line=.8, ink='#1c0e16')
+    for v in (-4.6, 3.4):
+        s = np.array(P2(H - 6.4, v))
+        z = [tuple(s), tuple(s + (3, .4)), tuple(s + (1.4, 3.6)), tuple(s + (4.2, 4)), tuple(s + (1.6, 8.4)), tuple(s + (.6, 4.8)), tuple(s + (-1.4, 4.4))]
+        l.fill(poly(z), P.WASHI, .86, line=.6, ink='#1c0e16')
+    l.rim('#ffd890', .35)
+    l.outline('#070a1e', 1.2)
+    ic.put(l, shadow=.4)
+    # 口から昇った火の筋
+    t = Layer()
+    r = Ribbon([P2(H + 1, 0), (28, 33), tuple(c + (-3, 4))], [4.6, 2.6, 1.2])
+    t.fill(r.mask, P.FIRE, np.clip(.96 - .3 * np.abs(r.v), 0, .99), line=.5, ink='#5a1418')
+    ic.put(t)
+    embers(ic, (c[0], c[1] + 8), 28, 12, 80, 150, 9, rmin=.6)
+    return ic

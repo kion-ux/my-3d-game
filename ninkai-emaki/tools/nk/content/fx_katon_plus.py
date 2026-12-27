@@ -155,7 +155,7 @@ def sanjaku_zutsu():
 
 def zutsu_moves():
     """chiru: 撃ち終えた筒。口の箍が弾け、残りの箍が順に滑り落ち、板が花のように開いて倒れる"""
-    m = Moves('sanjaku_zutsu/chiru', 46)
+    m = Moves('sanjaku_zutsu/chiru', 46, 'hold')
     for j, y in enumerate(YS):
         t0 = 2 + (5 - j) * 2.4
         m.k(0, **{f'taga{j}_pos': (0, 0, 0)}, **{f'taga{j}': (0, 0, 0)})
@@ -168,8 +168,11 @@ def zutsu_moves():
     rng = np.random.default_rng(5)
     for i in range(12):
         q = math.radians(i * 30 + 15)
-        ax = V(-math.cos(q), 0, math.sin(q))                # 外へ倒す軸
-        t0 = 15 + rng.uniform(0, 5) + (i % 3) * 1.4
+        # 術者は正面(-Z)に立つ。正面の板は向こうへ、その隣は真横へ倒し、頭上へ落とさない
+        far = min(i, 11 - i)
+        a = q if far > 2 else math.radians({0: 160, 1: 98, 2: 92}[far]) * (1 if i < 6 else -1)
+        ax = V(-math.cos(a), 0, math.sin(a))                # 外へ倒す軸
+        t0 = 15 + rng.uniform(0, 5) + (i % 3) * 1.4 + (6 if far == 0 else 0)
         lean = lambda d: tuple(ax * d * 1.0)
         m.k(0, **{f'ita{i}': (0, 0, 0)}).k(t0, 'linear', **{f'ita{i}': (0, 0, 0)})
         m.k(t0 + 4, 'in_quad', **{f'ita{i}': lean(9)})

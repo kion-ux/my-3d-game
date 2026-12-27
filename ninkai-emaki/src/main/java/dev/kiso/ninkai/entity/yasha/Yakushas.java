@@ -10,7 +10,7 @@ import javax.annotation.Nullable;
 public final class Yakushas {
     private static final Yakusha[] BY = new Yakusha[Hoshi.ALL.length];
     /** まだ稽古中の夜叉。命令でだけ呼べて、果たし状には名が出ない。出来上がったら、ここから外す */
-    private static final Set<Hoshi> KEIKO = EnumSet.of(Hoshi.KOMON);
+    private static final Set<Hoshi> KEIKO = EnumSet.noneOf(Hoshi.class);
 
     static {
         // 一人につき一行

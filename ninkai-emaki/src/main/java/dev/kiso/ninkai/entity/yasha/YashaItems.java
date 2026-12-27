@@ -56,13 +56,14 @@ public final class YashaItems {
                 out.add(Component.translatable("item.ninkai.buki.waza", Component.translatable(getDescriptionId() + ".waza").withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.DARK_GRAY));
             }
         }, new Item.Properties().attributes(a.build()).rarity(Rarity.EPIC).fireResistant());
-        if (!id.equals("hyakuhachi")) NkTabs.TOOLS.add(i::toStack); // 大鐘坊は稽古中。槌もまだ棚に出さない
+        NkTabs.TOOLS.add(i::toStack);
         return i;
     }
 
     private static DeferredItem<HatashijouItem> letter() {
         DeferredItem<HatashijouItem> i = NkItems.ITEMS.registerItem("hatashijou", HatashijouItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.RARE).fireResistant());
         NkTabs.TOOLS.add(() -> HatashijouItem.of(Hoshi.DONROU));
+        NkTabs.TOOLS.add(() -> HatashijouItem.of(Hoshi.KOMON));
         return i;
     }
 

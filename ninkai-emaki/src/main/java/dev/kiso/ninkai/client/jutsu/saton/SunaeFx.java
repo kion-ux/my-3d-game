@@ -259,7 +259,8 @@ final class SunaeFx {
                     Vec3 q = at.add(f.scale(s)).add(r.scale(c.rand(-1, 1) * half));
                     q = new Vec3(q.x, g.height(q.x, q.z) + 0.2, q.z);
                     c.emit("sand_grain").ramp(IRO[k]).lit(0.8F).at(q).sphere(0.9F).dir(f.add(0, 0.42, 0), 26).speed(0.35F, 0.95F).gravity(0.016F).drag(0.95F).turbulence(0.02F, 0.4F).life(16, 34).size(0.04F, 0.12F).streak(1.0F).pickFrame().burst(8);
-                    c.emit("smoke_sand").ramp(IRO[k]).matte().at(q.add(0, 0.4, 0)).sphere(0.7F).dir(f.add(0, 0.35, 0), 24).speed(0.25F, 0.65F).drag(0.92F).turbulence(0.012F, 0.4F).life(14, 28).size(0.6F, 1.5F).sizeCurve(Curve.POP).alpha(0.62F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.3F, 0.12F, 1, 1)).burst(1);
+                    c.emit("smoke_sand").ramp(IRO[k]).matte().at(q.add(0, 0.4, 0)).sphere(0.7F).dir(f.add(0, 0.35, 0), 24).speed(0.45F, 1.05F).drag(0.93F).turbulence(0.012F, 0.4F).life(9, 20).size(0.28F, 0.70F).sizeCurve(Curve.POP).alpha(0.55F, Curve.HOLD_FADE).erode(Curve.of(0, 0.10F, 0.3F, 0.35F, 1, 1)).burst(1);
+                    c.emit("sand_grain").ramp(IRO[k]).lit(0.85F).at(q.add(0, 0.3, 0)).sphere(0.8F).dir(f.add(0, 0.30, 0), 18).speed(0.55F, 1.35F).drag(0.94F).turbulence(0.02F, 0.5F).gravity(0.006F).life(12, 26).size(0.05F, 0.14F).streak(1.6F).pickFrame().alpha(Curve.HOLD_FADE).burst(7);
                 }
             }
         });

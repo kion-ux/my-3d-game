@@ -90,10 +90,13 @@ public final class Bubbles {
         ALL.clear();
     }
 
+    /** 計器を消して撮る間も、吹き出しだけは残す */
+    static boolean filming;
+
     static void render(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || ALL.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.options.hideGui) return;
+        if (mc.level == null || mc.options.hideGui && !filming) return;
         Camera cam = e.getCamera();
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();

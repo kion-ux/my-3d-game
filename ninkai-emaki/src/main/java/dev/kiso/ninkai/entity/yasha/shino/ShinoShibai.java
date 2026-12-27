@@ -61,7 +61,7 @@ public final class ShinoShibai extends Shibai {
     /** 次の大技まで / 居合の鯉口を切る時 / 囮の木鳴り / 斬り筋の種 */
     private int rest = 110, click, feint = -1, seed, order;
     private Vec3 center = Vec3.ZERO;
-    private boolean drawn, broken;
+    private boolean drawn, broken, still;
 
     public ShinoShibai(Yasha self) {
         super(self);
@@ -151,7 +151,7 @@ public final class ShinoShibai extends Shibai {
     }
 
     private void free(ServerPlayer foe) {
-        if (stunned()) return;
+        if (stunned() || still) return;
         double d = self.distanceTo(foe);
         if (rest > 0) rest--;
         boolean busy = brain().awake() && brain().hitIn() >= 0;
@@ -377,11 +377,12 @@ public final class ShinoShibai extends Shibai {
         speak("felled");
     }
 
-    /** 0=打ち合いだけにする 1=居合 2=雨を止める 3=雨脚 10〜=その段の n-10 番目の型 */
+    /** 0=ただ立って待つ 1=居合 2=雨を止める 3=雨脚 10〜=その段の n-10 番目の型 */
     @Override
     public void cue(int n) {
         LivingEntity foe = self.getTarget();
         rest = 100000;
+        still = n == 0;
         if (foe == null) return;
         if (n == 1) {
             listen();

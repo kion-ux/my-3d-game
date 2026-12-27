@@ -30,6 +30,9 @@ VANILLA = {
     'amethyst_shard': 'アメジストの欠片', 'lapis_lazuli': 'ラピスラズリ', 'glow_ink_sac': '輝くイカスミ', 'blue_dye': '青色の染料', 'red_dye': '赤色の染料', 'bone_meal': '骨粉', 'bowl': 'ボウル',
     'azalea_leaves': 'ツツジの葉', 'fern': 'シダ', 'egg': '卵', 'cooked_cod': '焼き鱈', 'potato': 'ジャガイモ', 'dried_kelp': '乾燥した昆布', 'cherry_leaves': 'サクラの葉', 'bread': 'パン',
     'pink_petals': '桃色の花びら', 'fermented_spider_eye': '発酵したクモの目', 'beetroot': 'ビートルート', 'torch': '松明',
+    '#planks': '板材', 'ancient_debris': '古代の残骸', 'bell': '鐘', 'black_wool': '黒色の羊毛', 'blaze_powder': 'ブレイズパウダー', 'blaze_rod': 'ブレイズロッド', 'bone': '骨',
+    'breeze_rod': 'ブリーズロッド', 'copper_ingot': '銅インゴット', 'deepslate': '深層岩', 'feather': '羽根', 'lightning_rod': '避雷針', 'moss_block': '苔ブロック', 'nautilus_shell': 'オウムガイの殻',
+    'phantom_membrane': 'ファントムの皮膜', 'pink_dye': '桃色の染料', 'prismarine_crystals': 'プリズマリンクリスタル', 'stone': '石', 'white_dye': '白色の染料',
     'white_wool': '白色の羊毛', 'chain': '鎖', '#wool': '羊毛', '#logs': '原木', '#small_flowers': '小さな花', '#leaves': '葉',
 }
 
@@ -40,6 +43,11 @@ USE = {'oofude': '両手で振るう大筆。連撃のたびに墨を含み、�
        'uchikomi_mokujin': '置いて、忍モードで叩くと打ち返してくる稽古の相手。右クリックで手ごわさが三段階に変わり、素手でしゃがみながら右クリックすると片づく'}
 HIDEN = ['oofude', 'sumi_no_kubimaki', 'hiryuusou', 'uchikomi_mokujin']
 BUKI = ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'rokushaku', 'kusarigama', 'tekkoukagi', 'kanasaibou', 'tessen']
+MEI = ['okibi', 'wasurejio', 'nowaki', 'yukiokoshi', 'yamanemuri']
+YOROI = [f'{a}_{b}' for a, l in (('shinobi', ('hood', 'top', 'hakama', 'tabi')), ('kusari', ('hood', 'top', 'hakama', 'tabi')), ('kurogane', ('kabuto', 'doumaru', 'haidate', 'suneate')), ('jounin', ('hachigane', 'jinbaori', 'hakama', 'tabi'))) for b in l]
+MEN = ['kitsune_men', 'oni_men', 'tengu_men', 'okina_men', 'hyottoko_men', 'karasu_men', 'amigasa', 'sandogasa', 'yamaoka_zukin', 'hachigane']
+HAORI = ['yoiyami_no_gaitou', 'haori_homura', 'haori_mio', 'haori_hayate', 'haori_ikazuchi', 'haori_iwao']
+OMOTE = ['omote_hiougi', 'omote_mio', 'omote_chihaya', 'omote_toonari', 'omote_iwato']
 SOUZOU = ['banjutsu_no_emaki', 'shoukaku_no_inrou', 'mujin_no_magatama', 'sokuin_no_yubinuki', 'keikoba_no_maki', 'kokuten_no_sunadokei', 'kassatsu_no_suzu', 'hakushi_gaeri', 'tekiyose_no_fue']
 MEDICINE = ['hyourougan', 'nurigusuri', 'houtai', 'kitsukegusuri', 'onigiri', 'dango', 'soba', 'manjuu', 'senbei', 'oden', 'sakuramochi', 'matcha', 'amazake']
 MATERIALS = ['satetsu', 'tamahagane', 'kikou', 'washi', 'sumi', 'shuniku', 'kinzumi', 'fude', 'hakushi_makimono', 'aranawa', 'kinuito', 'aizome']
@@ -51,7 +59,8 @@ KEYS = [('R', '忍モードの入・切。切っている間は、いつもの�
         ('Tab', '忍術絵巻（覚えた術、印、説明を見て選ぶ）'),
         ('H', '忍の書（自分の状態と手引き）'),
         ('G を押しながら', '自分で印を結ぶ。上の段 Q W E R＝子丑寅卯、中の段 A S D F＝辰巳午未、下の段 Z X C V＝申酉戌亥、Space＝合掌。離すと術が出る。威力1.25倍・消費0.8倍'),
-        ('Q', '瞬身（すばやい回避）。攻撃を受けた直後なら、丸太と入れ替わる変わり身'),
+        ('方向キー + Q', '瞬身。押している向きへ一気に加速する。前は押し続けると速いまま駆ける。続けて別の向きへ三度まで。攻撃を受けた直後なら、丸太と入れ替わる変わり身'),
+        (',（カンマ）', '化身。気が満ちた時に面を着けて呼び出す。もう一度押すと、大技「舞納め」を放って終わる'),
         ('F', '受け。当たる直前に押すと弾く。連撃には一打ごとに押し直す'),
         ('武器を持って右クリックを長押し', '武器ごとに決まった固有の技（居合一閃、三日月、手繰りなど）'),
         ('左 Alt を押し続ける', 'チャクラを練って回復'),
@@ -70,7 +79,9 @@ FIND = [('', 'どの系統でも', '普通のモンスターの部屋、村の�
         ('ninpo', '忍法', 'エンドシティ'), ('hiden', '秘伝', '古代都市、要塞の図書室、エンドシティ（まれ）')]
 
 COMMANDS = [('/ninkai learn all', 'この版の術をすべて覚える（すぐ試したい時に）'), ('/ninkai learn katon', '系統ごとに覚える。術ひとつなら katon/guren_ohdama のように書く'), ('/ninkai level 60', '忍レベルを決める'),
-            ('/ninkai chakra 9999', 'チャクラを満たす'), ('/ninkai cooldown reset', '待ち時間をなくす'), ('/ninkai info', '自分の状態を見る')]
+            ('/ninkai chakra 9999', 'チャクラを満たす'), ('/ninkai cooldown reset', '待ち時間をなくす'), ('/ninkai info', '自分の状態を見る'),
+            ('/ninkai mise street', '足もとから北へ、店の並ぶ通りを建てる（平らな所で使う。地面は均される）'), ('/ninkai mise keeper makimono', '目の前に店の主を立たせる。makimono 巻物屋、buki 武器屋、dougu 道具屋、yorozu よろず屋、kusuri 薬屋、chaya 茶屋、gofuku 装束屋、gyoushou 行商人'),
+            ('/ninkai money 1000', '銭を1000文もらう'), ('/ninkai keshin learn', '化身を五つとも覚える'), ('/ninkai keshin full', '化身の気を満たす')]
 
 
 def load(p):
@@ -141,6 +152,11 @@ class Book:
         elif kind == 'crafting_shapeless':
             for i in d['ingredients']:
                 c[self.name(i)] += 1
+        elif kind == 'smithing_transform':
+            for i in ('template', 'base', 'addition'):
+                if d.get(i):
+                    c[self.name(d[i])] += 1
+            return '＋'.join(f'{a}{b if b > 1 else ""}' for a, b in c.items()) + '（鍛冶台で）'
         else:
             return f"{self.name(d['ingredient'])}を{'溶鉱炉' if kind == 'blasting' else 'かまど'}で焼く"
         return '＋'.join(f'{a}{b if b > 1 else ""}' for a, b in c.items()) + (f'（{n}個できる）' if n > 1 else '')
@@ -149,6 +165,11 @@ class Book:
         out = []
         if k in USE:
             return USE[k]
+        if k in OMOTE:
+            kind = {'hiougi': '火', 'mio': '水', 'chihaya': '風', 'toonari': '雷', 'iwato': '土'}[k[6:]]
+            return f'{kind}の化身。化身の気が満ちた時に使うと、この化身を覚えて共に戦う。二度目からは「,」で呼べる'
+        if k in YOROI:
+            return self.t.get(f'item.ninkai.{k}.lore', '').rstrip('。')
         if k in BUKI:
             return self.t.get(f'item.ninkai.{k}.lore', '') + f"右クリックの長押し（忍モードでは左クリックの長押し）で「{self.t.get(f'item.ninkai.{k}.waza', '')}」"
         for s in ('use', 'use2', 'use3'):
@@ -166,7 +187,7 @@ def blocks(t):
 
 def groups(b):
     """道具の組。まだ入っていない品は出さない"""
-    return [(t, ids) for t, l in (('武器', BUKI), ('忍具', TOOLS), ('秘伝と稽古の道具', HIDEN), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)) if (ids := here(b, l))]
+    return [(t, ids) for t, l in (('武器', BUKI), ('銘のある得物', MEI), ('化身の面', OMOTE), ('装束', YOROI), ('面と笠', MEN), ('羽織と外套', HAORI), ('忍具', TOOLS), ('秘伝と稽古の道具', HIDEN), ('薬と食べ物', MEDICINE), ('素材', MATERIALS)) if (ids := here(b, l))]
 
 
 def here(b, ids):
@@ -236,6 +257,9 @@ def markdown(b, by, info, extra, fill):
         if by[s]:
             L += [f'### {ja}（{key}）', '', '| 術 | 等級 | 印 | はたらき |', '|---|---|---|---|']
             L += [f"| {j['ja']}（{j['yomi']}） | {j['rank']} | {signs(j) or 'なし'} | {j['desc']}{(KIND[j['type']] + '。') if KIND[j['type']] else ''} |" for j in by[s]] + ['']
+    for k, t in (('keshin', '化身'), ('mise', '店と行商人')):
+        if extra.get(k):
+            L += [f'## {t}', ''] + ['- ' + fill(x) for x in extra[k]] + ['']
     L += ['## 巻物の見つけ方', '', '| 系統 | 見つかる所 |', '|---|---|'] + [f'| {a} | {c} |' for a, c in found(registered())] + [''] + ['- ' + x for x in extra['find_notes']] + ['']
     for title, ids in groups(b):
         L += [f'## {title}', '', '| 名前 | 使い方 | 作り方 |', '|---|---|---|']
@@ -336,7 +360,10 @@ def page(b, by, info, extra, fill, out, shots):
             w('</ul>')
     w('<div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == 'jutsu') + '</div></section>')
     w('<section id="find"><h2>巻物の見つけ方</h2><dl>' + ''.join(f'<div><dt>{esc(a)}</dt><dd>{esc(c)}</dd></div>' for a, c in found(registered())) + '</dl><ul>' + ''.join(f'<li>{esc(x)}</li>' for x in extra['find_notes']) + '</ul></section>')
-    w('<section id="tools"><h2>武器と忍具</h2>')
+    for k, t in (('keshin', '化身'), ('mise', '店と行商人')):
+        if extra.get(k):
+            w(f'<section id="{k}"><h2>{t}</h2><ul>' + ''.join(f'<li>{esc(fill(x))}</li>' for x in extra[k]) + '</ul><div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == k) + '</div></section>')
+    w('<section id="tools"><h2>武器と忍具</h2>' + '<div class="shots">' + ''.join(fig(f['file']) for f in extra['shots'] if f.get('group') == 'tools') + '</div>')
     for title, ids in groups(b):
         w(f'<h3>{title}</h3><ul class="items">')
         for k in ids:

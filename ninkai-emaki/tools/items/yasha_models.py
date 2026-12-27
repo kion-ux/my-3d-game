@@ -13,7 +13,8 @@ sys.path.insert(0, os.path.dirname(HERE))
 import buki_models as B  # noqa: E402
 from buki_models import *  # noqa: E402,F403
 from buki_models import HIPS, P_, Yaiba, _C, _S  # noqa: E402
-from nk.model import Model  # noqa: E402
+from nk.mathx import fbm  # noqa: E402
+from nk.model import Model, V  # noqa: E402
 from nk.paint import *  # noqa: E402,F403
 from nk.paint import layer  # noqa: E402
 
@@ -95,6 +96,165 @@ def _ama(m, b):
 
 
 wear('amayami_tsuka', *HOLD_AMA, 61, size=1024)(ama_tsuka)
+
+# ================================================================ 大鐘坊の釣鐘と、撞木の大槌「百八」
+DOU = (0x1C1712, 0x5A4A30, 0xB89A5C)                  # 青銅の地
+ROKU = (0x1E3A34, 0x4E8072, 0xA4D0B8)                 # 緑青
+SUMIK = (0x120E0C, 0x3A2A1E, 0x86684A)                # 煤けた欅
+KANE_R = [(11.3, 0.0), (11.7, .9), (11.2, 2.4), (10.5, 3.6), (10.1, 8.0), (9.75, 14.0), (9.4, 20.0), (8.9, 24.4), (7.7, 27.2), (5.6, 28.8), (2.6, 29.7), (.05, 29.9)]
+KANE_H = 30.0
+
+
+def kane_r(y):
+    return float(np.interp(y, [q[1] for q in KANE_R], [q[0] for q in KANE_R]))
+
+
+@layer
+def seidou(c, seed=0, wear=0.0):
+    """打たれ続けた青銅。地は褐色、窪みと肩から緑青が垂れ、出た所だけ擦れて光る"""
+    P_3 = c.P
+    c.base(DOU, .44)
+    n = fbm(P_3, .34, 5 + seed, 3)
+    a = np.arctan2(P_3[..., 0], P_3[..., 2])
+    run = np.sin(a * 23 + np.sin(a * 7) * 2 + n * 3) * .5 + .5             # 雨の垂れた筋
+    y = P_3[..., 1]
+    c.tone += (n - .5) * .42 + (c.n3(2.4, 9 + seed) - .5) * .14
+    m = (n * .62 + run * .30 + .20 * np.clip((y - 14) / 16, 0, 1) - .16 * np.clip((6 - y) / 6, 0, 1)) > .60 + wear
+    c.fill(ROKU, m, None)
+    c.edge = 1.6
+
+
+@layer
+def nami_mon(c):
+    """鋳出しの文様: 音が水に広がるように、幾つもの輪が重なり合う"""
+    a = np.arctan2(c.P[..., 0], -c.P[..., 2])
+    u, v = a * 9.6, c.P[..., 1]
+    best = np.full(u.shape, 99.)
+    for k in range(-4, 5):
+        for j, cy in enumerate((13.6, 19.4)):
+            cx = (k + .5 * j) * 7.54
+            best = np.minimum(best, np.hypot(u - cx, (v - cy) * 1.05))
+    r = np.abs(((best / 1.15) % 1) - .5)
+    on = (v > 10.0) & (v < 22.6) & (best < 4.4)
+    c.tone[on & (r < .17)] += .24
+    c.tone[on & (r > .40)] -= .20
+
+
+def kane_body(m, b, crack=True, boss=True, segs=20):
+    """丈三十。口は y=0、撞座は前と後ろ。乳は四面に二十七ずつ、合わせて百八"""
+    b.lathe(KANE_R[2:], seidou() + nami_mon(), segs=segs, density=2.6, smooth=True, name='kane')
+    b.lathe(KANE_R[:3], seidou(3, .1), segs=segs, density=3, smooth=False, name='kuchi')
+    b.lathe([(9.3, 2.2), (11.3, 0.0)], seidou(4), segs=segs, density=3, smooth=False, name='kuchi')
+    b.lathe([(.05, 26.4), (6.6, 25.2), (8.2, 18.0), (8.8, 9.0), (9.3, 2.2)], flat((0x070504, 0x14100C, 0x2A2016), .35), segs=segs, density=1.4, smooth=True, name='naka')
+    for y, t in ((3.9, .34), (9.4, .26), (22.9, .30), (26.0, .24)):
+        b.torus((0, y, 0), kane_r(y) + .06, t, seidou(7, .16), axis='y', segs=segs, ring=5, density=3, name='obi')
+    for k in range(4):                                              # 縦の帯
+        a = math.radians(45 + 90 * k)
+        pts = [(math.sin(a) * (kane_r(y) + .02), y, math.cos(a) * (kane_r(y) + .02)) for y in (4.0, 12, 22.6)]
+        b.tube(pts, .30, seidou(8, .16), segs=4, n=3, smooth=False, density=3, name='obi')
+    if boss:
+        for k in range(4):
+            for i in range(9):
+                for j in range(3):
+                    a = math.radians(90 * k + (i - 4) * 9.0)
+                    y = 24.9 - j * 1.02 - .16
+                    y = (25.15, 24.3, 23.6)[j]
+                    r = kane_r(y)
+                    o = V(math.sin(a) * r, y, -math.cos(a) * r)
+                    n = V(math.sin(a), .16, -math.cos(a))
+                    b.tube([o - n * .05, o + n * .62], [.34, .14], seidou(9, .3), segs=4, n=2, density=3, name='chi')
+    for s in (1, -1):                                               # 撞座: 三重の輪。使い込まれて、そこだけ金色に擦れている
+        r = kane_r(7.0)
+        for R, t in ((2.35, .24), (1.5, .22), (.62, .34)):
+            b.torus((0, 6.7, s * (r + .02)), R, t, brass(tone=.60), axis='z', segs=14, ring=4, density=3.4, name='tsukiza')
+        b.lathe([(.02, .30), (1.9, .10), (2.3, 0)], brass(tone=.50), center=(0, 6.7, s * (r - .02)), axis='z', segs=12, density=3, rot=(0, 0, 0) if s > 0 else (0, 180, 0), pivot=(0, 6.7, 0) if s < 0 else (0, 0, 0), name='tsukiza') if s > 0 else None
+    # 竜頭の代わりに、綱を二本撚り合わせた形の大きな耳
+    for s in (1, -1):
+        b.tube([(s * 3.4, 28.6, 0), (s * 3.7, 31.4, .5 * s), (s * 2.2, 33.9, .7 * s), (0, 34.9, 0), (-s * 1.0, 34.6, -.4 * s)], [1.05, .95, .90, .85, .3], seidou(11, .22) + rope(DOU, pitch=1.5, tone=.46), segs=7, n=9, density=3, name='mimi')
+    if crack:
+        h = m.bone('hibi', b.name)
+
+        def on(pts, w):
+            G = [V(math.sin(a) * (kane_r(y) + .10), y, -math.cos(a) * (kane_r(y) + .10)) for a, y in pts]
+            h.tube(G, w, flat((0x9A4A10, 0xF0B050, 0xFFF4D0), .7) + glow(0xFFCE78, amount=1.0), segs=4, n=len(G) * 2, smooth=False, density=3, name='hibi')
+        on([(.42, .4), (.50, 3.2), (.36, 6.4), (.52, 10.2), (.40, 14.0), (.58, 18.4), (.50, 22.0)], [.34, .30, .26, .24, .20, .14, .04])
+        on([(.36, 6.4), (.12, 8.8), (-.02, 12.2), (-.16, 13.6)], [.20, .16, .12, .03])
+        on([(.52, 10.2), (.78, 12.0), (.86, 15.6)], [.18, .13, .03])
+        on([(.50, 3.2), (.74, 4.8), (.96, 5.0)], [.16, .12, .03])
+
+
+def tsurigane():
+    m = Model('yasha/tsurigane', 3, seed=71, max_size=1024)
+    b = m.bone('root')
+    kane_body(m, b)
+    m.locator('mimi', 'root', (0, 34.4, 0))
+    m.locator('tsukiza', 'root', (0, 6.7, -kane_r(7.0)))
+    return m
+
+
+@layer
+def kiguchi(c):
+    """槌の打ち面: 年輪と、鐘の撞座の輪の跡"""
+    r = np.hypot(c.P[..., 0], c.P[..., 2] + 20.4)
+    c.base(SUMIK, .46)
+    c.tone += .16 * np.sin(r * 7 + c.n3(.6, 3) * 5) * .5 + (c.n3(1.8, 4) - .5) * .16
+    c.fill(DOU, (np.abs(r - 2.35) < .30) | (np.abs(r - 1.25) < .22), .56)
+
+
+def hyakuhachi_body(m, b, tail=True):
+    # 柄: 樫。握りに麻を巻く
+    rod(b, [(.70, -23.6), (.82, -20), (.86, -6), (.90, 6), (.84, 12.6)], B.kashi(), density=4, name='bou')
+    rod(b, [(.98, -1.6), (1.06, -1.2), (1.04, 9.4), (.96, 9.8)], rope((0x2A2018, 0x6E5A40, 0xB8A078), pitch=.9, tone=.46, along='y'), density=5, name='maki')
+    rod(b, [(.9, 12.2), (1.25, 12.6), (1.25, 13.6), (.8, 14.2), (.01, 14.3)], TETSU, density=5, name='ishi')
+    # 頭: 鐘を撞く丸太を切って挿げた物。軸は y
+    R = 4.3
+    pr = [(.05, 9.1), (R - .5, 9.1), (R - .1, 8.7), (R, 7.6), (R + .10, 0), (R, -7.6), (R - .1, -8.7), (R - .5, -9.1), (.05, -9.1)]
+    c0 = (0, 0, -20.4)
+    b.lathe(pr[2:7], wood(SUMIK, axis='y', tone=.44, grain=1.3), center=c0, segs=12, density=3, smooth=False, name='atama')
+    b.lathe(pr[:3], kiguchi(), center=c0, segs=12, density=4, smooth=False, name='kiguchi')
+    b.lathe(pr[6:], kiguchi(), center=c0, segs=12, density=4, smooth=False, name='kiguchi')
+    for y in (6.3, -6.3):
+        b.lathe([(R + .05, y - 1.0), (R + .42, y - .8), (R + .42, y + .8), (R + .05, y + 1.0)], steel(KUROGANE, tone=.44), center=c0, segs=12, density=4, smooth=False, name='taga')
+        for i in range(6):
+            a = math.radians(60 * i + 15)
+            b.cbox((math.sin(a) * (R + .46), y, -20.4 + math.cos(a) * (R + .46)), (.62, .62, .62), steel(KUROGANE, tone=.66), rot=(0, 60 * i + 60, 0), density=4, name='byou')
+    for y in (1.5, .5, -.5, -1.5):                                  # 吊っていた頃の綱
+        b.torus((0, y, -20.4), R + .28, .50, rope((0x5A4226, 0xA88A58, 0xE4CE9A), pitch=1.1, tone=.50), axis='y', segs=14, ring=5, density=4, name='tsuna')
+    if not tail:
+        return
+    prev, p = b.name, V(R + .3, -.4, -20.4)
+    for s, x in (('a', 1), ('b', -1)):
+        prev, p = b.name, V(x * (R + .5), 0, -20.4)
+        for i in range(2):
+            q = p + V(0, -3.0, 0)
+            h = m.bone(f'{b.name}_tsuna_{s}{i}', prev, p, dyn=dict(stiff=.10, damp=.86, grav=.9, drag=.6, limit=[80, 40, 80]))
+            h.tube([tuple(p), tuple((p + q) / 2 + V(.1 * x, 0, 0)), tuple(q)], [.46, .44, .40] if i == 0 else [.40, .42, .62], rope((0x5A4226, 0xA88A58, 0xE4CE9A), pitch=1.0, tone=.50, along='y'), segs=5, n=3, density=4, name='tsuna')
+            prev, p = h.name, q
+
+
+@item(fp=P_(-1.6, 1.5, 0, 30, 24, 0, .74), fixed=P_(0, 0, 0, 0, 90, 45, 1.2, True))
+def hyakuhachi():
+    m = Model('item/hyakuhachi', 4, seed=73, max_size=1024)
+    b = m.bone('root')
+    hyakuhachi_body(m, b)
+    m.locator('tip', 'root', (0, 0, -20.4))
+    return m
+
+
+@wear('hyakuhachi_osame', *B.CHEST, (-6.6, 9.0, 5.2), (.55, .83, .06), (-.83, .55, 0), 73, size=1024)
+def _hyaku(m, b):
+    hyakuhachi_body(m, b)
+
+
+@wear('tsurigane_seoi', *B.CHEST, (0, 6.2, 13.6), (0, .10, 1), (0, 1, -.10), 71, size=1024)
+def _seoi(m, b):
+    """背に負った姿。二筋の鎖が胸を襷に渡る"""
+    e = m.bone('kane', b.name)
+    kane_body(m, e, segs=16)
+
+
+B.PARTS['tsurigane'] = tsurigane
+
 
 if __name__ == '__main__':
     B.main(sys.argv[1:])

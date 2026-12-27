@@ -4687,7 +4687,7 @@
   "charge": 50,
   "chakra": 95,
   "cooldown": 1200,
-  "pose": "cast_draw",
+  "pose": "nagi",
   "ai": [
    4,
    30

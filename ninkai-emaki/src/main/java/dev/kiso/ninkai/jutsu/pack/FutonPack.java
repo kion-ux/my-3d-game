@@ -11,6 +11,7 @@ import dev.kiso.ninkai.jutsu.pack.futon.Hanafubuki;
 import dev.kiso.ninkai.jutsu.pack.futon.Kamaitachi;
 import dev.kiso.ninkai.jutsu.pack.futon.Kazenori;
 import dev.kiso.ninkai.jutsu.pack.futon.Kuudan;
+import dev.kiso.ninkai.jutsu.pack.futon.Nagi;
 import dev.kiso.ninkai.jutsu.pack.futon.Ohougi;
 import dev.kiso.ninkai.jutsu.pack.futon.RasenKazaguruma;
 import dev.kiso.ninkai.jutsu.pack.futon.Senpuujin;
@@ -18,7 +19,7 @@ import dev.kiso.ninkai.jutsu.pack.futon.Shinkuuken;
 import dev.kiso.ninkai.jutsu.pack.futon.TenshouTatsumaki;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
-/** 風遁の10術を登録する。 */
+/** 風遁の術を登録する。 */
 public final class FutonPack {
     private static final School S = School.FUTON;
 
@@ -47,6 +48,9 @@ public final class FutonPack {
         () -> new RasenKazaguruma(Jutsu.props(S, JutsuRank.S, GASSHO, TATSU, NE, TORA, UMA, TORA, TORI).chakra(85).cooldown(700).charge(50).pose("cast_orb_raise").ai(10, 36)));
     public static final DeferredHolder<Jutsu, TenshouTatsumaki> TENSHOU_TATSUMAKI = NkJutsu.register(S, "tenshou_tatsumaki",
         () -> new TenshouTatsumaki(Jutsu.props(S, JutsuRank.S, GASSHO, SARU, I, TORA, INU, TATSU, TORI).chakra(90).cooldown(900).pose("cast_sky").ai(8, 40)));
+
+    public static final DeferredHolder<Jutsu, Nagi> NAGI = NkJutsu.register(S, "nagi",
+        () -> new Nagi(Jutsu.props(S, JutsuRank.S, GASSHO, HITSUJI, USHI, HITSUJI, MI, USHI, TORI).chakra(95).cooldown(1200).charge(50).pose("nagi").ai(4, 30)));
 
     private FutonPack() {}
 

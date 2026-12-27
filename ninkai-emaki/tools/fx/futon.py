@@ -12,6 +12,7 @@ hanabira    桜の花びら1枚を大きく（4種。絵の下が根元、上に
 kaishi      風に飛ぶ懐紙（4種。白紙・走り書き・絵・破れ）
 tsuki       満ちてゆく月（8コマ。三日月→満月）
 kaza_kage   大風車が野に落とす影（二重八枚羽根）
+nagi_momiji 紅葉（4種。最後の1枚は斬られた半分）
 
     python3 tools/fx/futon.py washi       風車の千代紙だけ（textures/jutsu/washi/ko.png 16枚×256、oo.png 4枚×512。色そのままの絵）
 """
@@ -168,6 +169,40 @@ def sakura():
         for o, v in zip(out, (box(r * a) / np.maximum(A, 1e-3), np.zeros((F, F)), box(b * a) / np.maximum(A, 1e-3), (A > .5).astype(float))):
             o[:, k * F:(k + 1) * F] = v
     return save('sakura', *out, {'cols': 4, 'rows': 1, 'frames': 4, 'fps': 1, 'loop': False, 'mode': 'ramp', 'filter': 'nearest'})
+
+
+def momiji():
+    """紅葉（4種。大きさの順に裂けの深さと傾きが違い、最後の1枚は斬られた半分）"""
+    F, S = 32, 6
+    M = F * S
+    out = [np.zeros((F, F * 4)) for _ in range(4)]
+    y0, x0 = (np.mgrid[0:M, 0:M] + .5) / M * 2 - 1
+    for k in range(4):
+        an = (-.12, .22, -.30, .05)[k]
+        x, y = x0 * np.cos(an) - y0 * np.sin(an), x0 * np.sin(an) + y0 * np.cos(an)
+        cy = .26
+        a, r = np.arctan2(x, -(y - cy)), np.hypot(x, y - cy)
+        w = a / .60
+        q = np.clip(np.round(w), -3, 3)
+        f = np.abs(w - q)
+        L = (1.18 - .12 * np.abs(q)) * np.where(np.abs(q) > 2.5, .60, 1) * (1 + .06 * np.sin(q * 5 + k * 2))
+        e = L + ((.46, .40, .50, .44)[k] * np.where(np.abs(q) > 2.5, .75, 1) - L) * np.clip(f * 2, 0, 1) ** 1.25
+        e = np.where(np.abs(w) > 3.45, .13, e)
+        e = e + .07 * (np.abs((r * 5 + f) % 1 - .5) * 2 - .5) * smooth(r, .3, .6)
+        leaf = r < e
+        stem = (np.abs(x + .16 * (y - cy) ** 2) < .035) & (y > cy - .05) & (y < cy + .60)
+        vein = (f * r < .035) & (r < e * .86)
+        tone = np.clip(.46 + .22 * r + .10 * np.sin(q * 2.3 + k) + .16 * (w < q), 0, 1)
+        tone = np.where(vein, .92, np.where(stem & ~leaf, .22, tone))
+        al = (leaf | stem).astype(float)
+        if k == 3:
+            al = al * (y0 < .10 + .12 * x0)
+            tone = np.where((y0 > .02 + .12 * x0) & leaf, 1, tone)
+        box = lambda v: v.reshape(F, S, F, S).mean((1, 3))
+        A = box(al)
+        for o, v in zip(out, (box(tone * al) / np.maximum(A, 1e-3), np.zeros((F, F)), np.full((F, F), .9), (A > .42).astype(float))):
+            o[:, k * F:(k + 1) * F] = v
+    return save('nagi_momiji', *out, {'cols': 4, 'rows': 1, 'frames': 4, 'fps': 1, 'loop': False, 'mode': 'ramp', 'filter': 'nearest'})
 
 
 def hanabira():
@@ -577,7 +612,7 @@ if __name__ == '__main__':
             W.paste(ims[1], (1040, 0))
             W.save(sys.argv[2])
         sys.exit()
-    made = [hana(), fude(), nuno(), kusa(), sakura(), hanabira(), kaishi(), tsuki(), kaza_kage()]
+    made = [hana(), fude(), nuno(), kusa(), sakura(), hanabira(), kaishi(), tsuki(), kaza_kage(), momiji()]
     if len(sys.argv) > 1:
         W = Image.new('RGB', (1300, 800), (70, 100, 70))
         x = y = 0

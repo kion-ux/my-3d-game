@@ -506,3 +506,67 @@ def tenshou_tatsumaki():
     k.rim('#ffe8c0', .4)
     ic.put(k)
     return ic
+
+
+@icon('futon/nagi')
+def nagi():
+    # 入道雲が、斜めの一線で二つにずれている。手前に、同じ高さで刈られた芒と、斬られた紅葉が一枚
+    TK = '#0c1a24'
+    CL = ramp('#2c4654 #54727e #86a2a8 #b8ccca #e2eae0 #fffaf0')
+    ic = Icon(ink(SC, 31, (30, 26), 'calm', rmp='#081a22 #10303a #1e4a52 #37686a #5f8c84 #93b0a0', power=1.0))
+    A = -13
+    ca, sa = math.cos(math.radians(A)), math.sin(math.radians(A))
+    c = np.array([31., 33.])
+    d, q = np.array([ca, sa]), np.array([-sa, ca])
+    up = lambda k: (((XX - c[0]) * q[0] + (YY - c[1]) * q[1]) < k).astype(np.float32)
+    puffs = [(15, 41, 8), (24, 44, 8), (36, 43, 9), (47, 39, 8), (17, 32, 8), (30, 31, 11), (43, 30, 8), (23, 22, 8), (34, 20, 9), (28, 13, 6.5)]
+    for half in (0, 1):
+        o = (d * -5.0 + q * 3.4) if half == 0 else (d * 8.0 - q * 2.6)
+        l = Layer()
+        e = np.full(XX.shape, 9., np.float32)
+        t = np.zeros(XX.shape, np.float32)
+        for x, y, r in puffs:
+            x, y = x + o[0], y + o[1]
+            k = np.hypot(XX - x, YY - y) / r
+            sh = .62 - .30 * ((XX - x) * .55 + (YY - y) * .85) / r + .16 * (1 - k)
+            t = np.where(k < e, sh, t)
+            e = np.minimum(e, k)
+        m = (e < 1).astype(np.float32)
+        side = up(o @ q)
+        m = m * (side if half else 1 - side)
+        n = streak_polar(np.arctan2(YY - 30, XX - 31), np.hypot(XX - 31, YY - 30) * .2, 5 + half, 9, .8)
+        l.fill(m, CL, np.clip(t + (n - .5) * .16 + (.08 if half else -.20), .04, .99), line=1.1, ink=TK)
+        if not half:   # 斬り口は白く冴える
+            g = ((XX - c[0] - o[0]) * q[0] + (YY - c[1] - o[1]) * q[1])
+            l.fill(m * (g < 2.6), CL, .99, thr=.4)
+        l.outline(TK, 1.2)
+        ic.put(l)
+    # 一線
+    s = Layer()
+    s.fill(Ribbon([tuple(c - d * 36), tuple(c), tuple(c + d * 36)], [.4, 1.3, .4]).mask, '#ffffff', .99, thr=.4)
+    ic.glow(s.hi, '#d8fff4', 5, .55)
+    ic.put(s)
+    # 刈られた芒: 上の端が一直線
+    k = Layer()
+    for i in range(17):
+        x = 3 + i * 3.7
+        lean = 3.2 * math.sin(i * 2.1)
+        y1 = 52 + (x - 31) * sa * .5
+        k.fill(Ribbon([(x, 68), (x + lean * .3, 60), (x + lean, y1)], [2.4, 2.2, 1.9]).mask, '#0c2226 #1c4240 #3a6650 #7a8e58 #c8b878', np.clip(.30 + (62 - YY) * .045, .05, .95), line=.7, ink='#061014')
+    ic.put(k)
+    # 紅葉
+    for w, (x, y, an, r) in enumerate(((50, 45, 18, 11.0), )):
+        T = lambda p: move(p, (x, y), an, r / 10)
+        pts = []
+        for i, L in zip(range(-3, 4), (5.4, 8.6, 10.4, 11.4, 10.4, 8.6, 5.4)):
+            a = i * .62
+            pts.append((math.sin(a) * L, -math.cos(a) * L, 1))
+            if i < 3:
+                pts.append((math.sin(a + .31) * 5.0, -math.cos(a + .31) * 5.0, 1))
+        pts += [(1.2, 2.6, 1), (.8, 8, 1), (-.8, 8, 1), (-1.2, 2.6, 1)]
+        lf = poly(T([p[:2] for p in pts]))
+        z = Layer()
+        z.fill(lf, '#4a0610 #8e1418 #cc2c1c #ee5a2a #ffa050 #ffe0a0', np.clip(.62 - .035 * (YY - y) - .03 * (XX - x), .1, .92), line=1.1, ink='#22040a')
+        z.outline('#22040a', 1.)
+        ic.put(z)
+    return ic

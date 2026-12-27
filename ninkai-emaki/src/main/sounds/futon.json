@@ -733,5 +733,111 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "futon.nagi.yamu": {
+    "subtitle": "subtitles.ninkai.futon.nagi.yamu",
+    "sounds": [
+      {
+        "name": "ninkai:futon/nagi/yamu",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "futon.nagi.kodou": {
+    "subtitle": "subtitles.ninkai.futon.nagi.kodou",
+    "sounds": [
+      {
+        "name": "ninkai:futon/nagi/kodou",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "futon.nagi.ashi": {
+    "subtitle": "subtitles.ninkai.futon.nagi.ashi",
+    "sounds": [
+      {
+        "name": "ninkai:futon/nagi/ashi_1",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:futon/nagi/ashi_2",
+        "attenuation_distance": 14
+      },
+      {
+        "name": "ninkai:futon/nagi/ashi_3",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "futon.nagi.hitotachi": {
+    "subtitle": "subtitles.ninkai.futon.nagi.hitotachi",
+    "sounds": [
+      {
+        "name": "ninkai:futon/nagi/hitotachi",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "futon.nagi.tsuba": {
+    "subtitle": "subtitles.ninkai.futon.nagi.tsuba",
+    "sounds": [
+      {
+        "name": "ninkai:futon/nagi/tsuba",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "futon.nagi.zure": {
+    "subtitle": "subtitles.ninkai.futon.nagi.zure",
+    "sounds": [
+      {
+        "name": "ninkai:futon/nagi/zure",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "futon.nagi.kusa": {
+    "subtitle": "subtitles.ninkai.futon.nagi.kusa",
+    "sounds": [
+      {
+        "name": "ninkai:futon/nagi/kusa",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "futon.nagi.ki": {
+    "subtitle": "subtitles.ninkai.futon.nagi.ki",
+    "sounds": [
+      {
+        "name": "ninkai:futon/nagi/ki_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:futon/nagi/ki_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "futon.nagi.kaeru": {
+    "subtitle": "subtitles.ninkai.futon.nagi.kaeru",
+    "sounds": [
+      {
+        "name": "ninkai:futon/nagi/kaeru",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "futon.nagi.hiraku": {
+    "subtitle": "subtitles.ninkai.futon.nagi.hiraku",
+    "sounds": [
+      {
+        "name": "ninkai:futon/nagi/hiraku_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:futon/nagi/hiraku_2",
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

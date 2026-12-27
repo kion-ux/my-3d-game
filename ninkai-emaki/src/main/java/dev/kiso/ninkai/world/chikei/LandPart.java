@@ -33,7 +33,9 @@ public record LandPart(Part part, NoiseHolder shift, NoiseHolder cont, NoiseHold
         SKIN(-64, 64),
         CONTINENTS(-2, 2),
         EROSION(-2, 2),
-        RIDGES(-2, 2);
+        RIDGES(-2, 2),
+        /** 山でのしめり気の足し前 */
+        MOIST(0, 1);
 
         static final Codec<Part> CODEC = StringRepresentable.fromEnum(Part::values);
         final double min, max;

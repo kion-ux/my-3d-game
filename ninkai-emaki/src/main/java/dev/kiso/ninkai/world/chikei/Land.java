@@ -203,7 +203,7 @@ public final class Land {
         a[2] = (float) w;
         a[3] = NoiseRouterData.peaksAndValleys((float) w);
         k.base = 128 + 128 * (offset.apply(a) - 0.50375F);
-        k.factor = factor.apply(a);
+        k.factor = Math.max(factor.apply(a), 4.2F); // バニラの「崩れた高台」は、平地をでこぼこにするので抑える
         // 山の帯
         double inland = step(-0.13, 0.07, c), b = belt(x, z), h = 16;
         double strong = step(-0.42, 0.10, at(seed + 12, x, z, 1500)) * inland;
@@ -265,6 +265,7 @@ public final class Land {
             case CONTINENTS -> k.m < 0.5 ? k.c : Math.max(k.c, 0.12);
             case EROSION -> erosion(k, x, y, z);
             case RIDGES -> ridges(k, x, z);
+            case MOIST -> 0.26 * k.m; // 山は霧が多く、森になりやすい
         };
     }
 
@@ -289,7 +290,7 @@ public final class Land {
         if (k.m > 0.3 && k.high - y > 78) return Math.min(k.e, -0.85); // 山の芯は深い闇のすみか
         if (k.m < 0.5) return k.e;
         double a = alt(k, x, z);
-        return a < 48 ? 0.0 : a < 92 ? -0.30 : a < 113 ? at(seed + 52, x, z, 210) > 0.05 ? 0.50 : -0.30 : -0.55;
+        return a < 48 || a < 92 && at(seed + 53, x, z, 170) > -0.12 ? 0.0 : a < 92 ? -0.30 : a < 113 ? at(seed + 52, x, z, 210) > 0.05 ? 0.50 : -0.30 : -0.55;
     }
 
     private double ridges(Knot k, int x, int z) {

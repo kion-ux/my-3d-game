@@ -141,18 +141,21 @@ final class TokoyamiFx {
         FxRamp sumi = FxRamp.stops(0F, 0x010103, 0.45F, 0x05050C, 0.8F, 0x12132A, 1F, 0x2C3158);
         // 墨の天蓋。戸が閉じると裾から這い上がって頭上で塞がり、朝日で裂ける
         FxStyle ten = FxStyle.tile("smoke", "noise").uvA(3, 1.2F).scrollA(0.0016F, 0.0024F).uvB(5, 2).scrollB(-0.002F, 0.001F).warp(0.4F).calm(0.45F).ramp(YAMI_IRO).glow(0).bloom(0).lit(0).soft(0);
+        FxStyle cho = FxStyle.sprite("ink_blot").ramp(FxRamp.stops(0F, 0x010103, 0.6F, 0x030309, 1F, 0x070814)).glow(0).bloom(0).lit(0).soft(0);
         c.draw(YAMI - 6, OBI + 8 - YAMI + 6, (d, t, age) -> {
             float now = age + YAMI - 6, up = CoreCurve.smooth(age / 9), tear = CoreCurve.smooth((now - AKERU + 2) / 16);
             if (!ikiteru(c)) tear = 1;
             if (tear >= 1 || up <= 0.02F) return;
             d.at(at.add(0, -1.5, 0)).rotY(now * 0.05F).dome(ten.erode(Math.max(1 - up, tear)), HANKEI + 1.5F, (HANKEI + 1) * Math.max(0.1F, up));
+            // 天頂: 筋の集まる所を、いちばん濃い墨だまりで塞ぐ
+            if (up > 0.6F) d.at(at.add(0, -1.5 + (HANKEI + 1) * up - 0.9, 0)).rotY(-now * 0.09F).rotX(90).quad(cho.erode(Math.max(1 - up, tear)), 8.5F, 8.5F);
         });
-        // 縁の影の炎
+        // 縁の影の炎。輪になって低く燃え続ける
         c.after(YAMI - 4, () -> c.every(AKERU - YAMI, i -> {
             if (i % 3 != 0 || !ikiteru(c)) return;
-            for (int k = 0; k < 3; k++) {
+            for (int k = 0; k < 6; k++) {
                 double a = c.random.nextDouble() * Math.PI * 2, x = at.x + Math.cos(a) * HANKEI, z = at.z + Math.sin(a) * HANKEI;
-                c.emit("shadow_flame").ramp(sumi).glow(0).lit(0).at(new Vec3(x, g.height(x, z), z)).upward(8).speed(0.01F, 0.05F).life(18, 34).size(0.9F, 2.4F).erode(Curve.of(0, 0.05F, 0.6F, 0.2F, 1, 1)).playSpeed().burst(1);
+                c.emit("shadow_flame").ramp(sumi).glow(0).lit(0).at(new Vec3(x, g.height(x, z), z)).upward(8).speed(0.01F, 0.05F).life(20, 38).size(1.2F, 3.0F).erode(Curve.of(0, 0.05F, 0.6F, 0.2F, 1, 1)).playSpeed().burst(1);
             }
         }));
         if (!c.mine()) return;
@@ -177,9 +180,9 @@ final class TokoyamiFx {
                 float ph = Mth.frac((age + e.getId() * 17) / 38F), iki = ph < 0.18F ? CoreCurve.smooth(ph / 0.18F) : (1 - CoreCurve.smooth((ph - 0.18F) / 0.62F));
                 Vec3 look = Vec3.directionFromRotation(0, e.getViewYRot(d.partial())), kuchi = e.getPosition(d.partial()).add(0, e.getEyeHeight() * 0.93, 0).add(look.scale(e.getBbWidth() * 0.5 + 0.12));
                 float s = Mth.clamp(e.getBbHeight() / 1.8F, 0.6F, 2.4F);
-                d.billboard(tomo.heat(0.9F).alpha(in * (0.25F + 0.55F * iki)), kuchi, s * (0.22F + 0.30F * iki), 0);
-                if (ph < 0.8F) d.billboard(hitodama.frameAt(ph / 0.8F).erode(CoreCurve.smooth((ph - 0.35F) / 0.45F)).alpha(in), kuchi.add(look.scale(0.55 * ph)).add(0, 0.30 * ph * ph + 0.05, 0), s * (0.26F + 0.30F * ph), 0);
-                if (k++ < 4) d.light(kuchi.add(look.scale(0.4)), 3.4F * s, 0xFFA850, in * (0.35F + 1.3F * iki));
+                d.billboard(tomo.heat(1.0F).alpha(in * (0.55F + 0.45F * iki)), kuchi, s * (0.42F + 0.62F * iki), 0);
+                if (ph < 0.8F) d.billboard(hitodama.frameAt(ph / 0.8F).erode(CoreCurve.smooth((ph - 0.35F) / 0.45F)).alpha(in), kuchi.add(look.scale(0.55 * ph)).add(0, 0.30 * ph * ph + 0.05, 0), s * (0.42F + 0.50F * ph), 0);
+                if (k++ < 4) d.light(kuchi.add(look.scale(0.4)), 5.5F * s, 0xFFA850, in * (1.2F + 3.0F * iki));
             }
         });
         boolean[] on = {true};
@@ -244,7 +247,7 @@ final class TokoyamiFx {
             Vec3 p = at.add(r.scale(obi(i)));
             for (int k = 0; k < 3; k++) {
                 Vec3 q = p.add(f.scale(-13 + 27 * c.random.nextDouble())).add(0, 0.2, 0);
-                c.emit("dust_kick").ramp(FxRamp.stops(0F, 0x6A3A20, 0.4F, 0xD08A48, 0.75F, 0xFFD890, 1F, 0xFFF6D8)).glow(0.25F).lit(0).at(q).dir(r.add(0, 0.8, 0), 30).speed(0.06F, 0.18F).drag(0.92F).life(10, 20).size(0.4F, 1.1F).alpha(Curve.HOLD_FADE).playSpeed().burst(1);
+                c.emit("dust_kick").ramp(FxRamp.stops(0F, 0x6A3A20, 0.4F, 0xD08A48, 0.75F, 0xFFD890, 1F, 0xFFF6D8)).heat(0.7F).glow(0.05F).lit(0.3F).at(q).dir(r.add(0, 0.8, 0), 30).speed(0.06F, 0.18F).drag(0.92F).life(8, 15).size(0.18F, 0.48F).alpha(Curve.HOLD_FADE).playSpeed().burst(1);
                 c.emit(FxStyle.spark()).ramp(ASAHI).glow(1).bloom(0.8F).at(q).dir(r.add(0, 1.2, 0), 40).speed(0.04F, 0.14F).gravity(-0.002F).drag(0.95F).life(16, 34).size(0.025F, 0.06F).sizeCurve(Curve.SHRINK).burst(2);
             }
         });

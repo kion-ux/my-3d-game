@@ -54,6 +54,7 @@ public final class MiseClient {
 
     /** 試し・撮影用: 開いている店の画面を動かす。1語目は tab|pick|buy|more|page|haggle|rumour|win|miss */
     public static void demo(String[] a) {
+        if (a[0].equals("fukidashi")) Bubbles.filming = true;
         if (Minecraft.getInstance().screen instanceof ShopScreen s) s.demo(a[0], a.length > 1 ? Integer.parseInt(a[1]) : 0);
     }
 }

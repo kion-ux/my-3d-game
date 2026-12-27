@@ -135,19 +135,7 @@ final class DevDirector {
             return;
         }
         if (opts.containsKey("load")) { // 前に作った世界の写しを開く
-            Path from = Path.of(opts.get("load")), to = mc.gameDirectory.toPath().resolve("saves/nkdev");
-            try (var all = Files.walk(from)) {
-                for (Path q : (Iterable<Path>) all::iterator) {
-                    Path t = to.resolve(from.relativize(q));
-                    if (Files.isDirectory(q)) Files.createDirectories(t);
-                    else if (!q.endsWith("session.lock")) Files.copy(q, t);
-                }
-            } catch (java.io.IOException e) {
-                throw new java.io.UncheckedIOException(e);
-            }
-            phase = Phase.LOADING;
-            bootTicks = 0;
-            mc.createWorldOpenFlows().openWorld("nkdev", () -> NinkaiDev.log("world load: 開けなかった"));
+            load(mc, opts.get("load"), "nkdev");
             return;
         }
         boolean flat = opts.get("type").equals("flat");
@@ -173,6 +161,23 @@ final class DevDirector {
                 .getHolderOrThrow(flat ? WorldPresets.FLAT : opts.get("type").equals("shinobi") ? dev.kiso.ninkai.world.chikei.ChikeiInit.PRESET : opts.get("type").equals("large") ? WorldPresets.LARGE_BIOMES : WorldPresets.NORMAL)
                 .value().createWorldDimensions(),
             mc.screen);
+    }
+
+    /** 前に作った世界の写しを開く */
+    private void load(Minecraft mc, String path, String name) {
+        Path from = Path.of(path), to = mc.gameDirectory.toPath().resolve("saves/" + name);
+        try (var all = Files.walk(from)) {
+            for (Path q : (Iterable<Path>) all::iterator) {
+                Path t = to.resolve(from.relativize(q));
+                if (Files.isDirectory(q)) Files.createDirectories(t);
+                else if (!q.endsWith("session.lock")) Files.copy(q, t, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        phase = Phase.LOADING;
+        bootTicks = 0;
+        mc.createWorldOpenFlows().openWorld(name, () -> NinkaiDev.log("world load: 開けなかった"));
     }
 
     /** run.sh --server が立てた専用サーバーへつなぐ */
@@ -259,6 +264,12 @@ final class DevDirector {
                 joinServer(mc);
                 bootTicks = 0;
                 phase = Phase.LOADING;
+                return;
+            }
+            case "open" -> { // open /絶対パス: いまの世界を閉じて、別の世界の写しを開く（1回の起動で何か所も撮る）
+                mc.level.disconnect();
+                mc.disconnect(new TitleScreen());
+                load(mc, a[1], "nkdev" + pc);
                 return;
             }
             case "say" -> mc.player.connection.sendChat(rest);

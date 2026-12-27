@@ -40,7 +40,7 @@ public final class Nemurineko extends Jutsu {
         double far = f.length();
         f = far < 0.01 ? ctx.forward() : f.normalize();
         // 正面をふさがず、背中越しの視点でも見えるように、少し左へ置く
-        Vec3 at = ctx.groundOr(me.position().add(f.scale(foe == null ? 2.4 : Math.min(2.4, Math.max(1.0, far * 0.5)))).add(f.z * 0.75, 0, -f.x * 0.75), 1.5, 4);
+        Vec3 at = ctx.groundOr(me.position().add(f.scale(foe == null ? 3.2 : Math.min(3.2, Math.max(1.0, far * 0.5)))).add(f.z * 0.75, 0, -f.x * 0.75), 1.5, 4);
         Neko n = ctx.data(Neko.class, Neko::new);
         ctx.fx("neko", at).entity(me).dir(f).range(64).send();
         ctx.soundAt(at, "doujutsu.nemurineko.deru", 1, 1);

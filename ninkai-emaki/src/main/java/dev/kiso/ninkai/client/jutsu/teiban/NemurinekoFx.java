@@ -108,7 +108,7 @@ public final class NemurinekoFx {
             boolean tobu = kuru < 0.98F || saru > 0.01F;
             Vec3 muki = saru > 0.01F ? yoko.add(f.scale(-0.2)) : kuru < 0.98F ? yoko.scale(-1) : yoko.add(f.scale(-0.55));
             float hane = tobu ? 62 * Mth.sin(a * 2.3F) : 78, kubi = tobu ? 0 : 24 * Mth.sin(a * 0.7F);
-            d.at(p).face(muki.normalize()).scale(1.35F);
+            d.at(p).face(muki.normalize()).scale(1.2F);
             d.push().scale(0.075F, 0.07F, 0.115F).sphere(ti, 1).pop();
             d.push().move(0, -0.018, 0.02).scale(0.062F, 0.06F, 0.09F).sphere(ko, 1).pop();
             d.push().move(0, 0.065, 0.085).rotY(kubi).sphere(ti, 0.055F).move(0, -0.012, 0.012).sphere(ko, 0.048F).move(0, 0.002, 0.05).scale(0.4F, 0.4F, 1).sphere(ku, 0.03F).pop();

@@ -439,7 +439,133 @@ def jikai_ban():
     sprite('jikai_ban', L, np.zeros(L.shape), b, (r < 103.5) * 1.0)
 
 
-ALL = dict(satetsu=satetsu, jikai_ban=jikai_ban, ho=ho, mode_icons=mode_icons, byoubu=byoubu, hane=hane, tegata=tegata, karesansui=karesansui, sunanami=sunanami, sunazume=sunazume)
+# ---- 玻璃の原 ---------------------------------------------------------------
+def _tri(X, Y, pts):
+    """凸な多角形の内側までの深さ（px）。外は負"""
+    d = np.full(X.shape, 1e9)
+    n = len(pts)
+    area = sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))
+    for i in range(n):
+        (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
+        l = math.hypot(x1 - x0, y1 - y0)
+        d = np.minimum(d, ((x1 - x0) * (Y - y0) - (y1 - y0) * (X - x0)) / l * (1 if area > 0 else -1))
+    return d
+
+
+def hari_kakera():
+    """割れた硝子の欠片 8 種。面は淡く、縁が光る"""
+    S, rg = 16, np.random.default_rng(12)
+    r, g, b, a = (np.zeros((S * 2, S * 4)) for _ in range(4))
+    Y, X = np.mgrid[0:S, 0:S] + .5
+    for k in range(8):
+        n = 3 + k % 3
+        an = np.sort((np.arange(n) + rg.uniform(-.28, .28, n)) / n * 2 * math.pi + rg.uniform(0, 6))
+        q = rg.uniform(4.0, 7.4, n)
+        pts = [(8 + math.cos(t) * u, 8 + math.sin(t) * u * (.62 if k % 2 else 1)) for t, u in zip(an, q)]
+        d = _tri(X, Y, pts)
+        on = d > 0
+        rim = d < 1.15
+        cut = np.abs((X - 8) * math.cos(k) + (Y - 8) * math.sin(k)) < .55
+        v = np.where(rim, 1.0, np.where(cut, .85, .42 + .22 * ((X - 8) * math.cos(k + 1) + (Y - 8) * math.sin(k + 1) > 0)))
+        i, j = (k // 4) * S, (k % 4) * S
+        r[i:i + S, j:j + S], g[i:i + S, j:j + S] = v * on, np.where(rim | cut, .7, .25) * on
+        b[i:i + S, j:j + S], a[i:i + S, j:j + S] = np.clip(1 - d / 6, 0, 1), np.where(rim, 1, .72) * on
+    sprite('hari_kakera', r, g, b, a, cols=4, rows=2, frames=8, fps=16, loop=True)
+
+
+def hari_hikari():
+    """降る光の粒 4 種: 四つ角、長い一筋、点、斜めのきらめき"""
+    S = 16
+    r, a = np.zeros((S, S * 4)), np.zeros((S, S * 4))
+    Y, X = np.abs(np.mgrid[0:S, 0:S] + .5 - 8)
+    y, x = np.mgrid[0:S, 0:S] + .5 - 8
+    f = [np.clip(1.25 - (X ** .62 + Y ** .62) / 3.1, 0, 1), np.clip(1.2 - (X / 1.1) ** .9 - Y / 7, 0, 1), np.clip(1.3 - np.hypot(X, Y) / 2.6, 0, 1), np.clip(1.25 - (np.abs(x + y) ** .62 + np.abs(x - y) ** .62) / 3.4, 0, 1)]
+    for k, v in enumerate(f):
+        v = np.floor(np.clip(v, 0, 1) * 4 + .3) / 4
+        r[:, k * S:k * S + S], a[:, k * S:k * S + S] = .35 + .65 * v, v
+    sprite('hari_hikari', r, np.ones_like(r), 1 - a, a, cols=4, rows=1, frames=4, fps=8, loop=True)
+
+
+def hari_hibi():
+    """大鏡が割れる一瞬の、放射のひび"""
+    S = 160
+    Y, X = np.mgrid[0:S, 0:S] + .5
+    q, t = np.hypot(X - S / 2, Y - S / 2) / (S / 2), np.arctan2(Y - S / 2, X - S / 2)
+    rg, a = np.random.default_rng(31), np.zeros((S, S))
+    for k in range(17):
+        w = (k + rg.uniform(-.3, .3)) / 17 * 2 * math.pi
+        bend = np.interp(q, np.linspace(0, 1, 7), np.cumsum(rg.uniform(-.09, .09, 7)))
+        d = np.abs((t - w - bend + math.pi) % (2 * math.pi) - math.pi) * q * S / 2
+        a = np.maximum(a, (d < 1.5 * (1 - q) + .5) * (q < rg.uniform(.6, 1)))
+        for rr in rg.uniform(.15, .85, 2):
+            a = np.maximum(a, (np.abs(q - rr - .05 * np.sin(t * 9)) * S / 2 < .7) * (np.abs((t - w - .18 + math.pi) % (2 * math.pi) - math.pi) < .19))
+    sprite('hari_hibi', .6 + .4 * a, a, q, a * np.clip((1 - q) * 6, 0, 1))
+
+
+def hari_hana():
+    """硝子の花の置物と、持ち物の絵（どちらも 16×16）"""
+    t = np.zeros((16, 16, 4), np.uint8)
+    c = lambda h, al=255: [int(h[i:i + 2], 16) for i in (0, 2, 4)] + [al]
+    # 0..2 茎 / 4..8 花びら / 10..12 芯 / 4..10×9..12 葉（モデルの uv と同じ升目）
+    for y in range(8):
+        t[y, 0:2] = c('9fd4ce', 190) if y % 3 else c('e6fbf4', 230)
+    for y in range(8):
+        for x in range(4, 8):
+            t[y, x] = c('dfe4ff', 245) if x in (4, 7) or y == 0 else c('7f86e4' if y > 4 else 'a2a8f4', 185)
+    t[0:2, 10:12] = c('fff6dc')
+    t[9:12, 4:10] = c('8fc8c0', 170)
+    t[9, 4:10] = c('e6fbf4', 230)
+    d = os.path.join(ASSETS, 'textures')
+    Image.fromarray(t, 'RGBA').save(os.path.join(d, 'block/hari_no_hana.png'))
+    art = ['................', '...o........o...', '..owo..oo..owo..', '..oabo.ow.obao..', '...oabooaobao...', '.oooabbyybbaooo.', 'owaabbbyybbbaawo', '.ooaabbcbbbaaoo.', '...ooaabbaaoo...', '.....oodcoo.....', '.......dc.......', '...gg..dc.......', '..gwhg.dc.gg....', '...ghhgdcghwg...', '....gggdchgg....', '.......dc.......']
+    pal = {'o': '4a5aa8', 'w': 'ffffff', 'a': 'c6ccf8', 'b': '9aa2ea', 'y': 'fff0c0', 'c': 'bfe8e2', 'd': '5f9c98', 'g': '3e7c78', 'h': '9fd4ce'}
+    im = np.zeros((16, 16, 4), np.uint8)
+    for y, row in enumerate(art):
+        for x, ch in enumerate(row):
+            if ch != '.':
+                im[y, x] = c(pal[ch], 255 if ch in 'odgwy' else 225)
+    Image.fromarray(im, 'RGBA').save(os.path.join(d, 'item/hari_no_hana.png'))
+
+
+def bessel(n, x):
+    """第一種ベッセル関数（円い膜の揺れ方）を積分の形で"""
+    t = np.linspace(0, math.pi, 120)
+    return np.mean(np.cos(n * t - x[..., None] * np.sin(t)), -1)
+
+
+def kane_mon():
+    """鐘の音で地面の砂鉄が踊って描く紋様 3 種。円い板の、揺れない線にだけ砂が残る。音が大きいほど込み入る"""
+    S = 144
+    Y, X = np.mgrid[0:S, 0:S] + .5
+    q, t = np.hypot(X - S / 2, Y - S / 2) / (S / 2), np.arctan2(Y - S / 2, X - S / 2)
+    out = []
+    for i, terms in enumerate((((6, 13.5, 1), (0, 14.0, .55)), ((8, 22.0, 1), (4, 25.0, .8), (0, 19.0, .5)), ((12, 32, 1), (6, 36.0, .9), (0, 30.0, .7)))):
+        f = sum(a * bessel(n, k * q) * np.cos(n * t + .4 * j) for j, (n, k, a) in enumerate(terms))
+        gy, gx = np.gradient(f)
+        d = np.abs(f) / (np.hypot(gx, gy) + .012)                            # 零の線からの遠さ（画素）
+        g = fbm(X * .45, Y * .45, 60 + i, 2)
+        a = np.clip(1.9 - d * .85 - (g - .5) * 1.5, 0, 1) * smooth(1 - q, .0, .10)
+        a = np.floor(a * 3 + .4) / 3 * (vnoise(X * .9, Y * .9, 70 + i) > .20)
+        out.append((np.clip(.30 + .55 * g + .25 * (d < .8), 0, 1), a, q))
+    r, a, b = (np.concatenate([o[j] for o in out], 1) for j in range(3))
+    sprite('kane_mon', r, np.zeros_like(r), 1 - b * .8, a, cols=3, rows=1, frames=3, fps=1)
+
+
+def kane_nawa():
+    """鐘を吊る太い綱（くり返し）。三つ撚りに、砂鉄の黒い筋が一本"""
+    H, W = 24, 32
+    y, x = np.mgrid[0:H, 0:W]
+    p = (x / W * 1 + y / H * 1) % 1 * 3
+    k = np.floor(p).astype(int)
+    u = p - k
+    fib = vnoise((x + y * 1.4) * .8 % 64, y * .5, 81)
+    g = .30 + .50 * np.sin(np.pi * u) ** .7 + .16 * (fib - .5)
+    g = np.where(u < .12, .10, g)
+    g = np.where(k == 1, g * .42, g)
+    grey('kane_nawa', np.floor(np.clip(g, 0, 1) * 9) / 9)
+
+
+ALL = dict(kane_mon=kane_mon, kane_nawa=kane_nawa, satetsu=satetsu, jikai_ban=jikai_ban, ho=ho, mode_icons=mode_icons, byoubu=byoubu, hane=hane, tegata=tegata, karesansui=karesansui, sunanami=sunanami, sunazume=sunazume, hari_kakera=hari_kakera, hari_hikari=hari_hikari, hari_hibi=hari_hibi, hari_hana=hari_hana)
 if __name__ == '__main__':
     for n in sys.argv[1:] or ALL:
         ALL[n]()

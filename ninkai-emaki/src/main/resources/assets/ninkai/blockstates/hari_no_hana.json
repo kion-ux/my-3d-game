@@ -1,0 +1,21 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "ninkai:block/hari_no_hana"
+   },
+   {
+    "model": "ninkai:block/hari_no_hana",
+    "y": 90
+   },
+   {
+    "model": "ninkai:block/hari_no_hana",
+    "y": 180
+   },
+   {
+    "model": "ninkai:block/hari_no_hana",
+    "y": 270
+   }
+  ]
+ }
+}

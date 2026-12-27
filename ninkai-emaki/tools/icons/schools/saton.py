@@ -276,3 +276,52 @@ def sunatsunami():
     grit(k, ((55, 34, 1.7), (48, 38, 1.3), (59, 41, 1.2), (56, 27, 1.2), (43, 43, 1.0)))
     ic.put(k)
     return ic
+
+
+HARI = ramp('#0c2a3a #2c6a78 #6cb4b8 #b4e4de #ecfffa #ffffff')
+FUJI = ramp('#1c1c50 #454a9c #8088d4 #b8c0f4 #e6ecff #ffffff')
+YUU = ramp('#4a1428 #a03428 #e86a28 #ffab48 #ffdc90 #fff8dc')
+
+
+@icon('saton/hari_no_hara')
+def hari_no_hara():
+    """地平に半ば沈む大鏡の日と、その前に立つ硝子の一輪。縁が虹に欠けて飛ぶ"""
+    ic = Icon(ink(SC, 23, (32, 30), 'sky', power=1.1))
+    ic.glow(disc((32, 34), 20), '#ff9a4c', 12, .8)
+    s = Layer()
+    for i in range(16):                                                      # 光背の葉
+        a = math.radians(i * 22.5 + 8)
+        R = 27 if i % 2 else 23
+        p = curve([(32 + 18 * math.cos(a), 34 + 18 * math.sin(a)), (32 + (R - 3) * math.cos(a + .10), 34 + (R - 3) * math.sin(a + .10)), (32 + R * math.cos(a + .26), 34 + R * math.sin(a + .26))])
+        s.fill(line_(p, [3.4, 2.2, .4]), TETSU, .38, line=.7, ink=INKC)
+    sun = disc((32, 34), 18.6)
+    th, rr = np.arctan2(YY - 34, XX - 32), np.hypot(XX - 32, YY - 34)
+    petal_ = np.abs(((th / (2 * np.pi) * 16) % 1) - .5)
+    s.fill(sun, YUU, np.clip(.96 - rr / 34 - np.where(petal_ > .46, .22, 0) - np.where(np.abs(rr - 10) < .7, .20, 0), 0, 1), line=1.3, ink=INKC)
+    ic.put(s)
+    g = Layer()
+    g.fill(blob([(-2, 52), (14, 49), (32, 51), (50, 48.6), (66, 52), (66, 68), (-2, 68)]), HARI, np.clip(.62 - (YY - 49) * .030, 0, 1), line=1.1, ink=INKC)
+    for x, y, h, b in ((7, 60, 17, -4), (13, 62, 12, 3), (53, 60, 18, 5), (59, 62, 13, -3), (47, 63, 10, -3), (20, 64, 9, 4)):
+        g.fill(line_(curve([(x, y), (x + b * .3, y - h * .6), (x + b, y - h)]), [2.6, 2.0, .4]), HARI, .74, line=.7, ink='#0a2430')
+    ic.put(g)
+    f = Layer()
+    f.fill(line_(curve([(31, 66), (30, 52), (32, 38)]), [3.0, 2.6, 2.4]), HARI, .66, line=1.0, ink='#0a2430')
+    leaf(f, (24, 55), 205, 12, 5, rmp=HARI, ink='#0a2430')
+    leaf(f, (39, 51), -28, 11, 4.6, rmp=HARI, ink='#0a2430')
+    c = (32, 27)
+    for k, a in enumerate((-162, -18, -126, -54, -90)):                       # 五裂の星。折れた二枚の面
+        r = math.radians(a)
+        L = 19 if k < 4 else 20
+        tip = (c[0] + L * math.cos(r), c[1] + 3 + L * .92 * math.sin(r))
+        for q, t in ((-1, .62), (1, .90)):
+            e = r + q * .56
+            f.fill(poly([(32, 39), (c[0] + 9.5 * math.cos(e), c[1] + 4 + 9.0 * math.sin(e)), tip]), FUJI, t - (.08 if k < 2 else 0), line=.9, ink='#14143c')
+    f.fill(oval((32, 31), 2.4, 3.4), P.GOLDEN, .92, line=.7, ink='#14143c')
+    f.outline('#101030', 1.2)
+    ic.put(f, shadow=.35)
+    k = Layer()
+    for x, y, r, a, m in ((52, 14, 4.2, 20, HARI), (58, 25, 2.8, 60, FUJI), (46, 6, 2.6, 80, HARI), (12, 12, 3.4, -30, HARI), (6, 24, 2.4, 10, YUU), (59, 8, 2.2, 5, YUU)):
+        p = [(x + r * math.cos(math.radians(a + d)), y + r * .8 * math.sin(math.radians(a + d))) for d in (0, 130, 235)]
+        k.fill(poly(p), m, .62, line=.8, ink='#0a2430')
+    ic.put(k)
+    return ic

@@ -1,4 +1,6 @@
 """砂遁だけの動き。時刻は Java の定数（jutsu/pack/saton）と合わせる"""
+import math
+
 from ..anim import Clip
 from .clips_cast import cast
 from .clips_kamae import BASE, END, fp, off
@@ -307,7 +309,85 @@ def makibishi_furi():
     return c
 
 
-ALL = [jikai_hanatsu, makibishi_furi, sunaho, sunaho_ikari, sunaho_kaze, sunabyoubu_taosu, sunakashiwade, sunakashiwade_nido, sarekidan, karesansui, karesansui_kaesu, kurogane_ootachi]
+# ---------------------------------------------------------------- 玻璃の原・一音
+def jutsu_hari_no_hara():
+    """天を掴む(8) → 両手をひらいて鏡を開かせる(12〜34) → 光の針を振り下ろし(44)、指で渦を描く(〜90) → 立って夕日を見る →
+    膝を折って一輪を折り取り(124)、顔の前へ上げ(138)、左の指ではじく(146) → 動かない → 指をひらいて花を落とす(180)。時刻は HariNoHara と同じ"""
+    c = cast('jutsu_hari_no_hara', 208, fade=(1, 8))
+    LOW = dict(BASE, hips=(-8, -10, 0), hips_pos=(0, -4.6, .4), torso=(-8, -4, 0), chest=(-10, -8, 0), look=(2, 0, 0), foot_r=(4.4, 0, 2.8, 0, 28), foot_l=(-4.2, 0, -3.6, 0, 14), knee_r=22, knee_l=20)
+    c.key(0, LOW, aim_r=(.40, -1, -.30), forearm_r=(30, 0, 0), aim_l=(-.40, -.8, -.4), forearm_l=(40, 0, 0))
+    c.key(3, LOW, hips_pos=(0, -5.6, .6), chest=(-14, -10, 0), aim_r=(.46, -1, .10), forearm_r=(34, 0, 0), aim_l=(-.44, -.8, .1), forearm_l=(40, 0, 0), ease='inout_sine')
+    # 天を掴む
+    SKY = dict(BASE, hips=(2, -14, 0), hips_pos=(0, -2.0, 0), torso=(6, -6, 0), chest=(12, -10, 0), look=(30, 6, 0), foot_r=(4.0, 0, 3.0, 0, 28), foot_l=(-3.8, 0, -3.6, 0, 12), knee_r=8, knee_l=12)
+    c.key(8, SKY, aim_r=(.12, 1, -.30), forearm_r=(4, 0, 0), aim_l=(-.62, -.72, .20), forearm_l=(30, 0, 0), ease='out_expo')
+    c.key(11, SKY, aim_r=(.16, 1, -.24), forearm_r=(26, 0, 0), aim_l=(-.62, -.6, .10), forearm_l=(34, 0, 0), hips_pos=(0, -2.6, .3), ease='inout_sine')
+    # 両手をひらく。鏡の花弁と一緒に、外へ外へ
+    c.key(18, SKY, hips=(0, 0, 0), chest=(14, 0, 0), torso=(8, 0, 0), aim_r=(.62, 1, -.16), forearm_r=(8, 0, 0), aim_l=(-.62, 1, -.16), forearm_l=(8, 0, 0), look=(34, 0, 0), ease='out_cubic')
+    c.key(30, SKY, hips=(0, 0, 0), chest=(17, 0, 0), torso=(9, 0, 0), hips_pos=(0, -1.6, .2), aim_r=(.86, 1, -.06), forearm_r=(6, 0, 0), aim_l=(-.86, 1, -.06), forearm_l=(6, 0, 0), look=(36, 0, 0), ease='inout_sine')
+    # 光を一点へ
+    c.key(38, SKY, hips=(0, -10, 0), chest=(16, -10, 0), aim_r=(.02, 1, -.20), forearm_r=(12, 0, 0), aim_l=(-.10, 1, -.24), forearm_l=(18, 0, 0), hips_pos=(0, -1.2, .8), look=(32, 0, 0), ease='inout_cubic')
+    c.key(42, SKY, hips=(2, -18, 0), chest=(20, -16, 0), aim_r=(.10, 1, .10), forearm_r=(20, 0, 0), aim_l=(-.26, .7, -.6), forearm_l=(20, 0, 0), hips_pos=(0, -1.0, 1.6), look=(20, 6, 0), ease='inout_sine')
+    # 振り下ろす
+    DRAW = dict(BASE, hips=(-12, 16, 0), hips_pos=(0, -5.8, -1.8), torso=(-10, 8, 0), chest=(-12, 12, 0), look=(2, -4, 0), foot_r=(4.0, 0, 5.8, -14, 26), foot_l=(-4.0, 0, -6.0, 0, 12), knee_r=10, knee_l=26,
+                aim_l=(-.72, -.50, .52), forearm_l=(44, 0, 0))
+    c.key(44, DRAW, aim_r=(.0, -.58, -1), forearm_r=(4, 0, 0), ease='in_cubic')
+    c.key(46, DRAW, aim_r=(.0, -.66, -1), forearm_r=(4, 0, 0), hips_pos=(0, -6.6, -2.0), chest=(-16, 12, 0), ease='out_cubic')
+    # 指先で渦を描く。針の回り方と同じ速さ（k=u^1.25, 三巻き）
+    for i in range(1, 13):
+        k = i / 12
+        u = k ** (1 / 1.25)
+        a = 2 * math.pi * 3 * k
+        x, y = math.sin(a) * (.16 + .62 * k), -.46 + math.cos(a) * (.08 + .34 * k)
+        c.key(44 + 46 * u, DRAW, aim_r=(x, y, -1), forearm_r=(6 + 6 * k, 0, 0), hips=(-10 + 6 * k, 16 - 14 * x, 0), chest=(-10 + 8 * k, 10 - 26 * x, -8 * x), torso=(-9 + 6 * k, 6 - 8 * x, 0), look=(2 + 8 * k, 8 * x, 0),
+              hips_pos=(1.0 * x, -5.6 + 1.8 * k, -1.6 + .8 * k), aim_l=(-.72, -.50 - .3 * k, .52 - .3 * k), ease='inout_sine')
+    # 夕日。手を下ろして、ただ立つ
+    TATSU = dict(BASE, hips=(0, -6, 0), hips_pos=(0, -.8, 0), torso=(0, -2, 0), chest=(1, -4, 0), look=(4, 0, 0), foot_r=(2.8, 0, 1.4, 0, 16), foot_l=(-2.8, 0, -1.6, 0, 8), knee_r=4, knee_l=4,
+                 aim_r=(.24, -1, .06), forearm_r=(10, 0, 0), aim_l=(-.24, -1, .04), forearm_l=(10, 0, 0))
+    c.key(100, TATSU, ease='inout_sine')
+    c.key(110, TATSU, chest=(3, -4, 0), look=(6, 0, 0), hips_pos=(0, -.6, 0), ease='inout_sine')
+    # 膝を折って、花へ手を伸ばす
+    KNEEL = dict(BASE, hips=(-14, 14, 0), hips_pos=(0, -8.6, -1.0), torso=(-16, 6, 0), chest=(-16, 8, 0), look=(-16, -6, 0), foot_r=(2.8, 0, 5.4, -34, 14), foot_l=(-3.4, 0, -5.0, 0, 10), knee_r=6, knee_l=10,
+                 aim_r=(.06, -.84, -1), forearm_r=(8, 0, 0), aim_l=(-.30, -.90, -.50), forearm_l=(58, 0, 0))
+    c.key(120, KNEEL, ease='inout_cubic')
+    c.key(123.5, KNEEL, aim_r=(.02, -.90, -1), hips_pos=(0, -8.9, -1.2), ease='inout_sine')
+    c.key(125, KNEEL, aim_r=(.10, -.70, -1), forearm_r=(16, 0, 0), chest=(-14, 10, 0), ease='out_expo')
+    # 顔の前へ
+    MIRU = dict(BASE, hips=(0, 10, 0), hips_pos=(0, -1.4, .2), torso=(0, 4, 0), chest=(0, 8, 0), look=(-6, -4, 0), foot_r=(3.0, 0, 2.8, 0, 20), foot_l=(-3.0, 0, -2.4, 0, 8), knee_r=6, knee_l=6,
+                aim_r=(-.16, -.34, -1), forearm_r=(44, 0, 0), elbow_r=16, aim_l=(-.26, -1, -.10), forearm_l=(14, 0, 0))
+    c.key(136, MIRU, ease='inout_cubic')
+    c.key(142, MIRU, aim_l=(.30, -.30, -1), forearm_l=(62, 0, 0), elbow_l=22, look=(-5, -2, 2), ease='inout_sine')
+    c.key(145, MIRU, aim_l=(.36, -.26, -1), forearm_l=(72, 0, 0), elbow_l=24, look=(-5, -2, 2), ease='inout_sine')
+    c.key(146, MIRU, aim_l=(.20, -.16, -1), forearm_l=(34, 0, 0), elbow_l=10, look=(-4, -2, 2), ease='in_quad')
+    # 動かない。髪と袖だけが揺れる
+    c.key(149, MIRU, aim_l=(.04, -.20, -1), forearm_l=(30, 0, 0), elbow_l=6, look=(-3, 0, 2), ease='out_cubic')
+    c.key(162, MIRU, aim_l=(-.14, -.62, -.8), forearm_l=(26, 0, 0), look=(4, 0, 0), chest=(2, 4, 0), hips=(0, 4, 0), ease='inout_sine')
+    c.key(174, MIRU, aim_l=(-.24, -1, -.06), forearm_l=(12, 0, 0), look=(12, 0, 0), chest=(5, 2, 0), hips=(0, 2, 0), aim_r=(-.10, -.40, -1), ease='inout_sine')
+    # 指をひらく
+    c.key(181, MIRU, aim_l=(-.24, -1, 0), forearm_l=(10, 0, 0), look=(-10, 0, 0), chest=(-1, 2, 0), hips=(0, 2, 0), aim_r=(.06, -.62, -1), forearm_r=(26, 0, 0), ease='inout_sine')
+    c.key(192, TATSU, look=(-16, 0, 0), chest=(-3, -2, 0), aim_r=(.20, -1, -.30), ease='inout_sine')
+    c.key(208, END, foot_r=(2.8, 0, 1.4, 0, 16), foot_l=(-2.8, 0, -1.6, 0, 8), ease='inout_sine')
+    c.lag(forearm_r=.5, forearm_l=.6, look=-.3)
+    # 一人称
+    UZU = []
+    for i in range(1, 13):
+        k = i / 12
+        a = 2 * math.pi * 3 * k
+        x, y = math.sin(a) * (.8 + 3.4 * k), math.cos(a) * (.5 + 1.9 * k)
+        UZU.append((44 + 46 * k ** (1 / 1.25), (5.0 + x, -6.4 + y, -13.6), (10.6 + .5 * x, -12.4 + .4 * y, -4.8), 80 + 8 * math.sin(a), 'inout_sine'))
+    fp(c, 'r', (0, (7.0, -11, -8.4), (12, -17, -2), 20), (3, (7.6, -12.2, -7.6), (12.4, -18, -1.6), 20, 'inout_sine'), (8, (4.6, 1.8, -13), (10.4, -7.0, -6.4), 60, 'out_expo'), (11, (4.8, .8, -12.4), (10.6, -7.6, -6), 30, 'inout_sine'),
+       (18, (8.4, 1.6, -12.2), (13.2, -6.8, -6), 70, 'out_cubic'), (30, (10.8, 1.8, -11.6), (15, -6.6, -5.4), 78, 'inout_sine'), (38, (3.0, 2.0, -12.6), (9.8, -6.6, -6), 40, 'inout_cubic'), (42, (4.6, 2.6, -10.4), (10.6, -6, -4), 30, 'inout_sine'),
+       (44, (4.6, -7.4, -13.8), (10.4, -12.6, -4.8), 80, 'in_cubic'), *UZU, (100, *off(0)[1:4], 'inout_sine'), (114, *off(0)[1:4]), (120, (5.6, -10.4, -12.4), (11.4, -16.4, -4), 30, 'inout_cubic'), (123.5, (5.0, -10.8, -13.2), (11, -16.6, -4.6), 40, 'inout_sine'),
+       (125, (5.4, -9.4, -12.6), (11.2, -15.6, -4.2), 20, 'out_expo'), (136, (2.8, -6.6, -11.8), (9.8, -12.8, -4.6), 10, 'inout_cubic'), (146, (2.8, -6.7, -11.8), (9.8, -12.9, -4.6), 10), (150, (3.0, -6.6, -11.9), (9.9, -12.8, -4.6), 12, 'inout_sine'),
+       (174, (3.8, -7.8, -12), (10.4, -13.8, -4.4), 20, 'inout_sine'), (181, (5.0, -9.4, -12.2), (11, -15.4, -4.2), 60, 'inout_sine'), off(194))
+    fp(c, 'l', (0, *off(0)[1:4]), (11, *off(0)[1:4]), (18, (8.4, 1.4, -12.2), (13.2, -7, -6), 70, 'out_cubic'), (30, (10.8, 1.6, -11.6), (15, -6.8, -5.4), 78, 'inout_sine'), (38, (3.6, 1.6, -12.6), (10, -7, -6), 40, 'inout_cubic'), (44, *off(0)[1:4], 'inout_quad'),
+       (135, *off(0)[1:4]), (142, (1.4, -7.0, -10.6), (8.8, -12.8, -3.8), 30, 'inout_sine'), (145, (1.0, -6.9, -10.2), (8.6, -12.6, -3.6), 36, 'inout_sine'), (146, (1.8, -6.0, -11.8), (9.2, -12.0, -4.2), 10, 'in_quad'), (149, (3.0, -6.2, -11.8), (9.8, -12.4, -4.2), 6, 'out_cubic'),
+       (158, (5.0, -8.6, -11), (11, -15, -4), 20, 'inout_sine'), off(168))
+    c.cam(rot=[[0, 0, 0, 0], [8, 1.8, 0, -.6, 'out_expo'], [30, 1.2, 0, 0, 'inout_sine'], [42, 2.4, 0, .8, 'inout_sine'], [44, -2.6, 0, -.4, 'in_cubic'], [50, 0, 0, 0, 'out_quad'], [112, 0, 0, 0], [122, -2.2, 0, 0, 'inout_sine'], [138, 0, 0, 0, 'inout_sine'], [146, 0, 0, 0], [147, .8, 0, .4, 'out_quad'], [156, 0, 0, 0, 'inout_sine']])
+    c.ev([44, 'shake:0.35'], [44, 'fx:core/step_dust@root'])
+    return c
+
+
+ALL = [jikai_hanatsu, makibishi_furi, sunaho, sunaho_ikari, sunaho_kaze, sunabyoubu_taosu, sunakashiwade, sunakashiwade_nido, sarekidan, karesansui, karesansui_kaesu, kurogane_ootachi, jutsu_hari_no_hara]
 
 
 def clips():

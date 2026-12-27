@@ -6,6 +6,8 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.saton.HariNoHana;
+import dev.kiso.ninkai.jutsu.pack.saton.HariNoHara;
 import dev.kiso.ninkai.jutsu.pack.saton.Jikai;
 import dev.kiso.ninkai.jutsu.pack.saton.KuroganeMakibishi;
 import dev.kiso.ninkai.jutsu.pack.saton.KuroganeOotachi;
@@ -19,7 +21,7 @@ import dev.kiso.ninkai.jutsu.pack.saton.SunaTsunami;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
-/** 砂遁の10術を登録する。1術1行。 */
+/** 砂遁の術を登録する。1術1行。 */
 public final class SatonPack {
     private static final School S = School.SATON;
 
@@ -53,10 +55,14 @@ public final class SatonPack {
     public static final DeferredHolder<Jutsu, SunaKyojin> SUNA_KYOJIN = NkJutsu.register(S, "suna_kyojin",
         () -> new SunaKyojin(Jutsu.props(S, JutsuRank.A, UMA, TORA, INU, SARU, HITSUJI).chakra(58).cooldown(700).pose("cast_ground").ai(3, 20)));
 
+    public static final DeferredHolder<Jutsu, HariNoHara> HARI_NO_HARA = NkJutsu.register(S, "hari_no_hara",
+        () -> new HariNoHara(Jutsu.props(S, JutsuRank.S, GASSHO, UMA, TORI, I, UMA, MI, HITSUJI).chakra(96).cooldown(1300).pose("jutsu_hari_no_hara").ai(5, 32)));
+
     private SatonPack() {}
 
     /** クラスを読み込ませて static フィールドの登録を走らせる */
     public static void init() {
         SunaKyojin.register(ModLoadingContext.get().getActiveContainer().getEventBus());
+        HariNoHana.register(ModLoadingContext.get().getActiveContainer().getEventBus());
     }
 }

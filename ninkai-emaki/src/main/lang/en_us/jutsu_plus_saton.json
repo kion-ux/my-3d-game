@@ -18,5 +18,7 @@
   "jutsu.ninkai.saton.umoremiyako": "The Buried Capital",
   "jutsu.ninkai.saton.tsurigane": "The Falling Temple Bell",
   "jutsu.ninkai.saton.banki": "Ten Thousand Riders of Sand",
-  "jutsu.ninkai.saton.hari_no_hara": "The Glass Fields"
+  "jutsu.ninkai.saton.hari_no_hara": "The Glass Fields",
+  "jutsu.ninkai.saton.hari_no_hara.desc": "Sand that meets fire becomes glass. Glass breaks at a single note.",
+  "block.ninkai.hari_no_hana": "Glass Bellflower"
 }

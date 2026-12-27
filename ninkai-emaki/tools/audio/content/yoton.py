@@ -303,3 +303,58 @@ def _(k):
     mumble = koe(s, 5470, [(0, 74), (.45, 100), (.9, 72), (1.5, 82), (2.0, 60), (s, 48)], [(0, 'u'), (.4, 'a'), (.9, 'n'), (1.4, 'o'), (1.9, 'n'), (s, 'n')], .7) * env(s, (0, 0), (.3, 1), (.8, .4), (1.4, .7), (2.1, .3), (s, 0)) * 1.4
     sink = awa(s, np.interp(np.linspace(0, 1, 9), [0, .4, .9, 1], [3, 9, 24, 4]), 5471, 90, 340) * env(s, (0, .1), (1.6, .7), (3.2, 1), (s, 0)) * 1.3
     return reverb(drive(mumble + sink + usu(s, 5472, 58, 5) * swell(s, .6, 1.5, 1.5) * .8 + juu(s, 5473) * swell(s, .85, 2, 1.2) * .7, 1.6), 1.7, .17, hi=3000)
+
+
+# ---------------------------------------------------------------- 熔岩弾
+
+@sound('yoton.yougandan.niru', ja='腹の底で熔岩が煮える', en='Lava boils in the belly', dist=20)
+def _(k):
+    s = .75
+    t = T(s)
+    gulp = sine(np.interp(t, [0, .10, .22, .4, s], [150, 96, 190, 120, 90])) * env(s, (0, 0), (.03, 1), (.2, .8), (.42, .2), (s, 0)) * .9
+    return drive(gulp + awa(s, np.array([10., 34., 16.]), 5500, 190, 640) * env(s, (0, .2), (.22, 1), (s, 0)) * 1.6 + bp(noise(s, 5502, .5), 300, 1900) * swell(s, .22, 1.5, 2.0) * .8, 1.7)
+
+
+@sound('yoton.yougandan.haku', ja='熔岩を吐く', en='Lava is spat out', var=3, dist=40)
+def _(k):
+    s = .8
+    q = 5510 + 9 * k
+    # 唇をこじ開ける湿った破裂 → 粘る糸
+    pu = bp(noise(s, q, .35), 320, 2900) * hit(s, .0012, .045) * 2.6 + sine(glide(s, 360 - 24 * k, 104, .05)) * hit(s, .0015, .11) * 1.3
+    beta = awa(s, np.array([34., 22., 6.]), q + 1, 240, 820) * hit(s, .012, .24) * 1.5
+    breath = tvf(noise(s, q + 2, .6), 280, np.interp(T(s), [0, .06, .3, s], [800, 2700, 1200, 500]), res=4) * hit(s, .012, .20) * 1.1
+    return drive(squash(pu + beta, .8) + breath + juu(s, q + 3) * hit(s, .03, .16) * .5, 1.9)
+
+
+@sound('yoton.yougandan.tobu', ja='熔岩の塊が唸って飛ぶ', en='A gob of lava rumbles past', loop=True, dist=24)
+def _(k):
+    s = 1.4
+    return loop(tvf(noise(s, 5545, .8), 240, 1100 + 300 * wobble(s, 5, 1, 5546), res=4) * wobble(s, 13, .7, 5547) * 1.4 + awa(s, 12, 5548, 200, 560) * .8 + juu(s, 5549) * .28, .25)
+
+
+@sound('yoton.yougandan.chakudan', ja='熔岩の塊がべちゃりと潰れる', en='A gob of lava splats', var=3, dist=60)
+def _(k):
+    s = 1.3
+    t = T(s)
+    q = 5560 + 11 * k
+    slap = bp(noise(s, q, .4), 420, 2600) * hit(s, .0008, .032) * 2.6 + bp(noise(s, q + 1, .8), 170, 760) * hit(s, .002, .10) * 2.0 + sine(glide(s, 230 - 16 * k, 74, .05)) * hit(s, .001, .13) * 1.1
+    goo = awa(s, np.array([44., 26., 12., 3.]), q + 2, 210, 760) * env(s, (0, .5), (.05, 1), (.6, .5), (s, 0)) * 1.4
+    kara = ishi(s, np.interp(t, [0, .01, .14, .5, s], [0, 120, 46, 8, 0]), q + 3, 340, 2800) * .7
+    return drive(squash(slap + goo, .8) + kara + juu(s, q + 4) * env(s, (0, 0), (.07, .8), (s, 0), curve=1.7) * .8, 1.8)
+
+
+@sound('yoton.yougandan.damari', ja='熔岩だまりがぼこぼこ煮える', en='A lava puddle blubs', loop=True, dist=16)
+def _(k):
+    s = 2.6
+    return loop(awa(s, 7, 5600, 210, 620) * 1.6 + juu(s, 5602) * .30 + ishi(s, 4, 5603) * .3 + bp(noise(s, 5604, .8), 240, 900) * wobble(s, 4, .7, 5605) * .25, .4)
+
+
+@sound('yoton.yougandan.haneru', ja='熔岩だまりが跳ね上がる', en='The lava puddle leaps up', var=2, dist=70)
+def _(k):
+    s = 1.6
+    q = 5610 + 13 * k
+    # どぼん。沈んで、上がって、ばらばらと落ちる
+    dobo = sine(glide(s, 320 - 30 * k, 78, .09)) * hit(s, .002, .26) * 1.5 + bp(noise(s, q, .6), 200, 1700) * hit(s, .002, .10) * 2.3
+    up = tvf(noise(s, q + 1, .6), 260, np.interp(T(s), [0, .07, .22, s], [500, 900, 2900, 600]), res=5) * env(s, (0, 0), (.06, .3), (.18, 1), (.6, .2), (s, 0)) * 1.3
+    fall = mix(s, *[(bp(noise(.14, q + 5 + i, .4), 380, 2400) * hit(.14, .001, .03), .55 + .11 * i + .05 * (i % 3), .9 - .08 * i) for i in range(7)])
+    return drive(squash(dobo + up, .8) + fall + awa(s, np.array([30., 24., 12., 3.]), q + 3, 170, 560) * hit(s, .02, .7) * 1.3, 1.9)

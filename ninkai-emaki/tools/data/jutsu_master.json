@@ -2983,7 +2983,7 @@
   "type": "INSTANT",
   "chakra": 26,
   "cooldown": 60,
-  "pose": "cast_breath",
+  "pose": "jutsu_yougandan",
   "ai": [
    5,
    20

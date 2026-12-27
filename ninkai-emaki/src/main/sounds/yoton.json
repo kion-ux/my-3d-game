@@ -246,5 +246,79 @@
         "attenuation_distance": 80
       }
     ]
+  },
+  "yoton.yougandan.niru": {
+    "subtitle": "subtitles.ninkai.yoton.yougandan.niru",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougandan/niru",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "yoton.yougandan.haku": {
+    "subtitle": "subtitles.ninkai.yoton.yougandan.haku",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougandan/haku_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:yoton/yougandan/haku_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:yoton/yougandan/haku_3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "yoton.yougandan.tobu": {
+    "subtitle": "subtitles.ninkai.yoton.yougandan.tobu",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougandan/tobu",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "yoton.yougandan.chakudan": {
+    "subtitle": "subtitles.ninkai.yoton.yougandan.chakudan",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougandan/chakudan_1",
+        "attenuation_distance": 60
+      },
+      {
+        "name": "ninkai:yoton/yougandan/chakudan_2",
+        "attenuation_distance": 60
+      },
+      {
+        "name": "ninkai:yoton/yougandan/chakudan_3",
+        "attenuation_distance": 60
+      }
+    ]
+  },
+  "yoton.yougandan.damari": {
+    "subtitle": "subtitles.ninkai.yoton.yougandan.damari",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougandan/damari",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "yoton.yougandan.haneru": {
+    "subtitle": "subtitles.ninkai.yoton.yougandan.haneru",
+    "sounds": [
+      {
+        "name": "ninkai:yoton/yougandan/haneru_1",
+        "attenuation_distance": 70
+      },
+      {
+        "name": "ninkai:yoton/yougandan/haneru_2",
+        "attenuation_distance": 70
+      }
+    ]
   }
 }

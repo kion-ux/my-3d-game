@@ -7,5 +7,6 @@ public final class YotonFx {
     public static void init() {
         DaifunkaFx.register();
         KyojinFx.register();
+        YougandanFx.register();
     }
 }

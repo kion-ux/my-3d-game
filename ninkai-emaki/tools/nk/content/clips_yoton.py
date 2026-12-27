@@ -51,5 +51,56 @@ def funka_tatsu():
     return c
 
 
+# 印を結び終えた胸の前の手
+SEAL = dict(reach_r=(.9, 19.5, -7.4), reach_l=(-.9, 19.5, -7.4), reachw_r=1, reachw_l=1, elbow_r=0, elbow_l=0)
+SEAL_FP = {1: ((1.6, -3.6, -10.8), (8.0, -10, -4.4), 10), -1: ((-1.6, -3.6, -10.8), (-8.0, -10, -4.4), 10)}
+
+
+def jutsu_yougandan():
+    """熔岩弾: 腹を押さえて煮えるのを待ち、ぺっ(4)・身をひねって ぺっ(11)。両手を膝について大きくのけぞり(17)、どろり(20)。肩で息をして、手の甲で口を拭う(33〜37)。"""
+    c = cast('jutsu_yougandan', 48, fade=(1, 6))
+    B = dict(STAND, foot_r=(3.8, 0, 2.6, 0, 28), foot_l=(-3.4, 0, -2.6, 0, 8), knee_r=14, knee_l=12, reachw_r=1, reachw_l=1)
+    c.key(0, B, SEAL, hips_pos=(0, -1.2, 0), chest=(2, 0, 0), head=(2, 0, 0), foot_r=(2.6, 0, 1.4, 0, 16), foot_l=(-2.6, 0, -1.4, 0, 8))
+    # 頬をふくらませて反る。手は煮える腹へ
+    c.key(2.6, B, hips=(4, 0, 0), hips_pos=(0, -1.5, 1.5), torso=(8, 0, 0), chest=(15, 0, 0), head=(6, 0, 0), reach_r=(3.0, 14.6, -4.4), reach_l=(-3.2, 13.2, -4.4), elbow_r=26, elbow_l=26, ease='out_cubic')
+    c.key(4, B, hips=(-8, 0, 0), hips_pos=(0, -3.0, -1.2), torso=(-12, 0, 0), chest=(-20, 0, 0), head=(30, 0, 0), reach_r=(3.6, 13.2, -5.4), reach_l=(-3.6, 12.2, -5.4), elbow_r=30, elbow_l=30, ease='in_quad')
+    c.key(5.4, B, hips=(-9, 0, 0), hips_pos=(0, -3.3, -1.5), torso=(-13, 0, 0), chest=(-22, 0, 0), head=(36, 0, 0), reach_r=(3.8, 12.9, -5.6), reach_l=(-3.8, 11.9, -5.6), elbow_r=32, elbow_l=32, ease='out_cubic')
+    # 右へひねって溜め、左へ吐く
+    c.key(9.2, B, hips=(3, -12, 0), hips_pos=(.6, -2.0, 1.4), torso=(6, -8, 0), chest=(14, -14, 3), head=(6, 26, 0), reach_r=(4.6, 13.6, -2.6), reach_l=(-3.0, 13.6, -4.8), elbow_r=34, elbow_l=26, ease='inout_sine')
+    c.key(11, B, hips=(-9, 10, 0), hips_pos=(-.4, -3.4, -1.4), torso=(-12, 6, 0), chest=(-20, 12, -3), head=(32, -22, 0), reach_r=(3.4, 12.8, -5.6), reach_l=(-5.0, 11.8, -4.2), elbow_r=30, elbow_l=34, ease='in_quad')
+    c.key(12.4, B, hips=(-10, 11, 0), hips_pos=(-.4, -3.7, -1.6), torso=(-13, 7, 0), chest=(-22, 13, -3), head=(36, -24, 0), reach_r=(3.6, 12.4, -5.8), reach_l=(-5.2, 11.4, -4.4), elbow_r=32, elbow_l=36, ease='out_cubic')
+    # 大きくのけぞる。胸の底から汲み上げる
+    K = dict(B, foot_r=(4.4, 0, 3.0, 0, 34), foot_l=(-4.2, 0, -3.6, 0, 14))
+    c.key(17.4, K, hips=(8, 0, 0), hips_pos=(0, -3.4, 2.6), torso=(13, 0, 0), chest=(24, 0, 0), head=(16, 0, 0), reach_r=(8.6, 15.0, .6), reach_l=(-8.6, 15.0, .6), elbow_r=40, elbow_l=40, ease='inout_sine')
+    c.key(18.4, K, hips=(9, 0, 0), hips_pos=(0, -3.8, 2.8), torso=(14, 0, 0), chest=(26, 0, 0), head=(18, 0, 0), reach_r=(8.8, 14.8, .8), reach_l=(-8.8, 14.8, .8), elbow_r=42, elbow_l=42, ease='out_sine')
+    # 膝に手を突いて、体ごと吐き落とす
+    F = dict(K, foot_r=(4.4, 0, 3.0, -10, 34), foot_l=(-4.2, 0, -4.6, 0, 14), reach_r=(5.0, 9.4, -5.8), reach_l=(-5.0, 9.6, -7.2), elbow_r=26, elbow_l=26)
+    c.key(20, F, hips=(-20, 0, 0), hips_pos=(0, -5.8, -1.6), torso=(-18, 0, 0), chest=(-26, 0, 0), head=(48, 0, 0), ease='in_quad')
+    c.key(22, F, hips=(-22, 0, 0), hips_pos=(0, -6.4, -1.8), torso=(-20, 0, 0), chest=(-28, 0, 0), head=(50, 0, 0), ease='out_cubic')
+    # 肩で息
+    c.key(26, F, hips=(-18, 0, 0), hips_pos=(0, -5.4, -1.0), torso=(-14, 0, 0), chest=(-16, 0, 0), head=(34, 0, 0), ease='inout_sine')
+    c.key(30, F, hips=(-19, 0, 0), hips_pos=(0, -5.9, -1.1), torso=(-16, 0, 0), chest=(-20, 0, 0), head=(34, 0, 0), ease='inout_sine')
+    # 起き上がりながら、右の手の甲でぐいと拭う
+    W = dict(B, foot_r=(4.4, 0, 3.0, 0, 34), foot_l=(-4.2, 0, -4.6, 0, 14), reach_l=(-6.2, 13.0, -2.6), elbow_l=24)
+    c.key(33.4, W, hips=(-8, -4, 0), hips_pos=(0, -3.2, -.4), torso=(-6, -4, 0), chest=(-6, -8, 0), head=(10, -6, 0), reach_r=(-2.6, 24.6, -7.0), elbow_r=54, ease='inout_quad')
+    c.key(36.6, W, hips=(-4, -10, 0), hips_pos=(0, -2.4, 0), torso=(-3, -8, 0), chest=(-2, -16, 0), head=(6, 24, 0), reach_r=(6.4, 24.4, -6.2), elbow_r=46, ease='out_cubic')
+    c.key(39, W, hips=(-4, -10, 0), hips_pos=(0, -2.3, 0), torso=(-3, -8, 0), chest=(-3, -16, 0), head=(6, 30, 0), reach_r=(8.0, 20.6, -4.6), elbow_r=36, ease='out_sine')
+    c.key(48, STANCE, reach_r=(6.0, 14.0, -3.0), reach_l=(-6.2, 14.0, -4.6), reachw_r=0, reachw_l=0, elbow_r=0, elbow_l=0, ease='inout_sine')
+    c.lag(head=.3, arm_r=.3, arm_l=.3)
+    c.tremble(.5, 15, 19, bones=('chest', 'head'))
+    # 一人称: 手は下の隅で腹と膝を押さえる。玉の道は空けておく
+    for q, g in (('r', 1), ('l', -1)):
+        k = [(0, *SEAL_FP[g]), (2.6, (4.6 * g, -8.6, -10.6), (11.0 * g, -13.6, -4.4), 60, 'out_cubic'), (4, (4.2 * g, -9.6, -10.8), (10.8 * g, -14.4, -4.4), 64, 'in_quad'), (9.2, (5.2 * g, -8.8, -10.4), (11.6 * g, -13.8, -4.2), 60, 'inout_sine'),
+             (11, (4.6 * g, -9.8, -10.8), (11.2 * g, -14.6, -4.4), 64, 'in_quad'), (17.4, (10.4 * g, -7.4, -9.0), (14.8 * g, -12.6, -3.4), 50, 'inout_sine'), (20, (6.0 * g, -9.4, -11.6), (12.0 * g, -14.6, -5.0), 84, 'in_quad'), (22, (6.2 * g, -9.9, -11.6), (12.2 * g, -15, -5.0), 86, 'out_cubic'), (29.6, (6.2 * g, -9.4, -11.4), (12.2 * g, -14.6, -5.0), 86, 'inout_sine')]
+        if g > 0:
+            k += [(33.4, (-2.6, -6.6, -9.0), (8.8, -8.8, -5.4), 96, 'inout_quad'), (36.6, (7.4, -5.6, -9.4), (14.6, -9.6, -4.0), 84, 'out_cubic'), (44, *FP_OFF_R, 'inout_sine')]
+        else:
+            k += [(35, *FP_OFF_L, 'inout_sine')]
+        c.view(q, k)
+    c.cam(rot=[[0, 0, 0, 0], [2.6, 1.6, 0, 0, 'out_cubic'], [4, -1.8, 0, 0, 'in_quad'], [6.5, .2, 0, 0, 'out_sine'], [9.2, 1.4, -.6, -.8, 'inout_sine'], [11, -1.8, .5, .8, 'in_quad'], [13.5, .2, 0, 0, 'out_sine'], [18, 2.8, 0, 0, 'inout_sine'], [20, -3.0, 0, 0, 'in_quad'], [24, -.6, 0, 0, 'out_sine'], [30, -1.0, 0, 0, 'inout_sine'], [36, 0, .8, .6, 'inout_sine'], [44, 0, 0, 0, 'inout_sine']],
+          pos=[[0, 0, 0, 0], [2.6, 0, .2, .7, 'out_cubic'], [4, 0, -.5, -1.0, 'in_quad'], [9.2, 0, .1, .6, 'inout_sine'], [11, 0, -.5, -1.0, 'in_quad'], [18, 0, -.3, 1.4, 'inout_sine'], [20, 0, -1.6, -1.6, 'in_quad'], [30, 0, -1.4, -.8, 'inout_sine'], [40, 0, 0, 0, 'inout_sine']])
+    return c
+
+
 def clips():
-    return {f.__name__: f() for f in (funka_osu, funka_tatsu)}
+    return {f.__name__: f() for f in (funka_osu, funka_tatsu, jutsu_yougandan)}

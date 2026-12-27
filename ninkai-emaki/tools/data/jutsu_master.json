@@ -4309,7 +4309,7 @@
   "type": "INSTANT",
   "chakra": 14,
   "cooldown": 60,
-  "pose": "cast_raise",
+  "pose": "fuurin",
   "ai": [
    0,
    16
@@ -4332,7 +4332,7 @@
   "type": "INSTANT",
   "chakra": 26,
   "cooldown": 110,
-  "pose": "cast_sweep",
+  "pose": "koinobori",
   "ai": [
    3,
    18
@@ -4428,7 +4428,7 @@
   "type": "INSTANT",
   "chakra": 26,
   "cooldown": 90,
-  "pose": "cast_fist",
+  "pose": "kazamari",
   "ai": [
    2,
    18
@@ -4478,7 +4478,7 @@
   "type": "INSTANT",
   "chakra": 40,
   "cooldown": 260,
-  "pose": "cast_summon",
+  "pose": "mienu_rikishi",
   "ai": [
    2,
    16
@@ -4607,7 +4607,7 @@
   "type": "INSTANT",
   "chakra": 54,
   "cooldown": 440,
-  "pose": "cast_raise",
+  "pose": "shirasagi",
   "ai": [
    4,
    28
@@ -4687,7 +4687,7 @@
   "charge": 50,
   "chakra": 95,
   "cooldown": 1200,
-  "pose": "cast_draw",
+  "pose": "nagi",
   "ai": [
    4,
    30

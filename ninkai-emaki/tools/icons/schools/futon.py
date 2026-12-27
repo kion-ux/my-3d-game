@@ -506,3 +506,279 @@ def tenshou_tatsumaki():
     k.rim('#ffe8c0', .4)
     ic.put(k)
     return ic
+
+
+@icon('futon/nagi')
+def nagi():
+    # 入道雲が、斜めの一線で二つにずれている。手前に、同じ高さで刈られた芒と、斬られた紅葉が一枚
+    TK = '#0c1a24'
+    CL = ramp('#2c4654 #54727e #86a2a8 #b8ccca #e2eae0 #fffaf0')
+    ic = Icon(ink(SC, 31, (30, 26), 'calm', rmp='#081a22 #10303a #1e4a52 #37686a #5f8c84 #93b0a0', power=1.0))
+    A = -13
+    ca, sa = math.cos(math.radians(A)), math.sin(math.radians(A))
+    c = np.array([31., 33.])
+    d, q = np.array([ca, sa]), np.array([-sa, ca])
+    up = lambda k: (((XX - c[0]) * q[0] + (YY - c[1]) * q[1]) < k).astype(np.float32)
+    puffs = [(15, 41, 8), (24, 44, 8), (36, 43, 9), (47, 39, 8), (17, 32, 8), (30, 31, 11), (43, 30, 8), (23, 22, 8), (34, 20, 9), (28, 13, 6.5)]
+    for half in (0, 1):
+        o = (d * -5.0 + q * 3.4) if half == 0 else (d * 8.0 - q * 2.6)
+        l = Layer()
+        e = np.full(XX.shape, 9., np.float32)
+        t = np.zeros(XX.shape, np.float32)
+        for x, y, r in puffs:
+            x, y = x + o[0], y + o[1]
+            k = np.hypot(XX - x, YY - y) / r
+            sh = .62 - .30 * ((XX - x) * .55 + (YY - y) * .85) / r + .16 * (1 - k)
+            t = np.where(k < e, sh, t)
+            e = np.minimum(e, k)
+        m = (e < 1).astype(np.float32)
+        side = up(o @ q)
+        m = m * (side if half else 1 - side)
+        n = streak_polar(np.arctan2(YY - 30, XX - 31), np.hypot(XX - 31, YY - 30) * .2, 5 + half, 9, .8)
+        l.fill(m, CL, np.clip(t + (n - .5) * .16 + (.08 if half else -.20), .04, .99), line=1.1, ink=TK)
+        if not half:   # 斬り口は白く冴える
+            g = ((XX - c[0] - o[0]) * q[0] + (YY - c[1] - o[1]) * q[1])
+            l.fill(m * (g < 2.6), CL, .99, thr=.4)
+        l.outline(TK, 1.2)
+        ic.put(l)
+    # 一線
+    s = Layer()
+    s.fill(Ribbon([tuple(c - d * 36), tuple(c), tuple(c + d * 36)], [.4, 1.3, .4]).mask, '#ffffff', .99, thr=.4)
+    ic.glow(s.hi, '#d8fff4', 5, .55)
+    ic.put(s)
+    # 刈られた芒: 上の端が一直線
+    k = Layer()
+    for i in range(17):
+        x = 3 + i * 3.7
+        lean = 3.2 * math.sin(i * 2.1)
+        y1 = 52 + (x - 31) * sa * .5
+        k.fill(Ribbon([(x, 68), (x + lean * .3, 60), (x + lean, y1)], [2.4, 2.2, 1.9]).mask, '#0c2226 #1c4240 #3a6650 #7a8e58 #c8b878', np.clip(.30 + (62 - YY) * .045, .05, .95), line=.7, ink='#061014')
+    ic.put(k)
+    # 紅葉
+    for w, (x, y, an, r) in enumerate(((50, 45, 18, 11.0), )):
+        T = lambda p: move(p, (x, y), an, r / 10)
+        pts = []
+        for i, L in zip(range(-3, 4), (5.4, 8.6, 10.4, 11.4, 10.4, 8.6, 5.4)):
+            a = i * .62
+            pts.append((math.sin(a) * L, -math.cos(a) * L, 1))
+            if i < 3:
+                pts.append((math.sin(a + .31) * 5.0, -math.cos(a + .31) * 5.0, 1))
+        pts += [(1.2, 2.6, 1), (.8, 8, 1), (-.8, 8, 1), (-1.2, 2.6, 1)]
+        lf = poly(T([p[:2] for p in pts]))
+        z = Layer()
+        z.fill(lf, '#4a0610 #8e1418 #cc2c1c #ee5a2a #ffa050 #ffe0a0', np.clip(.62 - .035 * (YY - y) - .03 * (XX - x), .1, .92), line=1.1, ink='#22040a')
+        z.outline('#22040a', 1.)
+        ic.put(z)
+    return ic
+
+
+@icon('futon/shirasagi')
+def shirasagi():
+    # 翼を上げきった一羽の大鷺を正面から。羽の一枚ずつが、小さな鷺の群れへほどけていく
+    TK = '#0a1c28'
+    W = ramp('#4c6c80 #7f9fae #b4cad0 #dfe9e6 #fdfcf4 #ffffff')
+    ic = Icon(ink(SC, 37, (31, 29), 'calm', rmp='#071a26 #0f3242 #1d5260 #3a7480 #6aa0a4 #a8ccc8', power=1.0))
+    back = Layer()
+    for i, (x, y, r, an) in enumerate(((9, 9, 4.6, -20), (55, 8, 4.4, 24), (6, 26, 3.6, -30), (58, 27, 3.6, 30), (14, 47, 3.2, 10), (50, 49, 3.4, -8))):
+        b = [(-1.5, -.55), (-.7, -.75), (0, -.1), (.7, -.75), (1.5, -.55), (.75, -.25), (.12, .45), (-.12, .45), (-.75, -.25)]
+        back.fill(poly(move([(px * r, py * r) for px, py in b], (x, y), an, 1)), W, .72, line=.7, ink=TK)
+    ic.put(back)
+    for sg in (-1, 1):
+        l = Layer()
+        # 風切羽: 付け根から扇に
+        for i in range(9):
+            u = i / 8
+            a = math.radians(-8 + 88 * u)
+            L = 21 + 9 * math.sin(math.pi * (.25 + .62 * u))
+            root = (32 + sg * (3 + 10 * u), 31 - 11 * u)
+            tip = (root[0] + sg * math.sin(math.radians(118 - 84 * u)) * L, root[1] - math.cos(math.radians(118 - 84 * u)) * L)
+            mid = ((root[0] + tip[0]) / 2 + sg * 1.5, (root[1] + tip[1]) / 2 + 1.5)
+            t = np.clip(.86 - .30 * np.hypot(XX - root[0], YY - root[1]) / L + .12 * u, .05, .95)
+            l.fill(Ribbon([root, mid, tip], [4.6, 5.6, 1.2]).mask, W, t, line=.8, ink='#2c4c5e')
+        # 雨覆い
+        l.fill(poly([(32 + sg * 2, 36), (32 + sg * 13, 25), (32 + sg * 17, 13), (32 + sg * 12, 14), (32 + sg * 3, 26)]), W, np.clip(.96 - .012 * (YY - 12), .5, .98), line=.7, ink='#5c7c8c')
+        l.outline(TK, 1.2)
+        ic.put(l)
+    b = Layer()
+    for sg in (-1, 1):
+        b.fill(Ribbon([(32 + sg * 1.6, 49), (32 + sg * 2.0, 60)], [1.5, 1.1]).mask, '#101c22 #2c3a3c', .6, line=.4, ink=TK)
+    b.fill(blob([(28, 27), (27, 36), (28.6, 45), (32, 52), (35.4, 45), (37, 36), (36, 27)]), W, np.clip(.98 - .035 * abs(XX - 31) - .012 * (YY - 28), .2, .99), line=.8, ink='#5c7c8c')
+    b.fill(Ribbon([(32, 32), (34.4, 27), (30.4, 22.6), (31.6, 17.6)], [5.6, 4.6, 3.8, 4.4]).mask, W, np.clip(.95 - .06 * (XX - 31), .4, .99), line=.8, ink='#5c7c8c')
+    b.fill(poly([(29.6, 18.2), (33.8, 18.4), (32.4, 26.5), (31.4, 28.4), (30.8, 26)]), '#7a4a08 #d08a1c #ffcc4a', np.clip(.8 - .05 * (YY - 19), .2, .9), line=.8, ink='#2a1604')
+    b.fill(disc((30.4, 17.6), .9), '#0a0c10', .5)
+    b.fill(disc((33.2, 17.6), .9), '#0a0c10', .5)
+    b.outline(TK, 1.2)
+    ic.put(b)
+    return ic
+
+
+@icon('futon/mienu_rikishi')
+def mienu_rikishi():
+    # 草原に、深く沈んだ大きな裸足の跡。踏んだ者の姿は無く、葉だけが上を舞う
+    TK = '#0a160e'
+    ic = Icon(ink(SC, 43, (32, 32), 'calm', rmp='#0c2416 #1a4426 #336a34 #5a9044 #8cb65a #c8dc8c', power=1.0))
+    g = Layer()
+    G = '#0e2a18 #24542a #4a8038 #82ae4c #c0d878 #ecf4b8'
+    # 踏みの勢いで、まわりの草が外へ伏せる
+    for ring, (r0, r1, n, w) in enumerate(((17, 30, 30, 4.4), (14, 25, 24, 4.0))):
+        for i in range(n):
+            a = (i + .5 * ring) / n * TAU + .06 * math.sin(i * 5)
+            k = 1 + .14 * math.sin(i * 3.7)
+            f = lambda r, o=0: (32 + math.sin(a + o) * r * .82 * k, 33 - math.cos(a + o) * r * k)
+            g.fill(Ribbon([f(r0), f((r0 + r1) / 2, .05), f(r1, .16)], [w, w * .8, .5]).mask, G, np.clip(.35 + .02 * (np.hypot(XX - 32, YY - 33) - r0) + .10 * math.sin(i * 2.3) + .12 * ring, .05, .95), line=.6, ink='#0c2212')
+    ic.put(g)
+    f = Layer()
+    E = '#120a06 #26160c #40281a #6a4a2c #9c7748 #d8b67c'
+    sole = blob([(22.6, 30), (21.6, 23.5), (26.4, 19.8), (34, 18.0), (41.8, 22), (42.4, 30), (38.4, 38), (38.6, 48), (35, 55), (29, 55.4), (25.6, 49), (26.6, 39)])
+    toes = [disc((22.6, 12.0), 4.4), disc((31.2, 8.6), 3.1), disc((38.0, 9.8), 2.8), disc((43.6, 13.4), 2.5), disc((47.6, 18.6), 2.2)]
+    m = sole
+    for t in toes:
+        m = np.maximum(m, t)
+    f.fill(m, E, np.clip(.10 + .007 * (YY - 8) + .008 * (XX - 20), .05, .5), line=0)
+    # 縁: 右下だけが光を拾い、左上は影に沈む
+    sh = np.roll(np.roll(m, -2, 0), -2, 1)
+    f.fill(m * (1 - sh), E, .97, thr=.4)
+    sh = np.roll(np.roll(m, 2, 0), 2, 1)
+    f.fill(m * (1 - sh), E, .02, thr=.4)
+    f.outline('#1a0e06', 1.3)
+    ic.put(f)
+    for x, y, an, r, c in ((52, 10, 40, 1.1, '#5a1c08 #b04a18 #f08a30 #ffd080'), (9, 45, -50, 1.0, '#4a3408 #a8801c #ecc840 #fff0a0'), (49, 48, 110, 1.15, '#5a1c08 #b04a18 #f08a30 #ffd080'), (11, 15, 20, .8, '#4a3408 #a8801c #ecc840 #fff0a0')):
+        z = Layer()
+        lf = poly(move([(0, -8), (3.6, -2.6), (3.0, 3), (0, 6.4), (-3.0, 3), (-3.6, -2.6)], (x, y), an, r))
+        z.fill(lf, c, np.clip(.62 - .05 * (YY - y) - .05 * (XX - x), .1, .95), line=.9, ink='#200a04')
+        z.fill(Ribbon(move([(0, -6), (0, 9)], (x, y), an, r), [.7, 1.1]).mask, '#ffe8b0', .9)
+        z.outline(TK, 1.1)
+        ic.put(z)
+    return ic
+
+
+def move_ring(c, rx, ry, hole, an):
+    """傾いた楕円の面。hole を渡すと、その幅だけの輪"""
+    a = math.radians(an)
+    x, y = (XX - c[0]) * math.cos(a) + (YY - c[1]) * math.sin(a), -(XX - c[0]) * math.sin(a) + (YY - c[1]) * math.cos(a)
+    m = ((x / rx) ** 2 + (y / ry) ** 2 <= 1).astype(np.float32)
+    if hole is None:
+        return m
+    return m * (1 - ((x / (rx - 2.4 * hole)) ** 2 + (y / (ry - 2.4 * hole)) ** 2 <= 1).astype(np.float32))
+
+
+@icon('futon/koinobori')
+def koinobori():
+    # 口を大きく開けた緋鯉が、くねって手前へ泳ぐ。鱗は白い縁の三日月を重ねる
+    TK = '#0c1420'
+    ic = Icon(ink(SC, 53, (32, 30), 'calm', rmp='#0e2a48 #1c4a72 #2f709c #5a9cbc #98c8d4 #d8f0ee', power=1.0))
+    R = ramp('#5a0c10 #a01c18 #d83a22 #f06a38 #ffa868 #ffe4bc')
+    path = [(18, 40), (26, 33), (36, 33), (43, 27), (47, 19), (51, 14)]
+    b = Layer()
+    # 尾
+    b.fill(poly([(47.5, 17), (48, 8), (53, 1), (55.4, 9.4), (63.4, 11), (58, 17), (52, 19)]), R, np.clip(.45 + .05 * (12 - YY) + .02 * (XX - 50), .1, .95), line=1.0, ink='#3a060a')
+    body = Ribbon(path, [25, 24, 19, 14, 9, 7])
+    b.fill(body.mask, R, np.clip(.62 - .022 * (YY - 26) - .010 * (XX - 30), .08, .9), line=1.1, ink='#3a060a')
+    b.outline(TK, 1.2)
+    ic.put(b)
+    # 鱗
+    w = Layer()
+    for (x, y, r, an) in ((33, 27, 5.2, 30), (33.5, 36.5, 5.2, 0), (39, 32, 4.8, -10), (40, 23.5, 4.4, 40), (45, 27.5, 4.0, -30), (45, 18.5, 3.4, 60), (49.5, 20.5, 2.8, -40)):
+        m = disc((x, y), r) * (1 - disc((x - 1.9 * math.cos(math.radians(an * .3)), y + 1.2), r - .3)) * body.mask
+        w.fill(m, '#ffeccc #fffaf0', .8, line=0)
+    ic.put(w)
+    # 頭と口の輪
+    h = Layer()
+    h.fill(blob([(21, 25), (27, 30), (28, 41), (23, 52), (12, 51), (6, 40), (10, 28)]), R, np.clip(.72 - .018 * (YY - 28) - .012 * (XX - 10), .2, .95), line=1.1, ink='#3a060a')
+    h.fill(move_ring((15.2, 40.4), 10.6, 12.6, 1.0, -14), '#c89a48 #ffe8a8 #fff8dc', np.clip(.9 - .03 * (YY - 30), .2, .95), line=.8, ink='#3a1c06')
+    h.fill(move_ring((15.0, 40.6), 8.4, 10.4, None, -14), '#1a0408 #4a0a10 #7a1a18', np.clip(.15 + .035 * (YY - 32), .05, .9), line=0)
+    h.fill(disc((26.4, 27.0), 5.0), '#fffaf0', .9, line=.9, ink=TK)
+    h.fill(disc((26.0, 27.2), 3.2), '#e8b23a #ffd870', .7)
+    h.fill(disc((25.6, 27.4), 2.2), '#0a0a12', .5)
+    h.fill(disc((24.8, 26.4), .8), '#ffffff', .9)
+    h.outline(TK, 1.2)
+    ic.put(h)
+    return ic
+
+
+@icon('futon/kazamari')
+def kazamari():
+    # 腰を革紐で締めた鞠。まわりを風の筋が巻き、下から足袋の足が蹴り上げる
+    TK = '#101a18'
+    ic = Icon(ink(SC, 57, (38, 24), 'calm', rmp='#16301f #2c5a34 #4f8a48 #86b45e #c0d88a #eef4c8', power=1.0))
+    R = ramp('#40585e #6d8a8c #a2b8b4 #d2dcd0 #f2f2e4 #fffef8')
+    # 蹴りの払い
+    k = Layer()
+    k.fill(Ribbon([(5, 27), (10, 44), (24, 55), (42, 55), (57, 44)], [1, 6, 9, 7, 1]).mask, ramp('#1c3434 #3a6a66 #7ab0a2 #cfe8d2 #f8fff0'), np.clip(.2 + .035 * (YY - 34), .1, .95), line=.8, ink=TK)
+    ic.put(k)
+    c = (37, 24)
+    b = Layer()
+    # 二つのふくらみ
+    for dx, dy in ((-3.2, -7.0), (3.2, 7.0)):
+        m = disc((c[0] + dx, c[1] + dy), 14.8)
+        b.fill(m, R, np.clip(.70 - .021 * (YY - c[1]) - .012 * (XX - c[0]), .10, .97), line=1.1, ink='#22343a')
+    b.outline(TK, 1.3)
+    ic.put(b)
+    # 巻いている風の筋
+    w = Layer()
+    for pts, wd in (([(24, 17), (31, 8), (42, 5)], 2.0), ([(27, 21), (35, 13), (46, 10)], 1.8), ([(30, 35), (41, 33), (51, 26)], 1.9), ([(34, 41), (44, 39), (52, 32)], 1.8), ([(22, 21), (24, 13), (30, 6)], 1.3)):
+        w.fill(Ribbon(pts, [.4, wd, .4]).mask, '#6c9088 #86a8a0', .5, line=0)
+    ic.put(w)
+    # 革紐と綴じ。鞠の丸みに沿って、くびれの中へ沈む
+    tama = np.maximum(disc((c[0] - 3.2, c[1] - 7.0), 14.0), disc((c[0] + 3.2, c[1] + 7.0), 14.0))
+    h = Layer()
+    h.fill(Ribbon([(20, 28.4), (28, 30.4), (39, 27.2), (47, 21.4), (53, 14.6)], [3.6, 4.0, 4.0, 4.0, 3.6]).mask * tama, '#4a2a10 #7a4a1c #b07830 #d8a452', np.clip(.72 - .05 * (YY - 24), .15, .9), line=.9, ink='#2a1806')
+    ic.put(h)
+    t = Layer()
+    for x, y, q in ((25.6, 29.8, -8), (30.4, 29.8, 6), (35.4, 28.4, 18), (40.2, 26.0, 28), (44.6, 23.0, 36), (48.4, 19.6, 42)):
+        an = math.radians(q)
+        dx, dy = 3.9 * math.sin(an), 3.9 * math.cos(an)
+        t.fill(Ribbon([(x - dx, y - dy), (x + dx, y + dy)], [1.5, 1.5]).mask * tama, '#fffdf2', .9, line=0)
+    ic.put(t)
+    # 足袋の足
+    a = Layer()
+    a.fill(poly([(0, 47), (0, 64), (9, 64), (17, 54), (11, 45)]), '#2a3a5a #46608a #7090b4', np.clip(.3 + .03 * (60 - YY), .1, .9), line=1.0, ink=TK)
+    a.fill(poly([(9, 45.4), (15.6, 55), (18.6, 52.4), (12.4, 42.6)]), '#8c1c1c #c83a2a #f07048', .6, line=.9, ink=TK)
+    a.fill(blob([(12.6, 43.4), (18, 37.6), (25.6, 38.6), (28.4, 42.4), (24.4, 46.6), (18.4, 52.6)]), '#8c98a0 #ccd4d4 #fafaf4', np.clip(.95 - .05 * (YY - 38), .2, .95), line=1.0, ink=TK)
+    a.outline(TK, 1.2)
+    ic.put(a)
+    return ic
+
+
+@icon('futon/fuurin')
+def fuurin():
+    # 金魚の風鈴。短冊が帯になって斜めに走る
+    TK = '#0e1a26'
+    ic = Icon(ink(SC, 61, (24, 24), 'calm', rmp='#0c2440 #154a6e #2a7a98 #56a8b6 #9cd4cc #e4f6e4', power=1.0))
+    c, r = (25, 24), 17.0
+    # 短冊: 口の下から右へ走り、先が刃になる
+    t = Layer()
+    path = [(25, 40), (26, 48), (35, 53), (47, 49), (60, 37)]
+    m = Ribbon(path, [6.5, 7.0, 7.6, 6.0, .6]).mask
+    t.fill(m, '#a89c80 #dccfae #f7efd8 #fffdf4', np.clip(.95 - .05 * np.abs(YY - 47), .2, .95), line=1.0, ink=TK)
+    t.fill(m * (YY < 44) * (XX < 33), '#a02018 #d8402c #f47a50', .6, line=0)
+    t.fill(Ribbon([(33, 51.4), (40, 50.6), (47, 47.4)], [1.4, 2.2, .6]).mask, '#1a1c26', .3, line=0)
+    t.outline(TK, 1.2)
+    ic.put(t)
+    # 吊り糸
+    h = Layer()
+    h.fill(Ribbon([(25, 0), (25, 8)], [1.6, 1.6]).mask, '#d8c8a0 #fff4d4', .7, line=.8, ink=TK)
+    ic.put(h)
+    # 硝子
+    kuchi = np.clip((37.0 + .5 * np.sin(XX * 1.7)) - YY, 0, 1)
+    g = Layer()
+    m = disc(c, r) * kuchi
+    g.fill(m, '#2f7486 #64a8b0 #a4d6d2 #d8f2ea #f6fffa', np.clip(.40 + .030 * np.abs(XX - c[0]) + .012 * (c[1] - YY), .05, .95), line=1.2, ink=TK)
+    g.outline(TK, 1.2)
+    ic.put(g)
+    # 金魚
+    k = Layer()
+    k.fill(poly([(28, 25), (39, 15), (37, 24), (40.6, 31.6), (31, 29)]), '#d86038 #f69a6c #ffd0a8', .6, line=.8, ink='#5a1008')
+    k.fill(poly([(20, 21), (25, 15), (30, 19), (29, 23)]), '#c83820 #f07040', .5, line=.8, ink='#5a1008')
+    k.fill(blob([(11.6, 25.4), (15, 20.6), (22, 19.4), (30, 23.4), (31, 27.6), (24, 31.4), (16, 30.8)]), '#8c1410 #c82a1c #ea4c2c #ff9468', np.clip(.75 - .06 * (YY - 22), .1, .95), line=.9, ink='#5a1008')
+    k.fill(disc((16.2, 24.4), 2.5), '#fffaf0', .9, line=0)
+    k.fill(disc((15.8, 24.5), 1.4), '#12121c', .3, line=0)
+    k.fill(m * (1 - disc((c[0], c[1] - 60), 72.5)) * (np.abs(YY - 34.6 - .8 * np.sin(XX * .9)) < .8), '#2458a8', .5, line=0)
+    ic.put(k)
+    # 映り込みと口の縁
+    w = Layer()
+    w.fill(move_ring((c[0], c[1]), 14.6, 14.6, 1.05, 0) * (XX < 21) * (YY < 21) * (XX + YY > 24), '#ffffff', .9, line=0)
+    w.fill(disc((36.4, 14.6), 1.7), '#ffffff', .9, line=0)
+    w.fill(disc(c, r) * kuchi * np.clip(YY - 35.2, 0, 1), '#f4fffa', .9, line=0)
+    ic.put(w)
+    return ic

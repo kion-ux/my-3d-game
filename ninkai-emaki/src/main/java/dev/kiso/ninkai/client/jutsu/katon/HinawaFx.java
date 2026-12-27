@@ -155,14 +155,17 @@ final class HinawaFx {
                     path.clear();
                     for (int j = 0; j <= m; j++) {
                         float u = j / (float) m;
-                        path.add(at(s, t - len * (1 - u), v), wide * (0.12F + 0.88F * u) * (1 + 0.10F * Mth.sin(u * 21 + a)));
-                        path.weight(j, path.w(j), Math.min(1, u * 1.7F));
+                        Vec3 g = at(s, t - len * (1 - u), v);
+                        float yoru = chikai(g, v);
+                        path.add(g, wide * (0.12F + 0.88F * u) * (1 + 0.10F * Mth.sin(u * 21 + a)) * (0.25F + 0.75F * yoru));
+                        path.weight(j, path.w(j), Math.min(1, u * 1.7F) * yoru);
                     }
                     h.ribbon(wa.heat(1.15F).erode(0.04F + 0.5F * (1 - live)), path);
                     path.clear();
                     for (int j = 0; j <= m; j++) {
                         float u = j / (float) m;
-                        path.add(at(s, t - len * 0.62F * (1 - u), v), wide * 0.36F * u);
+                        Vec3 g = at(s, t - len * 0.62F * (1 - u), v);
+                        path.add(g, wide * 0.36F * u * chikai(g, v));
                     }
                     h.ribbon(shin.heat(1.35F).alpha(0.95F * live), path);
                     // 節の残り火が描く、内側の細い輪
@@ -186,6 +189,11 @@ final class HinawaFx {
 
         private Vec3 at(float s, float a, boolean v) {
             return out(tip(s, Math.max(OTO, a), v), v);
+        }
+
+        /** 一人称で、輪が目のすぐ横を抜ける所は細く薄くする（画面の端で帯が切り落とされて見えないように） */
+        private static float chikai(Vec3 g, boolean v) {
+            return v ? CoreCurve.smooth((float) (-g.z - 0.30) / 0.42F) : 1;
         }
 
         /** 体の座標を、描く層の座標へ */

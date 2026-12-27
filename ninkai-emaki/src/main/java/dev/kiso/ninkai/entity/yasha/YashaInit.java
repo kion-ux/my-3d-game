@@ -35,15 +35,28 @@ public final class YashaInit {
     public static final DeferredHolder<EntityType<?>, EntityType<Yasha>> YASHA = TYPES.register("yasha", () -> EntityType.Builder.<Yasha>of(Yasha::new, MobCategory.MISC)
         .sized(0.6F, 1.95F).eyeHeight(1.75F).clientTrackingRange(12).updateInterval(1).noSave().noSummon().fireImmune().build("yasha"));
 
+    private static final java.util.Map<DeferredHolder<EntityType<?>, ? extends EntityType<? extends net.minecraft.world.entity.LivingEntity>>, java.util.function.Supplier<net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder>> PROPS = new java.util.LinkedHashMap<>();
+
     private YashaInit() {}
 
+    /** 夜叉が持ち込む大道具（叩ける鐘など）の登録。道具のクラスの静的な欄から呼び、{@link #init} でそのクラスを起こす */
+    public static <T extends net.minecraft.world.entity.LivingEntity> DeferredHolder<EntityType<?>, EntityType<T>> prop(String id, java.util.function.Supplier<EntityType<T>> type, java.util.function.Supplier<net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder> attributes) {
+        DeferredHolder<EntityType<?>, EntityType<T>> h = TYPES.register(id, type);
+        PROPS.put(h, attributes);
+        return h;
+    }
+
     public static void init(IEventBus modBus, ModContainer container) {
+        dev.kiso.ninkai.entity.yasha.daishou.Tsurigane.init();
         TYPES.register(modBus);
         YashaRecord.TYPES.register(modBus);
         HatashijouItem.TYPES.register(modBus);
         YashaItems.init();
         container.registerConfig(ModConfig.Type.COMMON, YashaConfig.SPEC, "ninkai/yasha-common.toml");
-        modBus.addListener(EntityAttributeCreationEvent.class, e -> e.put(YASHA.get(), Yasha.attributes().build()));
+        modBus.addListener(EntityAttributeCreationEvent.class, e -> {
+            e.put(YASHA.get(), Yasha.attributes().build());
+            PROPS.forEach((h, a) -> e.put(h.get(), a.get().build()));
+        });
         modBus.addListener(RegisterPayloadHandlersEvent.class, YashaNet::register);
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(RegisterCommandsEvent.class, YashaCommands::register);

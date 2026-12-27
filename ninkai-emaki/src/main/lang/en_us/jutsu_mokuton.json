@@ -19,6 +19,12 @@
   "jutsu.ninkai.mokuton.jujishi_aoarashi.yomi": "Timber Lion Dance",
   "jutsu.ninkai.mokuton.daijukai": "Four Seasons of the Boundless Forest",
   "jutsu.ninkai.mokuton.daijukai.yomi": "Four Seasons of the Boundless Forest",
+  "jutsu.ninkai.mokuton.gojuunotou.yomi": "Pagoda and the Heart Pillar",
+  "jutsu.ninkai.mokuton.gojuunotou.desc": "A timber pagoda assembles itself around the foe, and at the last its heart pillar falls.",
+  "jutsu.ninkai.mokuton.takageta.yomi": "Towering Geta",
+  "jutsu.ninkai.mokuton.takageta.desc": "The teeth of your geta shoot up tall. Leap high and stamp down hard.",
   "jutsu.ninkai.mokuton.mokujin.semai": "There is no room here for the guardian to rise",
-  "entity.ninkai.mokuzou": "Hatchet-Carved Guardian"
+  "entity.ninkai.mokuzou": "Hatchet-Carved Guardian",
+  "jutsu.ninkai.mokuton.takageta.notteiru": "You cannot wear the tall geta while riding.",
+  "jutsu.ninkai.mokuton.takageta.hikui": "The ceiling is too low for the teeth to grow."
 }

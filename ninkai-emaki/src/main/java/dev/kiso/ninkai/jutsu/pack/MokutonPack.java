@@ -16,6 +16,7 @@ import dev.kiso.ninkai.jutsu.pack.mokuton.Mokujin;
 import dev.kiso.ninkai.jutsu.pack.mokuton.NemuTobari;
 import dev.kiso.ninkai.jutsu.pack.mokuton.OukaKekkai;
 import dev.kiso.ninkai.jutsu.pack.mokuton.ShushiBakudan;
+import dev.kiso.ninkai.jutsu.pack.mokuton.Takageta;
 import dev.kiso.ninkai.jutsu.pack.mokuton.TakeSao;
 import dev.kiso.ninkai.jutsu.pack.mokuton.Tsurushibari;
 import net.neoforged.bus.api.IEventBus;
@@ -58,6 +59,9 @@ public final class MokutonPack {
 
     public static final DeferredHolder<Jutsu, Gojuunotou> GOJUUNOTOU = NkJutsu.register(S, "gojuunotou",
         () -> new Gojuunotou(Jutsu.props(S, JutsuRank.A, UMA, USHI, UMA, TATSU, MI).chakra(58).cooldown(480).pose("cast_seal_hold").ai(5, 26)));
+
+    public static final DeferredHolder<Jutsu, Takageta> TAKAGETA = NkJutsu.register(S, "takageta",
+        () -> new Takageta(Jutsu.props(S, JutsuRank.D, UMA, MI).chakra(12).toggle(5).cooldown(40).pose("cast_raise").ai(0, 6)));
 
     private MokutonPack() {}
 

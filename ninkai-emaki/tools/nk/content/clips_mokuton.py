@@ -531,7 +531,100 @@ def gojuunotou():
     return c
 
 
-ALL = [ichinen, shishimai, tsuruhiki, jusou, tanemaki, horidashi, kodama_yobi, chikurinsou, nemu_tobari, ouka_kekkai, gojuunotou]
+# ---------------------------------------------------------------- 高下駄
+TATSU = dict(BASE, hips=(0, 0, 0), hips_pos=(0, -.9, 0), torso=(2, 0, 0), chest=(5, 0, 0), look=(-6, 0, 0), foot_r=(2.7, 0, .6, 0, 12), foot_l=(-2.7, 0, -.4, 0, 12), knee_r=8, knee_l=8,
+             aim_r=(-.62, -.44, -1), forearm_r=(88, 0, 0), elbow_r=20, aim_l=(.50, -.30, -1), forearm_l=(92, 0, 0), elbow_l=-20)
+YOKO_R, YOKO_L = ((9.4, -9.0, -10.4), (13.4, -15.4, -3), 40), ((9.4, -9.0, -10.4), (13.4, -15.4, -3), 40)
+
+
+def takageta():
+    """高下駄をはく: 右足、左足と踏んで木を鳴らし(2・5)、伸び上がる歯に乗って腕を組む"""
+    c = cast('takageta', 15, fade=(1, 4), air=True)
+    c.key(0, BASE, hips_pos=(0, -1.4, 0), foot_r=(3.0, 4.6, -2.4, -14, 14), foot_l=(-2.8, 0, .6, 0, 12), chest=(4, -8, -4), aim_r=(.55, .50, -.72), forearm_r=(66, 0, 0), aim_l=(-.80, -.42, -.40), forearm_l=(44, 0, 0))
+    c.key(2, BASE, hips_pos=(0, -3.6, -.3), hips=(-6, 0, 0), chest=(-8, 6, 3), look=(8, 0, 0), foot_r=(3.0, 0, -1.6, 0, 14), foot_l=(-2.8, 1.0, 1.0, 0, 12), aim_r=(.60, -.70, -.50), forearm_r=(40, 0, 0), aim_l=(-.70, .20, -.60), forearm_l=(60, 0, 0), ease='in_quad')
+    c.key(3.6, BASE, hips_pos=(0, -1.2, 0), chest=(4, 8, 4), foot_l=(-3.0, 4.6, -2.4, -14, 14), foot_r=(2.8, 0, -.6, 0, 12), aim_l=(-.55, .50, -.72), forearm_l=(66, 0, 0), aim_r=(.80, -.42, -.40), forearm_r=(44, 0, 0), ease='out_quad')
+    c.key(5.4, BASE, hips_pos=(0, -4.0, -.3), hips=(-6, 0, 0), chest=(-10, -4, -3), look=(10, 0, 0), foot_l=(-3.0, 0, -1.2, 0, 14), foot_r=(2.8, 0, .4, 0, 12), aim_l=(-.70, -.70, -.46), forearm_l=(40, 0, 0), aim_r=(.70, -.70, -.46), forearm_r=(40, 0, 0), ease='in_quad')
+    c.key(9, TATSU, hips_pos=(0, -.1, 0), chest=(9, 0, 0), look=(4, 0, 0), aim_r=(.62, .30, -.80), aim_l=(-.62, .30, -.80), forearm_r=(50, 0, 0), forearm_l=(50, 0, 0), ease='out_cubic')
+    c.key(13, TATSU, hips_pos=(0, -1.5, 0), ease='inout_sine')
+    c.key(15, TATSU, ease='out_quad')
+    for s in 'rl':
+        fp(c, s, (0, (7.4, -4.0, -11.6) if s == 'r' else (9.0, -10.0, -10.6), (12.8, -11, -4), 50), (2, (8.0, -9.6, -11.2) if s == 'r' else (8.0, -5.0, -11.4), (13, -15, -4), 40, 'in_quad'),
+           (3.6, (9.0, -10.0, -10.6) if s == 'r' else (7.4, -4.0, -11.6), (12.8, -11, -4), 50, 'out_quad'), (5.4, (8.4, -10.4, -11), (13, -16, -4), 34, 'in_quad'), (9, (9.8, -6.4, -10.8), (13.6, -13, -3.4), 30, 'out_cubic'), (15, *YOKO_R, 'inout_sine'))
+    c.cam(rot=[[0, 0, 0, 0], [2, -1.2, 0, -.5, 'in_quad'], [3.6, 0, 0, 0, 'out_quad'], [5.4, -1.4, 0, .5, 'in_quad'], [9, .8, 0, 0, 'out_quad'], [15, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [15, 0, 0, 0]])
+    return c
+
+
+def takageta_tatsu():
+    """高みに立つ: 腕を組み、歯の上でゆっくり釣り合いを取る"""
+    c = Clip('player/takageta_tatsu', 52, 'loop', mask='full', fade=(4, 4), air=True)
+    c.key(0, TATSU)
+    c.key(13, TATSU, hips_pos=(.5, -1.2, .2), hips=(0, 3, -1.6), torso=(3, 0, 1.2), chest=(6, 2, 2.4), look=(-6, 4, -1), ease='inout_sine')
+    c.key(26, TATSU, hips_pos=(0, -.6, -.2), hips=(1, 0, 0), chest=(8, 0, 0), look=(-8, 0, 0), ease='inout_sine')
+    c.key(39, TATSU, hips_pos=(-.5, -1.2, .1), hips=(0, -3, 1.6), torso=(3, 0, -1.2), chest=(5, -2, -2.4), look=(-6, -5, 1), ease='inout_sine')
+    c.key(52, TATSU, ease='inout_sine')
+    fp(c, 'r', (0, *YOKO_R), (26, (9.6, -8.4, -10.4), (13.5, -15, -3), 42, 'inout_sine'), (52, *YOKO_R, 'inout_sine'))
+    fp(c, 'l', (0, *YOKO_L), (26, (9.6, -8.4, -10.4), (13.5, -15, -3), 42, 'inout_sine'), (52, *YOKO_L, 'inout_sine'))
+    return c
+
+
+def takageta_aruku():
+    """高下駄の大股: 膝を高く抜いて、歯を真下へ置く。一歩 8 tick。腕は綱渡りのように横で釣り合う"""
+    c = Clip('player/takageta_aruku', 16, 'loop', mask='full', fade=(3, 4), air=True)
+    def fumi(s, **k):
+        """s=1: 右足が前で着いた瞬間"""
+        d = dict(BASE, hips=(-3, -9 * s, 0), hips_pos=(.6 * s, -2.0, 0), torso=(-2, 4 * s, 0), chest=(3, 13 * s, -3 * s), look=(4, -6 * s, 0), knee_r=6, knee_l=6)
+        d['foot_r'] = (2.5, 0, -4.6 if s > 0 else 4.4, 4 if s > 0 else -12, 8)
+        d['foot_l'] = (-2.5, 0, 4.4 if s > 0 else -4.6, -12 if s > 0 else 4, 8)
+        d['aim_r'] = (.86, -.42 + (.0 if s > 0 else .24), .34 if s > 0 else -.60)
+        d['aim_l'] = (-.86, -.42 + (.24 if s > 0 else .0), -.60 if s > 0 else .34)
+        d['forearm_r'] = (26 if s > 0 else 48, 0, 0)
+        d['forearm_l'] = (48 if s > 0 else 26, 0, 0)
+        d.update(k)
+        return d
+    def koe(s):
+        """s=1: 右足で立ち、左の膝を高く抜く"""
+        d = dict(BASE, hips=(0, 0, -2 * s), hips_pos=(1.0 * s, -.3, 0), torso=(0, 0, 2 * s), chest=(4, 0, 3 * s), look=(2, 0, 0), aim_r=(.95, -.30, -.10), aim_l=(-.95, -.30, -.10), forearm_r=(34, 0, 0), forearm_l=(34, 0, 0), knee_r=8, knee_l=8)
+        d['foot_r'] = (2.2, 0, 0, 0, 8) if s > 0 else (2.7, 5.4, -2.2, 10, 8)
+        d['foot_l'] = (-2.7, 5.4, -2.2, 10, 8) if s > 0 else (-2.2, 0, 0, 0, 8)
+        return d
+    c.key(0, fumi(1))
+    c.key(4, koe(1), ease='inout_sine')
+    c.key(8, fumi(-1), ease='inout_sine')
+    c.key(12, koe(-1), ease='inout_sine')
+    c.key(16, fumi(1), ease='inout_sine')
+    for s, p in (('r', 1), ('l', -1)):
+        fp(c, s, (0, (9.8, -9.6 + .7 * p, -9.8), (13.8, -15.6, -2.6), 30), (8, (9.8, -9.6 - .7 * p, -10.8), (13.6, -15.8, -3.4), 36, 'inout_sine'), (16, (9.8, -9.6 + .7 * p, -9.8), (13.8, -15.6, -2.6), 30, 'inout_sine'))
+    return c
+
+
+def takageta_tobu():
+    """跳ぶ: しなった歯に弾かれて伸び上がり、膝を抱え、頂で両腕を広げて足裏を敵へ向ける"""
+    c = Clip('player/takageta_tobu', 22, 'hold', mask='full', fade=(1.5, 4), air=True)
+    c.key(0, BASE, hips=(-6, 0, 0), hips_pos=(0, -2.6, 0), chest=(-8, 0, 0), look=(16, 0, 0), foot_r=(2.8, 0, .8, 0, 12), foot_l=(-2.8, 0, -.6, 0, 12), aim_r=(.55, -.80, .50), forearm_r=(20, 0, 0), aim_l=(-.55, -.80, .50), forearm_l=(20, 0, 0))
+    c.key(3, BASE, hips=(6, 0, 0), hips_pos=(0, .6, 0), torso=(6, 0, 0), chest=(14, 0, 0), look=(16, 0, 0), foot_r=(2.4, -1.0, 1.0, -34, 8), foot_l=(-2.4, -1.0, 1.4, -34, 8), aim_r=(.42, 1.1, -.40), forearm_r=(18, 0, 0), aim_l=(-.42, 1.1, -.40), forearm_l=(18, 0, 0), ease='out_expo')
+    c.key(10, BASE, hips=(-14, 0, 0), hips_pos=(0, .8, 0), torso=(-10, 0, 0), chest=(-8, 0, 0), look=(2, 0, 0), foot_r=(3.0, 6.0, -3.0, 12, 14), foot_l=(-3.0, 4.6, -1.4, 6, 14), aim_r=(1, .30, -.10), forearm_r=(26, 0, 0), aim_l=(-1, .30, -.10), forearm_l=(26, 0, 0), ease='inout_sine')
+    c.key(18, BASE, hips=(-8, 0, 0), hips_pos=(0, .2, 0), torso=(-8, 0, 0), chest=(-14, 0, 0), look=(-14, 0, 0), foot_r=(3.0, .6, -1.6, 0, 16), foot_l=(-3.0, .6, -1.0, 0, 16), aim_r=(.90, .72, .20), forearm_r=(30, 0, 0), aim_l=(-.90, .72, .20), forearm_l=(30, 0, 0), ease='inout_sine')
+    c.key(22, BASE, hips=(-8, 0, 0), hips_pos=(0, .2, 0), torso=(-8, 0, 0), chest=(-15, 0, 0), look=(-16, 0, 0), foot_r=(3.0, .4, -1.6, 0, 16), foot_l=(-3.0, .4, -1.0, 0, 16), aim_r=(.90, .80, .24), forearm_r=(28, 0, 0), aim_l=(-.90, .80, .24), forearm_l=(28, 0, 0), ease='inout_sine')
+    for s in 'rl':
+        fp(c, s, (0, (9.6, -11.0, -9.4), (13.6, -16.6, -2.6), 30), (3, (6.8, -1.6, -11.6), (12.4, -9, -4), 60, 'out_expo'), (10, (11.6, -5.6, -9.8), (15.2, -12.6, -3), 10, 'inout_sine'), (18, (11.2, -2.6, -9.6), (15, -10, -3), 16, 'inout_sine'), (22, (11.2, -2.2, -9.6), (15, -9.8, -3), 16, 'inout_sine'))
+    return c
+
+
+def takageta_fumu():
+    """踏み鳴らす: 両足をそろえて踏み下ろし、深く沈んで両の掌を地へ押さえ、ばねのように立ち直る"""
+    c = Clip('player/takageta_fumu', 15, 'once', mask='full', fade=(.8, 4), air=True)
+    c.key(0, BASE, hips=(-14, 0, 0), hips_pos=(0, -4.6, 0), torso=(-12, 0, 0), chest=(-16, 0, 0), look=(2, 0, 0), foot_r=(4.0, 0, .2, 0, 24), foot_l=(-4.0, 0, .2, 0, 24), knee_r=26, knee_l=26, aim_r=(.60, .10, -.70), forearm_r=(30, 0, 0), aim_l=(-.60, .10, -.70), forearm_l=(30, 0, 0))
+    c.key(1.6, BASE, hips=(-20, 0, 0), hips_pos=(0, -7.2, .2), torso=(-16, 0, 0), chest=(-20, 0, 0), look=(8, 0, 0), foot_r=(4.2, 0, .2, 0, 28), foot_l=(-4.2, 0, .2, 0, 28), knee_r=34, knee_l=34, aim_r=(.52, -.86, -.62), forearm_r=(6, 0, 0), aim_l=(-.52, -.86, -.62), forearm_l=(6, 0, 0), ease='out_quad')
+    c.key(6, BASE, hips=(-17, 0, 0), hips_pos=(0, -6.4, .2), torso=(-14, 0, 0), chest=(-17, 0, 0), look=(6, 0, 0), foot_r=(4.2, 0, .2, 0, 28), foot_l=(-4.2, 0, .2, 0, 28), knee_r=32, knee_l=32, aim_r=(.56, -.80, -.62), forearm_r=(8, 0, 0), aim_l=(-.56, -.80, -.62), forearm_l=(8, 0, 0), ease='inout_sine')
+    c.key(10.5, TATSU, hips_pos=(0, .1, 0), aim_r=(.60, -.30, -.70), aim_l=(-.60, -.30, -.70), forearm_r=(50, 0, 0), forearm_l=(50, 0, 0), ease='inout_sine')
+    c.key(15, TATSU, ease='inout_sine')
+    for s in 'rl':
+        fp(c, s, (0, (9.6, -6.0, -11.2), (13.8, -13, -4), 20), (1.6, (7.2, -10.2, -12.6), (12.6, -14.8, -5), 10, 'out_quad'), (6, (7.4, -9.6, -12.4), (12.6, -14.6, -5), 12, 'inout_sine'), (15, *YOKO_R, 'inout_sine'))
+    c.cam(rot=[[0, 0, 0, 0], [1.4, -2.4, 0, 0, 'out_quad'], [8, .6, 0, 0, 'inout_sine'], [15, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [1.6, 0, -2.0, 0, 'out_quad'], [9, 0, .3, 0, 'inout_sine'], [15, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+ALL = [ichinen, shishimai, tsuruhiki, jusou, tanemaki, horidashi, kodama_yobi, chikurinsou, nemu_tobari, ouka_kekkai, gojuunotou, takageta, takageta_tatsu, takageta_aruku, takageta_tobu, takageta_fumu]
 
 
 def clips():

@@ -1019,7 +1019,50 @@ def tou_shinbashira_clips():
     return [c]
 
 
-MONO = {'jujishi': (jujishi, jujishi_clips), 'jujishi_ashi': (jujishi_ashi, ashi_clips), 'mokuzou': (mokuzou, mokuzou_clips), 'kodama': (kodama, kodama_clips), 'tou_men': (tou_men, tou_men_clips), 'tou_hanabira': (tou_hanabira, lambda: []), 'tou_shinbashira': (tou_shinbashira, tou_shinbashira_clips)}
+# ---------------------------------------------------------------- 高下駄
+KIRI = (0x6A4426, 0xD8AC74, 0xFFEFC8)     # 桐の白木
+
+
+@layer
+def masame(c, r=KIRI, tone=.56, axis='v', seed=0, yake=0.0):
+    """柾目: まっすぐで細い木目。yake=下の端の焼き印の濃さ"""
+    a, b = (c.V * c.hpx, c.U * c.wpx) if axis == 'v' else (c.U * c.wpx, c.V * c.hpx)
+    c.base(r, tone)
+    n = noise(np.stack([b * .9, a * .05, a * 0 + seed], -1), 1, c.seed_mat + seed)
+    c.tone += (np.abs((n * 5) % 1 - .5) - .25) * .42
+    if yake:
+        c.tone -= yake * smoothstep(.55, 1, c.V)
+    c.edge = 1.0
+
+
+def takageta():
+    """一本歯の下駄の台と鼻緒。原点=足の裏の真ん中（台の上の面）、前は -Z。歯は別の模型"""
+    m = Model('jutsu/takageta', density=2, seed=96, max_size=128)
+    b = m.bone('root', None, (0, 0, 0))
+    ki = masame(axis='u')
+    b.taper((-2.9, -1.7, -5.6), (2.9, 0, 4.6), masame(axis='v', tone=.60), top=(1, 1), bottom=(.84, .84))
+    b.taper((-2.4, -3.0, -1.5), (2.4, -1.5, 1.5), ki, top=(1, 1), bottom=(1.06, 1.1))
+    O = urushi(SHU, .56, 2, 0, .6)
+    for s in (1, -1):
+        b.tube([(0, .0, -3.4), (s * 1.3, 1.5, -2.2), (s * 2.6, 1.5, .2), (s * 2.6, -.2, 2.2)], .52, O, segs=5, n=6)
+    b.cbox((0, .5, -3.5), (.9, 1.5, .9), P.flat(KURO, .5))
+    # 台の横に漆の一筋
+    for s in (1, -1):
+        b.cbox((s * 2.78, -.9, -.5), (.30, .5, 8.6), P.flat(SHU, .55))
+    return m
+
+
+def takageta_ha():
+    """入れ子の歯の一節。原点=上の端、下へ 9px。継ぎ目に朱の帯。下駄の下にも、地から起きる輪にも使う"""
+    m = Model('jutsu/takageta_ha', density=2, seed=97, max_size=128)
+    b = m.bone('root', None, (0, 0, 0))
+    b.taper((-2.5, -9, -1.25), (2.5, 0, 1.25), masame(axis='v', tone=.54, yake=.16), top=(.96, .92), bottom=(1.04, 1.06))
+    b.box((-2.75, -8.9, -1.5), (2.75, -7.5, 1.5), P.flat(SHU, .54) + P.line(y=-8.2))
+    b.box((-2.62, -1.0, -1.38), (2.62, -.4, 1.38), P.flat(KURO, .5))
+    return m
+
+
+MONO = {'takageta': (takageta, lambda: []), 'takageta_ha': (takageta_ha, lambda: []), 'jujishi': (jujishi, jujishi_clips), 'jujishi_ashi': (jujishi_ashi, ashi_clips), 'mokuzou': (mokuzou, mokuzou_clips), 'kodama': (kodama, kodama_clips), 'tou_men': (tou_men, tou_men_clips), 'tou_hanabira': (tou_hanabira, lambda: []), 'tou_shinbashira': (tou_shinbashira, tou_shinbashira_clips)}
 
 
 def view(name, out, quick=False):

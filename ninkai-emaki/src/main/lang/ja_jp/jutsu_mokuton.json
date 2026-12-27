@@ -30,5 +30,7 @@
   "jutsu.ninkai.mokuton.daijukai.yomi": "しき・だいじゅかい",
   "jutsu.ninkai.mokuton.daijukai.desc": "一粒の種に千年を生きさせる。春に眠り、夏に囚われ、秋に斬られ、冬に枯れる。",
   "jutsu.ninkai.mokuton.mokujin.semai": "ここには、木像の立てる広さがない",
-  "entity.ninkai.mokuzou": "鉈彫りの木人"
+  "entity.ninkai.mokuzou": "鉈彫りの木人",
+  "jutsu.ninkai.mokuton.takageta.notteiru": "乗っていては、高下駄を履けない。",
+  "jutsu.ninkai.mokuton.takageta.hikui": "天井が低くて、歯を伸ばせない。"
 }

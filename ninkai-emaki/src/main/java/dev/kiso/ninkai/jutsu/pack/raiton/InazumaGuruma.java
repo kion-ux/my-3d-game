@@ -30,6 +30,8 @@ import net.minecraft.world.phys.Vec3;
 public final class InazumaGuruma extends Jutsu {
     /** 踏み切り / 車輪になる / 走る長さ / 乗り上げて削る長さ / 跳ねてから落ち始めるまで / 踵が着くまで */
     public static final int TOBU = 2, MARU = 6, HASHIRU = 26, NORU = 9, OCHIRU = 9, KAKATO = 13;
+    /** 宙に居る間、余分に回っていられる長さ */
+    private static final int ROGUE = 22;
     /** fxParam: 走る / 削る / 弾け飛ぶ */
     public static final int RUN = 0, KEZURU = 1, HAJIKE = 2;
     private static final ResourceLocation STEP = ResourceLocation.fromNamespaceAndPath(Ninkai.MOD_ID, "inazuma_guruma");
@@ -59,16 +61,16 @@ public final class InazumaGuruma extends Jutsu {
         AttributeInstance step = me.getAttribute(Attributes.STEP_HEIGHT);
         if (step != null) {
             step.addOrUpdateTransientModifier(new AttributeModifier(STEP, 0.65, AttributeModifier.Operation.ADD_VALUE));
-            ctx.detached(MARU + HASHIRU + NORU + 4, 1, 1, i -> step.removeModifier(STEP));
+            ctx.detached(MARU + HASHIRU + ROGUE + NORU + 4, 1, 1, i -> step.removeModifier(STEP));
         }
         ctx.sound("raiton.inazuma_guruma.tobu", 1.1F, 1F);
         ctx.later(TOBU, () -> Mobility.launch(me, w.dir.scale(0.42).add(0, 0.46, 0), 60));
         ctx.later(MARU, () -> {
             w.dir = ctx.forward();
             w.last = me.position();
-            w.e = JutsuZone.make(ctx, "raiton/inazuma_guruma/wa").cylinder(1.2F, 2).attach(me).filter(t -> false).life(HASHIRU + NORU + 10).fade(2).onEnd(z -> NkAnim.stop(me, "jutsu_inazuma_guruma_mawaru")).place();
+            w.e = JutsuZone.make(ctx, "raiton/inazuma_guruma/wa").cylinder(1.2F, 2).attach(me).filter(t -> false).life(HASHIRU + ROGUE + NORU + 10).fade(2).onEnd(z -> NkAnim.stop(me, "jutsu_inazuma_guruma_mawaru")).place();
             ctx.anim("jutsu_inazuma_guruma_mawaru");
-            ctx.every(HASHIRU + NORU + 2, i -> susumu(ctx, w));
+            ctx.every(HASHIRU + ROGUE + NORU + 2, i -> susumu(ctx, w));
         });
     }
 
@@ -80,7 +82,8 @@ public final class InazumaGuruma extends Jutsu {
             kezuru(ctx, w);
             return;
         }
-        if (w.t++ >= HASHIRU) {
+        // 時間が来ても、崖や屋根から飛び出している間は、地面が近づくまで回り続ける
+        if (w.t++ >= HASHIRU && (w.t > HASHIRU + ROGUE || chikai(ctx, now))) {
             haneru(ctx, w);
             return;
         }
@@ -113,6 +116,10 @@ public final class InazumaGuruma extends Jutsu {
             kezuru(ctx, w);
             return;
         }
+    }
+
+    private static boolean chikai(JutsuContext ctx, Vec3 p) {
+        return ctx.level.clip(new ClipContext(p.add(0, 0.3, 0), p.add(0, -2.6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, ctx.caster)).getType() == HitResult.Type.BLOCK;
     }
 
     /** 乗り上げて、歯で削る。車輪は相手の胸の高さで空転する */

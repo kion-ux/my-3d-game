@@ -81,7 +81,7 @@ public final class TenshouTatsumaki extends Jutsu {
         }
         if (stands) for (ItemEntity i : z.level().getEntitiesOfClass(ItemEntity.class, new AABB(c, c).inflate(MAKU, 1, MAKU).expandTowards(0, 14, 0))) spin(i, c, 0.6, 5, 7);
         if (stands && t % 8 == 0) Terrain.by(ctx).clearPlants(c, 11);
-        if (stands && t % 26 == 0 && t < KUZURE - 20) Terrain.by(ctx).strength(1.2F).debris(9, 0.7F).crater(c, 3.4, 1.1);
+        if (stands && t % 26 == 0 && t < KUZURE - 20) Terrain.by(ctx).strength(1.2F).debris(9, 0.7F).noRim().crater(c, 3.4, 1.1);
         // 立ち上がりの場面が済んだら、術者の見る方へ歩く
         if (t > ARUKU && t % 4 == 0) {
             LivingEntity o = z.owner();

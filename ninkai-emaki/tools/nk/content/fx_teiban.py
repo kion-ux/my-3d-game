@@ -905,6 +905,138 @@ def tori_ugoki():
     return [a]
 
 
+# ================================================================ 瞳術・走馬灯
+SHUURUSHI = (0x3A0C0A, 0xA02A1A, 0xE8785A)
+KOKUSITU = (0x0C0A10, 0x2A2430, 0x7A7088)
+TOMOSIBI = (0xB87838, 0xF2C878, 0xFFF4D4)
+TOUROU_A, TOUROU_V = 17.0, 19.63                         # 辺までと角までの半径。描く時は2倍（8px=1ブロック）
+
+
+@layer
+def hiami(c, seed=0):
+    """灯籠の紙: 真ん中が灯で明るく、桟ぎわと下が沈む。漉きの筋と、麻の繊維"""
+    u, v = c.U * 2 - 1, c.V * 2 - 1
+    c.base(TOMOSIBI, .60)
+    c.tone += .26 * (1 - np.clip(np.hypot(u * .9, (v - .1) * .85), 0, 1)) - .12 * np.clip(np.abs(u) - .78, 0, 1) / .22
+    c.tone += (c.n3(1.1, seed, 2) - .5) * .12 - .05 * ((c.t * 1.1) % 1 < .16)
+    c.edge = 0
+
+
+def _tourou(kami):
+    """走馬灯。骨組みと紙は骨が同じ別の模型（紙だけ破るため）。原点は足もとの真ん中。六枚の戸は上の框で蝶番になり、外へ跳ね上がる"""
+    m = Model('jutsu/soumatou_kami' if kami else 'jutsu/soumatou', density=3 if kami else 2.6, seed=83, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    yane = m.bone('yane', 'root', (0, 29.5, 0))
+    hane = m.bone('hane', 'yane', (0, 27.6, 0))
+    A, X = TOUROU_A, TOUROU_A * math.tan(math.pi / 6)
+    shu, kuro, kin = lacquer(SHUURUSHI, tone=.50), lacquer(KOKUSITU, tone=.40), gold(tone=.55)
+    for i in range(6):
+        men = m.bone(f'men{i}', 'root', (0, 0, 0), rot=(0, i * 60, 0))
+        to = m.bone(f'to{i}', f'men{i}', (0, 27.6, -A))
+        if i and kami:
+            for e in list(m[f'to{i % 2}'].elems) if i > 1 else ():
+                m.copy_elem(e, f'to{i}')
+            if i > 1:
+                continue
+        if kami:
+            W = X - 1.5
+            to.surface([[(W * u, y, -A) for u in (1, .5, 0, -.5, -1)] for y in (22.6, 18, 13.5, 9, 4.8)], hiami(seed=i), two_sided=True, smooth=False, name='kami')
+            to.surface([[(W * u, y, -A) for u in (1, 0, -1)] for y in (26.8, 23.4)], hiami(seed=i + 9), two_sided=True, smooth=False, name='ranma')
+            continue
+        kado = m.bone(f'kado{i}', 'root', (0, 0, 0), rot=(0, i * 60 + 30, 0))
+        yo = m.bone(f'yo{i}', 'yane', (0, 29.5, 0), rot=(0, i * 60, 0))
+        yk = m.bone(f'yk{i}', 'yane', (0, 29.5, 0), rot=(0, i * 60 + 30, 0))
+        f = m.chain(f'fusa{i}', f'yk{i}', [(0, 32.0, -27.6), (0, 28.6, -27.6), (0, 23.4, -27.6)], dyn='tassel')
+        if i:                                              # 六つとも同じ絵を分け合う
+            for n in ('men', 'to', 'kado', 'yo', 'yk'):
+                for e in m[f'{n}0'].elems:
+                    m.copy_elem(e, f'{n}{i}')
+            for k in (1, 2):
+                for e in m[f'fusa0_{k}'].elems:
+                    m.copy_elem(e, f'fusa{i}_{k}')
+            continue
+        # 角の柱と、上下の輪
+        kado.box((-.95, .2, -TOUROU_V - .5), (.95, 29.6, -TOUROU_V + 1.3), shu, name='hashira')
+        for y in (.2, 26.6):
+            kado.box((-1.2, y, -TOUROU_V - .8), (1.2, y + 2.0, -TOUROU_V + 1.5), kin, occlude=False, name='kana')
+        kado.taper((-1.3, -1.0, -TOUROU_V - 1.8), (1.3, .6, -TOUROU_V + 1.6), kuro, top=(.8, .7), name='ashi')
+        men.box((-X, .6, -A - .8), (X, 3.0, -A + .8), kuro, name='daiwa')
+        men.box((-X, 1.4, -A - 1.0), (X, 2.1, -A + 1.0), shu, name='daiwa_shu')
+        men.box((-X, 28, -A - .8), (X, 29.6, -A + .8), kuro, occlude=False, name='uwawa')
+        # 戸: 框と、上の欄間の組子、下の腰板
+        for x in (-1, 1):
+            to.box((min(x * (X - 1.0), x * (X - 2.1)), 3.1, -A - .55), (max(x * (X - 1.0), x * (X - 2.1)), 27.8, -A + .55), shu, name='tate')
+        for y, h in ((3.1, 1.7), (22.5, 1.0), (26.7, 1.1)):
+            to.box((-X + 1.0, y, -A - .55), (X - 1.0, y + h, -A + .55), shu, name='yoko')
+        for k in range(5):                                 # 欄間: 山形の組子（時を刻む針の形）
+            x = (k - 2) * 2.9
+            for q in (-1, 1):
+                to.box((x - .2, 23.3, -A - .3), (x + .2, 27.0, -A + .3), kuro, rot=(0, 0, q * 22), name='kumiko')
+        to.cbox((0, 3.9, -A - .62), (2.6, .9, .3), kin, name='tehiki')
+        # 屋根: 反りのある六面。軒先ほど跳ねる
+        g = []
+        for a in np.linspace(0, 1, 6):
+            R = 3.0 + 21.6 * a
+            row = []
+            for t in np.linspace(1, -1, 7):
+                row.append((R * math.tan(math.pi / 6) * t, 29.9 + 12.6 * (1 - a) ** 1.75 + 2.8 * a ** 3 * abs(t) ** 3, -R))
+            g.append(row)
+        yo.surface(g, lacquer(KOKUSITU, tone=.46), two_sided=True, name='yane')
+        yo.surface([[(x, y + .1, z - .1) for x, y, z in g[-1]], [(x * .985, y - 1.3, z + .3) for x, y, z in g[-1]]], shu, two_sided=True, smooth=False, name='noki')
+        P = [(0, 30.2 + 12.6 * (1 - a) ** 1.75 + 2.8 * a ** 3, -(3.0 + 21.6 * a) / math.cos(math.pi / 6)) for a in np.linspace(0, 1, 6)]
+        yk.tube(P + [(0, 35.4, -30.4), (0, 37.0, -29.2), (0, 36.2, -28.0)], [.62, .62, .64, .66, .7, .8, .62, .45, .3], kin, segs=5, n=10, occlude=False, name='muna')
+        # 軒の隅から下がる房。先に小さな鈴
+        f[0].tube([(0, 32.2, -27.6), (0, 28.6, -27.6)], .22, rope(tone=.5), segs=4, n=1, occlude=False, name='himo')
+        f[0].lathe([(.1, 29.8), (.9, 29.6), (1.15, 28.6), (.8, 28.0), (0, 27.9)], kin, center=(0, 0, -27.6), segs=6, occlude=False, name='suzu')
+        for k in range(5):
+            a = k * 1.2566
+            f[1].petal((.35 * math.sin(a), 28.2, -27.6 + .35 * math.cos(a)), (.8 * math.sin(a), 22.8 + .5 * (k % 2), -27.6 + .8 * math.cos(a)), .55, cloth((0x141C3C, 0x34508A, 0x8AAED0), tone=.55), normal=(math.sin(a), 0, math.cos(a)), n=2, occlude=False, name='fusa')
+    if not kami:
+        yane.lathe([(.1, 45.8), (1.2, 44.6), (1.9, 43.2), (1.2, 42.0), (3.2, 41.8), (3.4, 40.9), (2.2, 40.6)], kin, segs=8, occlude=False, name='houju')
+        # 風車: 十二の刻。一枚おきに朱と生成り
+        hane.tube([(0, 41, 0), (0, 22.5, 0)], [.5, .34], kin, segs=6, n=1, occlude=False, name='jiku')
+        hane.lathe([(.4, 28.8), (2.4, 28.4), (2.6, 27.2), (.5, 26.8)], kuro, segs=8, occlude=False, name='koshiki')
+        for i in range(12):
+            a = math.radians(i * 30)
+            def P(R, q, y):
+                return (R * math.sin(a + q), y, -R * math.cos(a + q))
+            mat = paper((0x7A1A12, 0xC84430, 0xF4A080) if i % 2 else (0x9A8460, 0xEADCB8, 0xFFFAEA), tone=.56, seed=i)
+            hane.surface([[P(R, -.20, 28.6 - .02 * R), P(R, 0, 28.0), P(R, .20, 27.0 + .02 * R)] for R in (2.2, 7, 11.4, 14.6)], mat, two_sided=True, smooth=False, occlude=False, name='hane')
+            hane.tube([P(2.2, 0, 28.05), P(14.9, 0, 28.05)], .16, kuro, segs=4, n=1, occlude=False, name='hone')
+    return m
+
+
+def soumatou():
+    return _tourou(False)
+
+
+def soumatou_kami():
+    return _tourou(True)
+
+
+def soumatou_ugoki():
+    """開いた戸が順に下りて閉じる(0〜13)。終わりは内から押されて花のように開く。風車は逆へ回り続ける"""
+    out = []
+    for n in ('soumatou', 'soumatou_kami'):
+        a = Moves(f'{n}/tojiru', 16)
+        for i in range(6):
+            t = 2.0 + (0, 2, 4, 5, 3, 1)[i] * 1.1
+            for q, x, e in ((0, 96, 'linear'), (t, 100, 'out_sine'), (t + 3.4, -5, 'in_quad'), (t + 4.6, 4, 'out_sine'), (t + 5.8, 0, 'inout_sine')):
+                a.k(q, e, **{f'to{i}': (x, 0, 0)})
+        b = Moves(f'{n}/hiraku', 22)
+        for i in range(6):
+            t = (0, 2, 4, 5, 3, 1)[i] * .7
+            for q, x, e in ((0, 0, 'linear'), (t, -3, 'inout_sine'), (t + 3.2, 74, 'out_quad'), (t + 7, 60, 'inout_sine'), (t + 11, 66, 'inout_sine'), (22, 65, 'inout_sine')):
+                b.k(q, e, **{f'to{i}': (x, 0, 0)})
+        for q, y in ((0, 0), (2, 1.6), (6, 0), (8, .4), (10, 0)):
+            b.k(q, 'inout_sine', yane_pos=(0, y, 0))
+        c = Moves(f'{n}/mawaru', 48, 'loop')
+        for q in range(0, 49, 8):
+            c.k(q, 'linear', hane=(0, -360 * q / 48, 0))
+        out += [a, b] + ([c] if n == 'soumatou' else [])
+    return out
+
+
 def yakuhou():
     """薬包: 粉薬を五角に折りこんだ半紙。朱の印と、墨の「薬」の代わりの三本線。原点は真ん中、差し渡し 7px"""
     m = Model('jutsu/yakuhou', density=5, seed=81, max_size=128)
@@ -929,6 +1061,7 @@ BEASTS = {
     'tatami': (tatami, lambda: [], None, IRO), 'soroban_tama': (soroban_tama, lambda: [], None, IRO), 'soroban_waku': (soroban_waku, lambda: [], None, IRO), 'soroban_ore': (soroban_ore, lambda: [], None, IRO),
     'nemurineko': (nemurineko, nemurineko_ugoki, None, IRO),
     'kyuuri_uma': (kyuuri_uma, uma_ugoki, None, IRO), 'nasu_ushi': (nasu_ushi, ushi_ugoki, None, IRO), 'senzo': (senzo, senzo_ugoki, None, SENZO),
+    'soumatou': (soumatou, soumatou_ugoki, None, IRO), 'soumatou_kami': (soumatou_kami, lambda: [], None, IRO),
     'yakuhou': (yakuhou, lambda: [], None, IRO),
     'daidara_yosooi': (daidara_yosooi, lambda: [], None, IRO), 'daidara_ki': (daidara_ki, lambda: [], None, IRO), 'daidara_iwa': (daidara_iwa, lambda: [], None, IRO), 'daidara_tori': (daidara_tori, tori_ugoki, None, IRO),
     'kudagitsune': (kudagitsune, lambda: [], fuda_skins, KUDA), 'kudagitsune_o': (kudagitsune_o, lambda: [], None, KUDA),

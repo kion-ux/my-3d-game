@@ -79,6 +79,19 @@ final class Touba {
         out[2] = w;
     }
 
+    /** 崩れる時の大きな塊: 0..19=重ごとに 屋根の左右・軸の左右、20=相輪、21=基壇 */
+    static final int KATAMARI = 22;
+
+    static int katamari(float x, float y, float z) {
+        if (y < KIDAN - 0.05F) return 21;
+        if (y >= floor(KAI) - 0.5F) return 20;
+        int i = KAI - 1;
+        while (i > 0 && y < floor(i) - 0.35F) i--;
+        // 割れ目は重ごとに斜めの向きを変える
+        float a = 0.5F + i * 1.9F, side = x * Mth.cos(a) + z * Mth.sin(a) + 0.8F * Mth.sin(y * 1.7F + i);
+        return i * 4 + (y - floor(i) > WALL[i] + 0.1F ? 0 : 2) + (side > 0 ? 1 : 0);
+    }
+
     /** 正面の面の点を、k=0..3 の面へ回して置く */
     private static void side(int k, float[] p, int o) {
         float x = p[o], z = p[o + 2];

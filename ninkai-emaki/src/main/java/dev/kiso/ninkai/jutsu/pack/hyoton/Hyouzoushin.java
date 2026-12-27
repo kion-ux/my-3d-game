@@ -47,7 +47,7 @@ public final class Hyouzoushin extends Jutsu {
         ctx.fxOn("call").pos(z.at).dir(f).params(STAY).range(80).send();
         ctx.sound("hyoton.hyouzoushin.nokosu", 1.3F, 1F);
         Vec3 g = ctx.groundOr(z.at.add(0, 0.3, 0), 1, 4);
-        Terrain.by(ctx).spreadSpeed(0.9).lasting(150).debris(0, 0).surface(g.add(back.scale(3)), 3.4, (s, r) -> r.nextInt(4) == 0 ? null : Blocks.PACKED_ICE.defaultBlockState());
+        Terrain.by(ctx).spreadSpeed(0.9).lasting(150).debris(0, 0).surface(g.add(back.scale(3)), 3.4, (s, r) -> (r.nextInt(5) == 0 ? Blocks.PACKED_ICE : Blocks.SNOW_BLOCK).defaultBlockState());
         // 退く一瞬は、像が代わりに受ける
         Defense.add(me, "hyouzoushin", SLIDE + 5, (who, source, amount) -> {
             if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || z.broken) return amount;

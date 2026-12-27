@@ -59,7 +59,7 @@ final class HyouzoushinFx {
         Vector3f high = new Vector3f(0, 0, 0);
         Kata zou = mold(cap, 0.035F, high);
         float tall = Math.max(1.2F, high.y);
-        FxStyle skin = FxStyle.ghost(cap.texture).flow("koori", 0.42F).uvB(1.5F, 1.5F).ramp(Koori.ATSUI).heat(1.55F).glow(0.05F).bloom(0.25F).lit(0).soft(0).edgeSoft(0.12F).alpha(0.62F).refract().solid(true);
+        FxStyle skin = FxStyle.ghost(cap.texture).flow("koori", 0.42F).uvB(1.5F, 1.5F).ramp(Koori.ATSUI).heat(2.1F).glow(0.05F).bloom(0.25F).lit(0).soft(0).edgeSoft(0.12F).alpha(0.62F).refract().solid(true);
         FxStyle shell = Koori.usu().alpha(0.20F).fresnel(0.8F, 0.5F).bias(0.02F), ice = Koori.hada().alpha(0.60F), crack = FxStyle.strip().ramp(Koori.SHIMO).heat(1.4F).glow(0.7F).bloom(1).soft(0).bias(0.10F);
         // 足元から生えた霜柱と、肩・頭に積もった雪
         Kata base = new Kata().sheet(1.1F);
@@ -72,7 +72,7 @@ final class HyouzoushinFx {
         Kudake[] ware = new Kudake[2];
         FxPath path = new FxPath();
         Vec3 side = new Vec3(-f.z, 0, f.x);
-        Koori.hana(c, at, 2.6F, 0, 6, life);
+        Koori.hana(c, at, 1.7F, 0, 6, life);
         slide(c, e, at, f);
         c.draw(life + 70, (d, t, age) -> {
             Vec3 sun = new Vec3(0.35 + 0.25 * Mth.sin(age * 0.045F), 0.8, 0.4 * Mth.cos(age * 0.045F)).normalize();
@@ -86,8 +86,8 @@ final class HyouzoushinFx {
                 float in = CoreCurve.clamp(age / 5);
                 // 足元から頭へ、写し取られるように凍る
                 for (int o = 0; o < zou.n; o += 9) zou.v[o + 8] = 1 - CoreCurve.clamp((in * 1.35F - zou.v[o + 1] / tall) / 0.30F);
-                float hot = 1.55F + 0.9F * (float) Math.exp(-Math.max(0, age - 5) * 0.3) + (gone >= 0 ? 0.7F : 0);
-                Koori.facets(d.at(at), skin.heat(hot), zou, sun, 0.9F);
+                float hot = 2.1F + 0.9F * (float) Math.exp(-Math.max(0, age - 5) * 0.3) + (gone >= 0 ? 0.7F : 0);
+                Koori.facets(d.at(at), skin.heat(hot), zou, sun, 1.6F);
                 Koori.facets(d.at(at), shell, zou, sun, 2.2F);
                 d.at(at).face(f).scale(1, CoreCurve.back(age / 6), 1);
                 Koori.facets(d, ice, base, sun, 1.4F);
@@ -120,7 +120,7 @@ final class HyouzoushinFx {
                 ware[0].floor = ware[1].floor = 0;
             }
             float er = CoreCurve.clamp((gone - 26) / 20);
-            ware[0].draw(d.at(at), skin.heat(1.8F).erode(er), gone - 3, 1.2F, (float) sun.x, (float) sun.y, (float) sun.z, 2.6F);
+            ware[0].draw(d.at(at), skin.heat(2.3F).erode(er), gone - 3, 1.2F, (float) sun.x, (float) sun.y, (float) sun.z, 2.6F);
             ware[1].draw(d.at(at).face(f), ice.erode(er), gone - 3, 1, (float) sun.x, (float) sun.y, (float) sun.z, 2);
         });
         // 像から立つ冷気
@@ -129,7 +129,7 @@ final class HyouzoushinFx {
 
     /** 退く術者の足元: 二筋の霜の轍と、後ろへ巻く雪煙 */
     private static void slide(FxContext c, Entity e, Vec3 at, Vec3 f) {
-        FxStyle groove = FxStyle.sprite("shimo_hashiri").ramp(Koori.SHIMO).heat(1.05F).glow(0.12F).lit(0.3F);
+        FxStyle groove = FxStyle.sprite("shimo_hashiri").ramp(Koori.SHIMO).heat(0.72F).glow(0).lit(0.4F);
         float yaw = (float) Math.toDegrees(Math.atan2(f.x, f.z));
         c.every(Hyouzoushin.SLIDE + 1, i -> {
             Vec3 p = HakuginSekaiFx.ground(c, e.position(), 0.6, 3);

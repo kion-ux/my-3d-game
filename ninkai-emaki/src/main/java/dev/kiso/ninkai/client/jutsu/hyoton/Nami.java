@@ -18,8 +18,6 @@ final class Nami {
         {0.60F, 0.745F}, {0.44F, 0.77F}, {0.30F, 0.72F}, {0.19F, 0.60F}, {0.12F, 0.45F}, {0.09F, 0.30F}, {0.11F, 0.15F}, {0.17F, -0.06F}};
     private static final int TIP = 10;
     final Kata kata = new Kata(), yuki = new Kata();
-    /** 氷柱の始まり。ここから先の面は、凍ってから伸びる */
-    private final int hang;
     private final float[] rest, order, root;
     private final float width;
     private final int seed;
@@ -44,27 +42,22 @@ final class Nami {
                 kata.quad(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2], hot(j, i), hot(j + 1, i));
             }
         }
-        // 頂の雪と飛沫の爪: 飛び散りかけた形で凍った白
+        // 飛沫の爪: 飛び散りかけた形で凍った、鉤のように垂れる白い泡
         yuki.cell(384, 192, 128, 128, 512);
-        for (int i = 0; i < cols; i++) {
-            float s0 = i * 2F / cols - 1, s1 = (i + 1) * 2F / cols - 1;
-            for (int j = 7; j < 10; j++) {
-                if (j == 7 && Koori.hash(seed + i * 3) < 0.4F || j == 9 && Koori.hash(seed + i * 9) < 0.5F) continue;
-                at(s0, j, a);
-                at(s1, j, b);
-                at(s1, j + 1, c);
-                at(s0, j + 1, d);
-                float u = 0.016F, z = j == 9 ? 0.012F : 0;
-                yuki.paint(j == 9 ? 0.8F : 1, 1, 1).quad(a[0], a[1] + u, a[2] + z, b[0], b[1] + u, b[2] + z, c[0], c[1] + u * (j == 9 ? 0 : 1), c[2] + z, d[0], d[1] + u * (j == 9 ? 0 : 1), d[2] + z);
-            }
+        Vector3f p = new Vector3f(), q = new Vector3f();
+        for (int i = 0; i < cols * 5; i++) {
+            float s = Koori.hash(seed + i * 31) * 1.92F - 0.96F, h = Koori.hash(seed + i * 37), l = (0.030F + 0.085F * h * h) * edge(s);
+            at(s, 8 + (int) (Koori.hash(seed + i * 41) * 2.6F), a);
+            float x = 0.6F * l * (Koori.hash(seed + i * 47) - 0.5F), up = l * (0.55F - 0.7F * Koori.hash(seed + i * 43)), r = 0.006F + 0.12F * l;
+            Kata k = i % 3 == 0 ? kata : yuki;
+            k.shade = 1;
+            p.set(a[0], a[1] - 0.012F, a[2] - 0.025F);
+            q.set(a[0] + x, a[1] + up, a[2] + l * 0.75F);
+            k.paint(1, k == kata ? 2.1F : 1.05F, 1).toge(p, q, r, 4, 1, 0.55F, 0.4F, 0, seed + i);
+            p.set(q);
+            q.add(x, -l * 0.75F, l * 0.35F);
+            k.toge(p, q, r * 0.6F, 4, 1, 0, 0.4F, 0, seed + i * 3);
         }
-        for (int i = 0; i < cols * 2; i++) {
-            float s = Koori.hash(seed + i * 31) * 1.9F - 0.95F, l = (0.05F + 0.13F * Koori.hash(seed + i * 37)) * edge(s);
-            at(s, 8 + (int) (Koori.hash(seed + i * 41) * 2.4F), a);
-            kata.shade = 1;
-            kata.paint(1, 2.1F, 1).toge(new Vector3f(a[0], a[1] - 0.01F, a[2] - 0.02F), new Vector3f(a[0] + 0.05F * (Koori.hash(seed + i) - 0.5F), a[1] + l * (0.5F - Koori.hash(seed + i * 43)), a[2] + l), 0.016F + 0.09F * l, 4, 2, 0, 0.5F, 0, seed + i);
-        }
-        hang = kata.n;
         int ice = kata.n;
         // 氷柱の幕: 舌の先と裏側から垂れる。何本かは地に届いて柱になる
         float[] top = new float[turara];
@@ -103,7 +96,7 @@ final class Nami {
 
     private static float hot(int j, int i) {
         float y = CUT[j][1];
-        return 0.62F + 0.75F * y * y + (j == TIP || j == TIP - 1 ? 0.5F : 0) + (j > TIP ? 0.18F * (i % 2) : 0);
+        return 0.62F + 0.75F * y * y + (j >= 7 && j <= TIP ? 0.28F + 0.22F * (j - 7) : 0) + (j > TIP ? 0.18F * (i % 2) : 0);
     }
 
     private float edge(float s) {
@@ -190,7 +183,11 @@ final class Nami {
         return l;
     }
 
-    int hanging() {
-        return hang;
+    /** 崩れる時の大きな塊: 左右に六つ、上下に三つ（0..5=庇 6..11=肩と腹 12..17=裾） */
+    static final int KATAMARI = 18;
+
+    int katamari(float x, float y, float z) {
+        int i = Mth.clamp((int) ((x / width + 0.5F + 0.05F * Mth.sin(y * 9 + seed)) * 6), 0, 5);
+        return i + (z > 0.22F && y > 0.35F ? 0 : y > 0.36F + 0.08F * Mth.sin(x * 11 + seed) ? 6 : 12);
     }
 }

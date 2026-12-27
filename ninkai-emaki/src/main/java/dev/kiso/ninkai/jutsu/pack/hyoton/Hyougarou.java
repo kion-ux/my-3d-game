@@ -47,9 +47,10 @@ public final class Hyougarou extends Jutsu {
         LivingEntity first = ctx.target(28, 24F);
         Vec3 goal = first != null ? first.position() : ctx.aimGround(26);
         List<LivingEntity> foes = ctx.enemies(goal.add(0, 1, 0), 9);
+        ctx.later(1, () -> ctx.anim("hyougarou_hanatsu"));
         ctx.fxOn("call").pos(me).dir(f).range(96).send();
         ctx.sound("hyoton.hyougarou.call", 1.4F, 1F);
-        Terrain.by(ctx).lasting(160).debris(0, 0).spreadSpeed(0.6).surface(me, 3, (s, r) -> r.nextInt(3) == 0 ? null : Blocks.PACKED_ICE.defaultBlockState());
+        Terrain.by(ctx).lasting(160).debris(0, 0).spreadSpeed(0.6).surface(me, 3, (s, r) -> (r.nextInt(5) == 0 ? Blocks.PACKED_ICE : Blocks.SNOW_BLOCK).defaultBlockState());
         for (int i = 0; i < PACK; i++) {
             Wolf w = new Wolf();
             w.index = i;

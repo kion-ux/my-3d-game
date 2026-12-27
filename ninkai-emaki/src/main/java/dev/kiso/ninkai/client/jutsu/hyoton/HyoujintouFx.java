@@ -240,7 +240,7 @@ final class HyoujintouFx {
         if (e == null) return;
         Vec3 f = c.dir;
         float yaw = (float) Math.toDegrees(Math.atan2(-f.x, -f.z));
-        FxStyle run = FxStyle.sprite("shimo_hashiri").ramp(Koori.SHIMO).heat(1.1F).glow(0.12F).lit(0.35F);
+        FxStyle run = FxStyle.sprite("shimo_hashiri").ramp(Koori.SHIMO).heat(0.78F).glow(0.05F).lit(0.45F);
         Koori.yukikemuri(c, c.pos, 0.7F, 7, 0.20F);
         c.every(Hyoujintou.GLIDE + Hyoujintou.GLIDE_FROM + 2, i -> {
             Vec3 p = HakuginSekaiFx.ground(c, e.position().add(f.scale(0.8)), 0.6, 3);
@@ -308,7 +308,7 @@ final class HyoujintouFx {
             Vec3 p = HakuginSekaiFx.ground(c, at.add(Math.cos(a) * r, 0, Math.sin(a) * r), 1.4, 3);
             float h = (0.55F + 0.75F * Koori.hash(seed + i * 3)) * (1.25F - 0.12F * (float) r), yaw = (float) Math.toDegrees(a) + 60 * Koori.hash(seed + i * 5), lean = 4 + 4 * Koori.hash(seed + i * 9);
             int born = (int) (r * 1.3), life = 44 + (int) (10 * Koori.hash(seed + i * 7));
-            FxStyle s = FxStyle.sprite("shimo_hashiri").ramp(Koori.SHIMO).heat(1.12F).glow(0.16F).bloom(0.25F).lit(0.25F).soft(0).solid(true);
+            FxStyle s = FxStyle.sprite("shimo_hashiri").ramp(Koori.SHIMO).heat(0.72F).glow(0.03F).bloom(0.10F).lit(0.50F).soft(0).solid(true);
             c.draw(born, life, (d, t, age) -> {
                 float up = CoreCurve.back(age / 6), er = CoreCurve.clamp((age - life + 14) / 14);
                 for (int j = 0; j < 3; j++) d.at(p.add(0, h * up - 0.06, 0)).rotY(yaw + j * 60).rotX(lean * Mth.sin(j * 2)).quad(s.erode(er), h * 0.62F * (0.6F + 0.4F * up), h * up);

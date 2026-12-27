@@ -3,6 +3,7 @@ package dev.kiso.ninkai.client.jutsu.hyoton;
 import dev.kiso.ninkai.client.camera.CutList;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
+import dev.kiso.ninkai.client.fx.FxCapture;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
 import dev.kiso.ninkai.client.fx.FxGround;
@@ -82,6 +83,7 @@ final class HakuginSekaiFx {
         final FxStyle ice = Touba.hada(), yuki = Touba.yuki(), clear = Koori.usu(), leaf = Touba.yuki().solid(false), crackLine = FxStyle.strip().ramp(Koori.SHIMO).heat(1.4F).bloom(1).soft(0).glow(0.75F), crackDark = FxStyle.strip().ramp(Koori.ATSUI).heat(0.25F).bloom(0).soft(0).glow(0);
         final float[][] hibi;
         final Kata wIce = new Kata(), wYuki = new Kata();
+        final FxStyle niji = Koori.niji();
         Kudake kIce, kYuki, kLeaf;
         float age, broken = -1;
         Sky sky;
@@ -145,7 +147,7 @@ final class HakuginSekaiFx {
             // 色が失われる。残るのは銀と、ひとつの赤
             if (net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(at) < 40) {
                 iro = FxScreen.mode(FxScreen.Grade.FROST, 34, KUDAKE - 28, 60);
-                iro.power = 0.86F;
+                iro.power = 0.60F;
                 iro.red = 1;
             }
             clap();
@@ -155,7 +157,11 @@ final class HakuginSekaiFx {
                 if (over()) return;
                 Stage.bloom(c, () -> top, 120, GLOW, 0.45F, 5, 26, 30);
             });
-            if (e instanceof LivingEntity who) cuts(who);
+            if (e instanceof LivingEntity who) {
+                ayumi(who);
+                if (!one) noki();
+                cuts(who);
+            }
         }
 
         // -------------------------------------------------------- 柏手と霜
@@ -191,7 +197,8 @@ final class HakuginSekaiFx {
                 Vec3 p = flower.add(0, y + stop, 0);
                 float spin = 24 + 0.10F * age + (1 - fall) * 160, sz = one ? 0.17F : 0.18F;
                 Vec3 sun = sun(age);
-                if (!over()) tsubaki.draw(d, p, petalUp, spin, sz, frost, clear.alpha(one ? 0.36F : 0.26F).erode(0), sun);
+                boolean yori = !one && age > KUDAKE - 22;
+                if (!over()) tsubaki.draw(d, p, petalUp, spin, sz, frost, yori, clear.alpha(one ? 0.36F : yori ? 0.09F : 0.26F).erode(0), sun);
                 if (!over() && age > KUDAKE - 13) hanaHibi(d, p, sz, CoreCurve.clamp((age - KUDAKE + 13) / 3));
                 else tsubaki.drawBroken(d, p, petalUp, spin, sz, age - broken, clear.alpha(0.55F), sun);
             });
@@ -311,12 +318,13 @@ final class HakuginSekaiFx {
                 if (!over()) {
                     grow(now);
                     float run = CoreCurve.clamp((now - KUDAKE + 9) / 8);
-                    tou.draw(d, base, facing, size, g, now, ice.heat(1.5F + 0.22F * run + 0.5F * growFlash(now)), yuki, sun, 1.1F);
+                    tou.draw(d, base, facing, size, g, now, ice.heat(1.20F + 0.35F * run + 0.6F * growFlash(now)), yuki, sun, 1.1F);
                     if (run > 0) crack(d, run);
                 } else if (kIce != null) {
                     d.at(base).face(facing).scale(size);
                     kYuki.draw(d, yuki.erode(CoreCurve.clamp((gone - 26) / 24)), gone, 0, 0, 1, 0, 0);
-                    kIce.draw(d, ice.heat(1.55F).erode(CoreCurve.clamp((gone - 44) / 26)), gone, 1.1F, (float) sun.x, (float) sun.y, (float) sun.z, 2.4F);
+                    kIce.draw(d, ice.heat(1.26F).erode(CoreCurve.clamp((gone - 48) / 26)), gone, 0.9F, (float) sun.x, (float) sun.y, (float) sun.z, 2.0F);
+                    kIce.niji(d, niji.alpha(0.9F).erode(CoreCurve.clamp((gone - 48) / 26)), 2, 0.09F);
                 }
                 // 雪あかり: 色を失った世界でも、術者の顔だけは沈ませない
                 if (c.entity() != null && !one) {
@@ -327,6 +335,7 @@ final class HakuginSekaiFx {
                 }
                 for (Yuki y : flakes) y.draw(d, kes[y.kind], now, over() ? gone : -1);
                 shizuku(d, now, sun);
+                kagami(d, now, sun);
             });
             // 止まった空気の中の、光の粒
             c.emit(FxStyle.flare()).ramp(Koori.SHIMO).glow(1).bloom(0.9F).lit(0).at(at.add(f.scale(3)).add(0, 3, 0)).box(15, 3.6F, 15).speed(0, 0.003F).life(20, 50).size(0.03F, 0.085F).alpha(Curve.BELL).after(24).rate(3.4F, KUDAKE - 30);
@@ -430,6 +439,97 @@ final class HakuginSekaiFx {
             }
         }
 
+        // -------------------------------------------------------- 二歩の足元と、氷に映る顔
+
+        private final FxStyle oku = FxStyle.tile("koori", "noise").uvB(0.4F, 0.4F).ramp(Koori.ATSUI).heat(0.50F).glow(0.02F).bloom(0).lit(0).soft(0).alpha(0.90F).edgeSoft(0.1F);
+        private final Kata ita = new Kata().sheet(0.5F), kazari = new Kata();
+        private Vec3 mirror, normal;
+
+        void ayumi(LivingEntity who) {
+            for (int i = 0; i < 2; i++) {
+                int i0 = i;
+                double go = i == 0 ? 0.62 : 1.45, side = i == 0 ? 0.13 : -0.13;
+                c.after(HakuginSekai.AYUMI + (i == 0 ? 5 : 15), () -> {
+                    if (over()) return;
+                    Vec3 p = floor(at.add(f.scale(go)).add(right.scale(side)));
+                    // 踏んだ所から霜の花が開く。二歩だけの音
+                    // 白い雪の上でも見えるよう、深い青緑の線で
+                    FxStyle ao = Koori.shimo(i0).ramp(Koori.ATSUI).heat(0.52F).glow(0).lit(0.2F), wa = FxStyle.ring(0.90F, 0.05F).ramp(Koori.ATSUI).heat(0.55F).glow(0).lit(0.2F);
+                    float yaw = c.rand(0, 360);
+                    c.draw(KUDAKE - HakuginSekai.AYUMI, (d, t, age) -> {
+                        d.decal(ao.erode(1 - Koori.smoothOut(age / 5)).alpha(1 - CoreCurve.smooth((t - 0.8F) / 0.2F)), p, 1.15F, yaw, 0.8F);
+                        if (age < 9) d.decal(wa.alpha(1 - age / 9), p, 0.3F + 1.6F * CoreCurve.out(age / 9), 0, 0.8F);
+                    });
+                    c.emit(FxStyle.flare()).ramp(Koori.SHIMO).glow(1).bloom(1).lit(0).at(p.add(0, 0.06, 0)).ring(0.22F, 0.1F).outward().speed(0.015F, 0.05F).lift(0.02F).drag(0.92F).life(12, 24).size(0.02F, 0.05F).alpha(Curve.BELL).burst(14);
+                    if (c.mine()) Sakuga.sound("hyoton.hakugin_sekai.chirin", 0.8F + 0.25F * (float) go);
+                });
+            }
+            // 道のわきに立つ氷の板。面の向きは、目と板とカメラで決まる
+            mirror = at.add(f.scale(2.30)).add(right.scale(-0.90)).add(0, 1.55, 0);
+            Vec3 a = at.add(f.scale(1.1)).add(0, 1.55, 0).subtract(mirror).normalize(), b = eyeAt().subtract(mirror).normalize();
+            normal = a.add(b).multiply(1, 0, 1).normalize();
+            float[][] w = {{-1.62F, 0.62F}, {-0.7F, 0.80F}, {0.35F, 0.72F}, {0.95F, 0.46F}, {1.35F, 0.10F}};
+            for (int i = 0; i + 1 < w.length; i++) {
+                float y0 = w[i][0], y1 = w[i + 1][0], x0 = w[i][1], x1 = w[i + 1][1], lean = 0.05F * i;
+                ita.paint(1, 1, 1).quad(-x0 + lean, y0, 0, x0 + lean, y0, 0, x1 + lean, y1, 0, -x1 + lean, y1, 0);
+                for (int sd = -1; sd <= 1; sd += 2) kazari.sheet(0.7F).paint(1, 1.7F, 1).quad(sd * x0 + lean, y0, 0.02F, sd * (x0 + 0.10F) + lean, y0, -0.14F, sd * (x1 + 0.07F) + lean, y1, -0.14F, sd * x1 + lean, y1, 0.02F);
+            }
+        }
+
+        Vec3 eyeAt() {
+            return at.add(f.scale(1.90)).add(right.scale(0.35)).add(0, 1.62, 0);
+        }
+
+        void kagami(FxDraw d, float now, Vec3 sun) {
+            float t = now - HakuginSekai.AYUMI - 9;
+            if (one || mirror == null || t < -1 || t > 12 || over() || !(c.entity() instanceof LivingEntity who)) return;
+            Vec3 ent = who.getPosition(d.partial()), rel = ent.subtract(mirror), side = new Vec3(normal.z, 0, -normal.x), eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(mirror);
+            d.at(mirror).face(normal);
+            Koori.facets(d, oku, ita, sun, 0);
+            FxCapture cap = FxCapture.entity(who, d.partial());
+            if (!cap.isEmpty()) {
+                FxStyle utsuri = FxStyle.ghost(cap.texture).ramp(Koori.USUI).heat(1.25F).glow(0.10F).bloom(0.15F).alpha(0.92F).edgeSoft(0.2F);
+                double en = eye.dot(normal);
+                d.at(mirror).matrix().reflect((float) normal.x, (float) normal.y, (float) normal.z, 0).translate((float) rel.x, (float) rel.y, (float) rel.z);
+                d.captured(utsuri, cap, (x, y, z) -> {
+                    // 板の縁からはみ出す所は映さない
+                    Vec3 v = rel.add(x, y, z);
+                    double vn = v.dot(normal);
+                    Vec3 m = v.subtract(normal.scale(2 * vn)), hit = eye.lerp(m, en / Math.max(0.05, en + vn));
+                    double u = Math.abs(hit.dot(side)), h = hit.y;
+                    return (float) Mth.clamp(Math.max((u - 0.62 + Math.max(0, h - 0.3) * 0.5) / 0.14, (Math.abs(h + 0.15) - 1.35) / 0.14), 0, 1);
+                });
+            }
+            d.at(mirror.add(normal.scale(0.01))).face(normal);
+            Koori.facets(d, clear.alpha(0.24F).erode(0), ita, sun, 1.2F);
+            Koori.facets(d, clear.alpha(0.85F), kazari, sun, 1.6F);
+            // 縁から内へ育つ霜の羽
+            for (int i = 0; i < 6; i++) {
+                int sd = i % 2 == 0 ? 1 : -1;
+                d.at(mirror.add(normal.scale(0.02))).face(normal).move(sd * (0.60 - 0.05 * i), -1.15 + 0.42 * i, 0).rotZ(sd * (58 + 9 * i)).quad(Koori.shimo(i).heat(1.15F).alpha(0.9F).erode(1 - 0.75F * Koori.smoothOut((t + 3) / 9)), 0.42F, 0.42F);
+            }
+        }
+
+        /** 軒の氷柱が、ひとつずつ鳴る。鳴った先に小さな音の輪 */
+        void noki() {
+            FxStyle wa = FxStyle.ring(0.90F, 0.05F).ramp(Koori.SHIMO).glow(0.7F).bloom(0.7F).lit(0).soft(0);
+            for (int i = 0; i < 4; i++) {
+                double sd = (i % 2 == 0 ? 1 : -1) * (0.7 + 0.75 * i);
+                Vec3 p = base.add(facing.scale(9.0 * size)).add(new Vec3(-facing.z, 0, facing.x).scale(sd * size)).add(0, 5.25 * size, 0);
+                float pitch = 0.9F + 0.16F * i;
+                c.after(HakuginSekai.AYUMI + 19 + i * 2, () -> {
+                    if (over()) return;
+                    if (c.mine()) Sakuga.sound("hyoton.hakugin_sekai.chirin", pitch);
+                    c.draw(9, (d, t, age) -> {
+                        float k = CoreCurve.out(t);
+                        d.billboard(wa.alpha(1 - t), p, (0.15F + 1.1F * k) * size, 0);
+                        d.billboard(hoshi.alpha(1 - t), p, 0.8F * size * (1 - 0.6F * t), 0);
+                        d.light(p, 5 * size, GLOW, 1.2F * (1 - t));
+                    });
+                });
+            }
+        }
+
         // -------------------------------------------------------- 宙に止まった雪
 
         private Yuki[] flakes() {
@@ -474,21 +574,47 @@ final class HakuginSekaiFx {
             grow(broken);
             tou.settle(g);
             tou.collect(wIce, wYuki, g);
-            float high = Touba.H;
-            // 罅のそばと上から先に割れ、銀の幕になって手前へも落ちてくる
-            Kudake.Push fall = (x, y, z, i, o) -> {
-                float h = Koori.hash(seed + i * 3), q = Koori.hash(seed + i * 7), a = Koori.hash(seed + i * 11), r = Mth.sqrt(x * x + z * z) + 0.4F;
-                o[0] = x / r * (0.03F + 0.24F * h * h) + (q - 0.5F) * 0.13F;
-                o[1] = 0.01F + 0.09F * a * a * (0.4F + y / high);
-                o[2] = z / r * (0.03F + 0.22F * h * h) + 0.06F + 0.74F * q * q * q;
-                o[3] = 6.0F * (1 - y / high) * (0.65F + 0.35F * a) + 1.6F * h;
-                o[4] = 0.05F + 0.22F * q;
+            // 初めは大きな塊のまま: 相輪が傾き、屋根が二つに割れて滑り落ちる。欠片になるのは、宙で耐えきれなくなった時か、地を打った時
+            Kudake.Push bara = (x, y, z, i, o) -> {
+                float h = Koori.hash(seed + i * 3), q = Koori.hash(seed + i * 7), a = Koori.hash(seed + i * 11), t = 6.283F * q;
+                o[0] = Mth.sin(t) * (0.03F + 0.15F * h);
+                o[1] = 0.03F + 0.13F * a * a;
+                o[2] = Mth.cos(t) * (0.03F + 0.15F * h) + 0.10F * q * q;
+                o[4] = 0.06F + 0.22F * q;
             };
-            kIce = new Kudake(wIce, 1.05F, 5200, seed, fall);
-            kYuki = new Kudake(wYuki, 1.3F, 1500, seed + 1, fall);
-            kIce.gravity = 0.058F;
-            kYuki.gravity = 0.050F;
+            kIce = new Kudake(wIce, 1.05F, 5200, seed, bara);
+            kYuki = new Kudake(wYuki, 1.3F, 1500, seed + 1, bara);
+            kIce.gravity = kYuki.gravity = 0.050F;
             kIce.floor = kYuki.floor = 0;
+            Kudake.Katamari k = kIce.matomeru(Touba.KATAMARI, Touba::katamari, (g, x, y, z, o) -> {
+                float h = Koori.hash(seed + g * 3), q = Koori.hash(seed + g * 7), l = Mth.sqrt(x * x + z * z) + 0.3F;
+                int kai = g / 4;
+                boolean yane = g < 20 && g % 4 < 2;
+                o[0] = x / l * (yane ? 0.11F + 0.07F * h : 0.05F) + (g == 20 ? 0.10F : 0);
+                o[1] = yane ? 0.05F * h : 0;
+                o[2] = z / l * (yane ? 0.10F + 0.07F * q : 0.04F) + (yane ? 0.09F + 0.10F * h : 0.04F) + (g == 20 ? 0.20F : 0);
+                o[3] = g == 20 ? 1 : g == 21 ? 26 : (4 - kai) * 3.4F + 2.5F * h + (yane ? 0.5F : 3.5F);
+                // 外へ倒れる向き
+                o[4] = g == 20 ? 0.075F : g == 21 ? 0 : (yane ? 0.034F : 0.022F) + 0.02F * q;
+                o[5] = z / l + 0.35F + (g == 20 ? 1 : 0);
+                o[6] = 0.25F * (h - 0.5F);
+                o[7] = -x / l - (g == 20 ? 0.4F : 0);
+                float n = Mth.sqrt(o[5] * o[5] + o[6] * o[6] + o[7] * o[7]);
+                for (int j = 5; j < 8; j++) o[j] /= n;
+                o[8] = yane || g == 20 ? 999 : 9 + 7 * h;
+            }, null);
+            kYuki.matomeru(Touba.KATAMARI, Touba::katamari, null, k);
+            for (int g = 0; g < Touba.KATAMARI - 1; g++) {
+                if (!k.hit[g]) continue;
+                Vec3 p = world(k.at[g]);
+                int big = g;
+                c.after(Math.round(k.when[g]), () -> {
+                    Koori.yukikemuri(c, new Vec3(p.x, base.y, p.z), 3.4F * size, 9, 0.45F * size);
+                    Koori.kona(c, new Vec3(p.x, base.y + 1.2 * size, p.z), new Vec3(0, 1, 0), 3.2F * size, 14);
+                    FxScreen.shake(0.42F, 6, at, 60);
+                    if (big % 2 == 0) NkSounds.play(c.level, p.lerp(at, 0.5), "hyoton.shatter", 2.2F, 0.55F + 0.18F * Koori.hash(big));
+                });
+            }
             kLeaf = new Kudake(juhyou.kata, 1.2F, 1600, seed + 2, (x, y, z, i, o) -> {
                 float h = Koori.hash(seed + i * 13);
                 o[0] = (h - 0.5F) * 0.12F;
@@ -538,8 +664,12 @@ final class HakuginSekaiFx {
             l.cut(24).from(CutList.at(low.add(0, 0.7 * s + 0.3, 0))).to(CutList.at(low.add(facing.scale(2.6 * s)).add(right.scale(0.8 * s)).add(0, 1.1 * s + 0.4, 0))).look(CutList.at(base.add(0, 4.5 * s, 0))).lookTo(CutList.at(base.add(0, 21 * s, 0))).roll(-7, -3).fov(0.12F, 0.26F).free().wipe(Sakuga.Wipe.SUMI, 7, 0xBFE0F6);
             // 五: 氷の中の敵の頭越しに、小さな術者と、天を突く塔
             l.cut(28).from(l.aim(foeAt, 1.0, 1.75, -2.9)).to(l.aim(foeAt, 1.35, 2.35, -4.7)).look(CutList.at(at.lerp(base, 0.5).add(0, 13 * s, 0))).lookTo(CutList.at(at.lerp(base, 0.5).add(0, 16 * s, 0))).fov(0.10F, 0.20F).free().wipe(Sakuga.Wipe.HARAI, 6, 0xE4F3FC);
-            // 六: 音のない世界を、二歩。カメラは止まった雪のあいだを退がる
-            l.cut(28).from(l.me(0.75, 1.15, 3.5)).to(l.me(0.35, 1.0, 5.6)).look(l.me(0, 1.75, 0)).lookTo(l.me(0, 2.35, 0)).ease(CutList::linear).fov(-0.06F, 0.06F).roll(-2, 0);
+            // 六: 音のない世界を、二歩。踏むたび足元に霜の花が開く
+            l.cut(9).from(l.me(1.25, 0.30, 1.85)).to(l.me(1.05, 0.26, 1.95)).look(l.me(0, 0.30, 0.25)).lookTo(l.me(0, 0.26, 0.45)).ease(CutList::linear).fov(-0.34F, -0.38F).roll(-4, -1).free();
+            // 六の二: 道わきの氷に映る、自分の顔
+            l.cut(10).from(CutList.at(eyeAt())).to(CutList.at(eyeAt().add(f.scale(0.10)).add(right.scale(-0.08)))).look(CutList.at(mirror)).lookTo(CutList.at(mirror.add(0, 0.04, 0))).fov(-0.34F, -0.42F).roll(2, 0).free().wipe(Sakuga.Wipe.HARAI, 4, 0xE4F3FC);
+            // 六の三: 塔の軒の内から。氷柱がひとつずつ鳴り、その下に小さな背中
+            l.cut(9).from(CutList.at(base.add(facing.scale(4.5 * s)).add(right.scale(1.3 * s)).add(0, 4.1 * s, 0))).to(CutList.at(base.add(facing.scale(4.9 * s)).add(right.scale(0.7 * s)).add(0, 4.0 * s, 0))).look(CutList.at(at.add(0, 3.4 * s, 0))).fov(0.04F, 0.08F).roll(-3, 0).free();
             // 七: 背を向ける。拍子木
             l.cut(15).from(l.me(-1.6, 0.42, 5.0)).to(l.me(-1.35, 0.40, 4.7)).look(CutList.at(at.add(f.scale(1.4)).lerp(base, 0.36).add(0, 9.5 * s, 0))).fov(0.16F, 0.12F).roll(3, 1);
             // 八・九・十: 目の前の雫、椿、塔。罅が三つ

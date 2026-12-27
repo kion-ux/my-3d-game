@@ -29,7 +29,7 @@ final class HyougarouFx {
     }
 
     static FxStyle hada() {
-        return Koori.hada().heat(1.34F).alpha(0.68F).uvB(0.6F, 0.6F);
+        return Koori.hada().heat(1.30F).alpha(0.84F).uvB(0.6F, 0.6F);
     }
 
     static FxStyle me() {
@@ -40,7 +40,7 @@ final class HyougarouFx {
     private static void call(FxContext c) {
         Vec3 at = c.pos, f = c.dir;
         int seed = c.raw.seed() & 1023;
-        FxStyle ice = Koori.hada().alpha(0.62F), crack = FxStyle.sprite("hibi_1").ramp(Koori.SHIMO).heat(1.1F).glow(0.45F).bloom(0.5F).lit(0.2F);
+        FxStyle ice = Koori.hada().alpha(0.62F), crack = FxStyle.sprite("hibi_1").ramp(Koori.ATSUI).heat(0.42F).glow(0).lit(0.2F);
         Kata k = new Kata().sheet(0.8F);
         for (int i = 0; i < 17; i++) {
             float a = i * Mth.TWO_PI / 17 + 0.3F * Koori.hash(seed + i), r = 1.0F + 0.55F * Koori.hash(seed + i * 3), l = 0.45F + 0.95F * Koori.hash(seed + i * 7), x = Mth.sin(a), z = Mth.cos(a);
@@ -49,7 +49,7 @@ final class HyougarouFx {
         }
         Kudake[] ware = {null};
         c.draw(34, (d, t, age) -> {
-            d.decal(crack.erode(1 - Koori.smoothOut(age / 5)).alpha(1 - CoreCurve.smooth((age - 24) / 10)), at, 3.6F, seed, 1.2F);
+            d.decal(crack.erode(1 - Koori.smoothOut(age / 5)).alpha(1 - CoreCurve.smooth((age - 24) / 10)), at, 2.6F, seed, 1.2F);
             Vec3 sun = new Vec3(0.4, 0.8, 0.4).normalize();
             if (age < 13) {
                 float up = CoreCurve.back(age / 5);
@@ -66,7 +66,7 @@ final class HyougarouFx {
             }
             ware[0].draw(d.at(at).face(f), ice.erode(CoreCurve.clamp((age - 24) / 10)), age - 13, 0.6F, 0.4F, 0.8F, 0.4F, 2);
         });
-        Koori.hana(c, at, 3.4F, 1, 6, 90);
+        Koori.hana(c, at, 2.4F, 1, 6, 80);
         Koori.kona(c, at.add(f.scale(0.4)).add(0, 0.2, 0), f.add(0, 0.9, 0), 1.3F, 18);
         Koori.yukikemuri(c, at, 0.9F, 9, 0.22F);
         if (c.mine()) FxScreen.shake(0.35F, 8);

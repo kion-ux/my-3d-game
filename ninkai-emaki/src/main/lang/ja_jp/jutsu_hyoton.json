@@ -30,5 +30,13 @@
   "jutsu.ninkai.hyoton.hakugin_sekai.follow": "世界を砕く",
   "jutsu.ninkai.hyoton.hakugin_sekai.yomi": "はくぎんせかい",
   "jutsu.ninkai.hyoton.hakugin_sekai.desc": "音も熱も凍る、白銀の世界を開く。",
-  "jutsu.ninkai.hyoton.hyouzoushin.follow": "氷像を砕く"
+  "jutsu.ninkai.hyoton.hyouzoushin.follow": "氷像を砕く",
+  "mode.ninkai.hyoujintou": "氷刃刀",
+  "mode.ninkai.hyoujintou.slot1": "霜月",
+  "mode.ninkai.hyoujintou.slot1.primary": "三連斬り（三の太刀は三日月が飛ぶ）",
+  "mode.ninkai.hyoujintou.slot2": "氷渡り",
+  "mode.ninkai.hyoujintou.slot2.primary": "滑り抜けて斬る",
+  "mode.ninkai.hyoujintou.slot3": "霧氷",
+  "mode.ninkai.hyoujintou.slot3.primary": "地に突き立てて霜の林を生やす",
+  "jutsu.ninkai.hyoton.hyoukajun.follow": "花びらを撃つ"
 }

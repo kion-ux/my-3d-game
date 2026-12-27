@@ -384,7 +384,69 @@ def touba():
     SHOW['touba'] = img
 
 
-ALL = dict(koori=koori, shimo=shimo, rikka=rikka, hibi=hibi, gennichi=gennichi, tsubaki=tsubaki, touba=touba)
+def mode():
+    """氷刃刀の三つの技のしるし（64px）"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'icons'))
+    import nkicon as K
+    import nkicon.more_1 as M
+    dark, sc = '#061024', 'hyoton'
+
+    def blade(l, a, b, w):
+        """透きとおった刃。a=鍔元 b=切っ先"""
+        a, b = np.array(a, float), np.array(b, float)
+        d = b - a
+        q = np.array([-d[1], d[0]]) * .06
+        r = K.Ribbon([tuple(a), tuple(a + d * .5 + q), tuple(b)], lambda u: w if u < .8 else max(w * max(1 - (u - .8) / .2, 0) ** .8, .3), cap=False)
+        l.fill(r.mask, M.FROST, np.clip(np.where(r.v < -.25, .42, np.where(r.v < .25, .24, np.where(r.v < .62, .76, .98))), .03, .99), line=1.1, ink=dark)
+
+    def tsuki():
+        ic = K.Icon(K.ink(sc, 181, (32, 32), 'slash', -45, power=1.1))
+        l = K.Layer()
+        M.windblade(l, (24, 40), -45, 27, M.FROST, seed=5, line=1.1, ink=dark)
+        l.outline(dark, 1.2)
+        ic.put(l, shadow=.3)
+        f = K.Layer()
+        for c, r, t in (((14, 16), 6.4, 8), ((50, 50), 5, 22), ((52, 13), 3.8, 0)):
+            M.snowflake(f, c, r, t, 1.2, line=.8)
+        ic.put(f)
+        ic.sparks([(33, 9, 1), (56, 32, 2), (9, 33, 1), (40, 57, 1), (24, 26, 1)], '#ffffff', '#74bfe6')
+        return ic
+
+    def watari():
+        ic = K.Icon(K.ink(sc, 182, (32, 36), 'slash', 0, power=1.1))
+        for y, w, x in ((20, 4.4, 2), (30, 6.4, 0), (40, 4, 6)):
+            K.swoosh(ic, [(50, y + 2), (28, y - 1), (x, y + 1)], [w, w * .8, .4], M.FROST, y, .62, .45)
+        l = K.Layer()
+        blade(l, (22, 38), (61, 21), 8)
+        K.hilt(l, (22, 38), 157, 20, 5.6, wrap=K.P.NAVY, guard=K.P.IRON, line=.9)
+        for x, h, t in ((12, 9, -3), (22, 7, -2), (33, 13, 2), (43, 9, 3), (53, 12, 5)):
+            K.crystal(l, (x, 60), (x + t, 60 - h), 6, M.FROST, ink=dark, line=.9)
+        l.outline(dark, 1.2)
+        ic.put(l, shadow=.3)
+        ic.sparks([(60, 19, 2), (44, 24, 1), (12, 13, 1), (52, 40, 1), (28, 48, 1)], '#ffffff', '#74bfe6')
+        return ic
+
+    def muhyou():
+        ic = K.Icon(K.ink(sc, 183, (32, 40), 'burst', power=1.1))
+        l = K.Layer()
+        for x, h, t, w in ((13, 28, -6, 8), (51, 27, 6, 8), (21, 17, -4, 7), (43, 18, 4, 7), (5, 14, -3, 6), (59, 14, 3, 6)):
+            K.crystal(l, (x, 61), (x + t, 61 - h), w, M.FROST, ink=dark, line=1)
+        blade(l, (32, 20), (32, 60), 8.4)
+        K.hilt(l, (32, 20), -90, 17, 6, wrap=K.P.NAVY, guard=K.P.IRON, line=.9)
+        for x, h, t, w in ((26, 12, -4, 6), (38, 12, 4, 6)):
+            K.crystal(l, (x, 62), (x + t, 62 - h), w, M.FROST, ink=dark, line=1)
+        l.outline(dark, 1.2)
+        ic.put(l, shadow=.3)
+        ic.sparks([(32, 44, 1), (8, 34, 1), (56, 33, 1), (20, 32, 1), (46, 30, 1), (32, 30, 1)], '#ffffff', '#74bfe6')
+        return ic
+
+    d = os.path.join(RES, 'jutsu', 'mode')
+    for i, f in enumerate((tsuki, watari, muhyou)):
+        im = f().image()
+        im.save(f'{d}/hyoujintou_{i + 1}.png')
+
+
+ALL = dict(koori=koori, shimo=shimo, rikka=rikka, hibi=hibi, gennichi=gennichi, tsubaki=tsubaki, touba=touba, mode=mode)
 
 if __name__ == '__main__':
     want = [a for a in sys.argv[1:] if not a.endswith('.png')] or list(ALL)

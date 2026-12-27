@@ -20,15 +20,15 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * 氷遁・氷瀑: 足元から海が噴き、左・右・左と波が立っては、立った形のまま凍る。最後の大波は敵を呑んで持ち上げ、
- * 軒のように張り出した氷の瀑布になる。呑まれた者は氷の中に浮いたまま動けず、やがて瀑布ごと崩れ落ちる。
+ * 氷遁・氷瀑: 足元から海が噴き、左・右・左と波が立っては、立った形のまま凍る。最後の大波は敵の背後から返して、
+ * 呑んだまま持ち上げ、術者の頭上まで軒のように張り出した氷の瀑布になる。呑まれた者は氷の中に浮いたまま動けず、やがて瀑布ごと崩れ落ちる。
  */
 public final class Hyoubaku extends Jutsu {
     /** 三つの小波の 距離の割合・立ち始め・高さの割合。見た目（HyoubakuFx）と同じ数 */
-    public static final float[] FAR = {0.26F, 0.48F, 0.70F}, HIGH = {0.34F, 0.46F, 0.60F};
+    public static final float[] FAR = {0.28F, 0.48F, 0.68F}, HIGH = {0.27F, 0.34F, 0.42F};
     public static final int[] START = {1, 6, 11};
     /** 大波の 立ち始め・凍りきる時・崩れる時 / 高さ / 幅 */
-    public static final int BIG = 17, KOORU = 31, KUZURE = 70;
+    public static final int BIG = 17, KOORU = 31, KUZURE = 62;
     public static final float HEIGHT = 11.5F, WIDTH = 17F;
 
     public Hyoubaku(Properties p) {
@@ -43,7 +43,7 @@ public final class Hyoubaku extends Jutsu {
 
     /** 小波 i の足元。左右へ振り分け、真ん中の道はあけておく */
     public static Vec3 wave(Vec3 from, Vec3 f, double reach, int i, float size) {
-        double side = (i % 2 == 0 ? -1 : 1) * (4.0 + 4.4 * HIGH[i] * size);
+        double side = (i % 2 == 0 ? -1 : 1) * (2.2 + 0.80 * HEIGHT * HIGH[i] * size);
         return from.add(f.scale(reach * FAR[i])).add(-f.z * side, 0, f.x * side);
     }
 
@@ -52,13 +52,14 @@ public final class Hyoubaku extends Jutsu {
         Taki w = ctx.data(Taki.class, Taki::new);
         Vec3 f = ctx.forward(), from = ctx.groundOr(ctx.caster.position().add(0, 0.4, 0), 1, 6);
         LivingEntity foe = ctx.target(24, 26F);
-        double reach = foe == null ? 14 : Mth.clamp(foe.position().subtract(from).dot(f), 7, 24);
+        double reach = foe == null ? 14 : Mth.clamp(foe.position().subtract(from).dot(f), 11, 24);
         Vec3 flat = foe == null ? f : foe.position().subtract(from).multiply(1, 0, 1).normalize(), dir = foe == null || flat.dot(f) < 0.5 ? f : flat;
         Vec3 big = ctx.groundOr(from.add(dir.scale(reach)).add(0, 1.5, 0), 3, 8);
         Vec3 a = big.add(0, 1.2, 0);
         HitResult roof = ctx.level.clip(new ClipContext(a, a.add(0, HEIGHT + 3, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.caster));
         float size = roof.getType() == HitResult.Type.MISS ? 1 : (float) Mth.clamp((roof.getLocation().y - big.y - 0.6) / HEIGHT, 0.3, 1);
         CutGuard.offer(ctx, KUZURE + 26);
+        ctx.later(1, () -> ctx.anim("hyoubaku_uneri"));
         ctx.fxOn("call").dir(dir).target(big).params(size).range(160).send();
         // 小波は当たりも軽い。足を取られて凍りつく
         for (int i = 0; i < 3; i++) {
@@ -79,12 +80,12 @@ public final class Hyoubaku extends Jutsu {
             for (LivingEntity t : ctx.enemies(big.add(0, 1.5, 0), WIDTH * 0.5F * size + 1)) {
                 Vec3 d = t.position().subtract(big);
                 double along = d.dot(dir), wide = d.dot(side);
-                if (Math.abs(along) > 4.6 * size + 1 || Math.abs(wide) > WIDTH * 0.46 * size + 1) continue;
+                if (along > 4.6 * size + 1 || along < -7.5 * size || Math.abs(wide) > WIDTH * 0.46 * size + 1) continue;
                 Hit.of(ctx).share(0.2F).dir(dir).knockback(0).effect(NkEffects.FROZEN, KUZURE - BIG + 2).effect(NkEffects.WET, 100).apply(t);
                 if (!t.isAlive()) continue;
                 // 壁の厚みの真ん中。高さは少しずつ違える
-                double up = Boss.is(t) ? 0.4 : (2.1 + 1.9 * ctx.random.nextDouble()) * size;
-                w.held.put(t, big.add(side.scale(Mth.clamp(wide, -WIDTH * 0.34 * size, WIDTH * 0.34 * size))).add(dir.scale(-1.5 * size)).add(0, up, 0));
+                double up = Boss.is(t) ? 0.4 : (2.3 + 2.6 * ctx.random.nextDouble()) * size;
+                w.held.put(t, big.add(side.scale(Mth.clamp(wide, -WIDTH * 0.34 * size, WIDTH * 0.34 * size))).add(dir.scale(1.1 * size)).add(0, up, 0));
             }
         });
         ctx.later(KOORU, () -> {
@@ -105,9 +106,9 @@ public final class Hyoubaku extends Jutsu {
         ctx.later(KUZURE - 12, () -> ctx.soundAt(big, "hyoton.hyoubaku.hibi", 3F, 1F));
         ctx.later(KUZURE, () -> {
             ctx.soundAt(big, "hyoton.hyoubaku.kuzure", 4F, 1F);
-            Terrain.by(ctx).lasting(200).debris(26, 0.5F).surface(big.add(dir.scale(3 * size)), 4 * size, (s, r) -> r.nextInt(3) == 0 ? null : Blocks.SNOW_BLOCK.defaultBlockState());
+            Terrain.by(ctx).lasting(200).debris(26, 0.5F).surface(big.add(dir.scale(-3 * size)), 4 * size, (s, r) -> r.nextInt(3) == 0 ? null : Blocks.SNOW_BLOCK.defaultBlockState());
             Set<LivingEntity> all = new HashSet<>(w.held.keySet());
-            all.addAll(ctx.enemies(big.add(dir.scale(2 * size)).add(0, 1.5, 0), 7.5 * size));
+            all.addAll(ctx.enemies(big.add(dir.scale(-2 * size)).add(0, 1.5, 0), 7.5 * size));
             for (LivingEntity t : all) {
                 if (!t.isAlive() || t.level() != ctx.level) continue;
                 t.removeEffect(NkEffects.FROZEN);

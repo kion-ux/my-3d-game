@@ -15,7 +15,7 @@ final class Tsubaki {
     private Kudake[] ware;
 
     private static FxStyle skin(FxRamp r) {
-        return FxStyle.sprite("tsubaki_ben").ramp(r).heat(1.05F).glow(0.02F).bloom(0.14F).lit(0).soft(0).edgeSoft(0.1F).solid(true);
+        return FxStyle.sprite("tsubaki_ben").ramp(r).heat(1.05F).glow(0.02F).bloom(0.14F).lit(0).soft(0).edgeSoft(0.1F).solid(true).front();
     }
 
     Tsubaki(int seed) {
@@ -65,9 +65,9 @@ final class Tsubaki {
     }
 
     /** up=花の開く向き spin=茎まわりの回り（度） frost=凍り具合 0..1 */
-    void draw(FxDraw d, Vec3 at, Vec3 up, float spin, float size, float frost, FxStyle ice, Vec3 sun) {
+    void draw(FxDraw d, Vec3 at, Vec3 up, float spin, float size, float frost, boolean deep, FxStyle ice, Vec3 sun) {
         d.at(at).standOn(up).rotY(spin).scale(size);
-        Koori.facets(d, red.heat(0.86F + 0.04F * frost).glow(0.02F + 0.12F * frost), hana, sun, 0.18F * frost);
+        Koori.facets(d, red.heat(deep ? 0.66F : 0.86F + 0.04F * frost).glow(deep ? 0 : 0.02F + 0.12F * frost), hana, sun, deep ? 0 : 0.18F * frost);
         Koori.facets(d, gold, shibe, sun, 0);
         Koori.facets(d, green.heat(1 + 0.5F * frost), ha, sun, 0.4F * frost);
         if (frost > 0.02F) Koori.facets(d, ice.erode(1 - frost), kara, sun, 1.0F);

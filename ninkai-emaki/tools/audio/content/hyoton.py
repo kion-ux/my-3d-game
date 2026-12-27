@@ -340,3 +340,135 @@ def _(k):
     s = 1.8
     boom = drive(sine(glide(.8, 120, 44, .08)) * hit(.8, .004, .2) * 1.4 + bp(noise(.8, 1340, .6), 90, 1500) * hit(.8, .004, .13) * 1.7, 2)
     return reverb(drive(mix(s, (boom, .03, 1), (whoosh(1.4, 1341, 300, 4200, .18, .9, .6), 0, 1.1), (hahen(1.3, 20, 1350, .6), .10, .45)), 1.5), 1.1, .16, hi=7500)
+
+
+# ---------------------------------------------------------------- 氷刃刀
+
+def haba(s, seed, f0=2700, bright=1.0):
+    """氷の刃が空を切る: 薄い風と、刃そのものの澄んだ鳴り"""
+    return mix(s, (whoosh(min(s, .34), seed, 700, 7600, .30, .7, .35), 0, 1.1), (ita(min(s, .5), f0, seed + 1, .10 * bright), .05, .42), (hp(noise(min(s, .3), seed + 2), 5200) * env(min(s, .3), (0, 0), (.06, 1), (.12, .5), (min(s, .3), 0), curve=1.8), .01, .5))
+
+
+@sound('hyoton.hyoujintou.nuku', ja='氷の刀が生まれる', en='A blade of ice forms', dist=32)
+def _(k):
+    s = 1.6
+    rise = mix(s, *[(ita(.3, 900 * 1.075 ** i, 1400 + i, .05), .05 + i * .021, .30) for i in range(17)])
+    ring = modes(1.1, 1860 * np.array([1, 1.51, 2.02, 2.74, 3.9]), [.42, .32, .24, .15, .08], [1, .6, .5, .3, .2], 1420) * hit(1.1, .002, .5)
+    return reverb(drive(mix(s, (rise, 0, 1), (kishimi(.45, 220, 1425), 0, .6), (hibiki(.5, 1428, 6200, 900, .03, .10), .42, .6), (ring, .43, .5), (whoosh(.4, 1429, 900, 7000, .3, .6, .4), .36, .8)), 1.4), .9, .18, hi=9500)
+
+
+@sound('hyoton.hyoujintou.kiri', ja='氷の刀が空を裂く', en='An ice blade cuts the air', var=3, dist=32)
+def _(k):
+    s = .7
+    return drive(mix(s, (haba(.6, 1440 + 7 * k, 2500 + 260 * k), 0, 1), (kishimi(.4, 130, 1460 + k), .12, .5)), 1.5)
+
+
+@sound('hyoton.hyoujintou.kachi', ja='刃を返す', en='The blade turns', dist=24)
+def _(k):
+    s = .8
+    return reverb(drive(mix(s, (ita(.6, 2300, 1470, .09), .012, .7), (ita(.5, 3420, 1471, .06), .05, .4), (wood(.2, 980, 1472), 0, .55)), 1.3), .7, .16, hi=9000)
+
+
+@sound('hyoton.hyoujintou.suberu', ja='氷の上を滑り抜ける', en='A glide across the ice', dist=40)
+def _(k):
+    s = 1.2
+    t = T(.8)
+    rasp = bp(noise(.8, 1480, .2), 1800, 8200) * env(.8, (0, 0), (.03, 1), (.4, .6), (.8, 0), curve=1.5) * (.75 + .25 * np.sin(2 * np.pi * 31 * t))
+    return drive(mix(s, (rasp, .02, .9), (haba(.8, 1482, 3100, 1.4), 0, 1), (whoosh(.8, 1484, 260, 3000, .22, .8, .5), 0, .9), (kishimi(.9, 160, 1486), .08, .7)), 1.5)
+
+
+@sound('hyoton.hyoujintou.chiru', ja='氷の刀が散る', en='The ice blade falls away', dist=24)
+def _(k):
+    return reverb(drive(mix(1.4, (hibiki(.4, 1490, 5200, 700, .02, .06), 0, .5), (hahen(1.2, 26, 1491, .8, 1500, 6200, .05), .02, .9)), 1.2), .8, .2, hi=9500)
+
+
+@sound('hyoton.hyoujintou.muhyou', ja='霜の林が立つ', en='A forest of frost rises', dist=48)
+def _(k):
+    s = 1.8
+    boom = drive(sine(glide(.6, 150, 48, .05)) * hit(.6, .001, .13) * 1.3 + bp(noise(.6, 1500, .5), 120, 2400) * hit(.6, .0008, .05) * 1.5, 2)
+    grow = mix(s, *[(wari(.6, 1510 + 30 * i, .6 + .1 * (i % 3)), .06 + .075 * i, .62 - .05 * i) for i in range(6)])
+    return reverb(drive(mix(s, (boom, 0, 1), (grow, 0, 1), (kishimi(.9, 260, 1505), .03, .8), (hibiki(1.0, 1507, 5600, 260, .05, .2), .02, .5)), 1.5), 1.1, .18, hi=8500)
+
+
+# ---------------------------------------------------------------- 氷針
+
+@sound('hyoton.hyoushin.narabu', ja='氷の針が並ぶ', en='Ice needles line up', dist=24)
+def _(k):
+    s = 1.1
+    # 十二本が、琴を下から撫でるように結ばれていく
+    y = mix(s, *[(ita(.4, 1180 * 2 ** (i / 7.0), 1600 + 3 * i, .055), .01 + i * .0225, .42) for i in range(12)])
+    return reverb(drive(mix(s, (y, 0, 1), (kishimi(.4, 170, 1640), 0, .4)), 1.2), .7, .18, hi=9500)
+
+
+@sound('hyoton.hyoushin.utsu', ja='氷の針が飛ぶ', en='An ice needle flies', var=3, dist=24)
+def _(k):
+    s = .34
+    return drive(mix(s, (ita(.3, 3300 + 420 * k, 1650 + 5 * k, .035), 0, .7), (whoosh(.26, 1660 + k, 1600, 9000, .16, .5, .3), 0, 1.1)), 1.4)
+
+
+@sound('hyoton.hyoushin.sasaru', ja='氷の針が刺さる', en='An ice needle sticks', var=3, dist=24)
+def _(k):
+    s = .5
+    return drive(mix(s, (bp(noise(.08, 1670 + k, .2), 900, 6000) * hit(.08, .0002, .006) * 2, 0, 1), (ita(.35, 2100 + 300 * k, 1675 + 5 * k, .06), .002, .6), (kishimi(.4, 210, 1690 + k) * env(.4, (0, 0), (.02, 1), (.4, 0), curve=1.8), .02, .6)), 1.4)
+
+
+# ---------------------------------------------------------------- 霜走り
+
+@sound('hyoton.shimobashiri.hashiru', ja='霜が地を走る', en='Frost races along the ground', dist=48)
+def _(k):
+    s = 1.7
+    run = np.zeros(n(s))
+    r = rng(1700)
+    # 走るにつれて間が詰まり、棘は後ろから追って立つ
+    for i in range(22):
+        at = .16 + i * .030 + .01 * r.random()
+        run += mix(s, (ita(.25, r.uniform(900, 3200), 1701 + 3 * i, .03 + .001 * i), at, .20 + .018 * i), (bp(noise(.06, 1770 + i, .4), 400, 3600) * hit(.06, .0004, .012) * 1.4, at + .01, .30 + .02 * i))
+    palm = drive(sine(glide(.3, 150, 62, .03)) * hit(.3, .001, .06) * 1.2 + bp(noise(.3, 1800, .5), 150, 2400) * hit(.3, .0006, .03) * 1.4, 1.8)
+    return reverb(drive(mix(s, (palm, 0, .9), (hibiki(1.1, 1801, 4600, 320, .07, .26), .12, .8), (run, 0, 1), (kishimi(1.0, 260, 1805), .13, .8), (whoosh(1.0, 1806, 300, 3800, .5, .5, .5), .08, .7), (wari(.7, 1810, .75), .83, .7)), 1.5), .9, .14, hi=8500)
+
+
+# ---------------------------------------------------------------- 氷柱落とし
+
+@sound('hyoton.tsurara_otoshi.kumo', ja='雪雲が渦を巻く', en='A snow cloud swirls', dist=48)
+def _(k):
+    s = 2.0
+    return drive(mix(s, (kazeoto(1.9, 1820, 300, 820, 1.3) * env(1.9, (0, 0), (.16, 1), (1.0, .7), (1.9, 0), curve=1.4), 0, 1), (kishimi(1.2, 120, 1825), .15, .8), (mix(1.2, *[(ita(.35, 700 * 1.13 ** i, 1830 + i, .07), .10 + i * .07, .22) for i in range(10)]), .1, 1)), 1.4)
+
+
+@sound('hyoton.tsurara_otoshi.ochiru', ja='氷柱が落ちる', en='An icicle falls', var=2, dist=40)
+def _(k):
+    s = .6
+    return drive(mix(s, (hibiki(.3, 1850 + k, 4200, 800, .015, .05), 0, .7), (whoosh(.5, 1853 + k, 3800, 500, .62, .5, .4), .02, 1.2)), 1.5)
+
+
+@sound('hyoton.tsurara_otoshi.sasaru', ja='氷柱が突き刺さる', en='An icicle spears the ground', var=3, dist=48)
+def _(k):
+    s = 1.1
+    thud = drive(sine(glide(.35, 170 - 14 * k, 58, .03)) * hit(.35, .0008, .07) * 1.4 + bp(noise(.35, 1860 + k, .5), 140, 2600) * hit(.35, .0005, .03) * 1.6, 2)
+    ring = modes(.9, (690 + 60 * k) * PLATE[:6], np.array([.20, .16, .11, .08, .05, .03]), [1, .7, .5, .35, .25, .15], 1865 + k)
+    return reverb(drive(mix(s, (thud, 0, 1), (ring, .002, .5), (hahen(.9, 9, 1870 + 30 * k, .3), .012, .7)), 1.5), .7, .14, hi=8000)
+
+
+# ---------------------------------------------------------------- 氷華盾
+
+@sound('hyoton.hyoukajun.saku', ja='氷の花がひらく', en='A blossom of ice opens', dist=32)
+def _(k):
+    s = 1.6
+    # 花びらの輪が三つ、和音になって順にひらく
+    y = mix(s, *[(ita(.8, f, 1900 + i * 3 + j, .20), .05 + .085 * i + .012 * j, .42) for i, c in enumerate(((880, 1318, 1760), (1174, 1760, 2349), (1568, 2349, 3136))) for j, f in enumerate(c)])
+    return reverb(drive(mix(s, (y, 0, 1), (kishimi(.6, 200, 1930), .02, .7), (whoosh(.5, 1931, 300, 2600, .35, .7, .5), 0, .8), (hibiki(.4, 1933, 5200, 700, .03, .08), .28, .4)), 1.3), .9, .18, hi=9500)
+
+
+@sound('hyoton.hyoukajun.uke', ja='氷の花が受け止める', en='The ice blossom blocks', var=3, dist=40)
+def _(k):
+    s = .9
+    clang = modes(.8, (980 + 90 * k) * PLATE[:6], np.array([.20, .15, .10, .07, .05, .03]), [1, .8, .6, .4, .3, .2], 1940 + k)
+    return reverb(drive(mix(s, (clang, 0, .8), (bp(noise(.2, 1945 + k, .4), 260, 4200) * hit(.2, .0004, .02) * 2, 0, 1), (sine(glide(.25, 210, 90, .03)) * hit(.25, .0008, .05), 0, .9), (hahen(.7, 8, 1950 + 20 * k, .25), .01, .6)), 1.6), .6, .14, hi=8500)
+
+
+@sound('hyoton.hyoukajun.chiru', ja='氷の花びらが飛び散る', en='Petals of ice fly off', dist=48)
+def _(k):
+    s = 1.5
+    gust = whoosh(.9, 2000, 700, 6800, .20, .7, .5)
+    fly = mix(s, *[(whoosh(.3, 2010 + i, 1800, 8800, .3, .5, .3), .05 + .028 * i, .30) for i in range(11)])
+    return reverb(drive(mix(s, (wari(1.2, 2030, .85), 0, 1), (gust, 0, .9), (fly, 0, 1), (hahen(1.3, 22, 2050, .7, 1300, 5600), .05, .7)), 1.5), .9, .14, hi=8500)

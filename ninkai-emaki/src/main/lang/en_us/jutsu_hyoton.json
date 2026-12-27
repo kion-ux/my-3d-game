@@ -20,5 +20,13 @@
   "jutsu.ninkai.hyoton.hakugin_sekai": "Silver World",
   "jutsu.ninkai.hyoton.hakugin_sekai.follow": "Shatter the world",
   "jutsu.ninkai.hyoton.hakugin_sekai.yomi": "Silver World",
-  "jutsu.ninkai.hyoton.hyouzoushin.follow": "Shatter the statue"
+  "jutsu.ninkai.hyoton.hyouzoushin.follow": "Shatter the statue",
+  "mode.ninkai.hyoujintou": "Frost Katana",
+  "mode.ninkai.hyoujintou.slot1": "Frost Moon",
+  "mode.ninkai.hyoujintou.slot1.primary": "Three cuts (the third flies as a crescent)",
+  "mode.ninkai.hyoujintou.slot2": "Ice Crossing",
+  "mode.ninkai.hyoujintou.slot2.primary": "Glide through and cut",
+  "mode.ninkai.hyoujintou.slot3": "Rime Forest",
+  "mode.ninkai.hyoujintou.slot3.primary": "Stab the ground and raise a forest of frost",
+  "jutsu.ninkai.hyoton.hyoukajun.follow": "Loose the petals"
 }

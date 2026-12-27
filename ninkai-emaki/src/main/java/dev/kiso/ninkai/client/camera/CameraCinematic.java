@@ -355,7 +355,7 @@ public final class CameraCinematic {
         g.blit(BAR, 0, b - edge, w, edge, 0, 32, 1024, 32, 1024, 64);
         g.blit(BAR, 0, h - b, w, edge, 0, 0, 1024, 32, 1024, 64);
         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
-        if (cutting() && clock > 8) {
+        if (cutting() && clock > 8 && !Minecraft.getInstance().options.hideGui) {
             var font = Minecraft.getInstance().font;
             Component c = Component.translatable("hud.ninkai.cut.skip", NinjaKeys.CANCEL.getTranslatedKeyMessage(), Minecraft.getInstance().options.keyShift.getTranslatedKeyMessage());
             g.drawString(font, c, w - font.width(c) - 8, h - b / 2 - 1, 0xB0E9DEC4, false);

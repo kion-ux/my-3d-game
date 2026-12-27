@@ -54,3 +54,17 @@ def tobari(w=128, h=128):
 
 shizuku()
 tobari()
+
+
+def hoshi(n=64):
+    """星: 芯と、筆で払ったような四筋の光"""
+    y, x = np.mgrid[0:n, 0:n]
+    x, y = (x + .5) / n * 2 - 1, (y + .5) / n * 2 - 1
+    r = np.hypot(x, y)
+    ray = lambda u, v, w: np.exp(-np.abs(v) / (w * np.clip(1 - np.abs(u), 0, 1) + 1e-4) * 2.2) * np.clip(1 - np.abs(u), 0, 1) ** 1.4
+    a = np.exp(-(r / .11) ** 2) + .42 * np.exp(-(r / .30) ** 2) * (r < 1) + .8 * ray(y, x, .045) + .55 * ray(x, y, .040)
+    a = np.clip(a, 0, 1) * np.clip((1 - r) / .15, 0, 1)
+    save('hoshi', np.ones((n, n, 3)), a)
+
+
+hoshi()

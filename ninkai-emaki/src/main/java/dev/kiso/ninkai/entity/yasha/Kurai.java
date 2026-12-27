@@ -173,6 +173,7 @@ public final class Kurai {
         s.age++;
         switch (who.scene()) {
             case BURN -> {
+                if (t == BURN - 10) s.setting();
                 if (here.isEmpty()) dismiss();
                 else if (t >= BURN) to(Yasha.Scene.ARRIVAL);
             }

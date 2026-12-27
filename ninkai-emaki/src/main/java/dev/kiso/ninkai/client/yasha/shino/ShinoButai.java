@@ -15,6 +15,7 @@ import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.hud.Daiji;
 import dev.kiso.ninkai.client.yasha.Ame;
 import dev.kiso.ninkai.client.yasha.Butai;
+import dev.kiso.ninkai.client.yasha.Hokuto;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.entity.yasha.Yasha.Scene;
@@ -34,9 +35,10 @@ public final class ShinoButai extends Butai {
     static final FxRamp MIZU = FxRamp.stops(0F, 0x0B1420, 0.30F, 0x1E3850, 0.55F, 0x4C7F98, 0.80F, 0xA8D4E2, 1F, 0xF4FCFF), HAI = FxRamp.stops(0F, 0x0A0A0C, 0.4F, 0x2A2A2E, 0.75F, 0x6A6460, 1F, 0xB8B0A4);
     private static final FxStyle SEN = FxStyle.strip().ramp(MIZU).glow(0.75F).bloom(0.6F).soft(0), HADA = FxStyle.tile("slash", "water").ramp(MIZU).glow(0.12F).bloom(0.2F).uvA(2.4F, 1).uvB(3, 1).scrollB(0.02F, 0).soft(0),
         WA = FxStyle.tile("fude", "noise").ramp(MIZU).glow(0.25F).bloom(0.3F).uvA(5, 1).uvB(7, 1).edge(0, 0.3F).soft(0), NAMI = FxStyle.tile("nami", "noise").ramp(MIZU).glow(0.2F).bloom(0.2F).uvA(6, 1).uvB(5, 1).edge(0, 0.4F).soft(0);
-    private static final SkyTone YORU = SkyTone.of(0x0A1220, 0x1B2C42, 0x4C6A82).cloud(0.9F, 0x0D1522, 0x6C8CA2).streak(0x4A6A80, 0.08F).glow(0xA8C8DC, 0.42F).land(0xA6C8E0, 0.40F, 0.66F).haze(0.40F);
+    private static final FxStyle MAKU = FxStyle.tile("flow", "noise").ramp(MIZU).glow(0.55F).bloom(0.25F).uvA(6, 0.5F).uvB(5, 1).scrollA(0.004F, 0).edge(0.10F, 0.34F).soft(0);
+    private static final SkyTone YORU = SkyTone.of(0x0A1220, 0x1B2C42, 0x4C6A82).cloud(0.9F, 0x0D1522, 0x6C8CA2).streak(0x4A6A80, 0.08F).glow(0xA8C8DC, 0.42F).land(0xA6C8E0, 0.46F, 0.86F).haze(0.40F);
     @Nullable private Sky sky;
-    @Nullable private Glow rim;
+    @Nullable private Glow rim, face;
     private int age;
     private boolean fallen;
 
@@ -48,7 +50,7 @@ public final class ShinoButai extends Butai {
         FxRegistry.register("yasha/shino/ito", c -> {
             int n = Math.round(c.param(1, 3)), life = Math.round(c.param(2, 68));
             for (Ito i : Ito.draw(c.pos, Math.round(c.param(0, 0)), n)) {
-                Ame.line(i, life, 260);
+                Ame.line(i, life, 380);
                 suji(c, i, life);
             }
         });
@@ -62,7 +64,8 @@ public final class ShinoButai extends Butai {
         if (sky == null && s != Scene.FAREWELL && s != Scene.LEAVE) {
             Vec3 c = who.home().add(0, 8, 0);
             sky = Stage.sky(c, 120, YORU, 50, -1, 60).glowAt(() -> who.home().add(-30, 46, -52));
-            rim = Stage.shine(() -> feet().add(forward().scale(-2.6)).add(-1.4, 5.2, 0), 14, 0xB4DCF0, 0.85F, 20, -1, 30);
+            rim = Stage.shine(() -> feet().add(forward().scale(-2.6)).add(-1.4, 5.2, 0), 14, 0xB4DCF0, 0.70F, 20, -1, 30).shade(0.05F);
+            face = Stage.shine(() -> feet().add(forward().scale(3.4)).add(1.6, 3.0, 0), 9, 0x9DB8CA, 0.42F, 20, -1, 30).shade(0);
         }
         switch (s) {
             case BURN -> burn(late);
@@ -82,6 +85,11 @@ public final class ShinoButai extends Butai {
                     Ame.rain(0);
                     if (sky != null) sky.end();
                 });
+                fx(who.position(), UP).after(Math.max(1, 150 - late), () -> {
+                    if (!mine()) return;
+                    Hokuto.kindle(who.star());
+                    fx(who.position(), UP).after(18, () -> Sakuga.sound("yasha.hoshi", 1));
+                });
             }
             case LEAVE -> Ame.rain(0);
         }
@@ -93,6 +101,7 @@ public final class ShinoButai extends Butai {
         Ame.rate(1, 6);
         if (sky != null) sky.end();
         if (rim != null) rim.end();
+        if (face != null) face.end();
     }
 
     @Override
@@ -155,15 +164,15 @@ public final class ShinoButai extends Butai {
         l.gaze(1, 14, () -> at(0, 1.6, 0), 0.85F).gaze(full ? 160 : 52, 10, null, 0);
         if (full) {
             // 水たまりのそば。爪先が、雨の輪の中へ入ってくる
-            Vec3 near = who.position().add(forward().scale(38 * 0.068 + 0.95));
+            Vec3 near = who.position().add(forward().scale(38 * ShinoShibai.WALK + 0.95));
             Vec3 f = forward(), r = new Vec3(-f.z, 0, f.x);
             l.cut(38).from(() -> near.add(r.scale(0.75)).add(0, 0.24, 0)).to(() -> near.add(r.scale(0.55)).add(0, 0.20, 0)).look(() -> at(0, 0.42, 0)).fov(-0.10F, -0.16F).roll(-3, 0).ease(CutList::linear).free();
             // 挑む者の肩ごし。遠くに、細く高い影がひとつ
-            l.cut(40).from(l.me(1.15, 1.95, -2.5)).to(l.me(0.85, 1.80, -1.9)).look(() -> at(0, 1.35, 0)).fov(-0.34F, -0.42F).ease(CutList::linear);
+            l.cut(40).from(l.me(1.10, 2.05, -4.6)).to(l.me(0.95, 1.95, -4.2)).look(() -> at(-0.35, 1.30, 0)).fov(-0.60F, -0.66F).ease(CutList::linear);
             // 笠の縁と、柄の上の手
             l.cut(38).from(() -> at(1.15, 1.45, 1.75)).to(() -> at(0.75, 1.62, 1.45)).look(() -> at(-0.05, 1.42, 0.1)).fov(-0.22F, -0.28F).roll(4, 1).ease(CutList::linear).free();
             // 足元から仰ぐ。鯉口が鳴り、雨が止まる
-            l.cut(52).from(() -> at(-1.15, 0.42, 2.9)).to(() -> at(-0.80, 0.55, 3.7)).look(() -> at(0, 0.95, 0)).fov(0.02F, 0.06F).roll(-4, -1).free();
+            l.cut(52).from(() -> at(-1.05, 0.40, 2.5)).to(() -> at(-0.75, 0.50, 3.0)).look(() -> at(0, 0.95, 0)).fov(0.02F, 0.06F).roll(-4, -1).free();
         } else l.cut(56).from(() -> at(-1.15, 0.6, 3.6)).to(() -> at(-0.8, 0.75, 4.2)).look(() -> at(0, 1.25, 0)).fov(0F, 0.05F).free();
         l.out(12).play();
     }
@@ -276,9 +285,9 @@ public final class ShinoButai extends Butai {
             float run = CoreCurve.clamp((a + 0.6F) / 1.8F), gone = CoreCurve.smooth((a - 10) / 14F);
             float from = -96, to = -96 + 192 * run;
             d.at(at).face(f).rotZ(-3);
-            d.slash(HADA.erode(0.45F + 0.55F * gone).alpha(0.40F * (1 - gone)), 1.1F, far - 0.05F, from, to);
+            d.slash(HADA.erode(0.50F + 0.50F * gone).alpha(0.24F * (1 - gone)), 1.1F, far - 0.05F, from, to);
             d.slash(SEN.alpha(1 - gone).erode(gone * 0.8F), far - 0.16F, far + 0.05F, from, to);
-            if (a < 6) d.slash(SEN.alpha(0.8F * (1 - a / 6)).erode(0), far * 0.62F, far * 0.62F + 0.07F, from, to);
+            d.slash(SEN.alpha(1 - gone).erode(gone * 0.8F), 2.55F, 2.67F, from, to);
         });
         // 線に触れた雨粒が割れて、白く散る
         c.emit(FxStyle.spark().ramp(MIZU)).glow(0.8F).bloom(0.5F).at(at.add(f.scale(3.4))).box(3.2F, 0.06F, 3.2F).dir(new Vec3(-f.z, 0.12, f.x), 26).speed(0.01F, 0.09F).drag(0.88F).gravity(0.004F).life(14, 26).size(0.02F, 0.045F).streak(1.2F).burst(90);
@@ -316,6 +325,13 @@ public final class ShinoButai extends Butai {
         c.draw(life + 14, (d, t, age) -> {
             float in = CoreCurve.out(age / 12F), cut = age - life, warn = Mth.clamp((cut + 12) / 12F, 0, 1);
             Vec3 m = i.at(), p = m.add(i.dir().scale(-Ito.LONG * in)), q = m.add(i.dir().scale(Ito.LONG * in));
+            if (cut < 0) {
+                float side = i.tilt() * 0.35F;
+                d.at(m).cloth(MAKU.alpha((0.09F + 0.10F * warn) * in), 24, 5, (u, v, n) -> {
+                    double s = (u * 2 - 1) * Ito.LONG * in, h = v * 2.9 - 0.05, w = (h - 1.2) * side;
+                    n.set((float) (i.dir().x * s - i.dir().z * w), (float) h, (float) (i.dir().z * s + i.dir().x * w));
+                });
+            }
             if (cut < 0) d.beam(SEN.alpha(0.40F + 0.5F * warn).erode(0), p.add(0, 0.05, 0), q.add(0, 0.05, 0), 0.030F + 0.03F * warn);
             else {
                 float gone = cut / 14F;

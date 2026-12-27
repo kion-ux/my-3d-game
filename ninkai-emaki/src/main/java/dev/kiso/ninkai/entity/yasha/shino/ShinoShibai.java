@@ -80,20 +80,24 @@ public final class ShinoShibai extends Shibai {
     // ------------------------------------------------------------ 出会い
 
     /** 奥から歩いてくる長さ（ブロック / tick） */
-    static final double WALK = 0.068;
+    public static final double WALK = 0.068;
+
+    private int walk() {
+        return self.fullArrival() ? 118 : 40;
+    }
+
+    @Override
+    public void setting() {
+        center = self.position();
+        Vec3 b = ground(center.subtract(Vec3.directionFromRotation(0, self.getYRot()).scale(walk() * WALK)));
+        self.teleportTo(b.x, b.y, b.z);
+    }
 
     @Override
     public void arriving(int t) {
-        int walk = self.fullArrival() ? 118 : 40;
-        Vec3 f = Vec3.directionFromRotation(0, self.getYRot());
-        if (t == 0) {
-            center = self.position();
-            Vec3 b = ground(center.subtract(f.scale(walk * WALK)));
-            self.teleportTo(b.x, b.y, b.z);
-        }
+        int walk = walk();
         if (t < walk) {
-            Vec3 p = center.subtract(f.scale((walk - t) * WALK));
-            Vec3 g = ground(p);
+            Vec3 p = center.subtract(Vec3.directionFromRotation(0, self.getYRot()).scale((walk - t) * WALK)), g = ground(p);
             self.setPos(p.x, Math.abs(g.y - p.y) < 2.5 ? g.y : p.y, p.z);
         } else if (t == walk) self.setPos(center);
     }

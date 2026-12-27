@@ -47,6 +47,9 @@ public abstract class Shibai {
     /** 戦いの1tick。foe は今の相手 */
     public abstract void tick(ServerPlayer foe);
 
+    /** 姿が見える少し前。歩き出す場所へ立っておく */
+    public void setting() {}
+
     /** 到着の間の1tick。t=始まってから */
     public void arriving(int t) {}
 

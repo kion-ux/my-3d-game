@@ -26,7 +26,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import org.joml.Matrix4f;
 
 /**
  * 篠突の雨。バニラの雨と違い、一粒ずつが場所を持つので、宙に止めることも、昇らせることも、斬ることもできる。
@@ -64,7 +63,7 @@ public final class Ame {
             s = new float[n];
             for (int i = 0; i < n; i++) {
                 u[i] = (float) ((r.nextFloat() * 2 - 1) * Ito.LONG);
-                v[i] = r.nextFloat() * r.nextFloat() * 4.6F + 0.05F;
+                v[i] = r.nextFloat() * (0.4F + 0.6F * r.nextFloat()) * 3.4F + 0.05F;
                 s[i] = r.nextFloat();
             }
         }
@@ -185,16 +184,13 @@ public final class Ame {
         rx /= n;
         rz /= n;
         var up = cam.getUpVector();
-        Matrix4f m = e.getModelViewMatrix();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        var stack = RenderSystem.getModelViewStack();
-        stack.pushMatrix().mul(m);
-        RenderSystem.applyModelViewMatrix();
+        // 視点の向きは、この段ではもう行列に入っている
         veil(k, v, (float) wrap(down, 1024), c);
         RenderSystem.setShaderTexture(0, DROP);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -216,8 +212,6 @@ public final class Ame {
         for (Suji s : LINES) line(b, s, s.age + pt, c, rx, rz, up);
         flush(b);
         splashes(pt, v, k, c);
-        stack.popMatrix();
-        RenderSystem.applyModelViewMatrix();
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
@@ -258,7 +252,7 @@ public final class Ame {
             float in = Mth.clamp((open * 1.3F * (float) Ito.LONG - Math.abs(s.u[q])) / 2F, 0, 1);
             if (in <= 0) continue;
             float side = (s.v[q] - 1.2F) * i.tilt() * 0.35F, x = (float) (i.at().x + i.dir().x * s.u[q] - i.dir().z * side - c.x), y = (float) (i.at().y + s.v[q] - c.y), z = (float) (i.at().z + i.dir().z * s.u[q] + i.dir().x * side - c.z);
-            float dist = Mth.sqrt(x * x + y * y + z * z), a = in * Mth.clamp((dist - 0.4F) / 0.6F, 0, 1), size = 0.030F + 0.022F * s.s[q];
+            float dist = Mth.sqrt(x * x + y * y + z * z), a = in * Mth.clamp((dist - 0.4F) / 0.6F, 0, 1), size = 0.034F + 0.030F * s.s[q];
             float beat = 0.72F + 0.28F * Mth.sin(t * 0.5F - Math.abs(s.u[q]) * 0.6F);
             if (cut < 0) {
                 float w = Mth.clamp((cut + 12) / 12F, 0, 1);
@@ -302,7 +296,8 @@ public final class Ame {
             float t = (s[3] + pt * Math.abs(v)) / 7F;
             if (t >= 1) continue;
             float x = (float) (s[0] + s[5] - c.x), y = (float) (s[1] - c.y), z = (float) (s[2] + s[6] - c.z), r = 0.02F + (0.05F + 0.07F * s[4]) * Mth.sqrt(t), w = 0.006F + 0.010F * (1 - t);
-            int col = (int) ((1 - t) * 0.50F * 255) << 24 | 0xBCD4E0;
+            float close = Mth.clamp(Mth.sqrt(x * x + y * y + z * z) - 0.6F, 0, 1);
+            int col = (int) ((1 - t) * 0.50F * close * 255) << 24 | 0xBCD4E0;
             for (int i = 0; i < 10; i++) {
                 float p = i * Mth.PI / 5, q = p + Mth.PI / 5, cp = Mth.cos(p), sp = Mth.sin(p), cq = Mth.cos(q), sq = Mth.sin(q);
                 b.addVertex(x + cp * r, y, z + sp * r).setColor(col);
@@ -311,7 +306,7 @@ public final class Ame {
                 b.addVertex(x + cp * (r + w), y, z + sp * (r + w)).setColor(col);
             }
             for (int i = 0; i < 3; i++) {
-                float p = s[4] * 9 + i * 2.1F, d = 0.02F + 0.12F * t, h = 0.42F * t - 0.46F * t * t, q = 0.009F;
+                float p = s[4] * 9 + i * 2.1F, d = 0.02F + 0.12F * t, h = 0.42F * t - 0.46F * t * t, q = 0.0055F;
                 float px = x + Mth.cos(p) * d, py = y + h, pz = z + Mth.sin(p) * d;
                 b.addVertex(px - q, py - q, pz).setColor(col);
                 b.addVertex(px + q, py - q, pz).setColor(col);

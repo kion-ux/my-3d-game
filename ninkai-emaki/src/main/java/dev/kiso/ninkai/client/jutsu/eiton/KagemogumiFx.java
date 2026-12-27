@@ -87,7 +87,7 @@ final class KagemogumiFx {
         public void render(FxDraw d, float partial) {
             Entity w = who();
             if (w == null || w.isRemoved()) return;
-            float t = age + d.partial(), in = CoreCurve.smooth(t / 6), k = in * (1 - CoreCurve.smooth(1 - e.fade(d.partial())));
+            float t = age + d.partial(), in = CoreCurve.smooth(t / 6), k = in * (1 - CoreCurve.smooth(e.fade(d.partial())));
             if (k <= 0.02F) return;
             Vec3 at = ashi(w, d.partial());
             // 本人の目の前へ伸びる。走る手足が、自分の画面でも見える

@@ -104,10 +104,10 @@ final class Kaze {
     static void parted(FxContext c, Vec3 foot, float radius, int life) {
         FxGround g = c.ground(radius + 2);
         FxRamp dust = c.dustRamp(foot);
-        FxStyle ring = FxStyle.tile("smoke", "noise").uvA(Math.round(radius * 5), 1).uvB(Math.round(radius * 3), 1).scrollA(0, -0.03F).ramp(dust).matte().edge(0, 0.48F).edgeSoft(0.22F).soft(0.4F);
+        FxStyle ring = FxStyle.tile("smoke", "noise").uvA(Math.round(Math.min(radius, 5) * 5), 1).uvB(Math.round(Math.min(radius, 5) * 3), 1).scrollA(0, -0.03F).ramp(dust).matte().edge(0, 0.48F).edgeSoft(0.22F).soft(0.4F);
         c.draw(15, (d, t, age) -> {
             float k = radius * (0.3F + 1.15F * CoreCurve.out(t));
-            d.groundRing(ring.erode(0.25F + 0.75F * t).alpha(0.7F), foot, k * 0.66F, k, 0.34F * (1 - t) * radius + 0.05F, g);
+            d.groundRing(ring.erode(0.25F + 0.75F * t).alpha(0.7F), foot, k * 0.66F, k, 0.34F * (1 - t) * Math.min(radius, 5) * (radius > 6 ? 0.6F : 1) + 0.05F, g);
         });
         int rows = Math.max(2, Math.round(radius * 1.5F));
         int total = 0;

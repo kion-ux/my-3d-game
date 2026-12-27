@@ -11,12 +11,17 @@ import dev.kiso.ninkai.jutsu.pack.katon.EnryuHoukou;
 import dev.kiso.ninkai.jutsu.pack.katon.GurenOhdama;
 import dev.kiso.ninkai.jutsu.pack.katon.Hibana;
 import dev.kiso.ninkai.jutsu.pack.katon.Hitsubame;
+import dev.kiso.ninkai.jutsu.pack.katon.Hinawa;
 import dev.kiso.ninkai.jutsu.pack.katon.InseiOtoshi;
 import dev.kiso.ninkai.jutsu.pack.katon.Kaijinbaku;
+import dev.kiso.ninkai.jutsu.pack.katon.KagerouGiri;
+import dev.kiso.ninkai.jutsu.pack.katon.Kiseru;
+import dev.kiso.ninkai.jutsu.pack.katon.Mandoue;
 import dev.kiso.ninkai.jutsu.pack.katon.Sanjakudama;
 import dev.kiso.ninkai.jutsu.pack.katon.ShakunetsuIbuki;
 import dev.kiso.ninkai.jutsu.pack.katon.Shiranui;
 import dev.kiso.ninkai.jutsu.pack.katon.Suzaku;
+import dev.kiso.ninkai.jutsu.pack.katon.TsuriChouchin;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** 火遁の術を登録する。 */
@@ -52,6 +57,21 @@ public final class KatonPack {
 
     public static final DeferredHolder<Jutsu, Sanjakudama> SANJAKUDAMA = NkJutsu.register(S, "sanjakudama",
         () -> new Sanjakudama(Jutsu.props(S, JutsuRank.S, GASSHO, SARU, NE, INU, I, UMA, TORA).chakra(95).cooldown(1200).pose("jutsu_sanjakudama").ai(6, 32)));
+
+    public static final DeferredHolder<Jutsu, Mandoue> MANDOUE = NkJutsu.register(S, "mandoue",
+        () -> new Mandoue(Jutsu.props(S, JutsuRank.A, UMA, MI, U, HITSUJI, TORA).chakra(54).cooldown(440).charge(40).pose("jutsu_mandoue").ai(0, 18)));
+
+    public static final DeferredHolder<Jutsu, Kiseru> KISERU = NkJutsu.register(S, "kiseru",
+        () -> new Kiseru(Jutsu.props(S, JutsuRank.B, USHI, TATSU, NE, TORA).chakra(36).cooldown(200).pose("jutsu_kiseru").ai(3, 18)));
+
+    public static final DeferredHolder<Jutsu, KagerouGiri> KAGEROU_GIRI = NkJutsu.register(S, "kagerou_giri",
+        () -> new KagerouGiri(Jutsu.props(S, JutsuRank.C, U, TATSU, TORA).chakra(28).cooldown(100).pose("jutsu_kagerou_giri").ai(2, 9)));
+
+    public static final DeferredHolder<Jutsu, TsuriChouchin> TSURI_CHOUCHIN = NkJutsu.register(S, "tsuri_chouchin",
+        () -> new TsuriChouchin(Jutsu.props(S, JutsuRank.C, I, U, TORA).chakra(22).cooldown(30).pose("jutsu_tsuri_chouchin").ai(4, 22)));
+
+    public static final DeferredHolder<Jutsu, Hinawa> HINAWA = NkJutsu.register(S, "hinawa",
+        () -> new Hinawa(Jutsu.props(S, JutsuRank.D, USHI, TORA).chakra(12).cooldown(40).channel(50, 10).pose("jutsu_hinawa").ai(0, 5)));
 
     private KatonPack() {}
 

@@ -14,6 +14,10 @@ import net.minecraft.world.entity.Entity;
 /** {@link NinjaStatus} の全体。 */
 public record StatusPayload(int entityId, boolean ninjaMode, MoveState move, List<ResourceLocation> toggles, @Nullable ResourceLocation mode,
                             int modeSlot, int modeAmmo, @Nullable ResourceLocation back, int backInk, List<ResourceLocation> carry, int cloak) implements CustomPacketPayload {
+    public StatusPayload {
+        carry = List.copyOf(carry); // 通信の側で後から書き出すので、写しを持つ
+    }
+
     public static final Type<StatusPayload> TYPE = new Type<>(NkId.of("status"));
     public static final StreamCodec<FriendlyByteBuf, StatusPayload> STREAM_CODEC = StreamCodec.of((b, p) -> {
         b.writeVarInt(p.entityId);

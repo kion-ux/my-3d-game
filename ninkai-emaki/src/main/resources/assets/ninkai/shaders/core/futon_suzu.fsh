@@ -1,5 +1,5 @@
 #version 330 core
-// 真空の大鈴。空気の無い球。向こうの景色を縁ほど強く曲げ、光を吸って暗く沈め、鈴の形（帯・菊の筋・鳴り口）だけが銀の線で浮く
+// 真空の大鈴。空気の無い球。向こうの景色を縁ほど強く曲げ、光を吸って暗く沈め、捩れて吸われる風の筋と、鈴の鳴り口だけが銀の線で浮く
 #moj_import <ninkai:fx_common.glsl>
 in vec3 vPos;
 uniform mat4 ViewProj;
@@ -20,14 +20,12 @@ vec3 look(vec2 uv) { return texture(Scene, clamp(uv, vec2(0.003), vec2(0.997))).
 // 鈴の表の線。x=銀の線 y=鳴り口の闇（光）
 vec2 relief(vec3 n) {
     vec3 side = cross(Up, Front);
-    float y = dot(n, Up), x = dot(n, Front), z = dot(n, side), w = 0.018 + 0.6 * fwidth(y);
-    // 帯: 三本の線
-    float belt = max(smoothstep(w, w * 0.35, abs(y - 0.115)), smoothstep(w, w * 0.35, abs(y + 0.115)));
-    belt = max(belt, 0.55 * smoothstep(w * 0.7, 0.0, abs(y)));
-    // 上半分: 菊の筋
-    float a = atan(z, x) / 6.2831853 * 16.0, f = abs(fract(a) - 0.5), aw = 0.035 / max(sqrt(1.0 - y * y), 0.12);
-    float ribs = smoothstep(aw, aw * 0.3, 0.5 - f) * smoothstep(0.13, 0.24, y) * smoothstep(0.93, 0.80, y);
-    float cap = smoothstep(0.030, 0.008, abs(y - 0.88));
+    float y = dot(n, Up), x = dot(n, Front), z = dot(n, side);
+    // 吸われる風の筋。頂から鳴り口へ、捩れながら流れ落ちる筆の線
+    float a = (atan(z, x) / 6.2831853 + 0.21 * y + 0.10 * y * y * y) * 9.0 - Time * 0.022, id = mod(floor(a + 0.5), 9.0), f = 0.5 - abs(fract(a) - 0.5);
+    float h = fract(id * 0.618 + 0.17), aw = (0.030 + 0.075 * h * (0.55 + 0.45 * sin(y * 2.6 + id * 2.1))) / max(sqrt(1.0 - y * y), 0.16);
+    float dry = texture(Tiles, vec3(id * 0.37 + a * 0.35, y * 0.55 + Time * 0.012 + h, NoiseLayer)).b;
+    float ribs = smoothstep(aw, aw * 0.35, f) * smoothstep(0.30, 0.46, dry + 0.10 * h) * smoothstep(0.985, 0.86, abs(y));
     // 下半分: 鳴り口。まっすぐな溝と、両端の丸い穴
     float slot = y < -0.16 ? smoothstep(0.075, 0.055, abs(z)) * smoothstep(0.80, 0.77, abs(x)) : 0.0;
     float hole = y < 0.0 ? smoothstep(0.170, 0.150, length(vec2(abs(x) - 0.80, z))) : 0.0;
@@ -38,7 +36,7 @@ vec2 relief(vec3 n) {
         d = min(d, length(vec2(abs(x) - 0.80, z)) - 0.16);
         lip = smoothstep(0.045, 0.012, abs(d - 0.03));
     }
-    return vec2(max(max(belt, ribs * 0.75), max(cap, lip)), mouth);
+    return vec2(max(ribs * 0.85, lip), mouth);
 }
 
 void main() {
@@ -97,11 +95,11 @@ void main() {
     c = mix(c, silver, smoothstep(0.50, 0.56, edge) * 0.55 * Mood.z);
     c += silver * smoothstep(0.80, 0.88, edge) * 0.55 * Mood.z;
     if (!inside) {
-        vec3 h = normalize(L - rd);
-        float sp = dot(n0, h);
-        c += silver * smoothstep(0.975, 0.982, sp) * 0.55 * Mood.z;
+        // 照りは丸ではなく、縁に沿う三日月
+        float moon = smoothstep(0.70, 0.76, q) * smoothstep(0.90, 0.85, q) * smoothstep(0.50, 0.62, dot(n0, L));
+        c += silver * moon * 0.42 * Mood.z;
     }
-    // 割れる前: 鳴り口と帯から白い光が漏れる
+    // 割れる前: 鳴り口と筋から白い光が漏れる
     float leak = Mood.w * (max(fr.y, bk.y * 0.6) + fr.x * 0.6 + 0.22 * edge);
     c += vec3(0.95, 0.98, 1.0) * leak * 1.6;
     c = mix(c, vec3(1.0), clamp(Open.z, 0.0, 1.0));

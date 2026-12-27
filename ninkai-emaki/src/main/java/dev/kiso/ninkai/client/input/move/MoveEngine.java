@@ -265,12 +265,18 @@ public final class MoveEngine {
     /** 跳躍を自分で扱うか。false ならバニラの跳躍（歩き・水中・クリエイティブ飛行・エリトラ）に任せる */
     private static boolean ownsJump(LocalPlayer p) {
         if (inFluid(p) && popOut == 0) return false;
-        if (p.onClimbable() && !onWall()) return false;
+        if (caught(p, p.getDeltaMovement())) return false;
         if (onWall() || state == MoveState.DASH || state == MoveState.SWING || state == MoveState.SLIDE || glide || Wings.open()) return true;
         if (p.onGround()) return running || momentum || sneakTicks >= CHARGE_MIN || vaultTicks > 0;
         if (elytraReady(p)) return false;
         // 空中跳躍を使い切ったら、2度押しをバニラへ返す（クリエイティブの飛行を始められるように）
         return airJumps < Mobility.maxAirJumps(p) || momentum && !p.getAbilities().mayfly;
+    }
+
+    /** 蔦や梯子につかまるか。勢いよく渡っている間は、垂れた蔦に絡まれずに抜ける（しゃがめばつかまれる） */
+    private static boolean caught(LocalPlayer p, Vec3 v) {
+        if (!p.onClimbable() || onWall()) return false;
+        return !momentum || sneakHeld || p.onGround() || state != MoveState.SWING && v.lengthSqr() < 0.09;
     }
 
     private static boolean elytraReady(LocalPlayer p) {
@@ -321,6 +327,14 @@ public final class MoveEngine {
         if (!handled && speed > v.horizontalDistance() && speed < 1.0 && v.horizontalDistance() > 0.01) {
             v = new Vec3(moved.x, v.y, moved.z);
         }
+        if (!landAhead(p, v)) {
+            p.move(MoverType.SELF, new Vec3(0, -0.04, 0));
+            p.setDeltaMovement(v);
+            p.fallDistance = 0F;
+            handled = true;
+            publish(p);
+            return true;
+        }
         boolean ground = p.onGround();
         updateGroundInfo(p, ground);
         updateRunning(p);
@@ -330,6 +344,15 @@ public final class MoveEngine {
         publish(p);
         if (result) p.calculateEntityAnimation(false);
         return result;
+    }
+
+    /** 次に入る所の土地がもう届いているか。糸は土地の届く速さを追い越すことがあり、無い土地へ入ると底まで落ちて引き戻される。届くまで、勢いを持ったまま宙で待つ */
+    private static boolean landAhead(LocalPlayer p, Vec3 v) {
+        for (int i = 0; i <= 1; i++) {
+            int x = Mth.floor(p.getX() + v.x * 1.3 * i) >> 4, z = Mth.floor(p.getZ() + v.z * 1.3 * i) >> 4;
+            if (p.level().getChunkSource().getChunkNow(x, z) == null) return false;
+        }
+        return true;
     }
 
     private static void timers() {
@@ -426,7 +449,7 @@ public final class MoveEngine {
             setState(MoveState.NONE);
             return false;
         }
-        if (p.onClimbable() && !onWall()) {
+        if (caught(p, v)) {
             momentum = false;
             setState(MoveState.NONE);
             return false;

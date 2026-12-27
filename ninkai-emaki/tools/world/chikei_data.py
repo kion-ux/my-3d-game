@@ -58,7 +58,7 @@ write('ninkai/worldgen/noise_settings/shinobi_no_kuni', {
     'noise_router': {
         'barrier': noise('aquifer_barrier', 1.0, 0.5), 'fluid_level_floodedness': noise('aquifer_fluid_level_floodedness', 1.0, 0.67),
         'fluid_level_spread': noise('aquifer_fluid_level_spread', 1.0, 5 / 7), 'lava': noise('aquifer_lava'),
-        'temperature': climate('temperature'), 'vegetation': op('min', add(climate('vegetation'), part('moist')), part('damp')),
+        'temperature': op('min', climate('temperature'), part('cool')), 'vegetation': op('min', add(climate('vegetation'), part('moist')), part('damp')),
         'continents': our('continents'), 'erosion': our('erosion'), 'depth': our('depth'), 'ridges': our('ridges'),
         'initial_density_without_jaggedness': slide(clamp(part('skin'), -64.0, 64.0)),
         'final_density': {'type': 'ninkai:sculpt', 'input': under, 'land': {k: v for k, v in part('rock').items() if k != 'type'}},
@@ -79,7 +79,10 @@ write('ninkai/worldgen/world_preset/shinobi_no_kuni', {'dimensions': {
     'minecraft:the_end': dim('minecraft:the_end', {'type': 'minecraft:the_end'}, 'minecraft:end')}})
 write('minecraft/tags/worldgen/world_preset/normal', {'values': ['ninkai:shinobi_no_kuni']})
 
-# 飾り: 忍びの国の印が無い世界では、すぐ戻る
+# ふつうの世界で、一本杉と立岩を置いてよい所
+write('ninkai/tags/worldgen/biome/landmarks', {'values': ['#minecraft:is_taiga', '#minecraft:is_hill', 'minecraft:meadow', 'minecraft:grove', 'minecraft:cherry_grove']})
+
+# 飾り: 忍びの国の印が無い世界では、一本杉と立岩だけ（設定で切れる）
 write('ninkai/worldgen/configured_feature/kazari', {'type': 'ninkai:kazari', 'config': {}})
 write('ninkai/worldgen/placed_feature/kazari', {'feature': 'ninkai:kazari', 'placement': []})
 write('ninkai/neoforge/biome_modifier/kazari', {'type': 'neoforge:add_features', 'biomes': '#minecraft:is_overworld', 'features': 'ninkai:kazari', 'step': 'vegetal_decoration'})

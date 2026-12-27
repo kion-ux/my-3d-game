@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.input.move;
 
 import dev.kiso.ninkai.client.camera.LockOn;
+import dev.kiso.ninkai.mobility.LeafPass;
 import dev.kiso.ninkai.mobility.MobilityConfig;
 import dev.kiso.ninkai.mobility.wire.WireKind;
 import dev.kiso.ninkai.mobility.wire.WireRules;
@@ -11,9 +12,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** 鉤を掛ける所を探す。視線のまわりへ扇のように線を飛ばし、高く・前にあり・振り子になる所を選ぶ。 */
 public final class WireSearch {
@@ -63,7 +66,12 @@ public final class WireSearch {
                 if (spread > 38) continue;
                 boolean centre = dp == 0 && dy == 0;
                 Vec3 dir = Vec3.directionFromRotation(Mth.clamp(pitch - (float) dp, -89F, 89F), yaw + (float) dy), o = centre ? aimed : eye;
-                BlockHitResult r = p.level().clip(new ClipContext(o, o.add(dir.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+                Vec3 end = o.add(dir.scale(range));
+                BlockHitResult r = p.level().clip(new ClipContext(o, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+                // 目の前の茂みには掛けず、その向こうを見る
+                if (r.getType() != HitResult.Type.MISS && r.getLocation().distanceToSqr(o) < 81 && p.level().getBlockState(r.getBlockPos()).getBlock() instanceof LeavesBlock) {
+                    r = p.level().clip(new ClipContext(o, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, LeafPass.PIERCE));
+                }
                 if (r.getType() == HitResult.Type.MISS) continue;
                 Vec3 n = Vec3.atLowerCornerOf(r.getDirection().getNormal()), at = r.getLocation().add(n.scale(0.06)), d = at.subtract(from);
                 double dist = d.length(), high = d.y / Math.max(dist, 0.1), flat = Math.max(d.horizontalDistance(), 0.05);
@@ -88,7 +96,7 @@ public final class WireSearch {
     static Spot peg(LocalPlayer p, int hand) {
         Vec3 from = WireRules.grip(p), look = Vec3.directionFromRotation(Mth.clamp(p.getXRot() - 34F, -72F, -30F), p.getYRot() + (hand == 0 ? 13F : -13F));
         Vec3 at = from.add(look.scale(17));
-        BlockHitResult r = p.level().clip(new ClipContext(from, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        BlockHitResult r = p.level().clip(new ClipContext(from, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, LeafPass.PIERCE));
         if (r.getType() != HitResult.Type.MISS) return null;
         return new Spot(WireKind.PEG, at, BlockPos.containing(at), null, 0);
     }
@@ -100,7 +108,7 @@ public final class WireSearch {
 
     /** 手元から鉤の先まで、何にも遮られないか */
     static boolean clear(LocalPlayer p, Vec3 from, Vec3 to) {
-        BlockHitResult r = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        BlockHitResult r = p.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, LeafPass.PIERCE));
         return r.getType() == HitResult.Type.MISS || r.getLocation().distanceToSqr(to) < 0.35 * 0.35;
     }
 }

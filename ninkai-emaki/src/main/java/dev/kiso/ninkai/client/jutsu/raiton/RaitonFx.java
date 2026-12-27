@@ -15,5 +15,11 @@ public final class RaitonFx {
         RaigaiFx.register();
         RairyuuFx.register();
         TenraiKannariFx.register();
+        TengenFx.register();
+        IkazuchiToriiFx.register();
+        RaigasaFx.register();
+        DendendaikoFx.register();
+        InazumaGurumaFx.register();
+        InabikariFx.register();
     }
 }

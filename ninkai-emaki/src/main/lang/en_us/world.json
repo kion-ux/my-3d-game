@@ -15,5 +15,9 @@
  "generator.ninkai.shinobi_no_kuni.about": "Ranges, gorges, rock needles and giant cedars, with wide gentle land between them. Made for flying on the grapple thread",
  "ninkai.configuration.section.ninkai.world.client.toml": "World creation",
  "ninkai.configuration.section.ninkai.world.client.toml.title": "World creation",
- "ninkai.configuration.world_client.preselect": "Preselect \"Land of Shinobi\" for new worlds"
+ "ninkai.configuration.section.ninkai.world.common.toml": "Land",
+ "ninkai.configuration.section.ninkai.world.common.toml.title": "Land",
+ "ninkai.configuration.world_common.landmarks": "Lone cedars and crags in ordinary worlds",
+ "ninkai.configuration.world_client.preselect": "Preselect \"Land of Shinobi\" for new worlds",
+ "ninkai.configuration.world_client.asagiri": "Dawn mist in valleys"
 }

@@ -16,6 +16,10 @@ import net.minecraft.world.phys.Vec3;
  * @param speed 初速（ブロック/tick）
  */
 public record DebrisPayload(Vec3 origin, Vec3 dir, float speed, List<Piece> pieces) implements CustomPacketPayload {
+    public DebrisPayload {
+        pieces = List.copyOf(pieces); // 通信の側で後から書き出すので、写しを持つ
+    }
+
     public record Piece(BlockPos pos, BlockState state) {}
 
     public static final Type<DebrisPayload> TYPE = new Type<>(NkId.of("combat/debris"));

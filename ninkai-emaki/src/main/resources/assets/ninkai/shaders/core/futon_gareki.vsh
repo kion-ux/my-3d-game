@@ -71,7 +71,7 @@ void main() {
     mat3 Q = rot(normalize(away + vec3(0.01, 0.02, 0.0)), loose * 0.13 * (own - 0.3)) * R;
     vec3 p = c + R * I1.xyz * size + away * vec3(1.0, smoothstep(5.0, 0.0, rest), 1.0) + Q * Pos * I1.w * size;
     // カメラの鼻先をかすめる物は小さくする
-    p = mix(c, p, smoothstep(2.2, 5.0, length(c + Off)));
+    p = mix(c, p, smoothstep(3.0, 8.0, length(c + Off)));
     vNrm = Q * Nrm;
     vPos = p + Off;
     vUv = I2.xy + Uv.xy * I2.z;

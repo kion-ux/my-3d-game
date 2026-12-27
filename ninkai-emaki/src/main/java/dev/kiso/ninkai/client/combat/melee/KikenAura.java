@@ -27,6 +27,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class KikenAura {
     private static final Map<Integer, Flame> ALL = new HashMap<>();
+    /** 拳の見えていない者（変化で別の姿を借りている など）。どれか一つでも当てはまれば、玉をすぐ消す */
+    public static final java.util.List<java.util.function.Predicate<LivingEntity>> HIDDEN = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private KikenAura() {}
 
@@ -59,6 +61,7 @@ public final class KikenAura {
             float want = !lit ? 0 : Bosom.fighting(f.who) ? 1 : 0.34F;
             f.powerO = f.power;
             f.power = Mth.approach(f.power, want, want > f.power ? 0.16F : 0.06F);
+            if (HIDDEN.stream().anyMatch(h -> h.test(f.who))) f.power = 0;
             if (f.power <= 0 && (f.who.isRemoved() || CombatState.chi(f.who) != f.chi || !f.on)) {
                 for (FxNode n : f.nodes) n.kill();
                 it.remove();

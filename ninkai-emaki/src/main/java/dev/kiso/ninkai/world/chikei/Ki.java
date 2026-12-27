@@ -142,7 +142,7 @@ final class Ki {
     boolean sugi(BlockPos base) {
         int x = base.getX(), y = base.getY(), z = base.getZ();
         if (!soil(x, y - 1, z) || !l.getBlockState(p.set(x, y, z)).canBeReplaced() || !l.getFluidState(p).isEmpty()) return false;
-        int high = 9 + r.nextInt(9), crown = 2 + r.nextInt(3);
+        int high = 11 + r.nextInt(12), crown = 2 + r.nextInt(2 + high / 6);
         for (int k = 0; k < high - 1; k++) log(x, y + k, z, LOG);
         for (int k = crown; k <= high; k++) {
             double t = (high - k) / (double) (high - crown), rad = 0.4 + 2.5 * Math.pow(t, 0.8) - ((high - k) % 2 == 1 ? 0 : 0.9 * Math.min(1, t * 3));

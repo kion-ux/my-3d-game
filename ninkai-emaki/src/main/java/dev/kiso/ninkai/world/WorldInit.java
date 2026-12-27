@@ -88,5 +88,6 @@ public final class WorldInit {
         });
         WorldEvents.init();
         dev.kiso.ninkai.world.chikei.ChikeiInit.init(modBus);
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, dev.kiso.ninkai.world.chikei.ChikeiConfig.SPEC, "ninkai/world-common.toml");
     }
 }

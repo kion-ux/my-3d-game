@@ -4,6 +4,7 @@
     python3 tools/fx/mokuton.py [確認用の一覧.png]
 
 fx_mesh/mokuton/juhi    樹皮。縦に裂けた板が重なる。R=高さ
+fx_mesh/mokuton/maku    樹獅子の幕に葺く青葉 8 種と、下地の葉陰。固有の色を持つ
 fx_mesh/mokuton/konoha  葉の房が 4×2。桜 青葉 紅葉 ちぎれた葉 / 合歓の羽 合歓の花 竹の葉 若葉。R=明暗 B=欠ける順 A=形
 """
 import math
@@ -226,8 +227,55 @@ def konoha():
     return save('konoha', v, v * 0, e, a)
 
 
+# ------------------------------------------------------------ 獅子の幕
+def ramp3(t, c):
+    """影・基調・明の三色を通る色"""
+    c = np.array([[(v >> s & 255) / 255 for s in (16, 8, 0)] for v in c])
+    return np.stack([np.interp(t, np.linspace(0, 1, len(c)), c[:, k]) for k in range(3)], -1)
+
+
+def maku():
+    """16×32 の葉が横に 8 枚（縦=付け根→先）。0-2 若葉 3-4 日に透けた葉 5 紅の差した新芽 6 影の葉 7 下地（葉陰。縦にくり返す）"""
+    H, W = 32, 16
+    sets = [(0x0C2614, 0x1F5A24, 0x3F8E30, 0x86C24A, 0xD2EC86)] * 3 + [(0x143418, 0x3E7E26, 0x7CB838, 0xBFE060, 0xF4FBB4)] * 2 + [(0x3A1410, 0x8A2E1C, 0xC8602C, 0xE8A850, 0xFCE89A), (0x081A10, 0x123A1C, 0x235A26, 0x3E7E30, 0x6EA444)]
+    out = []
+    y, x = np.mgrid[0:H, 0:W]
+    v, u = (y + .5) / H, (x + .5) / W * 2 - 1
+    for i, c in enumerate(sets):
+        rng = np.random.default_rng(40 + i)
+        bend = .10 * math.sin(i * 2.1) * np.sin(v * math.pi)
+        q = u - bend
+        w = np.interp(v, (0, .08, .30, .55, .80, 1), (.16, .50, .86, .80, .48, .04))
+        w = w * (1 - .13 * ((v * 8 + i * .37) % 1))                 # のこぎりの縁
+        r = np.where(np.abs(u) > .9, 9, np.abs(q) / np.maximum(w, .02))
+        side = np.where(q < 0, .07, -.07)
+        vein = ((v * 7.5 - np.abs(q) * 2.0) % 1)
+        t = .40 + .20 * v + side - np.where(vein < .22, .15, 0) + np.where((vein >= .22) & (vein < .46), .09, 0)
+        t += np.where(np.abs(q) < .11, .26, 0) - .20 * np.exp(-v / .10) - np.where(r > .82, .16, 0)
+        t += (rng.random((H, W)) - .5) * .10
+        t += np.where((rng.random((H // 4, W // 4)).repeat(4, 0).repeat(4, 1) > .86) & (r < .8), .10, 0)
+        rgb = ramp3(np.clip(t, 0, 1), c)
+        if i in (1, 4):      # 縁に差す黄
+            m = (r > .68) & (v > .5)
+            rgb[m] = rgb[m] * .5 + np.array([.90, .82, .34]) * .5
+        out.append(np.concatenate([rgb, (r <= 1)[..., None].astype(float)], -1))
+    rng = np.random.default_rng(77)
+    base = np.zeros((H, W))
+    for _ in range(26):      # 葉陰: 重なる暗い葉
+        cx, cy, a, tn = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(-.5, .5), rng.uniform(.12, .62)
+        for ox in (-W, 0, W):
+            for oy in (-H, 0, H):
+                X, Y = x + .5 - cx - ox, y + .5 - cy - oy
+                p, q = X * math.cos(a) - Y * math.sin(a), X * math.sin(a) + Y * math.cos(a)
+                m = np.abs(p) < 3.4 * np.sqrt(np.clip(1 - (q / 7) ** 2, 0, 1))
+                base[m] = (tn + np.where(np.abs(p) < .6, .14, 0) + q * .012)[m]
+    out.append(np.concatenate([ramp3(base, (0x06140C, 0x0E2C16, 0x1C4820, 0x34702A)), np.ones((H, W, 1))], -1))
+    g = np.concatenate(out, 1)
+    return save('maku', *(g[..., k] for k in range(4)))
+
+
 if __name__ == '__main__':
-    a, b = juhi(), konoha()
+    a, b, m = juhi(), konoha(), maku()
     if len(sys.argv) > 1:
         W = Image.new('RGB', (1100, 1120), (120, 150, 180))
         t = Image.merge('RGB', [a.getchannel('R')] * 3)
@@ -237,3 +285,7 @@ if __name__ == '__main__':
         g = Image.merge('RGBA', [b.getchannel('R')] * 3 + [b.getchannel('A')]).resize((1024, 512), 0)
         W.paste(g, (0, 560), g)
         W.save(sys.argv[1])
+        W = Image.new('RGB', (1024, 256), (120, 150, 180))
+        g = m.resize((1024, 256), 0)
+        W.paste(g, (0, 0), g)
+        W.save(sys.argv[1].replace('.png', '_maku.png'))

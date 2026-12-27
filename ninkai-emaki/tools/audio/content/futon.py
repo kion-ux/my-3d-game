@@ -3,6 +3,7 @@ from dsp import *
 from nksound import sound
 from parts import *  # noqa
 from band import chudo, odaiko
+from people import koe as hitogoe
 
 
 @sound('futon.gust', ja='突風', en='Gust blows', var=3, dist=32)
@@ -662,3 +663,525 @@ def _(k):
     x = mix(s, (rin_(1650, 2560), 0, 1), (rin_(1650, 2561), .16, .42), (rin_(1650, 2562), .27, .25))
     ball = grains(s, 30, 2563, 2600, 6000, (.001, .004)) * env(s, (0, 1), (.35, .2), (.5, 0), (s, 0)) * .12
     return reverb(x * .7 + ball, 1.4, .20)
+
+
+# ---- 凪・一太刀: 静けさが主役。止む・鼓動・草を踏まない足・抜く・鍔・ずれる・落ちる・帰る
+
+@sound('futon.nagi.yamu', ja='風が止んでいく', en='The wind dies away', dist=48)
+def _(k):
+    s = 3.2
+    t = T(s)
+    q = np.clip(1 - t / 2.5, 0, 1)
+    grass = grains(s, 330 * q ** 1.4 + 3, 2600, 1400, 6200, (.002, .011)) * (.25 + .75 * q) * .55
+    air = tvf(noise(s, 2601, .5), 240 + 380 * q, 620 + 1900 * q ** 1.3, slope=22, res=7) * q ** 1.2 * 1.3
+    rain = grains(s, 190 * q ** 2 + 1, 2602, 2400, 7600, (.0008, .003)) * .30 * q
+    # 風が落ちきる所で、耳鳴りのように細い一音だけが残る
+    rin = modes(s, 620 * np.array([1, 1.004, 2.72, 5.1]), [1.3, 1.2, .6, .3], [1, .8, .28, .10], 2603) * env(s, (0, 1), (.9, .8), (1.6, 0), (s, 0))
+    x = mix(s, ((grass + air + rain) * env(s, (0, 0), (.25, 1), (2.6, .8), (s, 0)), 0, 1), (rin * .22, 1.55, 1))
+    return reverb(drive(x, 1.4), 1.1, .14)
+
+
+@sound('futon.nagi.kodou', ja='自分の鼓動だけが聞こえる', en='Only your own heartbeat', dist=12)
+def _(k):
+    s = .95
+    def beat(f, seed): return hp(thump(.4, f, f * .52, .03, .09), 60) + bp(noise(.4, seed, .8), 180, 620) * hit(.4, .006, .045) * .9
+    return reverb(drive(mix(s, (beat(210, 2610), 0, 1), (beat(260, 2611), .20, .62)), 1.8), .4, .10, hi=1400)
+
+
+@sound('futon.nagi.ashi', ja='草を揺らさぬ足音', en='A step that stirs no grass', var=3, dist=14)
+def _(k):
+    s = .42
+    heel = thump(s, 250 + 24 * k, 130, .02, .035) * .55
+    straw = bp(noise(s, 2620 + k, .3), 480, 2300) * (hit(s, .010, .030) + np.roll(hit(s, .012, .040), n(.075)) * .6) * .9
+    return reverb(drive(heel + straw, 1.4), .7, .16)
+
+
+@sound('futon.nagi.hitotachi', ja='見えない太刀が抜かれる', en='An unseen blade is drawn', dist=48)
+def _(k):
+    s = 1.7
+    t = T(s)
+    # 鯉口を切る「チ」→ 鞘走り → 一息で吸い込まれる
+    koi = metal(.4, 1900, 2630, .03)[:n(.4)] * .5 + smack(.4, 2631, 900, 5200, .006) * .7
+    run = tvf(noise(s, 2632, .2), 1500 + 5200 * np.clip(t / .16, 0, 1) ** 2, 3400 + 8200 * np.clip(t / .16, 0, 1) ** 2, slope=26, res=9) * env(s, (0, 0), (.05, .5), (.15, 1), (.21, .12), (.5, 0), curve=1.3) * 1.1
+    cut = tvf(noise(s, 2633, .4), 420 + 900 * np.exp(-t / .05), 1200 + 6400 * np.exp(-t / .05), slope=20, res=8) * np.roll(hit(s, .002, .07), n(.13)) * 1.8
+    ring = np.roll(modes(s, 1240 * np.array([1, 1.006, 2.76, 4.1]), [.75, .7, .32, .18], [1, .8, .4, .2], 2634), n(.15)) * .16
+    ring = ring * env(s, (0, 0), (.149, 0), (.15, 1), (.9, .6), (s, 0))
+    return reverb(drive(mix(s, (koi, 0, .8), (run + cut + ring, .04, 1)), 1.6), .9, .10)
+
+
+@sound('futon.nagi.tsuba', ja='鍔が鳴る', en='The guard clicks home', dist=32)
+def _(k):
+    s = 2.6
+    kachi = smack(.5, 2640, 620, 4600, .006) * 1.5 + wood(.5, 760, 2641, .030) * 1.1 + thump(.5, 330, 170, .012, .035) * .8
+    kin = modes(s, 1480 * np.array([1, 1.005, 2.41, 3.9, 5.6]), [1.2, 1.1, .55, .28, .16], [1, .85, .42, .24, .14], 2642) * .36 * env(s, (0, 1), (1.6, .8), (s, 0))
+    return reverb(mix(s, (kachi, 0, 1), (kin, .004, 1)), 1.8, .22)
+
+
+@sound('futon.nagi.zure', ja='遠くの雲が、ずれていく', en='A far cloud slides apart', dist=128)
+def _(k):
+    s = 3.4
+    t = T(s)
+    # 重い石の戸を引くような、遠い擦れ。低音だけにせず 300-900 に胴を置く
+    stick = .55 + .45 * np.abs(np.sin(2 * np.pi * (2.6 * t + .5 * t ** 2)))
+    drag = tvf(noise(s, 2650, .7), 210 + 60 * np.sin(t * 2.1), 760 + 240 * np.sin(t * 1.3 + 1), slope=22, res=7) * stick * 1.6
+    groan = sine(170 + 26 * np.sin(2 * np.pi * .41 * t) - 14 * t) * .35 + sine(255 + 39 * np.sin(2 * np.pi * .41 * t + .2) - 21 * t) * .28 + sine(431 - 30 * t) * .10
+    air = bp(noise(s, 2652), 1800, 5200) * .07 * stick
+    return reverb(drive((drag + groan + air) * env(s, (0, 0), (.7, .8), (1.9, 1), (s, 0), curve=1.3), 1.5), 1.6, .22)
+
+
+@sound('futon.nagi.kusa', ja='野の草が、いっせいに落ちる', en='The whole field falls at once', dist=48)
+def _(k):
+    s = 1.5
+    t = T(s)
+    fall = grains(s, 1500 * np.exp(-t / .16) + 160 * np.exp(-t / .5), 2660, 500, 3000, (.003, .012)) * env(s, (0, .6), (.04, 1), (.35, .45), (1.1, 0), (s, 0), curve=1.3) * .55
+    body = tvf(noise(s, 2661, .5), 320, 900 + 1300 * np.exp(-t / .12), slope=20, res=4) * env(s, (0, 0), (.05, 1), (.30, .5), (1.0, 0), curve=1.5) * 1.7
+    soft = np.roll(thump(s, 230, 110, .03, .08), n(.10)) * .6
+    return reverb(drive(fall + body + soft, 1.6), .8, .12)
+
+
+@sound('futon.nagi.ki', ja='斬られた木が倒れる', en='A cut tree crashes down', var=2, dist=48)
+def _(k):
+    s = 1.8
+    r = rng(2670 + k)
+    crash_ = thump(s, 260 - 20 * k, 85, .05, .14) * 1.1 + smack(s, 2671 + k, 300, 2600, .04) * 1.2 + wood(s, 240 + 25 * k, 2673 + k, .09) * .9
+    leaf = grains(s, 900 * np.exp(-T(s) / .22) + 40, 2675 + k, 700, 3600, (.002, .010)) * env(s, (0, .4), (.06, 1), (.6, .25), (1.2, 0), (s, 0)) * .5
+    x = crash_ + leaf
+    for i in range(7):
+        at = .08 + .75 * r.random()
+        x = mix(s, (x, 0, 1), (wood(.3, 420 + 700 * r.random(), 2680 + i, .03) + smack(.3, 2690 + i, 700, 4200, .008), at, .30 * (1 - at)))
+    return reverb(drive(x, 1.7), .8, .12)
+
+
+@sound('futon.nagi.kaeru', ja='風が帰ってくる', en='The wind comes home', dist=128)
+def _(k):
+    s = 4.2
+    t = T(s)
+    drum = np.pad(odaiko(1), (0, n(s)))[:n(s)] * 1.25
+    front = tvf(noise(s, 2700, .4), 260 + 700 * np.exp(-((t - .35) / .4) ** 2), 1000 + 3600 * np.exp(-((t - .30) / .45) ** 2), slope=18, res=6) * env(s, (0, 0), (.07, .9), (.55, 1), (1.6, .42), (s, 0), curve=1.4) * 1.7
+    gale = howl(s, 2702, 430, 170, .55) * env(s, (0, 0), (.3, .9), (1.4, .6), (s, 0), curve=1.3) * .55
+    grass = grains(s, 720 * np.exp(-t / 1.1) + 30, 2705, 900, 4200, (.002, .010)) * env(s, (0, 0), (.15, 1), (1.6, .5), (s, 0)) * .55
+    # 遠くの尺八が一声、ムラ息で吹き上げる
+    from band import shaku_line
+    fue = shaku_line([(0, 'D5', .5, 'm'), (.5, 'A5', 2.6, 'sv')], 1.0)
+    return reverb(drive(mix(s, (drum + front + gale + grass, 0, 1), (fue / max(1e-6, np.abs(fue).max()), .28, .50)), 1.8), 1.4, .16)
+
+
+@sound('futon.nagi.hiraku', ja='斬り口が開く', en='The cut opens', var=2, dist=48)
+def _(k):
+    s = 1.0
+    t = T(s)
+    rip = tvf(noise(s, 2720 + k, .3), 520 + 700 * np.exp(-t / .05), 1500 + 5200 * np.exp(-t / .06), slope=20, res=7) * hit(s, .0015, .085) * 1.9
+    hitb = thump(s, 420 + 30 * k, 150, .02, .07) * 1.2 + smack(s, 2722 + k, 620, 4200, .010) * 1.3
+    leaf = grains(s, 420 * np.exp(-t / .25), 2724 + k, 900, 3600, (.002, .008)) * env(s, (0, 1), (.4, .3), (.7, 0), (s, 0)) * .32
+    return reverb(drive(rip + hitb + leaf, 1.8), .6, .10)
+
+
+# ---- 千羽白鷺: 水が張る・羽音の群れ・一羽になる・大きな羽ばたき・急降下・割れて散る
+
+def hataki(s, seed, f=300, tau=.030):
+    """鳥の羽ひと打ち: 柔らかい布の一打ちに、羽軸の細い擦れ"""
+    x = tvf(noise(s, seed, .5), f * .7, f * 4.2, slope=18, res=4) * hit(s, .010, tau) * 1.1
+    return x + tvf(noise(s, seed + 1, .1), f * 6, f * 13, slope=18, res=3) * np.roll(hit(s, .006, tau * .6), n(.012)) * .28
+
+
+def mure(s, seed, dens, f0=300, spread=1.0):
+    """羽音の群れ。dens(t)=毎秒の打ち数"""
+    r = rng(seed)
+    x = np.zeros(n(s))
+    t = 0
+    k = 0
+    while t < s - .2 and k < 420:
+        t += -np.log(1 - r.random()) / max(dens(t), .5)
+        if t >= s - .2:
+            break
+        q = hataki(.18, seed + 3 + k % 23, f0 * (.75 + .7 * r.random() * spread), .018 + .022 * r.random()) * (.25 + .75 * r.random())
+        i = n(t)
+        m = min(len(q), len(x) - i)
+        x[i:i + m] += q[:m]
+        k += 1
+    return x
+
+
+@sound('futon.shirasagi.mizu', ja='足もとに水が張る', en='Still water spreads', dist=32)
+def _(k):
+    s = 1.9
+    t = T(s)
+    sheet = tvf(noise(s, 2800, .5), 300, 700 + 1500 * np.exp(-t / .35), slope=20, res=7) * env(s, (0, 0), (.12, 1), (.7, .4), (s, 0), curve=1.4) * .9
+    x = sheet
+    r = rng(2801)
+    for i in range(16):
+        at, f = .05 + 1.3 * r.random() ** 1.3, 520 + 900 * r.random()
+        d = sine(glide(.16, f, f * 1.7, .03)) * hit(.16, .002, .030)
+        x = mix(s, (x, 0, 1), (d, at, .34 * (1 - at / 1.8)))
+    rin = modes(s, 880 * np.array([1, 1.5, 2.25, 3.0]), [.6, .5, .35, .2], [1, .6, .35, .2], 2803) * .14
+    return reverb(drive(x + rin, 1.4), 1.0, .18)
+
+
+@sound('futon.shirasagi.tobitatsu', ja='白鷺の群れが飛び立つ', en='White herons take wing', dist=64)
+def _(k):
+    s = 2.7
+    t = T(s)
+    # 一羽、また一羽。1.2 秒で数えきれなくなる
+    w = mure(s, 2810, lambda q: 5 + 120 * min(1, q / 1.5) ** 2.2, 320) * env(s, (0, .9), (1.5, 1), (2.1, .8), (s, 0)) * .9
+    lift = tvf(noise(s, 2811, .4), 260 + 260 * t / s, 800 + 1700 * t / s, slope=18, res=5) * env(s, (0, 0), (.8, .25), (1.8, .8), (s, 0)) * .7
+    drip = grains(s, 26, 2812, 900, 3200, (.004, .014)) * env(s, (0, .8), (1, .4), (1.6, 0), (s, 0)) * .30
+    # しゃがれた一声
+    def koe(f, seed):
+        q = .30
+        return drive(tvf(noise(q, seed, .2), f * .9, f * 1.6, slope=26, res=9) * (.6 + .4 * np.sin(2 * np.pi * 62 * T(q))) * env(q, (0, 0), (.03, 1), (.18, .7), (q, 0)), 2.2)
+    return reverb(drive(mix(s, (w + lift + drip, 0, 1), (koe(560, 2814), .10, .34), (koe(640, 2815), .74, .24)), 1.6), .8, .13)
+
+
+@sound('futon.shirasagi.yoru', ja='千羽が一羽に集まる', en='A thousand gather into one', dist=96)
+def _(k):
+    s = 1.5
+    t = T(s)
+    u = t / s
+    w = mure(s, 2820, lambda q: 190, 420) * (1 - .65 * u) * .8
+    pull = tvf(noise(s, 2821, .3), 340 + 700 * u ** 2, 1100 + 2300 * u ** 2, slope=24, res=8) * env(s, (0, 0), (.4, .4), (.72, 1), (.80, .10), (s, 0)) * 1.2
+    # 翼が開ききる: 厚い絹の幕がぴんと張る
+    haru = np.roll(tvf(noise(s, 2822, .5), 190, 700 + 2200 * np.exp(-t / .10), slope=18, res=4) * hit(s, .010, .14), n(.74)) * 1.9
+    haru[:n(.72)] = 0
+    ko = np.roll(modes(s, 392 * np.array([1, 1.5, 2, 3, 4.5]), [.9, .7, .5, .3, .2], [1, .7, .5, .3, .2], 2824), n(.76)) * .26
+    ko[:n(.75)] = 0
+    return reverb(drive(w + pull + haru + ko * env(s, (0, 1), (1.1, .8), (s, 0)), 1.6), 1.0, .14)
+
+
+@sound('futon.shirasagi.habataki', ja='大鳥が羽ばたく', en='The great heron beats its wings', var=2, dist=96)
+def _(k):
+    s = 1.5
+    t = T(s)
+    nuno = tvf(noise(s, 2830 + k, .6), 160, 520 + 2300 * np.exp(-t / .09), slope=17, res=5) * hit(s, .022, .17) * 2.2
+    body = thump(s, 230 - 14 * k, 78, .05, .16) * 1.1 + smack(s, 2832 + k, 260, 1900, .035) * .8
+    oshi = tvf(noise(s, 2834 + k, .4), 240, 900 + 900 * np.exp(-t / .2), slope=18, res=6) * env(s, (0, 0), (.06, 1), (.35, .6), (s, 0), curve=1.4) * 1.0
+    hane = grains(s, 160 * np.exp(-t / .3), 2836 + k, 1400, 4200, (.002, .008)) * env(s, (0, 0), (.08, 1), (.6, .2), (1.0, 0), (s, 0)) * .30
+    return reverb(drive(nuno + body + oshi + hane, 1.8), .9, .12)
+
+
+@sound('futon.shirasagi.fuseru', ja='風に押し伏せられる', en='Pressed flat by the wind', var=2, dist=32)
+def _(k):
+    s = .7
+    return drive(hp(thump(s, 420 + 30 * k, 170, .03, .06), 160) * .7 + smack(s, 2840 + k, 420, 3000, .018) * 1.7 + tvf(noise(s, 2842 + k, .3), 380, 2300, slope=18, res=4) * hit(s, .004, .08) * 2.0, 1.7)
+
+
+@sound('futon.shirasagi.kudaru', ja='大鳥が急降下する', en='The great heron stoops', dist=96)
+def _(k):
+    s = 1.0
+    t = T(s)
+    u = np.clip(t / .42, 0, 1)
+    fall = tvf(noise(s, 2850, .3), 420 + 900 * u ** 2, 1300 + 4200 * u ** 2, slope=24, res=9) * env(s, (0, 0), (.10, .35), (.40, 1), (.52, .5), (s, 0), curve=1.3) * 1.4
+    low = hp(howl(s, 2851, 420, 120, 1.6), 210, 3) * env(s, (0, 0), (.40, .9), (.6, .4), (s, 0)) * .8
+    koe = np.roll(drive(tvf(noise(s, 2853, .2), 700 - 120 * u, 1300 - 200 * u, slope=28, res=10) * (.6 + .4 * np.sin(2 * np.pi * 74 * t)) * env(s, (0, 0), (.02, 1), (.20, .7), (.30, 0), (s, 0)), 2.0), n(.04)) * .55
+    return reverb(drive(fall + low + koe, 1.7), .6, .10)
+
+
+@sound('futon.shirasagi.nuke', ja='大鳥が体ごと通り抜ける', en='The great heron passes through', var=2, dist=64)
+def _(k):
+    s = 1.8
+    t = T(s)
+    cut = tvf(noise(s, 2860 + k, .3), 460 + 700 * np.exp(-t / .06), 1400 + 4800 * np.exp(-t / .07), slope=20, res=7) * hit(s, .002, .10) * 1.8
+    body = thump(s, 300 + 20 * k, 92, .04, .12) * 1.2 + smack(s, 2862 + k, 360, 3000, .022) * 1.1
+    mizu = tvf(noise(s, 2864 + k, .2), 700, 3600, slope=16, res=3) * env(s, (0, 0), (.04, 1), (.35, .45), (1.0, 0), (s, 0), curve=1.5) * .55
+    chiru = mure(s, 2866 + 30 * k, lambda q: 95 * np.exp(-q / .7) + 6, 420) * env(s, (0, 0), (.10, 1), (s, 0), curve=1.3) * .8
+    return reverb(drive(cut + body + mizu + chiru, 1.7), .8, .12)
+
+
+# ---- 見えずの力士: 拍子木・四股・足音・突っ張り・抱え上げ・投げ・落下
+
+@sound('futon.mienu_rikishi.ki', ja='拍子木が鳴る', en='Wooden clappers ring out', var=2, dist=48)
+def _(k):
+    s = 1.3
+    # 樫の角材どうし。芯は 900Hz 前後で、倍音がすぐ消える
+    f = 930 + 34 * k
+    x = modes(s, f * np.array([1, 1.62, 2.41, 3.35, 4.6]), [.085, .060, .038, .022, .012], [1, .72, .5, .34, .2], 2900 + k) * 1.3
+    ate = smack(s, 2902 + k, 1400, 4200, .006) * .9 + thump(s, 620, 420, .01, .018) * .5
+    x = x + ate
+    # 広い野に返るこだま
+    e = lp(np.roll(x, n(.19)), 2200) * .20 + lp(np.roll(x, n(.41)), 1500) * .10
+    e[:n(.19)] = 0
+    return reverb(drive(x + e, 1.6), 1.1, .13)
+
+
+def jinari(s, seed, f0, f1, tau, hard=1.0):
+    """重い足が土にめり込む: 腹に来る打ち・土の割れ・小石"""
+    x = thump(s, f0 * 1.25, f1 * 1.3, .05, tau * .7) * .75 + smack(s, seed, 320, 2600, .030) * 2.2 * hard + tvf(noise(s, seed + 1, .5), 240, 520 + 2300 * np.exp(-T(s) / .07), slope=18, res=4) * hit(s, .004, tau * .9) * 2.8
+    x += grains(s, 120 * np.exp(-T(s) / .16) + 6, seed + 2, 700, 2600, (.003, .012)) * env(s, (0, 0), (.03, 1), (s * .6, .2), (s, 0)) * .24 * hard
+    return lp(x, 5200)
+
+
+@sound('futon.mienu_rikishi.shiko', ja='見えない足が四股を踏む', en='An unseen foot stamps the ground', dist=64)
+def _(k):
+    s = 2.0
+    ue = tvf(noise(s, 2911, .4), 240, 900, slope=18, res=5) * hit(s, .02, .30) * .7      # 押し出された風
+    return reverb(drive(hp(jinari(s, 2910, 250, 74, .22), 62) + ue, 1.8), 1.2, .15)
+
+
+@sound('futon.mienu_rikishi.ashi', ja='見えない足が踏みしめる', en='Unseen footsteps', var=3, dist=48)
+def _(k):
+    s = 1.0
+    return reverb(drive(hp(jinari(s, 2920 + 7 * k, 270 - 16 * k, 86, .12, .8), 70), 1.7), .6, .10)
+
+
+@sound('futon.mienu_rikishi.tsuki', ja='大きな掌が空を押す', en='A great palm drives the air', var=3, dist=48)
+def _(k):
+    s = .95
+    t = T(s)
+    oshi = tvf(noise(s, 2940 + k, .4), 320, 900 + 2600 * np.exp(-t / .06), slope=19, res=6) * hit(s, .006, .13) * 1.9
+    hara = hp(thump(s, 340 + 22 * k, 130, .04, .10), 100) * 1.1
+    ato = tvf(noise(s, 2943 + k, .3), 500, 1700, slope=20, res=6) * env(s, (0, 0), (.08, .1), (.20, .7), (.8, 0), (s, 0)) * .8      # 向こうへ抜けた風が草を押す
+    sasa = grains(s, 90, 2946 + k, 1500, 4200, (.002, .007)) * env(s, (0, 0), (.12, 0), (.24, 1), (.7, 0), (s, 0)) * .30
+    return reverb(drive(oshi + hara + ato + sasa, 1.7), .6, .10)
+
+
+@sound('futon.mienu_rikishi.haru', ja='張り手が入る', en='A slap lands', var=3, dist=32)
+def _(k):
+    s = .45
+    # 肉を打つ平手: 乾いた高い一打と、短い腹の音
+    return drive(smack(s, 2950 + k, 620, 3800, .012) * 2.0 + smack(s, 2953 + k, 300, 1300, .030) * 1.1 + hp(thump(s, 400 + 30 * k, 190, .02, .05), 150) * .8, 1.9)
+
+
+@sound('futon.mienu_rikishi.kakae', ja='見えない腕が抱え上げる', en='Unseen arms lift', dist=48)
+def _(k):
+    s = 1.5
+    t = T(s)
+    u = t / s
+    iki = tvf(noise(s, 2960, .4), 260 + 300 * u, 620 + 900 * u, slope=26, res=9) * env(s, (0, 0), (.10, .8), (.9, 1), (1.2, .4), (s, 0)) * 1.2
+    mai = rustle(s, 2961, 120) * env(s, (0, 0), (.3, .7), (1.0, 1), (s, 0)) * .20
+    una = howl(s, 2962, 300, 60, 1.1)
+    return reverb(drive(iki + mai + hp(una, 170, 3) * env(s, (0, 0), (.5, .8), (1.1, .8), (s, 0)) * .7, 1.6), .7, .12)
+
+
+@sound('futon.mienu_rikishi.nage', ja='敵が投げ飛ばされる', en='A foe is hurled', dist=48)
+def _(k):
+    s = 1.1
+    t = T(s)
+    buu = tvf(noise(s, 2970, .3), 380 + 500 * np.exp(-t / .12), 1000 + 3400 * np.exp(-t / .14), slope=20, res=8) * env(s, (0, 0), (.05, 1), (.30, .6), (.9, 0), (s, 0), curve=1.3) * 1.7
+    koshi = hp(thump(s, 260, 100, .05, .10), 80) * .9
+    tou = howl(s, 2971, 620, 160, 2.2) * env(s, (0, 0), (.15, .5), (.5, .5), (s, 0)) * .5
+    return reverb(drive(buu + koshi + hp(tou, 260, 3), 1.6), .6, .11)
+
+
+@sound('futon.mienu_rikishi.ochi', ja='地に叩きつけられる', en='A body slams into the earth', dist=64)
+def _(k):
+    s = 1.9
+    x = jinari(s, 2980, 300, 80, .20, 1.3)
+    kuzure = grains(s, 60 * np.exp(-T(s) / .5) + 4, 2985, 420, 1500, (.006, .024)) * env(s, (0, 0), (.10, 1), (1.2, .2), (s, 0)) * .5
+    suna = tvf(noise(s, 2986, .3), 700, 2600, slope=17, res=4) * env(s, (0, 0), (.06, .7), (.5, .4), (1.5, 0), (s, 0)) * .5
+    return reverb(drive(hp(x, 64) + lp(kuzure * .6 + suna, 3200), 1.8), .9, .13)
+
+
+# ---- 鯉のぼり: 綱を手繰る・布がはためく・呑む・ぽんと吐く
+
+@sound('futon.koinobori.ageru', ja='綱を手繰って鯉を揚げる', en='Hoisting carp streamers', dist=32)
+def _(k):
+    s = 1.3
+    # 滑車がからからと鳴り、三度目に風が入って布が張る
+    x = np.zeros(n(s))
+    for i, at in enumerate((.02, .22, .42)):
+        q = .20
+        nawa = tvf(noise(q, 3000 + i, .4), 380, 1500, slope=20, res=6) * env(q, (0, 0), (.05, 1), (.15, .7), (q, 0)) * .9
+        kara = np.zeros(n(q))
+        for j in range(4):
+            m = modes(q, (760 + 60 * i) * np.array([1, 2.1, 3.4]), [.03, .02, .012], [1, .5, .3], 3010 + i * 4 + j) * .34
+            kara += np.concatenate([np.zeros(n(.02 + .040 * j)), m])[:n(q)]
+        x = mix(s, (x, 0, 1), (nawa + kara, at, .8))
+    fu = flap(s, 3024, .66, 240, .09) * 1.5
+    return reverb(drive(x + fu, 1.6), .5, .10)
+
+
+@sound('futon.koinobori.haku', ja='鯉のぼりがはためく', en='Carp streamer flutters', var=3, dist=48)
+def _(k):
+    s = 1.1
+    x = np.zeros(n(s))
+    r = rng(3030 + k)
+    at = .0
+    for i in range(7):
+        # 尾へ走る折り目が、間を詰めながら鳴る
+        x = mix(s, (x, 0, 1), (flap(.40, 3034 + 10 * k + i, 0, 300 - 14 * i, .045), at, 1.0 - .11 * i))
+        at += .085 + .03 * r.random()
+    nagare = tvf(noise(s, 3090 + k, .3), 420, 1500, slope=19, res=6) * env(s, (0, 0), (.12, 1), (.5, .6), (s, 0)) * .7
+    return reverb(drive(x * 1.3 + nagare, 1.6), .5, .10)
+
+
+@sound('futon.koinobori.nomu', ja='鯉が敵を呑み込む', en='The carp swallows', dist=48)
+def _(k):
+    s = .9
+    t = T(s)
+    # 口の輪が締まる「がぽ」と、布の中へくぐもる風
+    f = 210 + 420 * np.clip(t / .11, 0, 1) ** 1.6 - 260 * np.clip((t - .11) / .10, 0, 1)
+    gapo = sine(f) * env(s, (0, 0), (.02, .9), (.11, 1), (.20, 0), (s, 0)) * 1.1 + tvf(noise(s, 3101, .3), f * 1.2, f * 3.2, slope=24, res=8) * env(s, (0, 0), (.02, 1), (.13, .9), (.24, 0), (s, 0)) * 1.3
+    wa = modes(s, 520 * np.array([1, 1.9, 3.1]), [.05, .03, .02], [1, .5, .3], 3103) * .4
+    nuno = np.roll(flap(s, 3104, 0, 220, .10), n(.16)) * 1.1
+    nuno[:n(.15)] = 0
+    return reverb(drive(gapo + wa + nuno, 1.7), .4, .08)
+
+
+@sound('futon.koinobori.pon', ja='尾からぽんと吐き出す', en='Popped out of the tail', var=2, dist=48)
+def _(k):
+    s = .8
+    t = T(s)
+    f = 380 + 40 * k
+    # 茶筒の蓋が抜ける音。その後ろで、しぼんだ布がひとつ鳴る
+    nuki = sine(glide(s, f, f * 2.1, .035)) * hit(s, .002, .055) * 1.5
+    kuchi = smack(s, 3110 + k, 700, 3000, .010) * .9
+    iki = tvf(noise(s, 3112 + k, .3), 480, 2300, slope=18, res=4) * hit(s, .006, .08) * 1.2
+    fu = np.roll(flap(s, 3114 + k, 0, 280, .07), n(.13)) * .9
+    fu[:n(.12)] = 0
+    return reverb(drive(nuki + kuchi + iki + fu, 1.6), .5, .11)
+
+
+# ---- 風鞠: 甲に乗せる・蹴る・跳ねる・爆ぜる、と三つの掛け声
+
+def _kawa(s, seed, f, dec=.10, hollow=.6):
+    """中が空の革の鞠を打つ音。皮の張りと、中の空気の鳴り"""
+    f = f * 1.75
+    x = thump(s, f, f * .66, .024, dec * .42) * .9
+    x += modes(s, f * np.array([1.0, 1.62, 2.24, 3.1]), [dec * .55, dec * .45, dec * .34, dec * .25], [.55, .6, .5, .3], seed) * hollow
+    return x + smack(s, seed + 1, 1300, 4200, .012) * 1.5
+
+
+@sound('futon.kazamari.noseru', ja='風の鞠を足に乗せる', en='Wind ball settles on the foot', dist=16)
+def _(k):
+    s = .7
+    iki = tvf(noise(s, 3200, .3), glide(s, 380, 900, .3), glide(s, 1300, 2700, .3), slope=18, res=5) * env(s, (0, 0), (.16, 1), (.24, .5), (s, 0)) * .9
+    pon = np.concatenate([np.zeros(n(.13)), _kawa(.5, 3202, 330, .09, .8)])[:n(s)] * .6
+    return reverb(iki + np.pad(pon, (0, n(s) - len(pon))), .4, .10)
+
+
+@sound('futon.kazamari.furi', ja='足を振る', en='Leg swings', var=2, dist=16)
+def _(k):
+    s = .5
+    nuno = np.pad(tvf(noise(.3, 3210 + k, .4), 300, 1700, slope=18, res=4) * env(.3, (0, 0), (.03, 1), (.10, .3), (.3, 0)), (0, n(s) - n(.3))) * .6
+    return whoosh(s, 3212 + k, 320, 2100, .30, .7, .4, 1.4, 1.8) * 1.0 + nuno
+
+
+@sound('futon.kazamari.keri', ja='鞠を蹴り込む', en='Ball is kicked', var=3, dist=48)
+def _(k):
+    s = .8
+    x = _kawa(s, 3220 + 5 * k, 235 + 14 * k, .13, .7) * 1.3
+    nuke = tvf(noise(s, 3222 + k, .3), glide(s, 2300, 520, .20), glide(s, 6200, 1500, .24), slope=18, res=5) * hit(s, .004, .13) * 1.7
+    return reverb(drive(x + nuke, 1.7), .45, .10)
+
+
+@sound('futon.kazamari.hazumu', ja='鞠が弾む', en='Ball bounces', var=3, dist=32)
+def _(k):
+    return reverb(_kawa(.6, 3240 + 3 * k, 300 + 24 * k, .085, .8), .35, .10)
+
+
+@sound('futon.kazamari.ate', ja='鞠が当たって跳ねる', en='Ball smacks and rebounds', var=3, dist=48)
+def _(k):
+    s = .7
+    x = _kawa(s, 3260 + 4 * k, 215 + 16 * k, .11, .55) * 1.3 + smack(s, 3262 + k, 500, 2600, .022) * 1.1
+    # 潰れた革が戻る「びん」
+    f = 260 + 60 * np.exp(-T(s) / .05) + 26 * np.sin(2 * np.pi * 17 * T(s))
+    x += sine(f) * env(s, (0, 0), (.03, .5), (.12, .35), (.4, 0), (s, 0)) * .8
+    return reverb(drive(x, 1.7), .4, .09)
+
+
+@sound('futon.kazamari.hajike', ja='へこんだ空気が輪になって爆ぜる', en='Dented air bursts into a ring', dist=64)
+def _(k):
+    s = 2.3
+    at = .15
+    # 吸い込んで、一瞬だけ何も鳴らず、輪がうなって広がる
+    suu = tvf(noise(at, 3280, .3), glide(at, 500, 1500, .06), glide(at, 1700, 5200, .06), slope=20, res=7) * np.linspace(0, 1, n(at)) ** 1.8 * .8
+    suu[-n(.018):] = 0
+    r = s - at
+    t = T(r)
+    don = thump(r, 300, 128, .05, .14) * 1.2 + _kawa(r, 3282, 170, .26, .8) + smack(r, 3283, 520, 3400, .03) * 1.6
+    unari = tvf(noise(r, 3285, .5), 300 + 150 * np.sin(2 * np.pi * 9 * t), 1000 + 420 * np.sin(2 * np.pi * 9 * t), slope=22, res=9) * env(r, (0, .4), (.10, 1), (.5, .45), (r, 0)) * 1.2
+    suna = lp(grains(r, 150, 3287, 1100, 3400, (.004, .014)), 4200) * env(r, (0, 0), (.08, 1), (.7, .3), (r, 0)) * .4
+    x = np.concatenate([suu, don + unari + suna])[:n(s)]
+    return reverb(drive(np.pad(x, (0, n(s) - len(x))), 1.8), .8, .13)
+
+
+# 掛け声。蹴鞠の三つの声
+@sound('futon.kazamari.ari', ja='「アリ」', en='"Ari!"', dist=24)
+def _(k):
+    return reverb(hitogoe('nami', .42, 3300, [(0, 1.32), (.25, 1.55), (.62, 1.42), (1, 1.70)], [(0, 'a'), (.42, 'a'), (.58, 'e'), (1, 'i')], [(0, 0), (.06, 1), (.42, .75), (.52, .35), (.62, .95), (.85, .7), (1, 0)], arasa=.20, mask=4800), .4, .10)
+
+
+@sound('futon.kazamari.yaa', ja='「ヤア」', en='"Yaa!"', dist=24)
+def _(k):
+    return reverb(hitogoe('nami', .50, 3310, [(0, 1.45), (.22, 1.78), (.7, 1.66), (1, 1.36)], [(0, 'i'), (.16, 'a'), (1, 'a')], [(0, 0), (.08, .7), (.2, 1), (.7, .8), (1, 0)], arasa=.24, mask=4800), .4, .11)
+
+
+@sound('futon.kazamari.ou', ja='「オウ」', en='"Ou!"', dist=32)
+def _(k):
+    return reverb(hitogoe('nami', .62, 3320, [(0, 1.20), (.18, 1.50), (.55, 1.34), (1, .98)], [(0, 'o'), (.6, 'o'), (1, 'u')], [(0, 0), (.07, 1), (.55, .9), (1, 0)], arasa=.42, mask=4600), .5, .13)
+
+
+# ---- 風鈴: 三つの音（四度ずつ重なるので、続けて鳴ると一つの和音になる）
+
+def _suzu(s, f, seed, strike=1.0, tau=.62):
+    """硝子の風鈴。舌が二度触れ、澄んだ音のまわりで薄い殻の倍音が先に消える"""
+    x = np.zeros(n(s))
+    for i, (at, k) in enumerate(((0, 1.0), (.105, .55), (.235, .30))):
+        q = s - at
+        m = modes(q, f * np.array([1.0, 1.004, 2.32, 3.86]), [tau, tau * .9, tau * .34, tau * .15], [1, .7, .42, .20], seed + 3 * i)
+        kachi = tvf(noise(q, seed + 50 + i, 0), 2600, 5200, slope=20, res=4) * hit(q, .0008, .010) * .55 * strike
+        # 硝子の胴の、丸い鳴り
+        dou = modes(q, f * np.array([.5, .749]), [.11, .07], [.42, .26], seed + 80 + i)
+        x[n(s) - len(m):] += (m + kachi[:len(m)] + dou[:len(m)]) * k
+    return x * np.clip((s - T(s)) / .35, 0, 1)
+
+
+def _naru(f, seed):
+    s = 2.2
+    # 鳴りはじめに、短冊を引く風がひとすじ
+    kaze = tvf(noise(s, seed + 9, .3), glide(s, 500, 1200, .2), glide(s, 1500, 3400, .2), slope=20, res=5) * env(s, (0, 0), (.16, .5), (.34, .12), (.8, 0), (s, 0)) * .5
+    return reverb(_suzu(s, f, seed) * .8 + kaze, 1.3, .20, hi=5200)
+
+
+@sound('futon.fuurin.ichi', ja='風鈴が鳴る（低い音）', en='Wind chime rings (low)', dist=48)
+def _(k):
+    return _naru(1046.5, 3400)
+
+
+@sound('futon.fuurin.ni', ja='風鈴が鳴る（中の音）', en='Wind chime rings (middle)', dist=48)
+def _(k):
+    return _naru(1396.9, 3420)
+
+
+@sound('futon.fuurin.san', ja='風鈴が鳴る（高い音）', en='Wind chime rings (high)', dist=48)
+def _(k):
+    return _naru(1864.7, 3440)
+
+
+@sound('futon.fuurin.yure', ja='風鈴が風に揺れる', en='Wind chime sways', var=2, dist=16)
+def _(k):
+    s = 1.5
+    return reverb(_suzu(s, 1174.7, 3460 + 7 * k, .5, .40) * .5 + tvf(noise(s, 3470 + k, .3), 600, 2200, slope=18, res=4) * swell(s, .3, 1.5, 2) * .12, .9, .18, hi=4800)
+
+
+@sound('futon.fuurin.tsuru', ja='風鈴を吊る', en='Hanging a wind chime', dist=16)
+def _(k):
+    s = 1.0
+    ito = tvf(noise(s, 3480, .2), glide(s, 700, 1900, .10), glide(s, 2100, 5200, .10), slope=20, res=8) * env(s, (0, 0), (.05, .8), (.20, .5), (.27, 0), (s, 0)) * .8
+    musubi = np.pad(smack(s - .24, 3482, 700, 2600, .012) * .6 + modes(s - .24, np.array([420, 660, 1010]), [.05, .04, .02], [.5, .4, .2], 3484), (n(s) - n(s - .24), 0))
+    koto = np.pad(_suzu(s - .32, 1318.5, 3486, .6, .30) * .34, (n(s) - n(s - .32), 0))
+    L = min(len(ito), len(musubi), len(koto))
+    return reverb(ito[:L] + musubi[:L] + koto[:L], .7, .16)
+
+
+@sound('futon.fuurin.kiru', ja='短冊が斬る', en='Paper strip cuts', var=3, dist=32)
+def _(k):
+    s = .55
+    # 紙が張る「ぴっ」と、薄い刃の抜ける風
+    pi = tvf(noise(s, 3500 + k, 0), glide(s, 1500, 3400, .03), glide(s, 3000, 6400, .03), slope=22, res=9) * hit(s, .002, .045) * 1.5
+    kami = np.roll(flap(s, 3504 + k, 0, 420, .035), n(.03)) * .9
+    kami[:n(.028)] = 0
+    return reverb(drive(whoosh(s, 3508 + k, 420, 3000, .16, .7, .5, .9, 2.2) * .9 + pi + kami + thump(s, 420, 250, .02, .035) * .7, 1.5), .35, .08)
+
+
+@sound('futon.fuurin.ware', ja='風鈴がほどけて落ちる', en='Wind chime falls apart', dist=32)
+def _(k):
+    s = 1.3
+    x = smack(s, 3520, 1500, 4800, .012) * .8
+    r = rng(3521)
+    for i in range(16):
+        at = .01 + .55 * (i / 16) ** 1.5 + .02 * r.random()
+        f = 1500 + 2600 * r.random()
+        m = modes(s - at, f * np.array([1, 1.71, 2.6]), [.055, .03, .016], [1, .5, .25], 3530 + i) * (.55 * (1 - i / 20))
+        x[n(s) - len(m):] += m
+    x += modes(s, np.array([523, 784]), [.09, .06], [.5, .35], 3560)
+    return reverb(x * .8, .8, .16, hi=5600)

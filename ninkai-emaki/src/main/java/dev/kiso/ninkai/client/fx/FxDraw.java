@@ -222,7 +222,7 @@ public final class FxDraw {
         if (s.refract) flags |= FxStyle.F_REFRACT;
         if (s.front || hand) flags |= FxStyle.F_FRONT;
         if (s.solid) flags |= FxStyle.F_SOLID;
-        p1 = mode | flags | s.ramp.row << 8 | la << 16 | lb << 24;
+        p1 = mode | flags | s.ramp.row() << 8 | la << 16 | lb << 24;
         p2Base = b(hand ? 0 : (float) Math.sqrt(s.soft / 4F)) | b(s.bloom * 0.5F) << 8 | b(s.fresPow) << 16 | b(s.fresAmt) << 24;
         lgt = light(s) | b(s.lit) << 8 | (Math.round(Math.min(0.5F, s.edgeU) * 30) << 4 | Math.round(Math.min(0.5F, s.edgeV) * 30)) << 16 | b(s.edgeSoft) << 24;
         shade = 1;

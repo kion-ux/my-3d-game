@@ -56,7 +56,7 @@ public final class YashaItems {
                 out.add(Component.translatable("item.ninkai.buki.waza", Component.translatable(getDescriptionId() + ".waza").withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.DARK_GRAY));
             }
         }, new Item.Properties().attributes(a.build()).rarity(Rarity.EPIC).fireResistant());
-        NkTabs.TOOLS.add(i::toStack);
+        if (!id.equals("hyakuhachi")) NkTabs.TOOLS.add(i::toStack); // 大鐘坊は稽古中。槌もまだ棚に出さない
         return i;
     }
 

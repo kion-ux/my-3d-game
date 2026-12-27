@@ -66,6 +66,10 @@ public final class MiseNet {
 
     /** 暖簾をくぐる */
     public record Open(int entity, Trade trade, int yagou, boolean togi, boolean naoshi, int rumour, List<Offer> offers, State state) implements CustomPacketPayload {
+        public Open {
+            offers = List.copyOf(offers); // 通信の側で後から書き出すので、写しを持つ
+        }
+
         public static final Type<Open> TYPE = new Type<>(NkId.of("mise_open"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Open> STREAM_CODEC = StreamCodec.of((b, o) -> {
             b.writeVarInt(o.entity);

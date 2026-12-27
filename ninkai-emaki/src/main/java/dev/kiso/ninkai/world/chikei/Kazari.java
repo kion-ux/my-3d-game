@@ -91,7 +91,7 @@ public final class Kazari extends Feature<NoneFeatureConfiguration> {
                     if (!above && y < hi) { // 庇の裏
                         BlockState roof = l.getBlockState(p.set(x, y + 1, z));
                         if (roof.is(BlockTags.BASE_STONE_OVERWORLD) || roof.is(BlockTags.DIRT)) {
-                            if (r.nextInt(3) == 0) set(l, p.set(x, y, z), Blocks.HANGING_ROOTS.defaultBlockState());
+                            if (r.nextInt(6) == 0) set(l, p.set(x, y, z), Blocks.HANGING_ROOTS.defaultBlockState());
                             shown++;
                         }
                     }

@@ -260,7 +260,7 @@ public final class Land {
             case ROCK -> (k.high + 7 * k.m - y) / 128;
             case DEPTH -> (ground(k) - y) / 128;
             case FACTOR -> lerp(k.m, k.factor, 5);
-            case ROUGH -> 1 - 0.75 * k.m;
+            case ROUGH -> 0.62 - 0.37 * k.m; // 平地の盛り上がりも、バニラより控えめに
             case SKIN -> (k.m > 0 ? lerp(k.m, k.high, skin(k, x >> 2, z >> 2)) - y - 3 : k.high - y) / 128 * k.factor * 4 - 0.55;
             case CONTINENTS -> k.m < 0.5 ? k.c : Math.max(k.c, 0.12);
             case EROSION -> erosion(k, x, y, z);

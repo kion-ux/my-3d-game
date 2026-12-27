@@ -10,5 +10,10 @@
  "settlement.ninkai.jinja.1": "Shrine of the Old Fox",
  "settlement.ninkai.jinja.2": "Shrine of Ringing Bells",
  "settlement.ninkai.jinja.3": "Shrine of the Awaited Moon",
- "settlement.ninkai.jinja.4": "Shrine of the Weathered Rope"
+ "settlement.ninkai.jinja.4": "Shrine of the Weathered Rope",
+ "generator.ninkai.shinobi_no_kuni": "Land of Shinobi",
+ "generator.ninkai.shinobi_no_kuni.about": "Ranges, gorges, rock needles and giant cedars, with wide gentle land between them. Made for flying on the grapple thread",
+ "ninkai.configuration.section.ninkai.world.client.toml": "World creation",
+ "ninkai.configuration.section.ninkai.world.client.toml.title": "World creation",
+ "ninkai.configuration.world_client.preselect": "Preselect \"Land of Shinobi\" for new worlds"
 }

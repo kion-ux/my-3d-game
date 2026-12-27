@@ -23,7 +23,9 @@ import net.minecraft.world.phys.Vec3;
 final class SunadakiFx {
     /** 金の砂: 焦げ茶の陰 → 飴 → 山吹 → 白金 */
     private static final FxRamp KIN = FxRamp.stops(0F, 0x4A2A0C, 0.28F, 0xA06A22, 0.55F, 0xDFA63E, 0.8F, 0xFAD983, 1F, 0xFFFBE4);
-    private static final int M = 34;
+    /** 積もった砂: 乾いた麦わら色。落ちる筋の金より白い */
+    private static final FxRamp TSUMORI = FxRamp.stops(0F, 0x6E5230, 0.3F, 0xB5905A, 0.58F, 0xDDBE84, 0.82F, 0xF3E0B2, 1F, 0xFFFBEA);
+    private static final int M = 40;
 
     private SunadakiFx() {}
 
@@ -148,7 +150,8 @@ final class SunadakiFx {
 
     private static void yama(FxContext c, Vec3[] soko, float peak) {
         // 細かな粒のむらだけを残して均す。形は頂点の明暗で見せる
-        FxStyle hada = FxStyle.tile("noise").uvA(17, 17).calm(0.76F).ramp(KIN).glow(0).bloom(0).lit(0.9F).soft(0).edgeSoft(0.10F);
+        FxStyle hada = FxStyle.tile("noise").uvA(13, 13).calm(0.90F).ramp(TSUMORI).glow(0).bloom(0).lit(0.9F).soft(0).edgeSoft(0.10F);
+        FxStyle chiri = FxStyle.tile("noise").uvA(26, 2).ramp(TSUMORI).glow(0).bloom(0).lit(0.9F).soft(0).edge(0.02F, 0.6F).edgeSoft(0.12F);
         FxGround[] g = {null};
         float[] take = new float[(M + 1) * (M + 1)];
         int life = DOSA + UMARU + KUZURE - TODOKU;
@@ -170,9 +173,13 @@ final class SunadakiFx {
                 int m = Math.round(v * M) * (M + 1) + Math.round(u * M);
                 n.set(x, take[m] + h + 0.045F * suji * Math.min(1, h) + 0.02F, z);
                 // 日の側は明るく、裾は濃く
-                n.heat = w0 + 0.08F * Mth.sin(a * 29 + 2 * Mth.sin(a * 5 + r)) * Math.min(1, r) * Mth.sin(Math.min(1, k) * Mth.PI) + 0.24F * (-x - z) / Math.max(0.6F, r) * Math.min(1, r) * Mth.sin(Math.min(1, k) * Mth.HALF_PI) + 0.07F * suji - 0.18F * k * k;
-                n.erode = Math.max(CoreCurve.clamp((k - 0.90F) / 0.12F), smooth((end - 0.35F - 0.4F * SunaNami.hash(m)) / 0.3F));
+                n.heat = w0 + 0.22F * (-x - z) / Math.max(0.6F, r) * Math.min(1, r) * Mth.sin(Math.min(1, k) * Mth.HALF_PI) + 0.10F * suji * Mth.sin(Math.min(1, k) * Mth.PI) - 0.16F * k * k;
+                // 裾は侵食で毛羽立たせず、地面の下へもぐらせて、すっきり切る
+                if (k > 0.94F) n.y -= 0.9F * (k - 0.94F);
+                n.erode = Math.max(k > 1.16F ? 1 : 0, smooth((end - 0.35F - 0.4F * SunaNami.hash(m)) / 0.3F));
             });
+            // 裾にこぼれた薄い砂
+            if (g[0] != null && end < 1) d.groundRing(chiri.alpha(0.85F).erode(0.42F + 0.58F * end), o, wide * 0.90F, wide * 1.24F, 0.03F, g[0]);
         });
         // 斜面を転げる粒。埋まっている間もときどき崩れる
         c.every(life - KUZURE, t -> {

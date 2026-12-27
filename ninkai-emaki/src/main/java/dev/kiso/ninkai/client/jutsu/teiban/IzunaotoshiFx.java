@@ -209,7 +209,7 @@ public final class IzunaotoshiFx {
             if (t == KERI) keri(s, f);
             if (t == TOBU) {
                 Vec3 g = m.me(t);
-                c.emit("dust_kick").ramp(c.dustRamp(g)).matte().soft(0.4F).at(g.add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().speed(0.10F, 0.22F).drag(0.86F).life(10, 17).size(0.22F, 0.42F).burst(9);
+                c.emit("dust_kick").ramp(Tuti.iro(c, g)).matte().soft(0.4F).at(g.add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().speed(0.10F, 0.22F).drag(0.86F).life(10, 17).size(0.22F, 0.42F).burst(9);
             }
             if (t == DAKU) {
                 for (int i = 0; i < kuda.length; i++) kuda[i] = kitsune(4.6F, 0.13F);
@@ -218,7 +218,7 @@ public final class IzunaotoshiFx {
             }
             if (t > KAERU && t < OTIRU) {
                 // 置いていかれた風の糸
-                c.emit("suyari").ramp(KAZE).glow(0.3F).lit(0.3F).at(s.add(0, 0.6, 0)).ring(0.9F, 0.4F).dir(new Vec3(0, 1, 0), 8).speed(0.10F, 0.3F).drag(0.88F).life(6, 11).size(0.12F, 0.24F).streak(1.6F).burst(5);
+                c.emit("wind_streak").ramp(KAZE).glow(0.2F).lit(0.4F).at(s.add(0, 1.0, 0)).ring(1.3F, 0.4F).dir(new Vec3(0, 1, 0), 8).speed(0.10F, 0.3F).drag(0.88F).life(6, 10).size(0.16F, 0.30F).burst(3);
                 if (c.mine()) FxScreen.shake(0.10F + 0.03F * (t - KAERU), 3, s, 12);
             }
             if (t == HANARE && !m.omoi()) {
@@ -227,7 +227,7 @@ public final class IzunaotoshiFx {
             }
             if (t == ORITATU) {
                 Vec3 g = m.oriru();
-                c.emit("dust_kick").ramp(c.dustRamp(g)).matte().soft(0.4F).at(g.add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().speed(0.07F, 0.16F).drag(0.86F).life(9, 15).size(0.2F, 0.36F).burst(7);
+                c.emit("dust_kick").ramp(Tuti.iro(c, g)).matte().soft(0.4F).at(g.add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().speed(0.07F, 0.16F).drag(0.86F).life(9, 15).size(0.2F, 0.36F).burst(7);
             }
         }
 
@@ -239,7 +239,7 @@ public final class IzunaotoshiFx {
                 d.at(o).face(f).rotZ(90 + tilt).slash(suji.erode(0.06F + 0.94F * er), 0.9F, 1.9F, -80, -80 + 190 * go);
                 d.at(o).face(f).rotZ(90 + tilt).slash(suji.erode(0.2F + 0.8F * er), 2.0F, 2.15F, -60, -60 + 170 * go);
             });
-            c.emit("dust_kick").ramp(c.dustRamp(m.teki())).matte().soft(0.4F).at(m.teki().add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().lift(0.06F).speed(0.08F, 0.18F).drag(0.86F).life(10, 16).size(0.2F, 0.4F).burst(8);
+            c.emit("dust_kick").ramp(Tuti.iro(c, m.teki())).matte().soft(0.4F).at(m.teki().add(0, 0.08, 0)).ring(0.3F, 0.2F).outward().lift(0.06F).speed(0.08F, 0.18F).drag(0.86F).life(10, 16).size(0.2F, 0.4F).burst(8);
             FxScreen.shake(0.35F, 6, o, 14);
         }
 
@@ -262,7 +262,7 @@ public final class IzunaotoshiFx {
             // 風の筒: 下が窄まり、上へ開いてほどける
             if (haya > 0.02F) for (int n = 0; n < 2; n++) {
                 float w = n == 0 ? 1.15F : 1.6F;
-                d.at(s.add(0, -1.5, 0)).rotY(a * (n == 0 ? 34 : -21)).cylinder(tutu.erode(1 - (0.55F - 0.16F * n) * haya * (1 - out)).alpha(fp ? 0.45F : 0.85F), w * 0.45F, w * 1.25F, 3.6F + 1.4F * haya);
+                d.at(s.add(0, -1.5, 0)).rotY(a * (n == 0 ? 34 : -21)).cylinder(tutu.erode(1 - (0.40F - 0.12F * n) * haya * (1 - out)).alpha(fp ? 0.30F : 0.55F - 0.15F * n), w * 0.55F, w * 1.35F, 3.0F + 1.2F * haya);
             }
         }
     }
@@ -272,7 +272,7 @@ public final class IzunaotoshiFx {
     private static void otosu(FxContext c) {
         Vec3 g = c.pos;
         boolean omoi = c.param(0, 0) > 0.5F;
-        FxRamp tuti = c.dustRamp(omoi ? c.pos.add(0, -2, 0) : g);
+        FxRamp tuti = Tuti.iro(c, omoi ? c.pos.add(0, -2, 0) : g);
         FxScreen.shake(0.75F, 13, g, 24);
         c.draw(11, (d, t, age) -> d.warpRing(g.add(0, 0.6, 0), 4.6F, 0.15F + 0.75F * CoreCurve.out(t), 0.18F, 0.7F * (1 - t)));
         FxStyle kaze = FxStyle.brushRing(0.85F, 0.10F).ramp(KAZE).glow(0.15F).lit(0.4F);
@@ -281,16 +281,16 @@ public final class IzunaotoshiFx {
             d.at(g.add(0, 0.14, 0)).rotY(age * 9).floor(kaze.brush(1, 0.2F).erode(0.08F + 0.92F * t), r, r);
         });
         if (omoi) {
-            c.emit("suyari").ramp(KAZE).glow(0.3F).at(g).sphere(0.3F).outward().speed(0.2F, 0.5F).drag(0.84F).life(7, 13).size(0.12F, 0.25F).streak(1.4F).burst(18);
+            c.emit("wind_streak").ramp(KAZE).glow(0.3F).at(g).sphere(0.3F).outward().speed(0.2F, 0.5F).drag(0.84F).life(7, 13).size(0.16F, 0.3F).burst(14);
             return;
         }
         FxGround near = c.ground(6);
         FxStyle kanmuri = FxStyle.tile("smoke", "noise").uvA(6, 1).uvB(4, 0.7F).scrollA(0.01F, -0.05F).warp(0.4F).calm(0.5F).ramp(tuti).matte().soft(0.4F).edge(0.02F, 0.4F);
         c.draw(18, (d, t, age) -> { // 土の冠: 立ち上がって外へ倒れる
             float r = 1.0F + 2.3F * CoreCurve.out(t);
-            d.groundRing(kanmuri.erode(0.05F + 0.95F * t * t), g, r * 0.7F, r, 2.6F * Mth.sin(Math.min(1, age / 9F) * 2.2F) * (1 - 0.5F * t) + 0.1F, near);
+            d.groundRing(kanmuri.erode(0.22F + 0.78F * t), g, r * 0.7F, r, 1.7F * Mth.sin(Math.min(1, age / 8F) * 2.3F) * (1 - 0.5F * t) + 0.1F, near);
         });
-        c.emit("smoke_billow").ramp(tuti).matte().soft(0.7F).at(g.add(0, 0.2, 0)).ring(0.9F, 0.4F).outward().lift(0.06F).speed(0.10F, 0.26F).drag(0.86F).life(18, 32).size(0.4F, 0.85F).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.35F)).erode(Curve.of(0, 0.04F, 0.4F, 0.25F, 1, 1)).rotation(-50, 50).burst(11);
+        c.emit("smoke_billow").ramp(tuti).matte().soft(0.7F).at(g.add(0, 0.2, 0)).ring(0.9F, 0.4F).outward().lift(0.06F).speed(0.10F, 0.26F).drag(0.86F).life(18, 32).size(0.35F, 0.7F).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.35F)).erode(Curve.of(0, 0.10F, 0.4F, 0.35F, 1, 1)).rotation(-50, 50).burst(9);
         c.emit("rock_pebble").ramp(tuti).matte().at(g.add(0, 0.2, 0)).ring(0.8F, 0.4F).outward().lift(0.24F).speed(0.08F, 0.26F).gravity(0.045F).bounce(0.4F).life(20, 36).size(0.05F, 0.13F).playSpeed().randomStart().burst(20);
         c.debris(g.add(0, 0.3, 0), new Vec3(0, 1, 0), 0.7F, 0.6F, 16, 0.32F);
         c.decal(FxStyle.sprite("rock_crack_3").ramp(FxRamp.INK).glow(0).bloom(0).lit(1).alpha(0.8F).frame(11.9F), g, 3.2F, c.rand(0, 360), 110);

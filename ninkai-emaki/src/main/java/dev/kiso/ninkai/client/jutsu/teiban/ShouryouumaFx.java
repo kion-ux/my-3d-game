@@ -181,7 +181,7 @@ public final class ShouryouumaFx {
                 return;
             }
             if (t == OKU) {
-                for (Vec3 p : new Vec3[]{umaOki, nasuOki}) c.emit("dust_kick").ramp(c.dustRamp(p)).matte().soft(0.3F).at(p.add(0, 0.03, 0)).ring(0.12F, 0.1F).outward().speed(0.02F, 0.05F).drag(0.85F).life(7, 11).size(0.07F, 0.13F).burst(4);
+                for (Vec3 p : new Vec3[]{umaOki, nasuOki}) c.emit("dust_kick").ramp(Tuti.iro(c, p)).matte().soft(0.3F).at(p.add(0, 0.03, 0)).ring(0.12F, 0.1F).outward().speed(0.02F, 0.05F).drag(0.85F).life(7, 11).size(0.07F, 0.13F).burst(4);
             }
             boolean moeru = t >= HI && (kaeri < 0 || t < kaeri + 60);
             if (moeru) {
@@ -216,8 +216,8 @@ public final class ShouryouumaFx {
                 } else if (ori >= 0 && t == ori + 5 + i % 3) k.hito.play("senzo/tuku");
                 if (Math.abs(v) > 0.4 && (t + i) % 2 == 0) {
                     Vec3 q = new Vec3(p.x, k.y + 0.1, p.z);
-                    c.emit("dust_kick").ramp(c.dustRamp(q)).matte().soft(0.5F).at(q).sphere(0.35F).dir(f.scale(-Math.signum(v)).add(0, 0.5, 0), 30).speed(0.06F, 0.20F).drag(0.87F).life(12, 20).size(0.26F, 0.55F).erode(Curve.of(0, 0.05F, 0.4F, 0.3F, 1, 1)).burst(2);
-                    c.emit("rock_pebble").ramp(c.dustRamp(q)).matte().at(q).sphere(0.3F).dir(f.scale(-Math.signum(v)).add(0, 1.1, 0), 30).speed(0.12F, 0.30F).gravity(0.045F).life(10, 18).size(0.04F, 0.09F).playSpeed().randomStart().burst(1);
+                    c.emit("dust_kick").ramp(Tuti.iro(c, q)).matte().soft(0.5F).at(q).sphere(0.35F).dir(f.scale(-Math.signum(v)).add(0, 0.5, 0), 30).speed(0.06F, 0.20F).drag(0.87F).life(12, 20).size(0.26F, 0.55F).erode(Curve.of(0, 0.05F, 0.4F, 0.3F, 1, 1)).burst(2);
+                    c.emit("rock_pebble").ramp(Tuti.iro(c, q)).matte().at(q).sphere(0.3F).dir(f.scale(-Math.signum(v)).add(0, 1.1, 0), 30).speed(0.12F, 0.30F).gravity(0.045F).life(10, 18).size(0.04F, 0.09F).playSpeed().randomStart().burst(1);
                 }
             }
             if (c.mine() && (t > KAKERU && t < KAKERU + HASIRI || ori >= 0 && t > ori && t < ori + HASIRI)) FxScreen.shake(0.16F, 3, moto.add(f.scale(susunda(t))), 26);

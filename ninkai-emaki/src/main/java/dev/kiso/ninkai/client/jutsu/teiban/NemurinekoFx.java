@@ -32,7 +32,8 @@ public final class NemurinekoFx {
     private static final FxRamp HOWA = FxRamp.stops(0F, 0x5A4A7A, 0.3F, 0xA078A8, 0.58F, 0xE0A6BC, 0.82F, 0xF8D8D8, 1F, 0xFFF8EE);
     private static final FxRamp KUZU = FxRamp.stops(0F, 0x4A2E18, 0.4F, 0x96683C, 0.75F, 0xD2A66C, 1F, 0xF6DEB4);
     private static final FxRamp AWA = FxRamp.stops(0F, 0x8AA8C0, 0.4F, 0xBCD8E4, 0.75F, 0xE8F4F6, 1F, 0xFFFFFF);
-    private static final float OO = 1.15F;
+    /** 大きさと、術者にも横顔が見えるように斜へ構える角度 */
+    private static final float OO = 1.15F, KATAMUKI = 48;
 
     private NemurinekoFx() {}
 
@@ -47,8 +48,9 @@ public final class NemurinekoFx {
 
     private static final class Neko extends FxNode {
         final FxContext c;
-        final Vec3 at, f;
+        final Vec3 at, f, botan;
         final FxModel neko = new FxModel("jutsu/nemurineko").play("nemurineko/akubi");
+        final FxStyle ti = nuri(0xA06A3A), ko = nuri(0xF2E6D0), ku = nuri(0x3A261A);
         final FxStyle s = neko.plain(), sumi = neko.skin(KUZU).glow(0.1F).lit(0.5F);
         int t;
 
@@ -57,7 +59,10 @@ public final class NemurinekoFx {
             this.c = c;
             at = c.pos;
             f = c.dir.multiply(1, 0, 1).normalize();
+            Vec3 mae = f.yRot(-KATAMUKI * Mth.DEG_TO_RAD);
+            botan = at.add(new Vec3(mae.z, 0, -mae.x).scale(9.8 / 16 * OO)).add(mae.scale(4.2 / 16 * OO)).add(0, 7.4 / 16 * OO, 0);
             kezuri(16, 0.16F);
+            System.out.println("[ramp-probe] full=" + (FxRamp.stops(0F, 0x010203, 1F, 0x030201) == FxRamp.SMOKE)); // TEMP
             if (c.mine() && c.entity() instanceof LivingEntity me) {
                 CutList l = CutList.of(me, JutsuRank.C);
                 l.gaze(3, 5, () -> at.add(0, 0.5, 0), 0.5F).gaze(AKUBI + 16, 8, null, 0);
@@ -88,7 +93,7 @@ public final class NemurinekoFx {
             float a = t + d.partial(), deru = CoreCurve.back(Mth.clamp(a / 6F, 0, 1)), kie = CoreCurve.smooth((a - KIERU + 4) / 8F), mawari = 360 * CoreCurve.out((a - 1) / 10F);
             float er = Math.max(1 - Mth.clamp(a / 7F, 0, 1), kie);
             if (er < 1) {
-                d.at(at.add(0, -0.45 * (1 - deru), 0)).face(f).rotY(mawari).scale(1 + 0.1F * kie, Math.max(0.05F, deru * (1 - 0.85F * kie)), 1 + 0.1F * kie);
+                d.at(at.add(0, -0.45 * (1 - deru), 0)).face(f).rotY(mawari - KATAMUKI).scale(1 + 0.1F * kie, Math.max(0.05F, deru * (1 - 0.85F * kie)), 1 + 0.1F * kie);
                 if (er > 0.01F) neko.draw(d, OO, s.erode(er), sumi.erode(1 - 0.75F * (1 - Math.abs(er * 2 - 1))));
                 else neko.draw(d, OO, s.erode(0));
             }
@@ -99,13 +104,12 @@ public final class NemurinekoFx {
         private void suzume(FxDraw d, float a) {
             float kuru = CoreCurve.smooth((a - USUME + 14) / 12F), saru = CoreCurve.smooth((a - USUME - 7) / 16F);
             if (saru >= 1) return;
-            Vec3 yoko = new Vec3(f.z, 0, -f.x), eda = at.add(yoko.scale(-0.72)).add(f.scale(0.30)).add(0, 0.46, 0);
-            Vec3 p = eda.add(yoko.scale(-4 * (1 - kuru))).add(0, 2.4 * (1 - kuru) + 0.12 * Math.sin(kuru * Math.PI), 0).add(yoko.scale(-3.5 * saru)).add(f.scale(-2.5 * saru)).add(0, 3.4 * saru, 0);
+            Vec3 yoko = new Vec3(f.z, 0, -f.x), eda = botan;
+            Vec3 p = eda.add(yoko.scale(4 * (1 - kuru))).add(0, 2.4 * (1 - kuru) + 0.12 * Math.sin(kuru * Math.PI), 0).add(yoko.scale(3.5 * saru)).add(f.scale(-2.5 * saru)).add(0, 3.4 * saru, 0);
             boolean tobu = kuru < 0.98F || saru > 0.01F;
-            Vec3 muki = saru > 0.01F ? yoko.scale(-1).add(f.scale(-0.7)) : kuru < 0.98F ? yoko : f.scale(-0.4).add(yoko);
+            Vec3 muki = saru > 0.01F ? yoko.add(f.scale(-0.7)) : kuru < 0.98F ? yoko.scale(-1) : f.scale(0.4).add(yoko.scale(-1));
             float hane = tobu ? 62 * Mth.sin(a * 2.3F) : 78, kubi = tobu ? 0 : 24 * Mth.sin(a * 0.7F);
-            FxStyle ti = nuri(0x9A6638), ko = nuri(0xF2E6D0), ku = nuri(0x3A261A);
-            d.at(p).face(muki.normalize());
+            d.at(p).face(muki.normalize()).scale(1.35F);
             d.push().scale(0.075F, 0.07F, 0.115F).sphere(ti, 1).pop();
             d.push().move(0, -0.018, 0.02).scale(0.062F, 0.06F, 0.09F).sphere(ko, 1).pop();
             d.push().move(0, 0.065, 0.085).rotY(kubi).sphere(ti, 0.055F).move(0, -0.012, 0.012).sphere(ko, 0.048F).move(0, 0.002, 0.05).scale(0.4F, 0.4F, 1).sphere(ku, 0.03F).pop();
@@ -114,9 +118,9 @@ public final class NemurinekoFx {
         }
     }
 
-    /** べた塗りの色。羽と体の小さな面に */
+    /** べた塗りの色。羽と体の小さな面に。階段は共用の灰色を使い、色は染める */
     private static FxStyle nuri(int rgb) {
-        return FxStyle.tile("noise").uvA(1, 1).calm(1).ramp(FxRamp.stops(0F, rgb, 1F, rgb)).glow(0).bloom(0).lit(1).soft(0).solid(true);
+        return FxStyle.tile("noise").uvA(1, 1).calm(1).ramp(FxRamp.GREY).heat(1.6F).tint(rgb).glow(0).bloom(0).lit(1).soft(0).solid(true);
     }
 
     // ------------------------------------------------------------ うつる眠気と、鼻ちょうちん

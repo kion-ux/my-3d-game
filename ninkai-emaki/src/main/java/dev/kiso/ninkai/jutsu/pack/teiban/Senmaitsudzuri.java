@@ -76,7 +76,6 @@ public final class Senmaitsudzuri extends Jutsu {
             if (naka) h.launch(0.34).pull(o.sin, 0.12);
             h.apply(e);
         }
-        if (n == 0) Terrain.by(ctx).ignite(o.sin, 2.2, 0.08F);
     }
 
     private static void itadaki(JutsuContext ctx, Obi o) {
@@ -85,6 +84,7 @@ public final class Senmaitsudzuri extends Jutsu {
             Hit.of(ctx).share(naka ? 0.6F : 0.3F).from(o.sin).knockback(naka ? 0.6 : 1.2).launch(naka ? 0.62 : 0.4).fire(60).stagger(naka ? 30 : 12).heavy().apply(e);
         }
         Terrain.by(ctx).debris(14, 0.4F).crater(o.sin, 2.0, 1);
+        ctx.later(8, () -> Terrain.by(ctx).ignite(o.sin, 3.4, 0.07F)); // 先に火をつけると、破片が火の色（白）になる
     }
 
     /** 遅れて一枚。落ちてくる敵の頭の上で */

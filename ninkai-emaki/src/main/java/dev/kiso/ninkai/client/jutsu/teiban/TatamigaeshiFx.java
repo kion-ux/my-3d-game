@@ -191,7 +191,7 @@ public final class TatamigaeshiFx {
                 Vec3 p = o.add(f.scale(0.4 + 1.6 * CoreCurve.out(tt))).add(0, 0.05, 0);
                 d.at(p).face(f).move(0, 0.55, 0).rotX(-16).quad(kaze.erode(0.15F + 0.85F * tt).alpha(0.8F), (float) HABA * (1 + 0.2F * tt), 0.75F * (1 + 0.5F * tt));
             });
-            c.emit("dust_kick").ramp(c.dustRamp(o)).matte().soft(0.4F).at(o.add(0, 0.06, 0)).box((float) HABA, 0.03F, 0.2F).dir(f.add(0, 0.2, 0), 40).speed(0.08F, 0.20F).drag(0.86F).life(10, 17).size(0.2F, 0.4F).burst(7);
+            c.emit("dust_kick").ramp(Tuti.iro(c, o)).matte().soft(0.4F).at(o.add(0, 0.06, 0)).box((float) HABA, 0.03F, 0.2F).dir(f.add(0, 0.2, 0), 40).speed(0.08F, 0.20F).drag(0.86F).life(10, 17).size(0.2F, 0.4F).burst(7);
             kuzu(o.add(0, NAGA * 0.9, 0), f.add(0, 0.5, 0), 8, 0.14F);
             FxScreen.shake(0.28F - 0.04F * k, 5, o, 14);
             furue[k] = Math.max(furue[k], 0.3F);

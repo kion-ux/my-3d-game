@@ -77,11 +77,12 @@ public final class SenmaitsudzuriFx {
         final LivingEntity me;
         final Entity foe;
         final FxStyle[] fuda = new FxStyle[4];
-        final FxStyle ura = FxStyle.texture(NkId.of("textures/jutsu/teiban/tsudzuri.png")).window(0.02F, 0.80F, 0.23F, 0.86F).tint(0xD8CCB4),
+        final FxStyle ura = FxStyle.texture(NkId.of("textures/jutsu/teiban/tsudzuri.png")).window(0.8F, 0, 1, 1).tint(0xD8CCB4),
             honoo = FxStyle.tile("flame", "noise").uvA(1.4F, 0.6F).scrollA(0, 0.05F).uvB(1.2F, 0.9F).scrollB(0.004F, 0.07F).warp(0.4F).calm(0.45F).ramp(HI).glow(0.20F).bloom(0.4F).edge(0.04F, 0.22F).edgeSoft(0.10F).soft(0.2F),
             nusi = FxStyle.tile("flame", "noise").uvA(5F, 0.8F).scrollA(0.02F, 0.045F).uvB(4F, 1F).warp(0.4F).calm(0.4F).ramp(HI).glow(0.16F).bloom(0.35F).edge(0.02F, 0.34F).edgeSoft(0.12F).soft(0.3F);
         final boolean[] kieta = new boolean[MAISU];
         final float[] itu = new float[MAISU];
+        final Vec3[] moto = new Vec3[MAISU];
         final FxPath michi = new FxPath();
         /** 飛ぶ道の点と、そこまでの長さ */
         final Vec3[] ten = new Vec3[33];
@@ -102,7 +103,7 @@ public final class SenmaitsudzuriFx {
             f = f.lengthSqr() < 0.01 ? c.dir.multiply(1, 0, 1).normalize() : f.normalize();
             th0 = (float) Math.atan2(-f.x, f.z);
             te = c.pos.add(0, 1.35, 0).add(f.scale(0.6)).add(-f.z * 0.35, 0, f.x * 0.35);
-            for (int i = 0; i < 4; i++) fuda[i] = FxStyle.texture(NkId.of("textures/jutsu/teiban/tsudzuri.png")).window((i + 1) * 0.25F, 0, i * 0.25F, 1); // quad は +Z から見ると左右が逆なので、字の側を返しておく
+            for (int i = 0; i < 4; i++) fuda[i] = FxStyle.texture(NkId.of("textures/jutsu/teiban/tsudzuri.png")).window((i + 1) * 0.2F, 0, i * 0.2F, 1); // quad は +Z から見ると左右が逆なので、字の側を返しておく
             michiwo();
             butai();
         }
@@ -189,7 +190,7 @@ public final class SenmaitsudzuriFx {
             if (t > NAGERU && t < MAKIOE) { // 先頭が風を切り、紙がこすれる
                 Vec3 h = basho(kasira(t));
                 c.emit("wind_streak").ramp(KAMI).glow(0.1F).lit(0.6F).at(h).sphere(0.2F).dir(h.subtract(basho(kasira(t) - 1)), 12).speed(0.10F, 0.2F).drag(0.85F).life(5, 8).size(0.16F, 0.3F).burst(1);
-                if (t > MAKU) c.emit("dust_kick").ramp(c.dustRamp(sin)).matte().soft(0.4F).at(sin.add(0, 0.1, 0)).ring(2.1F, 0.4F).outward().speed(0.03F, 0.08F).drag(0.88F).life(8, 14).size(0.14F, 0.28F).burst(1);
+                if (t > MAKU) c.emit("dust_kick").ramp(Tuti.iro(c, sin)).matte().soft(0.4F).at(sin.add(0, 0.1, 0)).ring(2.1F, 0.4F).outward().speed(0.03F, 0.08F).drag(0.88F).life(8, 14).size(0.14F, 0.28F).burst(1);
             }
             if (t == MAKIOE + 3) { // きゅっと締まる
                 FxStyle w = FxStyle.brushRing(0.86F, 0.07F).ramp(KAMI).glow(0.1F).lit(0.6F);
@@ -211,19 +212,25 @@ public final class SenmaitsudzuriFx {
             int a = t - hazeta;
             if (a == 1) {
                 FxScreen.shake(0.35F, 20, sin, 26);
-                c.emit("dust_ring").ramp(c.dustRamp(sin)).matte().soft(0.5F).at(sin.add(0, 0.2, 0)).life(16, 18).size(3.0F, 3.2F).burst(1);
+                c.emit("dust_ring").ramp(Tuti.iro(c, sin)).matte().soft(0.5F).at(sin.add(0, 0.2, 0)).life(16, 18).size(3.0F, 3.2F).burst(1);
             }
             for (int i = MAISU - 1; i >= 1; i--) {
                 if (kieta[i] || toki(i) > a) continue;
                 kieta[i] = true;
                 itu[i] = t;
-                Vec3 p = basho(kasira(t) - i * NAGASA - NAGASA / 2), o = p.subtract(sin.x, p.y, sin.z).normalize();
+                Vec3 p = moto[i] = basho(kasira(t) - i * NAGASA - NAGASA / 2), o = p.subtract(sin.x, p.y, sin.z).normalize();
                 c.emit("blast_small").ramp(HI).glow(0.22F).bloom(0.45F).lit(0.2F).soft(0.5F).at(p).dir(o, 20).speed(0.05F, 0.14F).drag(0.84F).life(11, 16).size(0.62F, 0.95F).rotation(-180, 180).burst(1);
                 if (i % 2 == 0) c.emit("smoke_poof").ramp(SUSU).matte().soft(0.6F).at(p.add(o.scale(0.3))).dir(o.add(0, 0.5, 0), 25).speed(0.06F, 0.14F).lift(0.012F).drag(0.88F).life(20, 32).size(0.35F, 0.65F).erode(Curve.of(0, 0.1F, 0.4F, 0.3F, 1, 1)).rotation(-40, 40).burst(1);
                 c.emit("fire_spark").ramp(HI).glow(0.7F).bloom(0.8F).at(p).dir(o.add(0, 0.3, 0), 45).speed(0.2F, 0.5F).drag(0.88F).gravity(0.02F).life(8, 14).size(0.10F, 0.2F).burst(2);
                 kami(p, 1);
             }
             if (a == UE - HAZERU) itadaki();
+            // 爆ぜた札の跡は、下から天辺までの螺旋のまま燃え続け、最後は下から順に消える
+            int nokoru = UE - HAZERU + 12;
+            if (a < nokoru) for (int i = 1; i < MAISU; i++) {
+                if (moto[i] == null || (t + i) % 4 != 0 || t - itu[i] < 5 || a > nokoru - 9F * i / MAISU) continue;
+                c.emit("fire_tongue").ramp(HI).glow(0.24F).bloom(0.4F).at(moto[i]).sphere(0.18F).dir(new Vec3(0, 1, 0), 16).speed(0.05F, 0.12F).drag(0.9F).life(7, 12).size(0.24F, 0.44F).erode(Curve.of(0, 0, 0.45F, 0.2F, 1, 1)).burst(1);
+            }
             if (a > 6 && a < UE - HAZERU + 14 && a % 2 == 0) kami(sin.add(c.rand(-1.6F, 1.6F), c.rand(2.5F, 7F), c.rand(-1.6F, 1.6F)), 2);
         }
 
@@ -243,7 +250,7 @@ public final class SenmaitsudzuriFx {
             FxScreen.shake(0.7F, 14, sin, 28);
             c.draw(12, (d, tt, age) -> d.warpRing(sin.add(0, 2.4, 0), 7, 0.15F + 0.75F * CoreCurve.out(tt), 0.15F, 0.65F * (1 - tt)));
             c.emit("fire_spark").ramp(HI).glow(0.75F).bloom(0.9F).at(p).sphere(0.3F).dir(new Vec3(0, 1, 0), 24).speed(0.4F, 1.0F).drag(0.93F).gravity(0.045F).life(20, 36).size(0.14F, 0.30F).burst(34);
-            c.emit("fire_tongue").ramp(HI).glow(0.25F).bloom(0.45F).at(p.add(0, -0.4, 0)).ring(1.4F, 0.5F).dir(new Vec3(0, 1, 0), 22).speed(0.2F, 0.5F).drag(0.88F).life(10, 18).size(0.4F, 0.9F).erode(Curve.of(0, 0, 0.4F, 0.15F, 1, 1)).burst(16);
+            c.emit("fire_tongue").ramp(HI).glow(0.25F).bloom(0.45F).at(p.add(0, -0.6, 0)).ring(1.7F, 0.3F).dir(new Vec3(0, 1, 0), 8).speed(0.35F, 0.7F).drag(0.86F).life(9, 15).size(0.26F, 0.5F).erode(Curve.of(0, 0, 0.4F, 0.15F, 1, 1)).burst(12);
             c.decal(FxStyle.sprite("ink_blot").ramp(FxRamp.INK).glow(0).bloom(0).lit(1).alpha(0.75F).frame(15.9F), sin, 3.6F, c.rand(0, 360), 130);
             kami(p, 10);
         }
@@ -314,11 +321,11 @@ public final class SenmaitsudzuriFx {
             double head = kasira(a);
             for (int i = MAISU - 1; i >= 1; i--) {
                 if (!kieta[i]) break;
-                float x = a - itu[i];
-                if (x > 17) continue;
+                float x = a - itu[i], ato = CoreCurve.smooth((a - hazeta - (UE - HAZERU) - 1 - 4F * (MAISU - 1 - i) / (MAISU - 1F)) / 10F);
+                if (ato >= 1) continue;
                 double s = head - i * NAGASA - NAGASA / 2;
                 Vec3 at = basho(s);
-                float hiraku = CoreCurve.back(Mth.clamp(x / 4F, 0, 1)), er = CoreCurve.smooth((x - 5) / 12F);
+                float hiraku = CoreCurve.back(Mth.clamp(x / 4F, 0, 1)), er = Math.max(0.42F * CoreCurve.smooth((x - 5) / 12F), ato);
                 michi.add(at.x, at.y + 0.12, at.z, 0.52F * (1 - 0.5F * er), 1 - er);
                 if (i % 2 != 0) continue;
                 Vec3 o = at.subtract(sin).multiply(1, 0, 1).normalize();

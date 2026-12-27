@@ -1,6 +1,6 @@
 """忍者物の定番の型20術の画像。使い方: python3 tools/fx/teiban.py [名前…]
 
-tsudzuri … 起爆札・千枚綴りの札。四枚で一組（64×128 が横に4つ）。爆の朱墨に、綴じ穴・赤い綴じ紐・通し番号
+tsudzuri … 起爆札・千枚綴りの札。四枚で一組、右端は裏（64×128 が横に5つ）。爆の朱墨に、綴じ穴・赤い綴じ紐・通し番号
 """
 import os
 import sys
@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'fxart'))
 
 def tsudzuri():
     from sprites.seal import talisman
-    out = np.zeros((128, 256, 4), np.float32)
+    out = np.zeros((128, 320, 4), np.float32)
     for i, ban in enumerate(((0,), (-4, 4), (-5, 0, 5), 'x')):
         a = talisman((('爆', -.06, .33),), '火', 71 + i * 7)[:, 32:96].copy()
         a[11:28, 23:41] = np.where(a[11:28, 23:41, 3:] > 0, (.66, .13, .11, 1), 0)   # 朱の判に、白抜きの番号（一 二 三 十）
@@ -35,6 +35,18 @@ def tsudzuri():
                 a[y - 1:y + 2, cx - 2:cx + 3] = (.16, .10, .09, 1)
                 a[y, cx - 1:cx + 1] = (.80, .20, .15, 1)
         out[:, i * 64:(i + 1) * 64] = a
+    # 裏: 墨と朱がうっすら透けるだけの紙。綴じ紐はこちらにも出る
+    a = out[:, :64][:, ::-1].copy()
+    sumi = (a[..., 3] > 0) & ((a[..., :3].max(-1) < .55) | (a[..., 0] - a[..., 1] > .28))
+    sumi[:18, :] &= (np.abs(np.arange(64) - 31.5) < 12)[None]
+    sumi[110:, :] &= False
+    sumi[10:29, 22:42] = True
+    kami = a[30:44, 6:58, :3].reshape(-1, 3)
+    iro = kami[np.random.default_rng(5).integers(0, len(kami), a.shape[:2])]
+    iro = (iro + np.roll(iro, 1, 0) + np.roll(iro, 1, 1) + np.roll(iro, -1, 0)) / 4
+    k = np.where(sumi, .13, 0)[..., None]
+    a[..., :3] = np.where(sumi[..., None], iro * (1 - k) + np.minimum(a[..., :3], .5) * k, a[..., :3]) * .95
+    out[:, 256:] = a
     save('tsudzuri', out)
 
 

@@ -22,4 +22,10 @@ abstract class LeavesBlockMixin extends Block {
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return LeafPass.open(level, pos, context) ? Shapes.empty() : super.getCollisionShape(state, level, pos, context);
     }
+
+    /** カメラの引き。体は抜けても、カメラは茂みの手前で止める（画面が葉で埋まらない）。体が葉の中にある間だけは素通しにして、頭へ張り付かせない */
+    @Override
+    protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return LeafPass.hides(context) ? Shapes.empty() : super.getCollisionShape(state, level, pos, CollisionContext.empty());
+    }
 }

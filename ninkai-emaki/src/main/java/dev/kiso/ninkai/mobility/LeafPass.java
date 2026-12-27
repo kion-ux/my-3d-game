@@ -61,6 +61,11 @@ public final class LeafPass {
         return !m.runs() || pos.getY() + 1 > p.getY() + 1.05 || !level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty();
     }
 
+    /** カメラが葉を素通しにするか */
+    public static boolean hides(CollisionContext c) {
+        return c instanceof EntityCollisionContext e && e.getEntity() instanceof Player p && NinjaStatus.of(p).ninjaMode && MobilityConfig.leafPass() && inside(p);
+    }
+
     /** 体が葉の中にあるか。止まった所が茂みの中でも、閉じ込められない */
     public static boolean inside(Player p) {
         AABB b = p.getBoundingBox().deflate(0.01);

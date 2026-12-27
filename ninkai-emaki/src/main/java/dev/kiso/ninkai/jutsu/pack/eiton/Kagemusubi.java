@@ -67,8 +67,8 @@ public final class Kagemusubi extends Jutsu {
             }
             Vec3 p = k == null ? t.position() : k;
             himo[0] = Mth.clamp(kyori(a.position(), p) * 0.8, 2.0, 5.0);
-            Hit.of(ctx).share(0.32F).pull(p, 0.34).hitstop(1).apply(a);
-            if (t != null) Hit.of(ctx).share(0.32F).pull(a.position(), 0.34).hitstop(1).apply(t);
+            Hit.of(ctx).share(0.32F).plain().pull(p, 0.15).hitstop(1).apply(a);
+            if (t != null) Hit.of(ctx).share(0.32F).plain().pull(a.position(), 0.15).hitstop(1).apply(t);
         });
         ctx.every(MUSUBU + naga + 1, i -> {
             if (i <= MUSUBU || owari[0]) return;
@@ -89,7 +89,7 @@ public final class Kagemusubi extends Jutsu {
             LivingEntity koronda = t == null || !aGaHiku ? a : t;
             if (amari > 0.45 && CombatState.rehit(koronda, "kagemusubi", 24)) {
                 ctx.soundAt(koronda.position(), "eiton.kagemusubi.hiku", 1.1F, 1F);
-                Hit.of(ctx).share(0.12F).knockback(0).launch(0.12).hitstop(0).stagger(12).apply(koronda);
+                Hit.of(ctx).share(0.12F).plain().knockback(0).launch(0.12).hitstop(0).stagger(12).apply(koronda);
             }
         });
     }
@@ -115,8 +115,8 @@ public final class Kagemusubi extends Jutsu {
         if (!shirimochi) return;
         ctx.later(MODORU, () -> {
             Vec3 p = k == null ? t.position() : k, q = a.position();
-            if (a.isAlive()) Hit.of(ctx).share(0.34F).from(p).dir(q.subtract(p).multiply(1, 0, 1)).knockback(0.30).launch(0.16).stagger(20).apply(a);
-            if (t != null && t.isAlive()) Hit.of(ctx).share(0.34F).from(q).dir(p.subtract(q).multiply(1, 0, 1)).knockback(0.30).launch(0.16).stagger(20).apply(t);
+            if (a.isAlive()) Hit.of(ctx).share(0.34F).plain().from(p).dir(q.subtract(p).multiply(1, 0, 1)).knockback(0.30).launch(0.16).stagger(20).apply(a);
+            if (t != null && t.isAlive()) Hit.of(ctx).share(0.34F).plain().from(q).dir(p.subtract(q).multiply(1, 0, 1)).knockback(0.30).launch(0.16).stagger(20).apply(t);
         });
     }
 

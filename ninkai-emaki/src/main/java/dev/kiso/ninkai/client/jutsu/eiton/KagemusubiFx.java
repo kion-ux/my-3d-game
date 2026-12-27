@@ -75,7 +75,7 @@ final class KagemusubiFx {
             // 0=たるみ 1=ぴんと張る
             float haru = age < MUSUBU ? 0.3F * CoreCurve.smooth((age - DEAU) / 4) : CoreCurve.smooth((float) (nagasa - himo[0] + 0.45) / 0.6F), nobi = CoreCurve.smooth((age - 0.5F) / (DEAU - 0.5F)) * (1 - CoreCurve.in(Math.min(1, modoru)));
             // 結び目は、二人の間をわずかに遅れて付いて行く
-            Vec3 naka = yuka(c, pa.add(pb).scale(0.5));
+            Vec3 naka = yuka(c, pa.add(pb).scale(0.5).subtract(f.scale(0.55)));
             saigo[2] = saigo[2] == null || saigo[2].distanceTo(naka) > 3 ? naka : saigo[2].lerp(naka, 0.35);
             Vec3 k = saigo[2];
             kage(d, c, a, pa, k, nobi, haru, age, out, hada, p);
@@ -88,7 +88,7 @@ final class KagemusubiFx {
             // 蝶
             float hira = CoreCurve.back((age - DEAU) / 4F) * (1 - CoreCurve.smooth(modoru * 1.2F)), kyu = age > MUSUBU ? (float) Math.exp(-(age - MUSUBU) * 0.42) * Mth.cos((age - MUSUBU) * 1.5F) : 0;
             if (hira > 0.02F) {
-                float s = (float) Mth.clamp(0.62 + nagasa * 0.12, 0.8, 1.25) * (1 + 0.26F * kyu);
+                float s = Mth.clamp(0.95F + himo[0] * 0.13F, 1.2F, 1.6F) * (1 + 0.22F * kyu);
                 d.decal(ike, k, 0.95F * s * hira, 0, 0.8F);
                 chou(d, k.add(0, 0.16 * s, 0), r, f, s, hira, haru, age, hada.erode(out));
             }
@@ -99,7 +99,7 @@ final class KagemusubiFx {
             FxScreen.shake(0.12F, 4, saigo[2], 18);
             FxStyle wa = FxStyle.ring(0.86F, 0.07F).ramp(HIMO).heat(1.4F).glow(0.25F).bloom(0.3F).soft(0);
             Vec3 k = saigo[2];
-            c.draw(8, (d, t, age) -> d.decal(wa.alpha(1 - t).erode(t * 0.7F), k, 0.7F + 1.9F * CoreCurve.out(t), 0, 1.0F));
+            c.draw(8, (d, t, age) -> d.decal(wa.alpha(1 - t).erode(t * 0.7F), k, 0.9F + 2.3F * CoreCurve.out(t), 0, 1.0F));
             c.emit("dust_kick").ramp(c.dustRamp(k)).matte().at(k).ring(0.6F, 0.4F).outward().lift(0.03F).speed(0.05F, 0.14F).drag(0.88F).life(8, 15).size(0.3F, 0.6F).alpha(Curve.HOLD_FADE).playSpeed().burst(7);
         });
         c.every(MUSUBU + naga + 24, i -> {

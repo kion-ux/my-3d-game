@@ -224,14 +224,14 @@ final class KagekiriFx {
         NkSounds.play(c.level, at, "eiton.kagekiri.hagasu", 1.5F, 1F);
         Vec3[] saigo = {at.add(0, 1.4, 0)};
         c.draw(SHIMAU - KIRU + 1, (d, t, age) -> {
-            float p = d.partial(), u = CoreCurve.clamp((age - 6) / (TODOKU - KIRU - 6)), mau = CoreCurve.smooth((age - 5) / 5F);
+            float p = d.partial(), u = CoreCurve.clamp((age - 11) / (TODOKU - KIRU - 11)), mau = CoreCurve.smooth((age - 5) / 5F);
             if (me != null && !me.isRemoved()) saigo[0] = te(me, p, 0);
             Vec3 te = saigo[0], ima = new Vec3(at.x, yuka, at.z);
             // 舞う紙の向き
             Vec3 kuru = te.subtract(at).multiply(1, 0, 1), k = kuru.lengthSqr() < 0.01 ? f.scale(-1) : kuru.normalize(), yoko = new Vec3(-k.z, 0, k.x);
-            double nemuri = Math.pow(1 - u, 0.8), hera = 1.15 * Math.sin(age * 0.62 + 0.6) * nemuri, neji = 0.75 * Math.sin(age * 0.47) * nemuri;
+            double nemuri = Math.pow(1 - u, 0.8), hera = (0.34 * Math.sin(age * 0.62 + 0.6) + 2.2 * u * (1 - u)) * nemuri, neji = (0.52 + 0.30 * Math.sin(age * 0.47)) * nemuri;
             Vec3 X = yoko.scale(Math.cos(neji)).add(k.scale(Math.sin(neji))), Z0 = k.scale(Math.cos(neji)).subtract(yoko.scale(Math.sin(neji))), Y = new Vec3(0, Math.cos(hera), 0).add(Z0.scale(Math.sin(hera))), Z = Z0.scale(Math.cos(hera)).subtract(0, Math.sin(hera), 0);
-            Vec3 naka = at.add(m.scale(NOBI * h * 0.45)).add(0, 0.9, 0).lerp(te, CoreCurve.smooth(u)).add(0, 1.5 * Math.sin(Math.PI * Math.min(1, u * 1.1)) * (1 - u), 0).add(yoko.scale(0.85 * Math.sin(u * 7.5) * (1 - u)));
+            Vec3 naka = at.add(m.scale(NOBI * h * 0.45)).add(0, h * 0.5 + 0.30 + 0.10 * Math.sin(age * 0.5), 0).lerp(te, CoreCurve.smooth(u)).add(0, 0.9 * Math.sin(Math.PI * u) * (1 - u), 0).add(yoko.scale(0.6 * Math.sin(u * 6.3) * (1 - u)));
             float sc = Mth.lerp(CoreCurve.smooth(u), 1, 0.92F / Math.max(h, kami.w * 1.6F));
             float k1 = CoreCurve.smooth((age - 18.5F) / 3F), k2 = CoreCurve.smooth((age - 22.5F) / 2.8F), k3 = CoreCurve.smooth((age - 26F) / 2.4F), shimau = CoreCurve.smooth((age - 28.5F) / 2.5F);
             // めくれ: 切り口から先へ、紙が丸まって起きる

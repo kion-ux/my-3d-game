@@ -99,18 +99,19 @@ final class KagekiriFx {
             w = hw;
         }
 
-        /** 黒い紙と、その下にわずかにずれて覗く紙の小口 */
+        /** 表も裏も黒い紙と、その間からわずかにずれて覗く紙の小口 */
         void draw(FxDraw d, float kake, Ori o) {
-            nuru(d, KOGUCHI, kake, 0.028F, o);
-            nuru(d, KAMI, kake, 0, o);
+            nuru(d, KOGUCHI, kake, 0.028F, 0, o);
+            nuru(d, KAMI, kake, 0, 0.012F, o);
+            nuru(d, KAMI, kake, 0, -0.012F, o); // 裏も黒
         }
 
-        private void nuru(FxDraw d, FxRamp iro, float kake, float zure, Ori o) {
+        private void nuru(FxDraw d, FxRamp iro, float kake, float zure, float oku, Ori o) {
             Vector3f[] p = {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
             Vector3f a = new Vector3f(), b = new Vector3f();
             out.model((ps, bf) -> {
                 for (int i = 0; i < q.length; i += 20) {
-                    for (int v = 0; v < 4; v++) o.at(q[i + v * 5] + zure, q[i + v * 5 + 1] - zure, q[i + v * 5 + 2] * 0.015F - zure * 0.4F, p[v]);
+                    for (int v = 0; v < 4; v++) o.at(q[i + v * 5] + zure, q[i + v * 5 + 1] - zure, q[i + v * 5 + 2] * 0.015F + oku, p[v]);
                     a.set(p[2]).sub(p[0]).cross(b.set(p[3]).sub(p[1]));
                     if (a.lengthSquared() < 1e-9F) a.set(0, 1, 0);
                     a.normalize();

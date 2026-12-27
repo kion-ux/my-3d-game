@@ -21,6 +21,7 @@ import dev.kiso.ninkai.sound.NkSounds;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -66,6 +67,10 @@ final class HyakumeFx {
     static Vec3 chi(FxContext c, Vec3 p, double y) {
         HitResult h = c.level.clip(new ClipContext(new Vec3(p.x, y + 3, p.z), new Vec3(p.x, y - 9, p.z), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, CollisionContext.empty()));
         return new Vec3(p.x, h.getType() == HitResult.Type.MISS ? y : h.getLocation().y, p.z);
+    }
+
+    private static Vec3 cam() {
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
     }
 
     private static boolean ikiteru(FxContext c) {
@@ -122,6 +127,7 @@ final class HyakumeFx {
     private static void yami(FxContext c) {
         if (!(c.entity() instanceof LivingEntity me)) return;
         Vec3 at = c.target, f0 = at.subtract(c.pos).multiply(1, 0, 1), f = f0.lengthSqr() < 1 ? c.dir.multiply(1, 0, 1).normalize() : f0.normalize(), r = new Vec3(-f.z, 0, f.x);
+        Vec3 te = f.scale(-1);
         java.util.Arrays.fill(UTSU, -99);
         Stage.sky(at, 90, KAMI, 14, TOJIRU - 14, 6);
         nijimu(c, at);
@@ -143,7 +149,7 @@ final class HyakumeFx {
             for (int i = 0; i < KAZU; i++) {
                 float open = i == 1 ? HITOTSU : i == 2 ? FUTATSU : HYAKU + 4.5F * hash(i + 41), here = CoreCurve.clamp((now - open + 5) / 5), gone = CoreCurve.smooth((now - TOJIRU - 5) / 6);
                 if (here <= 0 || gone >= 1) continue;
-                Vec3 q = me(i, now), p = i == 1 ? saki.lerp(at.add(0, 2.4, 0), 1 - yoru(now)) : i == 2 ? tsugi.lerp(at.add(0, 1.4, 0), 1 - yoru(now)) : at.add(q);
+                Vec3 q = me(i, now, te), p = i == 1 ? saki.lerp(at.add(0, 2.4, 0), 1 - yoru(now)) : i == 2 ? tsugi.lerp(at.add(0, 1.4, 0), 1 - yoru(now)) : at.add(q);
                 Vec3 mi = miru;
                 if (mi == null) {
                     LivingEntity e = teki.get(0);
@@ -158,6 +164,8 @@ final class HyakumeFx {
                     mi = e.getPosition(d.partial()).add(0, e.getBbHeight() * 0.7, 0);
                 }
                 float s = (i == 1 ? 1.9F : i == 2 ? 1.35F : 0.42F + 0.95F * hash(i + 53) * hash(i + 53) + 0.22F * hash(i + 7)) * (0.35F + 0.65F * CoreCurve.back(here)) * (1 - 0.5F * gone), h = hiraki(i, now, open);
+                // 目の前をふさぐ目は、身を縮めてよける
+                if (i % 3 != 0) s *= 0.25F + 0.75F * CoreCurve.smooth((float) (p.distanceTo(cam()) - 2.5) / 4.5F);
                 if (i % 3 == 0) {
                     if (ground[i] == null || (int) age % 10 == i % 10) ground[i] = chi(c, p, at.y);
                     m.ji(d, new Vec3(p.x, ground[i].y, p.z), s * 1.25F, i, h, 360 * hash(i + 61), mi);
@@ -182,7 +190,7 @@ final class HyakumeFx {
         c.after(TOJIRU - 1, () -> {
             if (!ikiteru(c)) return;
             NkSounds.play(c.level, at, "eiton.hyakume.tojiru", 3F, 1F);
-            Stage.sky(at, 90, YAMI, 5, MATATAKI - TOJIRU, 20);
+            Stage.sky(at, 90, YAMI, 9, MATATAKI - TOJIRU - 4, 20);
         });
         if (c.mine()) {
             Stage.quiet(MIHARU + 20);
@@ -190,7 +198,7 @@ final class HyakumeFx {
         }
         cutsHajime(me, at, f, r);
         c.after(TOJIRU - 10, () -> {
-            if (ikiteru(c)) cutsTojiru(me);
+            if (ikiteru(c)) cutsTojiru(me, at, f, r);
         });
     }
 
@@ -223,7 +231,7 @@ final class HyakumeFx {
         int i = Mth.clamp((int) c.param(0, 1), 0, KAZU - 1);
         float t0 = c.param(1, MIHARU);
         UTSU[i] = FxEngine.ticks();
-        Vec3 from = c.pos.add(me(i, t0)).add(0, -0.25, 0);
+        Vec3 from = c.pos.add(me(i, t0, c.dir)).add(0, -0.25, 0);
         FxStyle sumi = FxStyle.tile("flow", "noise").uvA(1.5F, 1).ramp(SHIZUKU).heat(0.6F).glow(0).bloom(0).lit(0).soft(0).edge(0.02F, 0.10F), fuchi = FxStyle.strip().ramp(SUMI).heat(0.9F).glow(0.35F).bloom(0.3F).soft(0);
         Vec3 ofs = new Vec3(c.rand(-0.15F, 0.15F), e.getBbHeight() * c.rand(0.45F, 0.75F), c.rand(-0.15F, 0.15F));
         NkSounds.play(c.level, from, "eiton.hyakume.hari", 1.4F, 0.9F + 0.2F * c.random.nextFloat());
@@ -322,16 +330,18 @@ final class HyakumeFx {
         // 二: 敵の肩越し。背後の墨に、一つ、二つ、いっせいに百
         l.cut(20).from(l.aim(at, lr * 2.0, 0.8, 5.2)).to(l.aim(at, lr * 1.3, 1.0, 6.4)).look(CutList.at(at.add(0, 2.3, 0))).lookTo(CutList.at(at.add(0, 2.7, 0))).roll(4, -2).fov(0.02F, 0.22F).free().wipe(Sakuga.Wipe.SUMI, 7, 0x0B0814);
         // 三: 高い所から。すべての瞳が、ひとりを追う
-        l.cut(26).from(l.aim(at, -lr * 9, 7.5, 9.5)).to(l.aim(at, -lr * 5, 9.5, 8)).look(CutList.at(at.add(0, 0.8, 0))).fov(0.10F, 0.04F).free().wipe(Sakuga.Wipe.YABURE, 7, 0xE8D8AE);
+        l.cut(26).from(l.aim(at, -lr * 10, 9.5, 13)).to(l.aim(at, -lr * 5, 12.5, 11.5)).look(CutList.at(at.add(0, 1.0, 0))).fov(0.06F, 0.0F).free().wipe(Sakuga.Wipe.YABURE, 7, 0xE8D8AE);
         l.out(10);
         l.gaze(8, 6, () -> at.add(f.scale(3)).add(0, 3.0, 0), 0.8F, 2, 0).gaze(26, 3, () -> at.add(0, 2.2, 0), 0.85F, 0, 0.35F).gaze(44, 10, null, 0);
         l.play();
     }
 
-    private static void cutsTojiru(LivingEntity e) {
+    private static void cutsTojiru(LivingEntity e, Vec3 at, Vec3 f, Vec3 r) {
         CutList l = CutList.of(e, JutsuRank.A);
-        // 術者が掌で自分の目を閉じる
-        l.cut(OOME - TOJIRU + 10).from(l.me(1.3, 1.5, 2.1)).to(l.me(0.9, 1.55, 1.6)).look(l.me(0, 1.52, 0)).roll(3, 0).fov(-0.06F, -0.14F);
+        // 術者が掌で自分の目を閉じる。横顔の向こうに、こちらを見返す百の目
+        l.cut(13).from(l.me(1.95, 1.62, -0.75)).to(l.me(1.6, 1.62, -0.45)).look(l.me(0.10, 1.86, 1.05)).roll(4, 1).fov(0.10F, 0.04F);
+        // 囲まれた者の足元から。四方の目が、ばらばらに閉じて闇になる
+        l.cut(OOME - TOJIRU - 3).from(CutList.at(at.subtract(f.scale(3.4)).add(r.scale(1.6)).add(0, 0.5, 0))).to(CutList.at(at.subtract(f.scale(3.0)).add(r.scale(1.2)).add(0, 0.45, 0))).look(CutList.at(at.add(f.scale(2)).add(0, 3.0, 0))).roll(-5, -2).fov(0.18F, 0.24F).free();
         l.play();
     }
 }

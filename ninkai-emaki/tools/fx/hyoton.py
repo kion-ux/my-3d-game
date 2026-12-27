@@ -384,6 +384,155 @@ def touba():
     SHOW['touba'] = img
 
 
+# ---------------------------------------------------------------- 雪月花
+
+def setsu():
+    """雪月花の絵の素。枝と花、薄の穂、三太刀の筆、氷の花びら。
+    背景の二枚は、縁からの隔たりを濃淡で持つ（0.5 が縁）。大きく映しても縁が立つ"""
+    from scipy.ndimage import distance_transform_edt as edt
+    J = os.path.join(RES, 'jutsu/hyoton')
+
+    def hedate(m, k):
+        return np.clip(.5 + (edt(m) - edt(~m)) / k, 0, 1)
+
+    # 枝: 右上から入って左へ垂れる一枝。R=枝 G=花びら B=咲く順 A=花の芯からの隔たり
+    n, s = 256, 4
+    N = n * s
+    y, x = (np.mgrid[0:N, 0:N] + .5) / N
+    eda = np.zeros((N, N), bool)
+    r = np.random.default_rng(21)
+    saki = []
+
+    def seg(a, b, w0, w1):
+        x0, x1 = sorted((a[0], b[0]))
+        y0, y1 = sorted((a[1], b[1]))
+        m = .03
+        i0, i1, j0, j1 = (int(np.clip(v * N, 0, N)) for v in (y0 - m, y1 + m, x0 - m, x1 + m))
+        X, Y = x[i0:i1, j0:j1], y[i0:i1, j0:j1]
+        d = np.array(b) - a
+        k = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1]) / max(d @ d, 1e-9), 0, 1)
+        eda[i0:i1, j0:j1] |= np.hypot(X - a[0] - k * d[0], Y - a[1] - k * d[1]) < w0 + (w1 - w0) * k
+
+    def grow(p, a, L, w, d):
+        """梅の枝: 節ごとに、ごつごつと向きを変える"""
+        p, m = np.array(p, float), max(2, int(L / .05))
+        for i in range(m):
+            q = p + np.array([math.cos(a), math.sin(a)]) * L / m
+            w1 = max(.0034, w * (.92 if d == 0 else .86))
+            seg(p, q, w, w1)
+            if d < 2 and i > 0 and r.random() < (.80 if d == 0 else .55):
+                side = 1 if (i + d) % 2 else -1
+                grow(q, a + side * r.uniform(.55, 1.05), L * r.uniform(.30, .50), max(.0050, w1 * .60), d + 1)
+            if d > 0 and r.random() < .62 or i == m - 1:
+                t = r.uniform(0, 6.283)
+                saki.append((q[0] + math.cos(t) * .008, q[1] + math.sin(t) * .008, r.uniform(.020, .034) if d < 3 else r.uniform(.012, .022)))
+            a += r.uniform(-.34, .34) if d else (1 if i % 2 else -1) * r.uniform(.12, .42) - (a - math.pi + .16) * .5
+            p, w = q, w1
+    grow((1.02, .20), math.pi - .16, .84, .0170, 0)
+    grow((1.02, .33), math.pi - .50, .36, .0100, 1)
+    ben, jun, shin = np.zeros((N, N), bool), np.full((N, N), .5), np.ones((N, N))
+    near = np.full((N, N), 9.)
+    q = sorted(range(len(saki)), key=lambda i: -saki[i][0] + r.uniform(-.15, .15))
+    for rank, i in enumerate(q):
+        cx, cy, R = saki[i]
+        t0, sq = r.uniform(0, 6.283), r.uniform(.72, 1)
+        X, Y = x - cx, (y - cy) / sq
+        d, a = np.hypot(X, Y) / R, np.arctan2(Y, X) + t0
+        f = np.abs((a / (2 * math.pi / 5)) % 1 - .5) * 2           # 0=花びらの真ん中 1=境
+        edge = (1 - .55 * f ** 3.2) * (1 - .13 * np.clip(1 - f / .22, 0, 1))
+        m = d < edge
+        slit = (f > .955) & (d > .30)
+        o = near > d
+        take = o & (d < 1.9)
+        jun[take], shin[take] = rank / len(q), np.clip(d[take] / 1.6, 0, 1)
+        near[take] = d[take]
+        ben = np.where(d < 1.12, m & ~slit, ben)
+    ch = [box(hedate(eda, 22), s), box(hedate(ben, 22), s), box(jun, s), box(shin, s)]
+    img = Image.fromarray((np.stack(ch, -1) * 255).round().astype(np.uint8), 'RGBA')
+    img.save(os.path.join(J, 'setsugetsuka_eda.png'), optimize=True)
+    v = np.where(ch[1][..., None] > .5, np.array([1, .62, .72]) * (.6 + .4 * ch[2][..., None]), np.where(ch[0][..., None] > .5, .1, 1.)) * np.ones(3)
+    SHOW['eda'] = Image.fromarray((v * 255).astype(np.uint8)).convert('RGBA')
+
+    # 薄: 弓なりの茎と、片側へ垂れる穂。横に敷ける。R=手前 G=奥
+    W, H, s = 256, 128, 4
+    out = []
+    for k, (cnt, seed) in enumerate(((11, 5), (19, 8))):
+        r = np.random.default_rng(seed)
+        y, x = (np.mgrid[0:H * s, 0:W * s] + .5) / (H * s)
+        m = np.zeros(x.shape, bool)
+
+        def sen(a, b, w0, w1):
+            for off in (-2, 0, 2):
+                ax, bx = a[0] + off, b[0] + off
+                if max(ax, bx) < -.1 or min(ax, bx) > 2.1:
+                    continue
+                j0, j1 = (int(np.clip(v * H * s, 0, W * s)) for v in (min(ax, bx) - .03, max(ax, bx) + .03))
+                i0, i1 = (int(np.clip(v * H * s, 0, H * s)) for v in (min(a[1], b[1]) - .03, max(a[1], b[1]) + .03))
+                X, Y = x[i0:i1, j0:j1], y[i0:i1, j0:j1]
+                d = np.array([bx - ax, b[1] - a[1]])
+                q = np.clip(((X - ax) * d[0] + (Y - a[1]) * d[1]) / max(d @ d, 1e-9), 0, 1)
+                m[i0:i1, j0:j1] |= np.hypot(X - ax - q * d[0], Y - a[1] - q * d[1]) < w0 + (w1 - w0) * q
+        for i in range(cnt):
+            x0, h, lean = (i + r.uniform(.1, .9)) * 2 / cnt, r.uniform(.44, .90) * (1 if k == 0 else .72), r.uniform(.10, .34)
+            P = lambda t: (x0 + lean * t ** 2.2, 1.02 - h * t * (1 - .10 * t * t))
+            for j in range(14):
+                sen(P(j / 14), P((j + 1) / 14), .0052 * (1.2 - .7 * j / 14), .0052 * (1.2 - .7 * (j + 1) / 14))
+            # 穂: 先の三割から、風下へ流れる毛の束
+            for j in range(15):
+                t = .66 + .34 * j / 14
+                p = P(t)
+                L = .15 * (1 - .45 * abs(j / 14 - .35)) * (1.2 - t * .4)
+                g = -.25 + 1.05 * (1 - j / 14) + r.uniform(-.12, .12)
+                c = (p[0] + L * .62 * math.cos(g), p[1] + L * .62 * math.sin(g) - .010)
+                e = (p[0] + L * math.cos(g + .30), p[1] + L * math.sin(g + .30))
+                sen(p, c, .0062, .0085)
+                sen(c, e, .0085, .0015)
+            # 葉: 根元から長く反る
+            for j in range(3):
+                g, L = r.uniform(-.9, .9), r.uniform(.22, .50)
+                a = (x0 + r.uniform(-.02, .02), 1.02)
+                for u in range(6):
+                    b = (a[0] + math.sin(g + u * .16 * np.sign(g)) * L / 6, a[1] - math.cos(g + u * .22 * np.sign(g)) * L / 6)
+                    sen(a, b, .0075 * (1 - u / 6) + .001, .0075 * (1 - (u + 1) / 6) + .0006)
+                    a = b
+        mm = np.concatenate([m, m, m], 1)
+        out.append(box(hedate(mm, 20)[:, W * s:2 * W * s], s))
+    img = Image.fromarray((np.stack([out[0], out[1], out[0] * 0, out[0] * 0 + 1], -1) * 255).round().astype(np.uint8), 'RGBA')
+    img.save(os.path.join(J, 'setsugetsuka_susuki.png'), optimize=True)
+    SHOW['susuki'] = Image.fromarray(((1 - np.stack([out[0] > .5, (out[1] > .5) * .5, out[0] * 0], -1).max(-1)) * 255).astype(np.uint8)).convert('RGBA')
+
+    # 太刀筋: 濃い筆の入り、走るかすれ、払い。u=進み v=内から外。B=通った順
+    W, H, s = 256, 64, 3
+    y, x = (np.mgrid[0:H * s, 0:W * s] + .5) / np.array([H * s, W * s])[:, None, None]
+    r = np.random.default_rng(31)
+    ke = np.interp((y * 40) % 40, np.arange(41), np.append(r.random(40), 0))
+    ke2 = np.interp((y * 90 + 3 * np.sin(x * 3)) % 90, np.arange(91), np.append(r.random(90), 0))
+    ya = r.random(24)
+    run = .55 + .45 * np.interp(x * 9 + 3 * ke, np.arange(24), ya)
+    body = np.sin(np.pi * np.clip(x * .97 + .015, 0, 1)) ** .42
+    up = (1 - y) / np.maximum(body, 1e-3)                            # 0=外の刃 1=内の終わり
+    kasure = smooth(.30 + .95 * run * (.4 + .6 * ke) + .35 * (1 - x) - up * .95, -.05, .10)
+    a = kasure * (up < 1.02) * smooth(body, .02, .16)
+    a = np.maximum(a, (up < .17) * smooth(body, .02, .10))
+    heat = np.clip(.80 * np.exp(-up / .10) + .16 + .34 * (1 - up) * (.5 + .8 * ke2), .02, 1)
+    save('setsu_tachi', box(heat, s), box(np.clip(1.5 * np.exp(-up / .055), 0, 1), s), box(np.clip(.04 + .70 * x + .26 * np.clip(up, 0, 1) * (1 - .5 * ke), .03, 1), s), box(a, s), filt='linear')
+
+    # 氷の花びら: 先に切れ込み、根元が濃く、脈が透ける
+    n, s = 64, 6
+    N = n * s
+    y, x = (np.mgrid[0:N, 0:N] + .5) / N
+    u, v = (x - .5) * 2, 1 - y                                       # v=0 根元 1=先
+    w = .93 * np.clip(v / .72, 0, 1) ** .62 * np.sqrt(np.clip(1 - np.clip((v - .62) / .37, 0, 1) ** 2.4, 0, 1)) + .05
+    m = (np.abs(u) < w) & (v < .985 - .13 * np.exp(-(u / .085) ** 2) - .03 * np.abs(u)) & (v > .015)
+    edge = np.clip(edt(m) / N / .5, 0, 1)
+    myaku = np.zeros_like(u)
+    for k in range(-3, 4):
+        c = k * .23 * v ** .8 * (1.12 - .2 * v)
+        myaku = np.maximum(myaku, np.exp(-((u - c) / .020) ** 2) * smooth(v, .06, .3) * smooth(1 - v, .06 + .04 * abs(k), .34) * (1 - .12 * abs(k)))
+    heat = .22 + .62 * v ** 1.15 + .10 * (1 - np.abs(u)) - .13 * myaku + .28 * np.exp(-edge / .035)
+    save('setsu_ben', box(np.clip(heat, 0, 1) * m, s) / np.maximum(box(m.astype(float), s), 1e-3), .30 * box(np.exp(-edge / .03) * m, s), np.clip(box(.10 + .85 * np.clip(edge / .42, 0, 1), s), .03, 1), box(m * (.66 + .34 * np.clip(np.exp(-edge / .05) + .6 * myaku + .5 * (1 - v), 0, 1)), s), filt='linear')
+
+
 def mode():
     """氷刃刀の三つの技のしるし（64px）"""
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'icons'))
@@ -446,7 +595,7 @@ def mode():
         im.save(f'{d}/hyoujintou_{i + 1}.png')
 
 
-ALL = dict(koori=koori, shimo=shimo, rikka=rikka, hibi=hibi, gennichi=gennichi, tsubaki=tsubaki, touba=touba, mode=mode)
+ALL = dict(koori=koori, shimo=shimo, rikka=rikka, hibi=hibi, gennichi=gennichi, tsubaki=tsubaki, touba=touba, setsu=setsu, mode=mode)
 
 if __name__ == '__main__':
     want = [a for a in sys.argv[1:] if not a.endswith('.png')] or list(ALL)

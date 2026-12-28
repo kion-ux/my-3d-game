@@ -97,7 +97,19 @@
     },
     {
      "item": "ninkai:hatashijou",
+     "components": {
+      "ninkai:hoshi": "donrou"
+     },
      "price": 680,
+     "stock": 1,
+     "shelf": "ni"
+    },
+    {
+     "item": "ninkai:hatashijou",
+     "components": {
+      "ninkai:hoshi": "komon"
+     },
+     "price": 980,
      "stock": 1,
      "shelf": "ni"
     }

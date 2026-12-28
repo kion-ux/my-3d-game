@@ -48,45 +48,115 @@ HOSHI = {
 }
 
 
+# 夜叉ごとの一通。紙・胴の墨・紐の色と、封に結んだ品（七人の持ち物から一つ）
+FUMI = {
+    None: ('#8f7d63 #c9b995 #e9dfc4 #fbf6e6', '#17141e', '#2a2630 #5c5664 #a8a2ac', None),
+    'donrou': ('#3b5262 #6f8fa0 #a9c4ce #dcebee', '#16303e', '#0f2638 #24587a #7fc4d8', 'tsuba'),
+    'komon': ('#7a5524 #b98a45 #dfba78 #f6dfae', '#3a2410', '#4c351a #9a7440 #d9b983', 'kane'),
+    'rokuson': ('#a08f93 #d8cbcc #f3ecea #ffffff', '#5a1020', '#6a0c1c #c8203a #ff7a86', 'ito'),
+    'mongoku': ('#0d0b14 #1d1a2a #322c48 #514770', '#e6b84c', '#2a2050 #7460bc #c8b6ff', 'fude'),
+    'rentei': ('#7c1f12 #c2401c #ec7a2c #ffc36a', '#3a0c0a', '#3a2a1c #8a6a44 #dcbc88', 'tama'),
+    'mugoku': ('#1f3026 #3a5a44 #64866a #9ab694', '#0e1a14', '#1a1d22 #4a525c #a4b0ba', 'byou'),
+    'hagun': ('#6d6a70 #b4b0b4 #e4e2e4 #ffffff', '#0c0c10', '#050507 #1c1c24 #4c4c5a', 'kogare'),
+}
+
+
 def letter(star=None):
-    """細く折り畳んだ立て文。墨の七つ星のうち、名指した星だけが色を持ち、同じ色の封が結ばれている"""
+    """細く折り畳んだ立て文。夜叉ごとに紙も紐も違い、封には、その人の持ち物がひとつ結んである。胴の七つ星のうち、名指した星だけが光る"""
     s = Sprite()
     i = list(HOSHI).index(star) if star else -1
-    c = ramp(HOSHI[star]) if star else ramp('#2a2630 #5c5664 #a8a2ac')
-    o = np.array([4.6, 26.2])
+    paper, ink, cord, charm = FUMI[star]
+    P, C = ramp(paper), ramp(cord)
+    c = ramp(HOSHI[star]) if star else C
+    o = np.array([3.6, 27.2])
     e1, e2 = np.array([20.4, -20.4]), np.array([6.6, 6.6])
 
     def p(u, v):
         return tuple(o + e1 * u + e2 * (v - .5))
+
+    def disc(a, r):
+        return (np.hypot(XX - a[0], YY - a[1]) < r).astype(np.float32)
     M = np.linalg.inv(np.stack([e1, e2], 1))
     U = M[0, 0] * (XX - o[0]) + M[0, 1] * (YY - o[1])
     V = M[1, 0] * (XX - o[0]) + M[1, 1] * (YY - o[1]) + .5
-    # 立て文: 斜めに巻き込んだ和紙。巻き終わりの縁が端から端へ斜めに走り、上の端は折り返して帯に挟む
-    s.fill(K.poly([p(-.05, .30), p(.98, -.08), p(1.07, .62), p(.04, 1.06)]), R.WASHI, .34)
-    body = K.poly([p(0, .04), p(1.04, .04), p(1.0, 1), p(-.04, 1)])
-    s.fill(body, R.WASHI, .90 - .16 * V + (K.noise(2.4, 11, 2) - .5) * .10, clean=False)
+    # 立て文: 斜めに巻き込んだ紙。巻き終わりの縁が端から端へ斜めに走り、上の端は折り返して帯に挟む
+    back, body = K.poly([p(-.05, .30), p(.98, -.08), p(1.07, .62), p(.04, 1.06)]), K.poly([p(0, .04), p(1.04, .04), p(1.0, 1), p(-.04, 1)])
+    if star == 'hagun':
+        # 端から焦げて、もう短い
+        left = (U > .16 + .22 * K.noise(2.2, 5, 2)).astype(np.float32)
+        back, body = K.both(back, left), K.both(body, left)
+    s.fill(back, P, .34)
+    s.fill(body, P, .90 - .16 * V + (K.noise(2.4, 11, 2) - .5) * .10, clean=False)
     edge = .16 + .30 * U
-    s.fill(K.both(body, (V < edge).astype(np.float32)), R.WASHI, .66, inside=True, thr=.5)
-    s.fill(K.both(body, (np.abs(V - edge) < .055).astype(np.float32)), R.WASHI, .24, inside=True, thr=.4)
-    # 胴に走る一筆の墨と、七つの星
+    s.fill(K.both(body, (V < edge).astype(np.float32)), P, .66, inside=True, thr=.5)
+    s.fill(K.both(body, (np.abs(V - edge) < .055).astype(np.float32)), P, .24, inside=True, thr=.4)
+    if star == 'hagun':
+        s.fill(K.both(body, (U < .34 + .10 * K.noise(2.0, 9, 2)).astype(np.float32)), ramp('#050507 #1a1412 #5a2a14 #d8662a'), .15 + 1.2 * np.clip(U - .30, 0, .2), inside=True, thr=.5)
+    if star == 'donrou':
+        # 雨の染み
+        for n, (u, v) in enumerate(((.14, .50), (.30, .82), (.44, .44), (.60, .76))):
+            a = p(u, v)
+            s.fill(K.both(body, K.Ribbon([(a[0], a[1] - 1.8), (a[0], a[1] + 1.8)], [.5, .5]).mask), P, .30, inside=True, thr=.35)
+    if star == 'mugoku':
+        # 鉄の帯が二本、鋲で留めてある
+        for u in (.16, .46):
+            s.fill(K.both(body, (np.abs(U - u) < .045).astype(np.float32)), R.DARKSTEEL, .72 - .3 * V, inside=True, thr=.4)
+            for v in (.30, .78):
+                s.dots([tuple(int(q) for q in p(u, v))], '#dfe8ee')
+    if star == 'rokuson':
+        # 赤い糸が、胴をぐるぐると巻く
+        for u in (.06, .18, .30, .42, .54, .66):
+            s.fill(K.both(body, (np.abs(U - u - .16 * (V - .5)) < .016).astype(np.float32)), C, .60, inside=True, thr=.35)
+    # 胴に走る七つの星。黒い紙には金泥で打つ
     q = [(.585, .52), (.61, .86), (.50, .90), (.47, .62), (.36, .56), (.25, .50), (.13, .66)]
-    k = K.Ribbon([p(*x) for x in q], [.55] * 7)
-    s.fill(k.mask, ramp('#17141e #2c2834 #4a4652'), .35, inside=True, thr=.42)
     for n, x in enumerate(q):
         a = p(*x)
+        if star == 'hagun' and x[0] < .4:
+            # 焼け落ちた先の星。名は封にだけ残る
+            continue
         if n == i:
-            s.fill(K.disc(a, 2.1) if hasattr(K, 'disc') else (np.hypot(XX - a[0], YY - a[1]) < 2.0).astype(np.float32), c, .62, inside=True, thr=.4)
+            s.fill(disc(a, 1.7), c, .75, inside=True, thr=.4)
             s.dots([(int(a[0]), int(a[1]))], '#ffffff')
         else:
-            s.dots([(int(a[0]), int(a[1]))], '#17141e')
-    # 封の結び。色は星の色、結び目は朱の印
+            s.dots([(int(a[0]), int(a[1]))], ink)
+    # 紐
     for u in (.775, .83):
-        s.fill(K.both(body, (np.abs(U - u) < .020).astype(np.float32)), c, .74 - .3 * V, inside=True, thr=.35)
+        s.fill(K.both(body, (np.abs(U - u) < .024).astype(np.float32)), C, .78 - .3 * V, inside=True, thr=.35)
     a = p(.80, .52)
-    for d in ((3.4, -1.0), (1.0, 3.4), (4.4, 2.4)):
-        r = K.Ribbon([a, (a[0] + d[0] * .6 + .6, a[1] + d[1] * .6 - .5), (a[0] + d[0], a[1] + d[1])], [.9, .8, .4])
-        s.fill(r.mask, c, .82, line=.5)
-    s.fill((np.hypot(XX - a[0], YY - a[1]) < 2.1).astype(np.float32), R.SHU, .70 - (XX - a[0] + YY - a[1]) * .08, line=.6)
+
+    def tail(*d, w=.9):
+        r = K.Ribbon([a, (a[0] + d[0] * .55 + .5, a[1] + d[1] * .55 - .4), (a[0] + d[0], a[1] + d[1])], [w, w, w * .55])
+        s.fill(r.mask, C, .80, line=.5)
+    if charm != 'kogare':
+        tail(4.6, .6)
+        tail(1.2, 5.2)
+    m = (a[0] + 2.6, a[1] + 5.4)
+    if charm == 'tsuba':
+        s.fill(K.both(disc(m, 3.7), 1 - disc(m, 1.35)), R.DARKSTEEL, .62 - (XX - m[0] + YY - m[1]) * .09, line=.6)
+    elif charm == 'kane':
+        g = K.poly([(m[0] - 1.5, m[1] - 3.8), (m[0] + 1.5, m[1] - 3.8), (m[0] + 2.7, m[1] + 3.2), (m[0] - 2.7, m[1] + 3.2)])
+        s.fill(g, ramp('#16302a #2f6a58 #6fae90 #cfe8c8'), .60 - (XX - m[0]) * .13, line=.6)
+        s.fill(K.both(g, (np.abs(YY - m[1] - 1.6) < .6).astype(np.float32)), ramp('#16302a #2f6a58 #6fae90 #cfe8c8'), .18, inside=True, thr=.4)
+    elif charm == 'ito':
+        s.fill(disc(m, 2.8), ramp('#6a4410 #b8862a #f0cc62 #fff4c0'), .66 - (XX - m[0] + YY - m[1]) * .10, line=.6)
+        s.fill(K.both(disc(m, 2.8), (np.abs(YY - m[1] - .9) < .5).astype(np.float32)), ramp('#3a2408 #6a4410'), .2, inside=True, thr=.4)
+    elif charm == 'fude':
+        r = K.Ribbon([(m[0] + 1.6, m[1] - 5.0), (m[0] + .4, m[1] + 1.4)], [1.15, 1.15])
+        s.fill(r.mask, ramp('#3a2408 #8a5c20 #d8a24a #ffe6a0'), .66, line=.6)
+        r = K.Ribbon([(m[0] + .4, m[1] + 1.4), (m[0] - .4, m[1] + 6.0)], [1.9, .3])
+        s.fill(r.mask, ramp('#0a0812 #2a2438 #b8aeb0 #f4eee0'), np.clip(1 - (YY - m[1] - 1.0) / 4.0, 0, 1), line=.6)
+    elif charm == 'tama':
+        s.fill(disc(m, 3.4), ramp('#3a1c10 #7a4420 #c88a44 #f4cf8c'), .66 - (XX - m[0] + YY - m[1]) * .10, line=.6)
+        s.fill(K.both(disc(m, 3.4), (np.abs(XX - m[0] - .4 * (YY - m[1])) < .8).astype(np.float32)), ramp('#a81c1c #e8402a #ff9a50'), .55, inside=True, thr=.4)
+        s.dots([(int(m[0] + 3), int(m[1] - 4)), (int(m[0] + 4), int(m[1] - 5))], '#fff3b0')
+    elif charm == 'byou':
+        s.fill(K.poly([(m[0] - 2.9, m[1] - 2.6), (m[0] + 2.9, m[1] - 2.6), (m[0] + 2.9, m[1] + 2.8), (m[0] - 2.9, m[1] + 2.8)]), R.DARKSTEEL, .70 - (XX - m[0] + YY - m[1]) * .07, line=.6)
+        s.dots([(int(m[0] - 1.5), int(m[1] - 1.2)), (int(m[0] + 1.6), int(m[1] - 1.2)), (int(m[0] - 1.5), int(m[1] + 1.7)), (int(m[0] + 1.6), int(m[1] + 1.7))], '#e8f0f4')
+    if charm == 'kogare':
+        s.fill(disc(a, 2.7), ramp('#050507 #16161e #3a3a48 #8a8a9c'), .62 - (XX - a[0] + YY - a[1]) * .08, line=.6)
+        s.dots([(int(a[0]), int(a[1]))], '#f2f6ff')
+    else:
+        s.fill(disc(a, 1.7), R.SHU, .70 - (XX - a[0] + YY - a[1]) * .08, line=.6)
     return s.edge()
 
 

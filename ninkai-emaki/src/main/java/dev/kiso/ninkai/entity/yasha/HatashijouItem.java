@@ -23,8 +23,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * 七星の果たし状。夜、空の見える所で開くと燃えて、名指された夜叉が来る。
- * 星の書かれていない一通は、手にした者がまだ灯していない一番低い星の名を、自分で浮かべる。
+ * 果たし状。七人に一通ずつあり、紙も封も作り方も違う。夜、空の見える所で開くと燃えて、名指された夜叉が来る。夜叉に会う道は、これだけ。
+ * 星の書かれていない古い一通は、手にした者がまだ灯していない一番低い星の名を、自分で浮かべる。
  */
 public final class HatashijouItem extends Item {
     static final DeferredRegister.DataComponents TYPES = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Ninkai.MOD_ID);
@@ -54,6 +54,13 @@ public final class HatashijouItem extends Item {
         if (h != null) return h;
         List<Yakusha> l = Yakushas.all();
         return l.get(p.getRandom().nextInt(l.size())).star;
+    }
+
+    /** 貪狼の果たし状 */
+    @Override
+    public Component getName(ItemStack stack) {
+        Hoshi h = star(stack);
+        return h == null ? super.getName(stack) : Component.translatable("item.ninkai.hatashijou.na", h.title());
     }
 
     @Override
@@ -94,7 +101,7 @@ public final class HatashijouItem extends Item {
         if (!Yakushas.open(h, YashaRecord.of(p).lit())) return "muttsu";
         if (Kurai.of(p) != null || Kurai.at(p.level(), p.position(), Kurai.RADIUS * 2) != null) return "tatakai";
         if (!p.level().dimensionType().natural() || !p.level().canSeeSky(p.blockPosition())) return "sora";
-        return YashaConfig.night() && !p.level().isNight() ? "yoru" : null;
+        return YashaConfig.night() && !p.isCreative() && !p.level().isNight() ? "yoru" : null;
     }
 
     @Override

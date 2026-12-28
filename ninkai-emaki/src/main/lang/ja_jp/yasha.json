@@ -70,6 +70,7 @@
  "item.ninkai.hyakuhachi.waza": "百八つの響き",
  "entity.ninkai.yasha_tsurigane": "大鐘坊の鐘",
  "item.ninkai.hatashijou": "七星の果たし状",
+ "item.ninkai.hatashijou.na": "%sの果たし状",
  "item.ninkai.hatashijou.mumei": "名はまだ浮かんでいない。手にした者の星を待っている。",
  "item.ninkai.hatashijou.hoshi": "%1$sの星　%2$s",
  "item.ninkai.hatashijou.meyasu": "忍レベル %s が目安",

@@ -17,21 +17,6 @@ final class YashaCommands {
     static void register(RegisterCommandsEvent e) {
         var star = Commands.argument("star", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Hoshi.ALL).map(Hoshi::getSerializedName), b));
         e.getDispatcher().register(Commands.literal("ninkai").then(Commands.literal("yasha").requires(s -> s.hasPermission(2))
-            .then(Commands.literal("come").then(star.executes(c -> come(c, true, false))
-                .then(Commands.literal("quick").executes(c -> come(c, false, false)))
-                .then(Commands.literal("honki").executes(c -> come(c, false, true)))))
-            .then(Commands.literal("phase").then(Commands.argument("n", IntegerArgumentType.integer(1, 4)).executes(c -> {
-                Kurai k = c.getSource().getEntity() instanceof ServerPlayer p ? Kurai.of(p) : null;
-                if (k == null) return 0;
-                k.jump(IntegerArgumentType.getInteger(c, "n"), c.getSource().getPlayer());
-                return 1;
-            })))
-            .then(Commands.literal("cue").then(Commands.argument("n", IntegerArgumentType.integer(0, 99)).executes(c -> {
-                Kurai k = c.getSource().getEntity() instanceof ServerPlayer p ? Kurai.of(p) : null;
-                if (k == null || k.who.scene() != Yasha.Scene.FIGHT) return 0;
-                k.who.shibai().cue(IntegerArgumentType.getInteger(c, "n"));
-                return 1;
-            })))
             .then(Commands.literal("light").then(Commands.literal("all").executes(c -> light(c, Hoshi.FULL)))
                 .then(Commands.argument("star", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Hoshi.ALL).map(Hoshi::getSerializedName), b)).executes(c -> {
                     Hoshi h = Hoshi.of(StringArgumentType.getString(c, "star"));
@@ -46,6 +31,23 @@ final class YashaCommands {
                 }
                 return n;
             }))));
+        // 夜叉に会う道は果たし状だけ。呼び出し・段飛ばし・合図は、作っている時にしか無い
+        if (!net.neoforged.fml.loading.FMLEnvironment.production) e.getDispatcher().register(Commands.literal("ninkai").then(Commands.literal("yasha").requires(s -> s.hasPermission(2))
+            .then(Commands.literal("come").then(star.executes(c -> come(c, true, false))
+                .then(Commands.literal("quick").executes(c -> come(c, false, false)))
+                .then(Commands.literal("honki").executes(c -> come(c, false, true)))))
+            .then(Commands.literal("phase").then(Commands.argument("n", IntegerArgumentType.integer(1, 4)).executes(c -> {
+                Kurai k = c.getSource().getEntity() instanceof ServerPlayer p ? Kurai.of(p) : null;
+                if (k == null) return 0;
+                k.jump(IntegerArgumentType.getInteger(c, "n"), c.getSource().getPlayer());
+                return 1;
+            })))
+            .then(Commands.literal("cue").then(Commands.argument("n", IntegerArgumentType.integer(0, 99)).executes(c -> {
+                Kurai k = c.getSource().getEntity() instanceof ServerPlayer p ? Kurai.of(p) : null;
+                if (k == null || k.who.scene() != Yasha.Scene.FIGHT) return 0;
+                k.who.shibai().cue(IntegerArgumentType.getInteger(c, "n"));
+                return 1;
+            })))));
     }
 
     private static int light(CommandContext<CommandSourceStack> c, int stars) {

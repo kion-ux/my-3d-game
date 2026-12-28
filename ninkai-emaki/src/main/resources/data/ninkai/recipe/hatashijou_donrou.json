@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "AXA",
+  "WSW",
+  " W "
+ ],
+ "key": {
+  "A": {
+   "item": "ninkai:youkai_no_akashi"
+  },
+  "X": {
+   "item": "minecraft:bamboo"
+  },
+  "W": {
+   "item": "ninkai:washi"
+  },
+  "S": {
+   "item": "ninkai:shuniku"
+  }
+ },
+ "result": {
+  "id": "ninkai:hatashijou",
+  "count": 1,
+  "components": {
+   "ninkai:hoshi": "donrou"
+  }
+ }
+}

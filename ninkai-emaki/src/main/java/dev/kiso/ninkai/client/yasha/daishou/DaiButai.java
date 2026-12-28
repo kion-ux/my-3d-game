@@ -58,6 +58,8 @@ public final class DaiButai extends Butai {
     private static final SkyTone TSUMUJI = SkyTone.of(0x241A34, 0x9A4A34, 0xF2A850).cloud(0.85F, 0x3A1E2A, 0xFFB068).swirl(0.95F).streak(0xFFD08A, 0.30F).glow(0xFFDC9A, 0.70F).land(0xF0B888, 0.40F, 0.90F).haze(0.34F);
     /** 木霊呑み: 音も色も、口へ吸われて薄くなる */
     private static final SkyTone KODAMA = SkyTone.of(0x15161E, 0x5A4A40, 0xC8A468).cloud(0.70F, 0x241C20, 0xD8AC74).swirl(0.60F).glow(0xF0D8A0, 0.60F).streak(0x8A6A4A, 0.35F).land(0xC8B088, 0.50F, 0.78F).dim(0.18F).haze(0.40F);
+    /** 地太鼓: 太鼓の皮のように張った、赤い空 */
+    private static final SkyTone JIDAI = SkyTone.of(0x1C0A14, 0x7A2A22, 0xF08A48).cloud(0.72F, 0x2A1018, 0xF08A54).streak(0xFFC080, 0.25F).glow(0xFFC888, 0.85F).land(0xE8A880, 0.44F, 0.86F).haze(0.34F);
     static final Vec3 UE = UP;
     /** 大鐘坊の色: 朽葉・燭・煤 */
     static final Sakuga.Iro IRO = new Sakuga.Iro(0xB8782A, 0xFFE8B8, 0x1C1008);
@@ -135,6 +137,7 @@ public final class DaiButai extends Butai {
     static void register() {
         KomaganeFx.register();
         KodamaFx.register();
+        JidaiFx.register();
         FxRegistry.register("yasha/dai/gaeshi", DaiButai::gaeshi);
         FxRegistry.register("yasha/dai/wa", c -> {
             boolean high = c.param(0, 0) > 0.5F;
@@ -525,6 +528,10 @@ public final class DaiButai extends Butai {
         if (m == DaiShibai.KODAMA) {
             karisora(KODAMA, 22);
             KodamaFx.begin(this, late);
+        }
+        if (m == DaiShibai.JIDAI) {
+            karisora(JIDAI, 18);
+            JidaiFx.begin(this, late);
         }
         if (m == DaiShibai.SAIGO) shizuka();
         else if (m == 0 && phase >= 3 && scene == Scene.FIGHT && sky != null) {

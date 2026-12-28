@@ -96,7 +96,7 @@ public final class DaiShibai extends Shibai {
 
     public DaiShibai(Yasha self) {
         super(self);
-        for (DaiWaza w : new DaiWaza[] {new Komagane(this), new Kodamanomi(this)}) waza.put(w.move, w);
+        for (DaiWaza w : new DaiWaza[] {new Komagane(this), new Kodamanomi(this), new Jidaiko(this)}) waza.put(w.move, w);
     }
 
     private static Beat b(String anim, int gap, Quarter at, double power) {
@@ -465,10 +465,14 @@ public final class DaiShibai extends Shibai {
                 }
             }
             case 2 -> {
-                switch (o % 3) {
-                    case 0 -> toss(foe);
-                    case 1 -> plant(foe);
-                    default -> whirl(foe);
+                switch (o % 7) {
+                    case 0 -> waza.get(JIDAI).start(foe);
+                    case 1 -> toss(foe);
+                    case 2 -> plant(foe);
+                    case 3 -> waza.get(KOMA).start(foe);
+                    case 4 -> whirl(foe);
+                    case 5 -> waza.get(KODAMA).start(foe);
+                    default -> plant(foe);
                 }
             }
             default -> {

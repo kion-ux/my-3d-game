@@ -114,6 +114,8 @@ STORY['dai.koma'] = (dai(31, 1, 7, ('cam off', 90), (['view first', 'hud hand', 
 
 STORY['dai.kodama'] = (dai(32, 1, 8, ('cam off', 92), (['view first', 'hud hand', DAI + 'nomase'], 60), (['view back', 'hud off'], 130)), 13200)
 
+STORY['dai.jidai'] = (dai(33, 2, 8, ('cam off', 74), ([DAI + 'noru'], 60), (['view first', 'hud hand'], 34), (['view back', 'hud off'], 110)), 13200)
+
 
 def gaeshi():
     """返し三つと、受け。横から"""

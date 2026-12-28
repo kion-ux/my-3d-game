@@ -6,6 +6,7 @@ import dev.kiso.ninkai.dev.clash.ClashDebug;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.entity.yasha.daishou.DaiShibai;
 import dev.kiso.ninkai.entity.yasha.daishou.Hyoushi;
+import dev.kiso.ninkai.entity.yasha.daishou.Jidaiko;
 import dev.kiso.ninkai.entity.yasha.daishou.Tsurigane;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -20,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** 大鐘坊を、人の指と同じ操作（鍵とマウスだけ）で遊ぶ自動操縦。{@code call dev.kiso.ninkai.dev.yasha.DaiDebug#play on|caught|deaf|off}。yoke は初めの輪を見送ってから返す、caught は伏せ鐘にわざと入る、deaf は何も避けず拍も外す、koma は独楽を打ち返す、nomase は木霊呑みに刃を呑ませる */
+/** 大鐘坊を、人の指と同じ操作（鍵とマウスだけ）で遊ぶ自動操縦。{@code call dev.kiso.ninkai.dev.yasha.DaiDebug#play on|caught|deaf|off}。yoke は初めの輪を見送ってから返す、caught は伏せ鐘にわざと入る、deaf は何も避けず拍も外す、koma は独楽を打ち返す、nomase は木霊呑みに刃を呑ませる、noru は地太鼓に乗って斬る */
 public final class DaiDebug {
     private static String mode = "off";
     private static boolean ready, clash, film;
@@ -202,6 +203,22 @@ public final class DaiDebug {
                     tap(o);
                 }
             } else if (y.moveAge() > 50) o.keyRight.setDown(true);
+            return;
+        }
+        if (y.move() == DaiShibai.JIDAI) {
+            // 地太鼓: 打たれる寸前に跳んで乗り、影からは退く。noru は舞い上がった先で斬る
+            int h = per / 2;
+            long t = now - Jidaiko.first(y);
+            for (int i : Jidaiko.fu(y)) if (t >= (long) i * h - 5 && t <= (long) i * h - 2) o.keyJump.setDown(true);
+            Vec3 to2 = y.position().subtract(p.position());
+            if (mode.equals("noru") && t > 4) {
+                p.setXRot((float) -(Mth.atan2(to2.y + 0.6, Math.max(0.3, to2.horizontalDistance())) * Mth.RAD_TO_DEG));
+                o.keyUp.setDown(to2.horizontalDistance() > 2.2);
+                if (y.getY() - k.level().getMinBuildHeight() > 0 && p.distanceTo(y) < 3.6 && !p.onGround() && now - last > 8) {
+                    last = now;
+                    tap(o);
+                }
+            } else o.keyRight.setDown(t > -20);
             return;
         }
         // 落ちてくる所からは横へ

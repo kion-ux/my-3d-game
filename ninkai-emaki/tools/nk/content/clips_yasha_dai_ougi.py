@@ -225,3 +225,88 @@ def dai_kodama_oo():
 
 
 ALL += [dai_kodama_katsugu, dai_kodama_suu, dai_kodama_kamae, dai_kodama_haku, dai_kodama_oo]
+
+
+# ---------------------------------------------------------------- 地太鼓
+
+SHIKO = dict(foot_r=(8.2, 0, 0, 0, 46), foot_l=(-8.2, 0, 0, 0, 46), knee_r=(30,), knee_l=(30,))   # 四股の足
+
+
+def dai_jidai_haru():
+    """四股に割り、大きく柏手、両の掌を地へ。皮が張り切ると、膝をためて天へ跳ぶ（42）"""
+    c = Clip('player/dai_jidai_haru', 130, loop='hold', fade=(3, 3))
+    c.set(0, look=(0, 0, 0), **MARU, **ASHI, **KN, **TSUCHI, leg_r=(0, 0, 0), leg_l=(0, 0, 0), shin_r=(0, 0, 0), shin_l=(0, 0, 0), **B(0, -4, 0, 4.0, 0))
+    c.set(6, 'out_back', look=(4, 0, 0), arm_r=(10, 0, 96), forearm_r=(10, 0, 0), arm_l=(10, 0, -96), forearm_l=(10, 0, 0), **SHIKO, **B(0, 2, 0, 8.6, 0))
+    c.set(10, 'inout_sine', look=(10, 0, 0), arm_r=(-14, 0, 104), arm_l=(-14, 0, -104), **B(0, 12, 0, 8.0, -1.0))
+    # 柏手
+    c.set(12.4, 'in_expo', look=(-4, 0, 0), arm_r=(84, 0, -10), forearm_r=(14, 0, -14), arm_l=(84, 0, 10), forearm_l=(14, 0, 14), **B(0, -12, 0, 9.4, 1.0))
+    c.set(16, 'linear', arm_r=(86, 0, -9), arm_l=(86, 0, 9), **B(0, -10, 0, 9.2, .8))
+    # 天へ振りかぶって、地へ
+    c.set(19.6, 'inout_sine', look=(26, 0, 0), arm_r=(168, 0, -30), forearm_r=(16, 0, 0), arm_l=(168, 0, 30), forearm_l=(16, 0, 0), **B(0, 18, 0, 6.0, -1.6))
+    c.set(22, 'in_expo', look=(-30, 0, 0), arm_r=(74, 0, 22), forearm_r=(4, 0, 0), arm_l=(74, 0, -22), forearm_l=(4, 0, 0), **B(0, -66, 0, 12.4, 1.8))
+    c.set(24, 'out_quad', **B(0, -70, 0, 12.8, 2.0))
+    c.set(33, 'inout_sine', look=(-40, 0, 0), arm_r=(80, 0, 30), arm_l=(80, 0, -30), **B(0, -66, 0, 12.2, 1.6))
+    # ためて、跳ぶ
+    c.set(38, 'inout_sine', look=(20, 0, 0), arm_r=(-56, 0, 40), forearm_r=(20, 0, 0), arm_l=(-56, 0, -40), forearm_l=(20, 0, 0), **B(0, -44, 0, 12.6, 0))
+    c.set(41, 'linear', **TSUCHI, **B(0, -48, 0, 13.0, 0))
+    c.set(43, 'out_expo', look=(34, 0, 0), arm_r=(172, 0, -30), forearm_r=(8, 0, 0), arm_l=(172, 0, 30), forearm_l=(8, 0, 0), **SORA, leg_r=(-16, 0, 10), shin_r=(-20, 0, 0), leg_l=(-6, 0, -10), shin_l=(-44, 0, 0), **B(0, 12, 0, 0, 0))
+    c.set(54, 'inout_sine', look=(10, 0, 0), arm_r=(20, 0, 118), forearm_r=(24, 0, 0), arm_l=(20, 0, -118), forearm_l=(24, 0, 0), leg_r=(74, 0, 38), shin_r=(-104, 0, 0), leg_l=(74, 0, -38), shin_l=(-104, 0, 0), **B(0, -8, 0, 0, 0))
+    c.set(130, 'inout_sine', look=(-24, 0, 0), arm_r=(14, 0, 128), arm_l=(14, 0, -128), **B(0, -16, 0, 0, 0))
+    lift(c)
+    c.ev([.5, 'dai:kara'], [6, 'fx:core/step_dust@root'], [12.2, 'sound:yasha.dai.kashiwa'], [42, 'fx:core/land_dust@root'])
+    return c
+
+
+FUMI = dict(leg_r=(8, 0, 22), shin_r=(-8, 0, 0), leg_l=(8, 0, -22), shin_l=(-8, 0, 0))              # 踏み下ろす足
+
+
+def dai_jidai_fumu():
+    """落ちてくる。膝を抱えた体が伸びて、8 tick で両足が皮を打つ"""
+    c = Clip('player/dai_jidai_fumu', 26, loop='hold', fade=(2, 2))
+    c.set(0, look=(-24, 0, 0), arm_r=(14, 0, 128), forearm_r=(24, 0, 0), arm_l=(14, 0, -128), forearm_l=(24, 0, 0), leg_r=(84, 0, 38), shin_r=(-110, 0, 0), leg_l=(84, 0, -38), shin_l=(-110, 0, 0), **SORA, **B(0, -16, 0, 0, 0))
+    c.set(5, 'inout_sine', arm_r=(10, 0, 146), arm_l=(10, 0, -146), **FUMI, **B(0, 4, 0, 0, 0))
+    c.set(7.8, 'linear', **SHIKO, **TSUCHI)
+    c.set(8, 'in_quad', look=(-10, 0, 0), arm_r=(24, 0, 60), forearm_r=(30, 0, 0), arm_l=(24, 0, -60), forearm_l=(30, 0, 0), **B(0, -20, 0, 11.6, 0))
+    c.set(26, 'inout_sine', **B(0, -10, 0, 8.0, 0))
+    return c
+
+
+def dai_jidai_hane():
+    """皮の上の一跳ね。沈んで、弾かれて、宙で大の字、24 で次の拍へ落ちる"""
+    c = Clip('player/dai_jidai_hane', 24, loop='hold', fade=(.6, 1))
+    c.set(0, look=(-8, 0, 0), arm_r=(24, 0, 60), forearm_r=(30, 0, 0), arm_l=(24, 0, -60), forearm_l=(30, 0, 0), **SHIKO, **TSUCHI, leg_r=(0, 0, 0), leg_l=(0, 0, 0), shin_r=(0, 0, 0), shin_l=(0, 0, 0), **B(0, -22, 0, 12.0, 0))
+    c.set(2.4, 'out_quad', look=(12, 0, 0), **TSUCHI, **B(0, -14, 0, 9.0, 0))
+    c.set(4, 'out_quad', arm_r=(160, 0, -40), arm_l=(160, 0, 40), forearm_r=(20, 0, 0), forearm_l=(20, 0, 0), **SORA, leg_r=(-10, 0, 14), shin_r=(-20, 0, 0), leg_l=(-10, 0, -14), shin_l=(-20, 0, 0), **B(0, 10, 0, 1.0, 0))
+    c.set(12, 'inout_sine', look=(-10, 0, 0), arm_r=(10, 0, 112), arm_l=(10, 0, -112), leg_r=(66, 0, 44), shin_r=(-90, 0, 0), leg_l=(66, 0, -44), shin_l=(-90, 0, 0), **B(0, -6, 0, 0, 0))
+    c.set(20, 'inout_sine', look=(-24, 0, 0), arm_r=(10, 0, 140), arm_l=(10, 0, -140), **FUMI, **B(0, 4, 0, 0, 0))
+    c.set(23.6, 'linear', **SHIKO, **TSUCHI)
+    c.set(24, 'in_quad', look=(-8, 0, 0), arm_r=(24, 0, 60), forearm_r=(30, 0, 0), arm_l=(24, 0, -60), forearm_l=(30, 0, 0), **B(0, -18, 0, 11.4, 0))
+    return c
+
+
+def dai_jidai_don():
+    """最後の「どん」。高く跳び、宙で前へ二回り、36 で両足が皮を破る。腿まで嵌まり、もがいて、片足ずつ引き抜く"""
+    c = Clip('player/dai_jidai_don', 100, fade=(.6, 8))
+    c.set(0, look=(-8, 0, 0), arm_r=(24, 0, 60), forearm_r=(30, 0, 0), arm_l=(24, 0, -60), forearm_l=(30, 0, 0), **SHIKO, **TSUCHI, leg_r=(0, 0, 0), leg_l=(0, 0, 0), shin_r=(0, 0, 0), shin_l=(0, 0, 0), **B(0, -26, 0, 12.6, 0))
+    c.set(3.4, 'out_quad', look=(20, 0, 0), **TSUCHI, **B(0, -20, 0, 10.6, 0))
+    c.set(5, 'out_expo', arm_r=(170, 0, -30), arm_l=(170, 0, 30), forearm_r=(10, 0, 0), forearm_l=(10, 0, 0), **SORA, leg_r=(-14, 0, 12), shin_r=(-20, 0, 0), leg_l=(-14, 0, -12), shin_l=(-20, 0, 0), **B(0, 14, 0, 0, 0))
+    ball = dict(arm_r=(70, 0, 10), forearm_r=(84, 0, 0), arm_l=(70, 0, -10), forearm_l=(84, 0, 0), leg_r=(112, 0, 14), shin_r=(-124, 0, 0), leg_l=(112, 0, -14), shin_l=(-124, 0, 0))
+    c.set(12, 'in_quad', look=(-30, 0, 0), **ball, **Z(-90, 0, -36, 0, 0, 0))
+    c.set(19, 'linear', **ball, **Z(-400, 0, -36, 0, 0, 0))
+    c.set(27, 'out_quad', look=(-30, 0, 0), arm_r=(8, 0, 142), forearm_r=(10, 0, 0), arm_l=(8, 0, -142), forearm_l=(10, 0, 0), leg_r=(60, 0, 30), shin_r=(-96, 0, 0), leg_l=(60, 0, -30), shin_l=(-96, 0, 0), **Z(-720, 0, 10, 0, 0, 0))
+    c.set(34, 'inout_sine', arm_r=(4, 0, 156), arm_l=(4, 0, -156), leg_r=(4, 0, 10), shin_r=(-6, 0, 0), leg_l=(4, 0, -10), shin_l=(-6, 0, 0), **Z(-720, 0, 6, 0, 0, 0))
+    # 腿まで抜けた。足は皮の下
+    c.set(36, 'in_quad', look=(-16, 0, 0), arm_r=(30, 0, 84), forearm_r=(20, 0, 0), arm_l=(30, 0, -84), forearm_l=(20, 0, 0), leg_r=(4, 0, 6), leg_l=(4, 0, -6), shin_r=(-4, 0, 0), shin_l=(-4, 0, 0), **Z(-720, 0, -20, 0, 9.4, 0))
+    c.set(40, 'out_back', look=(-34, 0, 0), arm_r=(40, 0, 66), arm_l=(40, 0, -66), **Z(-720, 0, -8, 0, 8.6, 0))
+    # もがく
+    for i, t in enumerate((48, 55, 62, 69)):
+        s = 1 if i % 2 else -1
+        c.set(t, 'inout_sine', look=(-34, 12 * s, 8 * s), arm_r=(56 if s > 0 else 30, 0, 40), forearm_r=(20, 0, 0), arm_l=(30 if s > 0 else 56, 0, -40), forearm_l=(20, 0, 0), **Z(-720, 12 * s, -30 if i < 3 else -44, 9 * s, 9.2 - .4 * i, 0))
+    c.set(74, 'in_quad', look=(10, 0, 0), arm_r=(70, 0, 30), forearm_r=(4, 0, 0), arm_l=(70, 0, -30), forearm_l=(4, 0, 0), leg_r=(80, 0, 16), shin_r=(-90, 0, 0), **Z(-720, 0, -40, 6, 7.0, 0))
+    c.set(81, 'inout_sine', leg_r=(0, 0, 0), shin_r=(0, 0, 0), leg_l=(0, 0, 0), shin_l=(0, 0, 0), **TSUCHI, **ASHI, **Z(-720, 0, -26, 0, 7.6, 0))
+    c.set(100, 'inout_sine', look=(0, 0, 0), **MARU, **Z(-720, -8, -8, 0, 4.4, .4))
+    c.ev([.5, 'dai:kara'], [48, 'sound:yasha.dai.jidai_kishi'], [62, 'sound:yasha.dai.jidai_kishi'], [80, 'fx:core/step_dust@root'], [92, 'dai:tsuchi'])
+    return c
+
+
+ALL += [dai_jidai_haru, dai_jidai_fumu, dai_jidai_hane, dai_jidai_don]

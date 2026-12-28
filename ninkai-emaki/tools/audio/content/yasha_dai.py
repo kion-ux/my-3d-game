@@ -354,3 +354,62 @@ def _(k):
         v = bp(noise(d, 8040 + i, .35), 380, 1900) * env(d, (0, 0), (.08, 1), (.20, .4), (d, 0)) + bp(saw(glide(d, 92, 78, .3), seed=8050 + i), 300, 1100) * env(d, (0, 0), (.06, .5), (d, 0)) * .5
         out = mix(s, (out, 0, 1), (v, t, 1 - .13 * i))
     return fade(reverb(out, .6, .12, 80)[:n(s)], .002, .3)
+
+
+# ---------------------------------------------------------------- 地太鼓
+
+@sound('yasha.dai.jidai_haru', ja='地に、皮が張られていく', en='A hide is drawn tight across the ground', vol=1, dist=72)
+def _(k):
+    # 革のきしみが、張るほど高く細かくなり、胴に当たって止まる
+    s = 1.9
+    r = np.random.default_rng(8100)
+    creak = np.zeros(n(s))
+    t = .06
+    while t < .74:
+        q = t / .74
+        creak = mix(s, (creak, 0, 1), (bp(noise(.05, int(8101 + 999 * t), .3), 300 + 1300 * q, 900 + 2600 * q) * hit(.05, .001, .012), t, .5 + .7 * q))
+        t += .040 * (1 - .75 * q) * r.uniform(.7, 1.3)
+    tone = sine(glide(s, 46, 118, .7)) * env(s, (0, 0), (.1, .5), (.72, 1), (.76, 0), (s, 0)) * .5
+    don = mix(s, (thump(1.1, 170, 72, .03, .22, 2) * 1.2 + wood(1.1, 150, 8102, .08) * .8, .74, 1))
+    wind = bp(noise(s, 8103, .7), 120, 900) * swell(s, .72) * 1.1
+    return fade(reverb(creak * 1.2 + tone + don + wind, 1.0, .18, 45)[:n(s)], .002, .4)
+
+
+@sound('yasha.dai.jidai_byou', ja='鋲が、打ち込まれる', en='Studs hammer home', vol=.8, dist=40)
+def _(k):
+    s = .5
+    return fade(reverb(wood(s, 420, 8110, .04) * 1.0 + metal(s, 1300, 8111, .06, .7, 6) * .35 + thump(s, 260, 130, .01, .03) * .6, .5, .14)[:n(s)], .0004, .1)
+
+
+@sound('yasha.dai.jidai_don', ja='大地の太鼓が鳴る！', en='The earth itself is drummed!', vol=1, dist=96)
+def _(k):
+    # 腹に来る「どん」。皮の唸りと、遅れて返る胴の鳴り
+    s = 2.4
+    skin = sum(sine(glide(s, f * 1.55, f, .03)) * hit(s, .002, d) * a for f, d, a in ((44, .62, 1.5), (71, .36, .8), (103, .22, .5), (148, .12, .35)))
+    slap = bp(noise(s, 8120, .4), 180, 2200) * hit(s, .001, .035) * 1.2
+    body = bp(noise(s, 8121, .9), 60, 240) * hit(s, .03, .40) * .9
+    return fade(reverb(drive(skin + slap + body, 1.7), 1.6, .20, 32, 4200)[:n(s)], .0004, .7)
+
+
+@sound('yasha.dai.jidai_noru', ja='皮に乗って、舞い上がる！', en='You ride the drumskin skyward!', vol=1, dist=40)
+def _(k):
+    s = .9
+    up = sine(glide(s, 150, 470, .16)) * env(s, (0, 1), (.10, .7), (.40, 0), (s, 0))
+    return fade(reverb(up * .9 + bp(noise(s, 8130, .4), 600, 4200) * swell(s, .14) * .6 + thump(s, 230, 110, .02, .06) * .9, .6, .16, 80)[:n(s)], .0004, .2)
+
+
+@sound('yasha.dai.jidai_yabure', ja='太鼓の皮が破れる！', en='The great drumskin tears!', vol=1, dist=80)
+def _(k):
+    s = 1.8
+    rip = grains(s, 420, 8140, 700, 5200, (.001, .006), (0, .34)) * env(s, (0, 1.4), (.30, .8), (.40, 0), (s, 0))
+    tear = tvf(noise(s, 8141, .2), lo=glide(s, 900, 260, .3), hi=glide(s, 6000, 1600, .3)) * env(s, (0, 1), (.28, .7), (.36, 0), (s, 0))
+    flap = mix(s, *[(bp(noise(.12, 8142 + i, .7), 90, 700) * hit(.12, .004, .03), .42 + .13 * i, .9 - .15 * i) for i in range(5)])
+    return fade(reverb(rip * .9 + tear * 1.0 + flap * 1.3 + thump(s, 180, 52, .04, .2) * .8, .9, .16, 50)[:n(s)], .0004, .4)
+
+
+@sound('yasha.dai.jidai_kishi', ja='足が抜けない', en='Stuck fast, straining', vol=.8, dist=28, var=2)
+def _(k):
+    s = .6
+    r = np.random.default_rng(8150 + k)
+    x = mix(s, *[(bp(noise(.05, 8160 + 40 * k + i, .3), 260 + 60 * i, 900 + 160 * i) * hit(.05, .001, .012), .02 + .034 * i + float(r.uniform(0, .01)), .5 + .05 * i) for i in range(12)])
+    return fade(reverb(x * 1.6, .4, .1, 80)[:n(s)], .001, .1)

@@ -440,6 +440,14 @@ def tamao_suwaru():
     return c
 
 
+def senkou_motsu():
+    """相手の番。得物を膝の脇へ寝かせてしゃがみ、左手の線香花火を見つめる"""
+    OITA = P((9.0, 4.0, 1.0), (.62, .02, .78))
+    SU = dict(footw_r=(0,), footw_l=(0,), leg_r=(118, 0, 7), shin_r=(-124, 0, 0), leg_l=(114, 0, -7), shin_l=(-120, 0, 0))
+    te = lambda k: dict(arm_l=(68 + k, 0, 10), forearm_l=(40 - k, 0, 0), hand_l=(-18, 0, 0))
+    return tama('senkou_motsu', 60, [(0, OITA, B(-8, -20, 0, 9.0, .4)), (30, OITA, B(-9, -21, 0, 9.1, .4)), (60, OITA, B(-8, -20, 0, 9.0, .4))], loop='loop', feet=[(0, SOROE)], legs=[(0, SU), (60, SU)], free=[(0, te(0)), (30, te(1.6)), (60, te(0))], look=[(0, (-22, 0, 6)), (30, (-25, 0, 5)), (60, (-22, 0, 6))], fade=(10, 8), dense=(0, 0))
+
+
 # ================================================================ 得物「宵花火」を手にした者の、溜めと放ち
 KDA = P((6.6, 13.4, -5.0), (-.05, .06, -.997), ((7.4, -7.6, -11.0), (-.05, .06, -.997), (15, -19, -3)))
 KDB = B(-24, -16, 3, 6.4, .8)
@@ -465,7 +473,7 @@ def tedutsu_tame():
 
 
 ALL = [tamao_tatsu, tamao_kamae, tamao_susumu, tamao_tomaru, tamao_rei, tamao_agaru, tamao_oriru, tamao_nageru, tamao_keriotosu, tamao_yureru, tamao_ochiru, tamao_hetaru, tamao_harikae, tamao_yobu, tamao_utsu, tamao_miageru, tamao_warau, tamao_iki, tamao_bakuchiku, tamao_kemuri, tamao_otoshi, tamao_tezutsu, tamao_nezumi, tamao_ryuu, tamao_ryuu_ichi, sora_oriru,
-       tamao_midare, tamao_sasu, tamao_taki, tamao_shaku, tamao_nobori, tamao_sakasa, tamao_yoko, tamao_kaesu, tamao_tate, tamao_keri, tamao_mawari, tamao_ashi, tamao_tsuki, tamao_hi, tamao_suwaru, tedutsu_tame_hold, tedutsu_tame]
+       tamao_midare, tamao_sasu, tamao_taki, tamao_shaku, tamao_nobori, tamao_sakasa, tamao_yoko, tamao_kaesu, tamao_tate, tamao_keri, tamao_mawari, tamao_ashi, tamao_tsuki, tamao_hi, tamao_suwaru, senkou_motsu, tedutsu_tame_hold, tedutsu_tame]
 
 
 def clips():

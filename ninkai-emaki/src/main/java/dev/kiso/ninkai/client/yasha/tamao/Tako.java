@@ -171,6 +171,7 @@ final class Tako {
             if (o == null) continue;
             FxPath p = new FxPath();
             int n = k == 1 ? 20 : 15;
+            Vec3[] v = new Vec3[n + 1];
             Vec3 off = o.subtract(ato[0]);
             for (int j = 0; j <= n; j++) {
                 float u = j / (float) n, q = Math.min(ATO - 1.01F, j * 1.25F);
@@ -179,8 +180,11 @@ final class Tako {
                 Vec3 s = o.subtract(look.scale(0.17 * j)).add(0, -0.115 * j * (0.4 + 0.6 * u), 0);
                 double w = 0.05 + 0.26 * u;
                 Vec3 yura = r.scale(w * Mth.sin(a * 0.22F - j * 0.62F + k * 2)).add(0, 0.5 * w * Mth.sin(a * 0.19F - j * 0.5F + k), 0);
-                p.add(s.lerp(h, go).add(yura), (k == 1 ? 0.15F : 0.10F) * (1 - 0.35F * u));
+                v[j] = s.lerp(h, go).add(yura);
             }
+            // 急に落ちたり曲がったりしても、布らしく丸くしなる
+            for (int g = 0; g < 4; g++) for (int j = 1; j < n; j++) v[j] = v[j].scale(0.5).add(v[j - 1].scale(0.25)).add(v[j + 1].scale(0.25));
+            for (int j = 0; j <= n; j++) p.add(v[j], (k == 1 ? 0.15F : 0.10F) * (1 - 0.35F * j / n));
             FxStyle nuno = FxStyle.tile("nuno", "noise").ramp(k == 1 ? AKA : SHIRO).glow(0.14F).lit(0.62F).edge(0.01F, 0.06F).uvA(4, 1).uvB(2, 1).heat(0.95F).solid(true).alpha(alpha);
             d.ribbon(nuno, p);
         }

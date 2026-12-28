@@ -361,20 +361,27 @@ public final class TamaButai extends Butai {
         if (late < 4) c.after(50, this::wakare);
     }
 
+    /** 線香花火の、火の玉のそば（右・上・前） */
+    private Vec3 hi(double r, double u, double f) {
+        Vec3 w = forward();
+        return Tsutsuguchi.hone(who, "hand_l", 1).add(w.scale(0.10 + f)).add(-w.z * r, u - 0.34, w.x * r);
+    }
+
     private void wakare() {
         LocalPlayer p = Minecraft.getInstance().player;
         if (!alive() || !mine() || p == null) return;
         CutList l = CutList.of(p, JutsuRank.A);
-        l.gaze(2, 14, () -> at(0, 0.7, 0.5), 0.7F).gaze(Sora.SENKOU_OWARI - 60, 14, null, 0);
+        l.gaze(2, 14, () -> at(0, 0.7, 0.5), 0.7F).gaze(Sora.SENKOU_OWARI - 38, 14, null, 0);
         // 凧から降りて、しゃがむ
         l.cut(40).from(() -> at(-2.4, 0.9, 2.9)).to(() -> at(-2.0, 0.8, 2.5)).look(() -> at(0, 0.9, 0)).fov(0.02F, -0.04F).free();
-        // 手元の蕾
-        l.cut(34).from(() -> at(-0.75, 0.55, 1.35)).to(() -> at(-0.62, 0.50, 1.20)).look(() -> at(-0.05, 0.45, 0.55)).fov(-0.20F, -0.28F).free();
+        // 手元の蕾。後ろに、しゃがんだ膝
+        l.cut(34).from(() -> hi(-0.55, 0.16, 0.95)).to(() -> hi(-0.40, 0.12, 0.78)).look(() -> hi(0, 0.10, 0)).fov(-0.12F, -0.20F).free();
         // 火に照らされた顔
         l.cut(46).from(() -> at(0.5, 0.60, 1.75)).to(() -> at(0.4, 0.62, 1.55)).look(() -> at(0, 0.80, 0.1)).fov(-0.14F, -0.20F).roll(1.5F, 0).free();
         // 二人と、松葉
         l.cut(56).from(() -> at(-3.0, 0.7, 1.5)).to(() -> at(-3.4, 0.9, 1.6)).look(() -> at(0, 0.6, 1.4)).fov(-0.04F, 0.04F).free();
-        l.cut(44).from(() -> at(-0.8, 0.62, 1.30)).to(() -> at(-0.7, 0.58, 1.15)).look(() -> at(-0.02, 0.48, 0.5)).fov(-0.18F, -0.26F).free();
+        // もう一度、火だけ。落ちるまで見ている
+        l.cut(72).from(() -> hi(0.50, 0.20, 0.85)).to(() -> hi(0.36, 0.14, 0.72)).look(() -> hi(0, 0.10, 0)).fov(-0.14F, -0.24F).free();
         l.out(16).play();
     }
 }

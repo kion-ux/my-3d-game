@@ -553,22 +553,22 @@ final class TamaFx {
             // 束。火が進んだ所から無くなる
             float hajike = CoreCurve.clamp((a - naru) / (yamu - naru));
             for (int i = 0; i < 26; i++) {
-                float u = i / 25F, q = u * 9.4F, s = 0.25F + 0.62F * u;
+                float u = i / 25F, q = u * 9.4F, s = 0.30F + 0.95F * u;
                 if (u < hajike) continue;
                 Vec3 p = at.add(Mth.cos(q) * s, 0.10, Mth.sin(q) * s);
-                d.at(p).litFrom(at.add(0, 1, 0)).rotY(-q * 57.3F + (i % 2 == 0 ? 64 : -64)).rotX(90).cylinder(aka, 0.045F, 0.045F, 0.24F);
+                d.at(p).litFrom(at.add(0, 1, 0)).rotY(-q * 57.3F + (i % 2 == 0 ? 64 : -64)).rotX(90).cylinder(aka, 0.07F, 0.07F, 0.36F);
             }
-            float q = hajike * 9.4F, s = 0.25F + 0.62F * hajike;
+            float q = hajike * 9.4F, s = 0.30F + 0.95F * hajike;
             Hi.jiri(d, at.add(Mth.cos(q) * s, 0.14, Mth.sin(q) * s), Hi.KIN, a, 1 - t, 0.9F);
         });
         Hi.sound(c, at, "jiri", 0.8F, 1.4F);
         c.after(naru, () -> Hi.sound(c, at, "bakuchiku", 1.2F, 1));
         c.every(1, n -> {
             if (n < naru || n >= yamu) return;
-            for (int i = 0; i < 2; i++) {
+            for (int i = 0; i < 4; i++) {
                 float q = c.rand(0, Mth.TWO_PI), s = r * Mth.sqrt(c.rand(0, 1));
-                Vec3 p = at.add(Mth.cos(q) * s, 0.15 + c.rand(0, 0.8F), Mth.sin(q) * s);
-                float big = c.rand(0.6F, 1.4F), rot = c.rand(0, 360);
+                Vec3 p = at.add(Mth.cos(q) * s, 0.15 + c.rand(0, 1.3F), Mth.sin(q) * s);
+                float big = c.rand(0.8F, 1.7F), rot = c.rand(0, 360);
                 c.draw(5, (d, t, a) -> {
                     d.billboard(Hi.ten(Hi.KIN).heat(1.6F).alpha(1 - t), p, 0.55F * big, 0);
                     d.billboard(Hi.sen(Hi.KIN).frameAt(t), p, 1.0F * big, rot);
@@ -577,7 +577,7 @@ final class TamaFx {
             }
             c.emit(FxStyle.tile("nuno")).ramp(FxRamp.VERMILION).glow(0.05F).lit(0.7F).at(at.add(0, 0.2, 0)).ring(r * 0.5F, r * 0.8F).upward(50).speed(0.08F, 0.26F).gravity(0.012F).drag(0.94F).tumble().spin(-20, 20).life(24, 50).size(0.02F, 0.05F).stick().burst(5);
             if (n % 4 == 0) Hi.kemuri(c, at.add(0, 0.4, 0), r * 0.5F, 0.5F, 1.1F).burst(2);
-            if (n % 3 == 0) c.light(FxAnchor.at(at.add(0, 0.8, 0)), 7, 0xFFB050, c.rand(0.8F, 2), 3);
+            if (n % 2 == 0) c.light(FxAnchor.at(at.add(c.rand(-1, 1), 0.9, c.rand(-1, 1))), 10, 0xFFB050, c.rand(1.4F, 3), 3);
         });
     }
 

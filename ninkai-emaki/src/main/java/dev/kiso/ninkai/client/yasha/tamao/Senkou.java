@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.yasha.tamao;
 
+import dev.kiso.ninkai.client.anim.human.HumanAnimator;
 import dev.kiso.ninkai.client.camera.CutList;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
@@ -18,16 +19,21 @@ import dev.kiso.ninkai.client.jutsu.katon.Hanabi;
 import dev.kiso.ninkai.entity.yasha.tamao.Sora;
 import dev.kiso.ninkai.entity.yasha.tamao.TamaoShibai;
 import dev.kiso.ninkai.jutsu.JutsuRank;
+import dev.kiso.ninkai.util.NkId;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** 終いの二つの火。空いっぱいの四尺玉と、手元の線香花火 */
 final class Senkou {
     private static final Vec3 UP = Hi.UP;
     private static final FxRamp TAMA = FxRamp.stops(0F, 0x7A1404, 0.35F, 0xE8480C, 0.65F, 0xFF9A30, 0.88F, 0xFFDF94, 1F, 0xFFFBE8), KOYORI = FxRamp.stops(0F, 0x4A1430, 0.4F, 0xB84A78, 0.75F, 0xF4B8C8, 1F, 0xFFFFFF);
+
+    private static final ResourceLocation MOTSU = NkId.of("senkou_motsu");
 
     private Senkou() {}
 
@@ -200,6 +206,13 @@ final class Senkou {
         Entity e = c.entity(), foe = c.targetEntity();
         if (e == null) return;
         hitotsu(c, e, 0, 0);
+        // 立ち止まっていれば、相手もしゃがんで、手を伸ばす
+        if (foe instanceof Player p) c.every(1, n -> {
+            HumanAnimator m = HumanAnimator.of(p);
+            boolean ima = m.playing("senkou_motsu"), yoi = n < Sora.SENKOU_OWARI - Sora.SENKOU_TOMOSU + 16 && p.isAlive() && p.onGround() && Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) < 0.03;
+            if (yoi && !ima && n % 5 == 0) m.play(p, MOTSU, 1);
+            else if (!yoi && ima) m.stop(MOTSU);
+        });
         // 相手の方が、ほんの少し長くもつ
         if (foe != null) hitotsu(c, foe, 6, 5);
         int t0 = Sora.SENKOU_TOMOSU;
@@ -225,15 +238,15 @@ final class Senkou {
             Vec3 te;
             if (Tsutsuguchi.ichininshou(e)) {
                 Vec3 f = e.getViewVector(d.partial()), r = f.cross(UP).normalize();
-                te = e.getEyePosition(d.partial()).add(f.scale(0.75)).add(r.scale(0.20)).add(0, -0.10, 0);
-            } else te = Tsutsuguchi.hone(e, e instanceof dev.kiso.ninkai.entity.yasha.Yasha ? "hand_l" : "hand_r", d.partial()).add(Vec3.directionFromRotation(0, e.getYRot()).scale(0.10));
+                te = e.getEyePosition(d.partial()).add(f.scale(0.75)).add(r.scale(-0.22)).add(0, -0.10, 0);
+            } else te = Tsutsuguchi.hone(e, "hand_l", d.partial()).add(Vec3.directionFromRotation(0, e.getYRot()).scale(0.10));
             float fu = a - ow, yure = 0.012F * Mth.sin(a * 0.13F + seed);
             Vec3 saki = te.add(yure, -0.34, yure * 0.6);
             if (fu < 0) ima[0] = saki;
             // こより
             FxPath p = new FxPath();
             for (int j = 0; j <= 6; j++) p.add(te.lerp(saki, j / 6F).add(yure * 0.6 * Mth.sin(j), 0, 0), 0.0085F * (1.2F - 0.6F * j / 6F));
-            d.ribbon(FxStyle.strip().ramp(KOYORI).glow(0.2F).lit(0.6F).edge(0, 0.1F).solid(true).soft(0), p);
+            d.ribbon(FxStyle.strip().ramp(KOYORI).heat(0.62F).glow(0.12F).lit(0.5F).edge(0, 0.1F).solid(true).soft(0), p);
             if (fu >= 0) {
                 // 落ちる玉
                 if (fu < 9) {

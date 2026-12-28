@@ -1,0 +1,14 @@
+{
+ "name": "言霊の硯海",
+ "build": ["slim"],
+ "height": [0.98, 0.98],
+ "stoop": [7, 7],
+ "who": "old_man",
+ "colors": {
+  "skin": ["C49A78"], "hair": ["E6E2D8"], "beard": ["ECE8DE"], "eye": ["3A3A44"],
+  "cloth": ["E4D9C0"], "cloth2": ["CFC2A6"], "trim": ["C8B998"], "obi": ["2C3A5E"], "inner": ["2B3A60"],
+  "cord": ["B23A26"], "accent": ["B23A26"], "lacquer": ["1B1A20"], "fitting": ["B08A46"], "wood": ["8A6A3E"], "leather": ["3A3028"], "wrap": ["CFC6B2"], "sole": ["1B1A20"], "straw": ["B79C66"]
+ },
+ "parts": [["under/juban"], ["bottom/half"], ["outer/yasha_kamiko"], ["arm/yasha_sumiude"], ["feet/yasha_sumiashi"], ["gear/yasha_makigami"], ["gear/yasha_inzai"], ["beard/yasha_ken"], ["head/yasha_ken"]],
+ "face": {"eye": ["ken"], "brow": ["ken"], "mouth": ["ken"], "marks": [["ken_shiwa"], ["ken_sumi"]]}
+}

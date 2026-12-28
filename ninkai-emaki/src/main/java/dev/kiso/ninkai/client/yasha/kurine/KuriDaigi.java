@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 final class KuriDaigi {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** 定式幕: 三色の裏側の、暖かい闇 */
-    private static final SkyTone MAKUZORA = SkyTone.of(0x060507, 0x141014, 0x5A2C18).cloud(0.30F, 0x0A080C, 0x6A3A24).streak(0xF0A058, 0.12F).glow(0xFFC080, 0.55F).land(0xD0AC90, 0.58F, 0.82F).haze(0.34F);
+    private static final SkyTone MAKUZORA = SkyTone.of(0x040304, 0x0C090C, 0x2E170E).cloud(0.12F, 0x070508, 0x3A2216).stars(0.25F).glow(0xFFC080, 0.16F).land(0xD0AC90, 0.58F, 0.82F).haze(0.34F);
     /** 天の十指: 開いた天井の向こうだけが、白く明るい */
     static final SkyTone TENJOU = SkyTone.of(0x0A0608, 0x120A10, 0x1E1014).cloud(0.22F, 0x080508, 0x4A3428).glow(0xFFE2B4, 0.34F).land(0xD8BCA0, 0.60F, 0.80F).haze(0.30F);
     /** 天井の高さと、一間の幅 */

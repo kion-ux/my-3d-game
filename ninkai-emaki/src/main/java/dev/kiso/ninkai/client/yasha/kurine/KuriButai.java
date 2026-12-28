@@ -47,13 +47,13 @@ public final class KuriButai extends Butai {
     /** 地に走る輪・墨の影 */
     static final FxStyle WA = FxStyle.tile("fude", "noise").ramp(SHU).glow(0.7F).bloom(0.5F).uvA(8, 1).uvB(11, 1).edge(0, 0.30F).soft(0), KAGE = FxStyle.tile("noise").ramp(YAMI).glow(0).bloom(0).lit(0).edge(0, 0.25F).soft(0);
     /** 登場の前と、最後の一糸: 灯の無い小屋 */
-    private static final SkyTone YAMIYO = SkyTone.of(0x020104, 0x05030A, 0x0C0812).cloud(0.10F, 0x040308, 0x140E1C).land(0x6A5C78, 0.80F, 0.62F).haze(0.30F);
+    private static final SkyTone YAMIYO = SkyTone.of(0x020104, 0x05030A, 0x0C0812).cloud(0.10F, 0x040308, 0x140E1C).glow(0x8878A0, 0.05F).land(0x6A5C78, 0.80F, 0.62F).haze(0.30F);
     /** 一の段: 宵の口の、金の灯 */
-    private static final SkyTone YOI = SkyTone.of(0x0A0814, 0x1E1428, 0x6A3A24).cloud(0.35F, 0x100B18, 0x7A4A34).stars(0.22F).glow(0xFFC47A, 0.42F).land(0xE0B890, 0.52F, 0.88F).haze(0.30F);
+    private static final SkyTone YOI = SkyTone.of(0x070612, 0x15102A, 0x5C3226).cloud(0.14F, 0x0C0916, 0x5A3830).stars(0.40F).glow(0xFFC47A, 0.26F).land(0xE0B890, 0.52F, 0.88F).haze(0.30F);
     /** 二の段: 夜の町の、藤色の夜 */
-    private static final SkyTone YORU = SkyTone.of(0x070A20, 0x1C1C46, 0x5A3A6E).cloud(0.42F, 0x0C0E26, 0x7A5A98).stars(0.60F).glow(0xF0D8FF, 0.50F).land(0xB4A4DC, 0.54F, 0.86F).haze(0.28F);
+    private static final SkyTone YORU = SkyTone.of(0x04061A, 0x101232, 0x3A2850).cloud(0.20F, 0x080A1E, 0x4E4076).stars(0.75F).glow(0xF0D8FF, 0.20F).land(0xB4A4DC, 0.54F, 0.86F).haze(0.28F);
     /** 三の段: 糸の巣。紅い筋の走る暗い空 */
-    private static final SkyTone SU = SkyTone.of(0x080208, 0x24060E, 0x7A1420).cloud(0.55F, 0x0E0308, 0x8A1C24).stars(0.35F).streak(0xFF4A3A, 0.20F).glow(0xFF8A5A, 0.55F).land(0xD88A80, 0.56F, 0.84F).haze(0.30F);
+    private static final SkyTone SU = SkyTone.of(0x050206, 0x16050C, 0x520E18).cloud(0.28F, 0x0A0206, 0x5A141C).stars(0.40F).streak(0xFF4A3A, 0.07F).glow(0xFF8A5A, 0.22F).land(0xD88A80, 0.56F, 0.84F).haze(0.30F);
     /** 別れ: 小屋のはねた後の、白みかけた空 */
     private static final SkyTone SHIRAMU = SkyTone.of(0x1C2A4C, 0x6A7090, 0xE8B49C).cloud(0.30F, 0x4A5270, 0xF0C8B8).stars(0.30F).streak(0xFFE0C8, 0.08F).glow(0xFFE4C8, 0.70F).land(0xD8C8D0, 0.36F, 0.96F).haze(0.40F);
     static final Sakuga.Iro IRO = new Sakuga.Iro(0xB01E30, 0xFFE6D0, 0x140810);
@@ -148,8 +148,8 @@ public final class KuriButai extends Butai {
     protected void scene(Scene s, int late) {
         if (sky == null && s != Scene.LEAVE) {
             sora(s == Scene.BURN || s == Scene.ARRIVAL ? YAMIYO : usual(), 40);
-            rim = Stage.shine(() -> feet().add(forward().scale(-2.6)).add(-1.6, 5.2, 0), 8.5F, 0xFF9A8A, 0.62F, 20, -1, 30).shade(0.05F);
-            face = Stage.shine(() -> feet().add(forward().scale(3.2)).add(1.5, 3.0, 0), 8.0F, 0xFFE0C0, 0.58F, 20, -1, 30).shade(0);
+            rim = Stage.shine(() -> feet().add(forward().scale(-2.6)).add(-1.6, 5.2, 0), 8.5F, 0xFF9A8A, 0.40F, 20, -1, 30).shade(0.05F);
+            face = Stage.shine(() -> feet().add(forward().scale(3.2)).add(1.5, 3.0, 0), 8.0F, 0xFFE0C0, 0.46F, 20, -1, 30).shade(0);
             FxContext c = fx(who.home(), UP);
             ito = c.draw(-1, (d, t, a) -> Ito.za(d, who, za, move == KuriWaza.HAYA, jiku));
         }
@@ -208,7 +208,7 @@ public final class KuriButai extends Butai {
         Hinoki.kaki(Math.max(0, Math.min(2, n - 1)));
         if (n >= 3) Hinoki.tone(0.52F, 0.26F, 0.28F);
         else if (n == 2) Hinoki.tone(0.46F, 0.42F, 0.66F);
-        else Hinoki.tone(0.62F, 0.48F, 0.36F);
+        else Hinoki.tone(0.52F, 0.43F, 0.37F);
     }
 
     /** 灯が入り、幕が開いている。いつもの舞台 */
@@ -315,7 +315,7 @@ public final class KuriButai extends Butai {
         Hinoki.lamps(0);
         Hinoki.candles(false);
         // 足もとだけを、細い灯が追う
-        Glow sashi = Stage.shine(() -> feet().add(0, 4.5, 0).add(forward().scale(1.2)), 6.5F, 0xFFD8B0, 0.95F, 10, ki - 6, 14).shade(0.35F);
+        Glow sashi = Stage.shine(() -> feet().add(0, 4.5, 0).add(forward().scale(1.2)), 6.5F, 0xFFD8B0, 0.50F, 10, ki - 6, 14).shade(0.35F);
         c.after(ki, () -> {
             sashi.end();
             Vec3 at = this.at(0, 1.3, 0.5);
@@ -334,12 +334,11 @@ public final class KuriButai extends Butai {
         });
         LocalPlayer p = Minecraft.getInstance().player;
         if (!mine() || p == null) return;
-        Vec3 h = who.home(), f = forward(), r = new Vec3(-f.z, 0, f.x);
         CutList l = CutList.of(p, JutsuRank.S);
         l.gaze(1, 12, () -> at(0, 1.4, 0), 0.85F).gaze(who.role().arrivalTicks(full) - 8, 10, null, 0);
         if (full) {
             // 床すれすれ。暗がりの奥から、摺り足だけが来る
-            l.cut(52).from(CutList.at(h.add(f.scale(1.9)).add(r.scale(-0.9)).add(0, 0.24, 0))).to(CutList.at(h.add(f.scale(1.5)).add(r.scale(-0.8)).add(0, 0.30, 0))).look(() -> at(0, 0.35, 0)).lookTo(() -> at(0, 0.7, 0)).fov(-0.10F, -0.02F).roll(-3, 0).ease(CutList::linear).free();
+            l.cut(52).from(() -> at(-0.9, 0.22, 2.3)).to(() -> at(-0.7, 0.30, 1.9)).look(() -> at(0, 0.32, 0)).lookTo(() -> at(0, 0.85, 0)).fov(-0.08F, -0.02F).roll(-3, 0).ease(CutList::linear).free();
             // 横から。頭巾の垂れと、指先の糸
             l.cut(ki - 52).from(() -> at(-3.0, 1.35, 1.0)).to(() -> at(-2.5, 1.35, 1.4)).look(() -> at(0, 1.35, 0.1)).fov(-0.10F, -0.18F).ease(CutList::linear).free();
             // 一打。挑む者の肩ごしに、灯が奥へ走り、幕が開く
@@ -393,7 +392,7 @@ public final class KuriButai extends Butai {
             // 背から仰ぐ。天を見上げる黒衣
             l.cut(38).from(() -> at(-1.3, 0.45, 2.7)).to(() -> at(-1.0, 0.6, 2.3)).look(() -> at(0, 1.7, 0)).fov(0.02F, -0.10F).roll(-5, -2).free();
             // 初めて見せる目元
-            l.cut(34).from(() -> at(0.45, 1.62, 1.35)).to(() -> at(0.35, 1.62, 1.10)).look(() -> at(0, 1.60, 0)).fov(-0.26F, -0.32F).roll(2, 0).free();
+            l.cut(34).from(() -> at(-0.75, 1.55, 1.15)).to(() -> at(-0.55, 1.60, 0.98)).look(() -> at(-0.02, 1.62, 0)).fov(-0.22F, -0.30F).roll(-2, 0).free();
             l.cut(36).from(() -> at(-3.2, 0.6, 5.0)).to(() -> at(-3.8, 1.2, 6.2)).look(() -> at(0, 2.0, -1)).lookTo(() -> at(0, 3.0, -1)).fov(0.06F, 0.18F).free();
         }
         l.out(10).play();
@@ -494,7 +493,7 @@ public final class KuriButai extends Butai {
         if (!alive() || !mine() || p == null) return;
         CutList l = CutList.of(p, JutsuRank.A);
         l.gaze(2, 14, () -> at(0, 1.3, 0), 0.7F).gaze(44, 14, null, 0);
-        l.cut(46).from(() -> at(-2.6, 0.5, 2.9)).to(() -> at(-2.3, 0.7, 2.6)).look(() -> at(0, 1.0, 0)).fov(0.0F, -0.06F).roll(-2, 0).free();
+        l.cut(46).from(() -> at(-2.3, 0.55, 1.1)).to(() -> at(-2.0, 0.7, 0.9)).look(() -> at(0, 1.0, 0)).fov(0.04F, -0.02F).roll(-2, 0).free();
         l.cut(52).from(() -> at(0.8, 1.5, 1.8)).to(() -> at(0.62, 1.52, 1.55)).look(() -> at(0, 1.48, 0)).fov(-0.18F, -0.24F).free();
         // 引いて。灯がひとつずつ消えていく舞台と、小さな黒衣
         l.cut(66).from(() -> Hinoki.at(-3.5, 1.4, -11)).to(() -> Hinoki.at(-3.0, 2.2, -13)).look(() -> at(0, 1.3, 0)).fov(0.04F, 0.14F).ease(CutList::linear).free();

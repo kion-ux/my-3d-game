@@ -43,6 +43,7 @@ public final class YashaClient {
         // 一人につき一行
         FACES.put(Hoshi.DONROU, new ShinoKao());
         FACES.put(Hoshi.KOMON, new dev.kiso.ninkai.client.yasha.daishou.DaiKao(modBus));
+        FACES.put(Hoshi.ROKUSON, new dev.kiso.ninkai.client.yasha.kurine.KuriKao(modBus));
 
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(YashaInit.YASHA.get(), YashaRenderer::new));
         NkWearables.provide((e, out) -> {

@@ -25,13 +25,13 @@ import net.minecraft.world.phys.Vec3;
 final class KuriOugi {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** 綾取り: 藤色の夜に、張った糸の筋 */
-    private static final SkyTone AYA = SkyTone.of(0x080716, 0x1E1838, 0x5A3A70).cloud(0.30F, 0x0C0A1C, 0x7A62A0).stars(0.35F).streak(0xC8A8F0, 0.28F).glow(0xE8D0FF, 0.55F).land(0xBCA8E0, 0.50F, 0.86F).haze(0.26F);
+    private static final SkyTone AYA = SkyTone.of(0x05040E, 0x120E24, 0x32204A).cloud(0.16F, 0x090714, 0x4A3A6A).stars(0.55F).streak(0xB898E8, 0.10F).glow(0xE8D0FF, 0.16F).land(0xBCA8E0, 0.50F, 0.86F).haze(0.26F);
     /** 早替わり: 灯を落とした小屋 */
     private static final SkyTone HAYA = SkyTone.of(0x040308, 0x0E0A16, 0x3A2030).cloud(0.45F, 0x080610, 0x4A3048).glow(0xFFD8A8, 0.35F).land(0x9A86A8, 0.66F, 0.76F).haze(0.34F);
     /** 奈落: 地の底からの赤 */
-    private static final SkyTone NARAKU = SkyTone.of(0x070204, 0x1C060A, 0xB02A14).cloud(0.65F, 0x0C0204, 0xA02818).streak(0xFF7A3A, 0.16F).glow(0xFF6A34, 0.75F).land(0xE09A80, 0.54F, 0.84F).haze(0.44F);
+    private static final SkyTone NARAKU = SkyTone.of(0x050203, 0x120408, 0x6A170C).cloud(0.30F, 0x090203, 0x58140E).streak(0xFF7A3A, 0.05F).glow(0xFF6A34, 0.22F).land(0xE09A80, 0.54F, 0.84F).haze(0.44F);
     /** 糸の跳ね上がる面。上の端が明るい */
-    private static final FxStyle OMOTE = FxStyle.tile("flow", "noise").ramp(KuriButai.SHU).glow(0.9F).bloom(0.35F).uvA(5, 0.6F).uvB(8, 1).scrollA(0, 0.02F).edge(0, 0.10F).edgeSoft(0.5F).soft(0);
+    private static final FxStyle OMOTE = FxStyle.tile("noise", "noise").ramp(KuriButai.SHU).heat(0.95F).glow(0.95F).bloom(0.30F).uvA(26, 0.12F).uvB(41, 0.2F).scrollA(0, 0.03F).edge(0, 0.30F).edgeSoft(0.6F).soft(0);
     private static final FxStyle OBI = FxStyle.tile("fude", "noise").ramp(KuriButai.SHU).glow(0.55F).bloom(0.15F).uvA(6, 1).uvB(9, 1).edge(0, 0.40F).soft(0);
     /** 上から差す灯 */
     static final FxStyle SASHI = FxStyle.tile("noise", "noise").ramp(FxRamp.stops(0F, 0xB07A40, 0.5F, 0xE8B878, 1F, 0xFFF0D0)).glow(1).bloom(0.10F).uvA(9, 0.10F).uvB(5, 0.16F).scrollA(0.0012F, 0).scrollB(-0.0009F, 0).calm(0.45F).edge(0, 0.60F).edgeSoft(0.8F).soft(0.6F);
@@ -60,7 +60,8 @@ final class KuriOugi {
                 b.karisora(AYA, 16, 0.44F, 0.40F, 0.62F);
                 tenohira(b, c, late);
                 at(b, c, m, 8, late, () -> b.sound("yasha.kuri.haru", 0.9F, 1.2F));
-                at(b, c, m, 26, late, () -> {
+                at(b, c, m, 23, late, () -> {
+                    hirogaru(b, c);
                     b.sound("yasha.kuri.hajiku", 1.1F, 1.2F);
                     if (b.mine()) FxScreen.flash(0xE0C8FF, 0.16F, 6);
                 });
@@ -104,6 +105,24 @@ final class KuriOugi {
                 Ito.haru(d, Ito.TERU.alpha(in * (1 - out)), p, z, 0, 0, 0.0055F);
             }
         });
+    }
+
+    /** 手の中の形が、そのまま舞台いっぱいに広がって消える */
+    private static void hirogaru(KuriButai b, FxContext c) {
+        Vec3 o = b.feet(), f = b.toward();
+        for (int n = 0; n < 2; n++) {
+            int k = n == 0 ? Aya.HOSHI : Aya.KAWA;
+            float turn = (float) (Mth.atan2(-f.x, f.z) * Mth.RAD_TO_DEG) + 90 * n;
+            c.draw(1 + 5 * n, 30, (d, t, a) -> {
+                float u = CoreCurve.out(CoreCurve.clamp(a / 11F)), gone = CoreCurve.clamp((a - 13) / 17F);
+                Vec3 mid = o.add(f.scale(0.4 + 3.0 * u)).add(0, 1.3 * (1 - u) + 0.14, 0);
+                for (Aya.Ito i : Aya.draw(k, Vec3.ZERO, turn + 40 * (1 - u))) {
+                    Vec3 p = mid.add(i.a().scale(0.05 + 1.15 * u)), z = mid.add(i.b().scale(0.05 + 1.15 * u));
+                    Ito.haru(d, Ito.NIJIMI.copy().ramp(Ito.KINU).alpha(0.9F * (1 - gone)), p, z, 0, 0.03 * (1 - gone), 0.10F);
+                    Ito.haru(d, Ito.HOSO.copy().heat(1.6F).glow(1).bloom(0.6F).alpha(1 - gone), p, z, 0, 0.03 * (1 - gone), 0.028F);
+                }
+            });
+        }
     }
 
     /** 床に描かれ、張り、跳ね上がる */
@@ -151,7 +170,7 @@ final class KuriOugi {
     private static void ayaCuts(Butai b0, CutList l, int n) {
         KuriButai b = (KuriButai) b0;
         // 両の手の間で、形が組み替わる
-        l.cut(24).from(() -> b.at(0.42, 1.55, 1.55)).to(() -> b.at(-0.25, 1.45, 1.25)).look(() -> b.at(0, 1.28, 0.2)).fov(-0.10F, -0.20F).roll(4, -2).free();
+        l.cut(24).from(() -> b.at(0.75, 1.55, 2.15)).to(() -> b.at(-0.35, 1.50, 1.75)).look(() -> b.at(0, 1.48, 0.1)).fov(-0.12F, -0.20F).roll(4, -2).free();
         // 真上から。広げた形が、そのまま舞台になる
         l.cut(n - 24).from(() -> b.at(1.4, 6.8, 2.2)).to(() -> b.at(0.6, 9.4, 3.0)).look(() -> b.at(0, 0.4, 2.6)).fov(0.10F, 0.20F).roll(-7, -2).wipe(Sakuga.Wipe.HIKARI, 6, 0xF0E0FF).free();
         l.gaze(2, 10, () -> b.at(0, 1.4, 0), 0.8F).gaze(n - 8, 8, null, 0).out(8);
@@ -179,7 +198,7 @@ final class KuriOugi {
         double y = Hinoki.standing() ? Math.max(0, p.y - Hinoki.at(0, 0, 0).y) : 0;
         Vec3 at = p.add(0, -y + 0.09, 0);
         // 灯の柱は下ほど広い。上へ行くほど細く、闇へ消える
-        d.at(at).cylinder(SASHI.erode(0.18F).alpha(0.30F * in), 1.15F, 0.42F, 9);
+        d.at(at).cylinder(SASHI.erode(0.18F).alpha(0.17F * in), 1.15F, 0.42F, 9);
         d.at(at).ring(SASHI.copy().uvA(1, 1).edge(0, 0.6F).erode(0.05F).alpha(0.75F * in), 0, 1.2F);
     }
 

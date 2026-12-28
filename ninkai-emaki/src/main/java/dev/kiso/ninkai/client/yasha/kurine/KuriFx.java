@@ -66,7 +66,7 @@ final class KuriFx {
     static void uchi(FxContext c, Vec3 at, float k) {
         Hinoki.bata(at, k);
         FxGround g = c.ground(Mth.ceil(3 * k) + 2);
-        c.draw(Math.round(12 + 4 * k), (d, t, a) -> d.groundRing(MAKU.erode(0.15F + 0.85F * t).alpha(1 - 0.5F * t), at, Math.max(0.1F, 2.9F * k * CoreCurve.out(t) - 1.1F * k), 0.3F + 2.9F * k * CoreCurve.out(t), 0.7F * k * (1 - 0.5F * t), g));
+        c.draw(Math.round(12 + 4 * k), (d, t, a) -> d.groundRing(MAKU.erode(0.15F + 0.85F * t).alpha(1 - 0.5F * t), at, Math.max(0.1F, 2.9F * k * CoreCurve.out(t) - 1.1F * k), 0.3F + 2.9F * k * CoreCurve.out(t), 0.5F * k * (1 - 0.5F * t), g));
         c.emit("dust_kick").ramp(KuriButai.HOKORI).matte().at(at.add(0, 0.12, 0)).ring(0.5F * k, 0.4F).outward().lift(0.03F).speed(0.08F, 0.24F * k).drag(0.86F).life(10, 24).size(0.25F, 0.65F * k).alpha(Curve.HOLD_FADE).playSpeed().burst(Math.round(12 * k));
         KuriButai.chiru(c, at, 0.5F * k, k, Math.round(18 * k));
         FxScreen.shake(0.30F * k, 6, at, 18);

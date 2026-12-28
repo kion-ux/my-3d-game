@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.yasha.tamao;
 
+import dev.kiso.ninkai.client.anim.human.HumanAnimator;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
@@ -16,10 +17,13 @@ import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.client.jutsu.katon.Hanabi;
 import dev.kiso.ninkai.entity.yasha.tamao.Sora;
 import dev.kiso.ninkai.entity.yasha.tamao.TamaoWaza;
+import dev.kiso.ninkai.util.NkId;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** 玉緒の大技の絵。乱れ筒・滝仕掛け・尺玉返し・昇り灯籠・逆さ花火。在りかと時刻は {@link Sora} の式から解く */
@@ -28,6 +32,10 @@ final class TamaWazaFx {
     private static final FxModel SHIRO = new FxModel("yasha/tsutsu_shiro"), AKA = new FxModel("yasha/tsutsu_aka"), TOUROU = new FxModel("yasha/tourou");
     /** 逆さ花火の、層ごとの色 */
     private static final FxRamp[] SOU = {Hi.MOMO, Hi.RURI, Hi.KIN, Hi.FUJI, Hi.TAKE, Hi.BENI};
+
+    /** 夜の雲。花の色で、縁だけ明るむ */
+    private static final FxStyle KUMO = FxStyle.tile("noise").ramp(FxRamp.stops(0F, 0x04061A, 0.35F, 0x0C1132, 0.6F, 0x20265A, 0.82F, 0x5A5890, 1F, 0xC8BCD8)).glow(0.7F).lit(0).bloom(0).edge(0.12F, 0.35F).edgeSoft(0.4F).soft(1);
+    private static final ResourceLocation ORIRU = NkId.of("sora_oriru");
 
     private TamaWazaFx() {}
 
@@ -189,29 +197,29 @@ final class TamaWazaFx {
                         }
                     }
                     if (hi <= 0) return;
-                    // 火の幕。奥の薄い面と、手前の糸
-                    for (int q = 0; q < 2; q++) {
-                        int side = q;
-                        d.at(p.add(0, 0, 0)).face(f).cloth(FxStyle.tile("flame", "noise").ramp(Hi.KIN).heat(q == 0 ? 1.0F : 1.35F).glow(1).bloom(0.8F).uvA(q == 0 ? 9 : 14, 1).uvB(6, 1).scrollA(0, 0.10F + 0.05F * q).scrollB(0.01F, 0.13F).edge(0.01F, 0.12F).edgeSoft(0.4F).alpha(q == 0 ? 0.55F * hi : 0.42F * hi).soft(0.4F), 24, 6, (u, v, z) -> {
-                            float x = (u - 0.5F) * 2 * haba, y = take - 0.30F * 4 * u * (1 - u) - v * (take + 0.3F) * hi;
-                            z.set(x, y, (side == 0 ? -0.18F : 0.18F) + 0.14F * Mth.sin(u * 40 + a * 0.6F) * v);
-                            z.erode = 0.20F + 0.45F * v * (0.6F + 0.4F * Mth.sin(u * 63 + a * 0.35F));
-                            z.heat = 1.2F - 0.5F * v;
-                        });
+                    // 火の幕。奥の薄い明かりと、手前を落ちる無数の糸
+                    d.at(p).face(f).cloth(FxStyle.tile("flame").ramp(Hi.KIN).heat(0.95F).glow(1).bloom(0.6F).uvA(34, 0.7F).scrollA(0, 0.16F).edge(0.01F, 0.05F).edgeSoft(0.5F).alpha(0.20F * hi).soft(0.5F), 24, 5, (u, v, z) -> {
+                        z.set((u - 0.5F) * 2 * haba, take - 0.30F * 4 * u * (1 - u) - v * (take + 0.2F) * hi, 0.16F * Mth.sin(u * 40 + a * 0.6F) * v);
+                        z.erode = 0.15F + 0.5F * v;
+                        z.heat = 1.25F - 0.6F * v;
+                    });
+                    Vec3 cam = TamaFx.cam();
+                    FxStyle ita = FxStyle.strip().ramp(Hi.KIN).glow(1).bloom(1).edge(0.5F, 0.42F).soft(0.1F);
+                    for (int i = 0; i < 420; i++) {
+                        float h = Hi.hash(i * 7 + sd), g2 = Hi.hash(i * 13 + sd), u = (i + h) / 420F, z = Mth.frac(a * (0.050F + 0.035F * g2) + h * 3), top = take - 0.30F * 4 * u * (1 - u), oku = (g2 - 0.5F) * 0.55F;
+                        Vec3 b = e0.lerp(e1, u).add(f.scale(oku));
+                        float z0 = Math.max(0, z - 0.20F - 0.14F * h), y1 = top * (1 - z * z), y0 = top * (1 - z0 * z0), fu = (0.016F + 0.026F * h) * (0.6F + 0.4F * hi);
+                        double x1 = 0.12 * Mth.sin(i + a * 0.2F) * z, x0 = 0.12 * Mth.sin(i + a * 0.2F) * z0;
+                        Vec3 q1 = b.add(r.scale(x1)).add(0, y1 + 0.03, 0);
+                        d.beam((i % 3 == 0 ? ito.frame((a + i) % 6) : ita).heat(1.5F - 0.6F * z).alpha(hi * (i % 3 == 0 ? 1 : 0.9F)), b.add(r.scale(x0)).add(0, y0, 0), q1, i % 3 == 0 ? fu * 2.6F : fu);
+                        if (z > 0.88F && i % 3 == 0 && cam.distanceToSqr(q1) < 900) d.billboard(Hi.sen(Hi.KIN).frameAt((z - 0.88F) / 0.12F).alpha(hi), q1, 0.30F + 0.25F * h, i * 33);
                     }
-                    FxPath w1 = new FxPath();
-                    for (int i = 0; i < 120; i++) {
-                        float h = Hi.hash(i * 7 + sd), u = (i + 0.5F * h) / 120F, z = Mth.frac(a * (0.055F + 0.03F * h) + h), top = take - 0.30F * 4 * u * (1 - u);
-                        Vec3 b = e0.lerp(e1, u);
-                        w1.clear();
-                        for (int j = 0; j <= 4; j++) {
-                            float q = Math.max(0, z - 0.28F * (1 - j / 4F));
-                            w1.add(b.add(r.scale(0.10 * Mth.sin(i + a * 0.2F) * q)).add(f.scale((h - 0.5) * 0.7 * q - 0.25 * q)).add(0, top - (top - 0.05) * q * q, 0), (0.035F + 0.035F * h) * (0.4F + 0.6F * j / 4F));
-                        }
-                        d.ribbon(ito.frame((a + i) % 6).heat(1.45F - 0.5F * z).alpha(hi).erode(0.03F), w1);
-                        if (z > 0.86F && i % 2 == 0) d.billboard(Hi.sen(Hi.KIN).frameAt((z - 0.86F) / 0.14F).alpha(hi), w1.point(4), 0.42F, i * 33);
+                    // 縄に並んだ火の口
+                    for (int i = 0; i < 30; i++) {
+                        float u = (i + 0.5F) / 30;
+                        d.billboard(ten.heat(1.5F).alpha(hi * (0.75F + 0.25F * Hi.hash((int) (a * 0.9F) + i * 7))), e0.lerp(e1, u).add(0, take - 0.30F * 4 * u * (1 - u), 0), 0.34F, 0);
                     }
-                    for (int i = 0; i < 9; i++) d.billboard(ten.heat(1).alpha(0.20F * hi), e0.lerp(e1, (i + 0.5F) / 9).add(0, take * 0.5, 0), 2.0F, 0);
+                    for (int i = 0; i < 9; i++) d.billboard(ten.heat(0.9F).alpha(0.13F * hi), e0.lerp(e1, (i + 0.5F) / 9).add(0, take * 0.5, 0), 2.2F, 0);
                     for (int i = 0; i < 3; i++) d.light(e0.lerp(e1, (i + 0.5F) / 3).add(0, 1.4, 0), 8, 0xFFB050, 1.8F * hi);
                 });
                 c.after(mae - 9, () -> Hi.sound(c, s, "taki", 1.2F, 1));
@@ -373,6 +381,15 @@ final class TamaWazaFx {
                 }
             }
         });
+        // 雲の海。祭りの灯は、その切れ目の底に見える
+        c.draw(agaru, len - agaru, (d, t, a) -> {
+            if (yame(c, TamaoWaza.SAKASA)) return;
+            double me = TamaFx.cam().y - o.y;
+            float on = CoreCurve.clamp(a / 12) * CoreCurve.clamp((float) (me - 9) / 9F) * CoreCurve.clamp((len - agaru - a) / 20F);
+            if (on <= 0) return;
+            // 三枚の薄い雲を重ねる。花の開く真ん中だけ、丸く切れている
+            for (int k = 0; k < 4; k++) d.at(o.add(0, 4.5 + 2.2 * k, 0)).rotY(a * (0.03F + 0.02F * k) + k * 70).ring(KUMO.uvA(16 + 5 * k, 5.0F - 0.5F * k).scrollA(0.0006F, 0.0003F * k).heat(0.40F + 0.14F * k).alpha(on * (k == 0 ? 0.96F : 0.55F)).erode(k == 0 ? 0.04F : 0.26F + 0.06F * k), 11.0F + 1.5F * k, 120 - 12 * k);
+        });
         // 足の下で、いくつも開く
         c.every(1, n -> {
             if (n < agaru + 6 || n > len - 70 || yame(c, TamaoWaza.SAKASA) || (n - agaru) % 11 != 0) return;
@@ -383,6 +400,19 @@ final class TamaWazaFx {
             Hi.Hana[] all = {Hi.Hana.KIKU, Hi.Hana.BOTAN, Hi.Hana.WA, Hi.Hana.SENRIN, Hi.Hana.HACHI};
             Hi.sora(c, e, all[c.random.nextInt(all.length)], c.rand(9, 16), Hi.NANAIRO[c.random.nextInt(6)], Hi.NANAIRO[c.random.nextInt(7)], c.random.nextInt(9999));
             Hi.sound(c, e, "don", 0.6F, c.rand(0.9F, 1.2F));
+        });
+        // 落ちている者は皆、手足を広げる
+        c.every(1, n -> {
+            if (n < agaru + 2) return;
+            boolean yamu = n > len - 4 || yame(c, TamaoWaza.SAKASA);
+            for (Player p2 : Minecraft.getInstance().level.players()) {
+                double h = p2.getY() - o.y;
+                if (Math.hypot(p2.getX() - o.x, p2.getZ() - o.z) > 24 || h > Sora.TAKASA + 6) continue;
+                HumanAnimator a = HumanAnimator.of(p2);
+                boolean ima = a.playing("sora_oriru"), oriru = !yamu && !p2.onGround() && h > Sora.sou(Sora.SOU - 1) - 1.6;
+                if (oriru && !ima && n % 4 == 0 && h > 12) a.play(p2, ORIRU, 1);
+                else if (!oriru && ima) a.stop(ORIRU);
+            }
         });
         // 体を打つ風と、ちぎれ雲
         c.every(1, n -> {

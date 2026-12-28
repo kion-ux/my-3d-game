@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.client.yasha.tamao;
 
+import dev.kiso.ninkai.client.camera.CutList;
 import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxAnchor;
 import dev.kiso.ninkai.client.fx.FxContext;
@@ -16,7 +17,9 @@ import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.client.jutsu.katon.Hanabi;
 import dev.kiso.ninkai.entity.yasha.tamao.Sora;
 import dev.kiso.ninkai.entity.yasha.tamao.TamaoShibai;
+import dev.kiso.ninkai.jutsu.JutsuRank;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -68,7 +71,11 @@ final class Senkou {
             FxRamp q = uteru > 0.5F ? Hi.KIN : Hi.BENI;
             TamaFx.wa(d, g, at, r, 0.09F + 0.10F * uteru, TamaFx.hikari(q, iki));
             TamaFx.wa(d, g, at, r * (2.0F - 1.0F * t), 0.07F, TamaFx.hikari(q, 0.35F + 0.65F * t));
-            if (uteru > 0) d.at(at.add(0, 0.05, 0)).cylinder(FxStyle.strip().ramp(Hi.KIN).glow(0.9F).bloom(0.5F).edge(0, 0.5F).alpha(0.45F * uteru).soft(0.3F), r, r, 4.4F);
+            if (uteru > 0) for (int i = 0; i < 14; i++) {
+                float w = i * Mth.TWO_PI / 14 + a * 0.05F, h = 1.6F + 1.4F * Hi.hash(i * 3 + (int) (a * 0.5F));
+                Vec3 p = at.add(Mth.cos(w) * r, 0.05, Mth.sin(w) * r);
+                d.beam(TamaFx.hikari(Hi.KIN, 0.8F * uteru).edge(0.35F, 0.45F), p, p.add(0, h, 0), 0.045F);
+            }
         });
     }
 
@@ -92,7 +99,7 @@ final class Senkou {
         c.draw(16, (d, t, a) -> {
             float q = CoreCurve.out(t);
             d.billboard(Hi.ten(r).heat(1.8F).alpha(1 - t), at, 3.4F * (0.7F + 0.5F * q), 0);
-            d.billboard(Hi.sen(r).frameAt(t).heat(1.5F), at, 5.5F + n, 10);
+            d.billboard(Hi.ya(r, 7 + n).heat(1.5F).alpha(1 - t), at, (6.5F + 1.5F * n) * (0.6F + 0.4F * q), 10);
             for (int i = 0; i < 2; i++) d.at(at.add(0, -1.0 + 0.5 * i, 0)).rotX(8 * i).ring(TamaFx.hikari(i == 0 ? r : Hi.BENI, 1 - t), (1 + 7 * q) * (1 - 0.25F * i), (1.4F + 7.6F * q) * (1 - 0.25F * i));
             d.warpRing(at, 9, t, 0.18F, 2.0F * (1 - t));
         });
@@ -113,6 +120,16 @@ final class Senkou {
         Vec3 o = c.pos;
         c.after(Math.max(1, n - 9), () -> Stage.hush(9));
         c.after(n, () -> saku(c, o));
+        // 見上げる背中 → 静かな引き → 金の雨の下へ
+        LocalPlayer p = Minecraft.getInstance().player;
+        TamaButai b = TamaButai.of(c);
+        if (p == null || b == null || !b.mine() || c.entity() == null) return;
+        Vec3 y = c.entity().position(), f = p.position().subtract(y).multiply(1, 0, 1).normalize(), r = new Vec3(-f.z, 0, f.x), g = p.position();
+        CutList l = CutList.of(p, JutsuRank.S);
+        l.gaze(2, n, () -> o, 0.9F).gaze(n + 66, 14, null, 0);
+        l.cut(n + 6).from(() -> g.add(f.scale(4.6)).add(r.scale(1.7)).add(0, 0.7, 0)).to(() -> g.add(f.scale(5.4)).add(r.scale(1.9)).add(0, 0.5, 0)).look(() -> y.add(0, 2.4, 0)).lookTo(() -> y.add(0, 9.5, 0)).fov(0.06F, 0.34F).free();
+        l.cut(66).from(() -> g.add(f.scale(58)).add(r.scale(10)).add(0, 13, 0)).to(() -> g.add(f.scale(66)).add(r.scale(11)).add(0, 11, 0)).look(() -> o.add(0, -13, 0)).lookTo(() -> o.add(0, -17, 0)).fov(0.26F, 0.30F).free();
+        l.out(8).play();
     }
 
     private static void saku(FxContext c, Vec3 o) {
@@ -153,8 +170,8 @@ final class Senkou {
                 }
             }
         });
-        Stage.shine(() -> o, 160, 0xFFE0A0, 2.6F, 1, 10, 110).shade(0.02F);
-        FxScreen.flash(0xFFF2D0, 0.55F, 14);
+        Stage.shine(() -> o.add(0, -20, 0), 190, 0xFFDC98, 3.4F, 1, 12, 110).shade(0.02F);
+        FxScreen.flash(0xFFF2D0, 0.34F, 9);
         c.after(3, () -> {
             Minecraft mc = Minecraft.getInstance();
             Hi.sound(c, mc.player == null ? o : mc.player.position().add(0, 6, 0), "yonshaku", 1.8F, 1);

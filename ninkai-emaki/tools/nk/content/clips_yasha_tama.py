@@ -314,6 +314,27 @@ def tamao_ryuu():
     return tama('tamao_ryuu', 58, K + [(58, KATSU, KBN)], feet=[(0, NORI_H)], free=F + [(58, KAZE)], look=[(8, (0, 0, 0)), (58, (2, 0, 2))], ev=ev)
 
 
+def tamao_ryuu_ichi():
+    """火矢を一本だけ。昇ってくる者へ、上から"""
+    KT = P((7.2, 19.4, -4.6), (.02, -.10, -.99))
+    K = [(0, KATSU, KTU), (8, KT, B(-24, -14, 0, 5.2, .8)), (9.6, KT, B(-24, -14, 0, 5.4, .8)), (11, P((7.0, 22.6, -3.4), (-.02, .26, -.96)), B(-20, 8, 0, 6.0, -1.0), 'out_expo'), (17, KT, B(-24, -8, 0, 5.0, .4)), (26, KATSU, KBN)]
+    F = [(0, KAZE), (6, dict(arm_l=(110, 0, 26), forearm_l=(50, 0, 0))), (11, dict(arm_l=(96, 0, 24), forearm_l=(56, 0, 0))), (26, KAZE)]
+    return tama('tamao_ryuu_ichi', 26, K, feet=[(0, NORI_H)], free=F, look=[(6, (-14, 0, 0)), (26, (2, 0, 2))], ev=[[1, 'sound:yasha.tama.sasu'], [10, 'tama:utsu'], [10, 'sound:yasha.tama.ryuu']])
+
+
+def sora_oriru():
+    """逆さ花火で、相手が空を落ちる姿。腹を下に、手足をいっぱいに広げて風を受ける"""
+    s = lambda t, n, k, o: math.sin(math.tau * (t / n * k + o))
+    c = Clip('player/sora_oriru', 24, 'loop', mask='full', fade=(6, 5), air=True)
+    v3 = lambda x, y, z: np.array([x, y, z], float)
+    c.add(lambda t, v: v.update({
+        'hips': v3(-84 + 2 * s(t, 24, 1, 0), 0, 4 * s(t, 24, 1, .2)), 'hips_pos': v3(0, .6 * s(t, 24, 1, .1), 0), 'torso': v3(8, 0, 1.5 * s(t, 24, 1, .3)), 'chest': v3(12 + 1.5 * s(t, 24, 2, 0), 0, 0), 'head': v3(30, 0, -3 * s(t, 24, 1, .2)),
+        'arm_r': v3(24 + 5 * s(t, 24, 4, .1), -16, 104 + 4 * s(t, 24, 1, .35)), 'arm_l': v3(24 + 5 * s(t, 24, 4, .22), 16, -104 + 4 * s(t, 24, 1, .35)),
+        'forearm_r': v3(48 + 6 * s(t, 24, 4, -.02), 0, 0), 'forearm_l': v3(48 + 6 * s(t, 24, 4, .1), 0, 0), 'hand_r': v3(-14 + 7 * s(t, 24, 4, -.1), 0, 0), 'hand_l': v3(-14 + 7 * s(t, 24, 4, .02), 0, 0),
+        'leg_r': v3(-6 + 5 * s(t, 24, 3, .4), 0, 22), 'leg_l': v3(-6 + 5 * s(t, 24, 3, .55), 0, -22), 'shin_r': v3(-52 + 6 * s(t, 24, 3, .3), 0, 0), 'shin_l': v3(-52 + 6 * s(t, 24, 3, .45), 0, 0), 'ankle_r': v3(-30, 0, 0), 'ankle_l': v3(-30, 0, 0)}))
+    return c
+
+
 # ================================================================ 大技
 def tamao_midare():
     """乱れ筒の指揮。筒をばちに見立てて、宙の太鼓を打つ"""
@@ -443,7 +464,7 @@ def tedutsu_tame():
     return _fuku(c, 5, 30, 1.2)
 
 
-ALL = [tamao_tatsu, tamao_kamae, tamao_susumu, tamao_tomaru, tamao_rei, tamao_agaru, tamao_oriru, tamao_nageru, tamao_keriotosu, tamao_yureru, tamao_ochiru, tamao_hetaru, tamao_harikae, tamao_yobu, tamao_utsu, tamao_miageru, tamao_warau, tamao_iki, tamao_bakuchiku, tamao_kemuri, tamao_otoshi, tamao_tezutsu, tamao_nezumi, tamao_ryuu,
+ALL = [tamao_tatsu, tamao_kamae, tamao_susumu, tamao_tomaru, tamao_rei, tamao_agaru, tamao_oriru, tamao_nageru, tamao_keriotosu, tamao_yureru, tamao_ochiru, tamao_hetaru, tamao_harikae, tamao_yobu, tamao_utsu, tamao_miageru, tamao_warau, tamao_iki, tamao_bakuchiku, tamao_kemuri, tamao_otoshi, tamao_tezutsu, tamao_nezumi, tamao_ryuu, tamao_ryuu_ichi, sora_oriru,
        tamao_midare, tamao_sasu, tamao_taki, tamao_shaku, tamao_nobori, tamao_sakasa, tamao_yoko, tamao_kaesu, tamao_tate, tamao_keri, tamao_mawari, tamao_ashi, tamao_tsuki, tamao_hi, tamao_suwaru, tedutsu_tame_hold, tedutsu_tame]
 
 

@@ -104,6 +104,8 @@ final class Matsuri {
             nobori.draw(d, 0.82F, nobori.plain().lit(0.55F).glow(0.12F * on).solid(true));
         }
         for (int i = 0; i < 4; i++) tsuna(d, sumi[i], sumi[(i + 1) % 4], i, a);
+        // 提灯の明かりが、場の真ん中まで届く
+        if (hi > 0) d.light(b.who.home().add(0, 6.5, 0), 26, 0xFFC890, 1.1F * hi);
     }
 
     /** 櫓から櫓へ、提灯の綱 */

@@ -52,7 +52,7 @@ final class TamaOugi {
         Vec3 h = b.who.home();
         l.gaze(2, 10, () -> b.at(0, 1.4, 0), 0.8F).gaze(n - 8, 8, null, 0);
         l.cut(30).from(() -> b.at(-1.0, 1.6, 2.6)).to(() -> b.at(-0.7, 1.65, 2.1)).look(() -> b.at(0, 1.6, 0)).fov(-0.06F, -0.16F).free();
-        l.cut(34).from(() -> h.add(4.6, 0.35, 5.2)).to(() -> h.add(3.6, 0.55, 4.6)).look(() -> h.add(0, 1.0, 0)).lookTo(() -> h.add(0, 3.6, 0)).fov(0.10F, 0.20F).wipe(Sakuga.Wipe.SUMI, 8, KON).free();
+        l.cut(34).from(() -> h.add(7.6, 0.5, 8.4)).to(() -> h.add(6.6, 0.8, 9.0)).look(() -> h.add(0, 1.6, 0)).lookTo(() -> h.add(0, 5.0, 0)).fov(0.02F, 0.12F).wipe(Sakuga.Wipe.SUMI, 8, KON).free();
         l.cut(n - 74).from(() -> h.add(1.6, 0.6, 2.4)).to(() -> h.add(1.2, 1.4, 2.0)).look(() -> h.add(0, 9, 0)).lookTo(() -> h.add(0, Sora.TEN, 0)).fov(0.24F, 0.34F).roll(-3, 2).free();
         l.out(10);
     }

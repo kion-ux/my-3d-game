@@ -286,7 +286,7 @@ final class TamaFx {
                 wa(d, g, at, r * (0.25F + 0.85F * q), 0.28F * (1 - t) + 0.03F, hikari(iro, 0.9F * (1 - t)));
             });
             if (k != Sora.NEZUMI) c.decal(FxStyle.sprite("ink_blot").ramp(FxRamp.DARK_SMOKE).heat(0.2F).glow(0).bloom(0).lit(0.5F).frameAt(0.85F).alpha(0.7F), at, r * 0.42F, c.rand(0, 360), 130);
-            c.emit("dust_kick").ramp(c.dustRamp(at)).matte().at(at.add(0, 0.12, 0)).ring(r * 0.3F, 0.5F).outward().lift(0.02F).speed(0.12F, 0.34F).drag(0.86F).life(12, 26).size(0.4F, 0.9F).alpha(Curve.HOLD_FADE).playSpeed().burst(k == Sora.NEZUMI ? 5 : 18);
+            c.emit("dust_kick").ramp(c.dustRamp(at)).matte().at(at.add(0, 0.12, 0)).ring(r * 0.3F, 0.5F).outward().lift(0.02F).speed(0.12F, 0.34F).drag(0.86F).life(12, 26).size(0.4F, 0.9F).alpha(Curve.HOLD_FADE).playSpeed().burst(k == Sora.NEZUMI ? 4 : 11);
         }
         Hi.kemuri(c, o, r * 0.22F, r * 0.16F, r * 0.34F).burst(k == Sora.NEZUMI ? 3 : 10);
         if (kite) {
@@ -361,7 +361,7 @@ final class TamaFx {
                 if (a > 3) d.billboard((i % 4 == 0 ? kin : ten).heat(1.2F).alpha(1 - own), p.point(5), 0.26F, 0);
             }
             // 空いた真ん中を囲む、花の壁
-            d.at(at.add(0, 0.05, 0)).cylinder(FxStyle.tile("flame", "noise").ramp(iro).heat(0.9F).glow(1).bloom(0.7F).uvA(6, 1).uvB(4, 1).scrollA(0, 0.06F).edge(0, 0.4F).erode(0.25F + 0.75F * CoreCurve.clamp((a - 4) / 14F)).alpha(0.7F).soft(0.2F), r0 + 0.1F + 0.5F * run, r0 + 0.5F + 1.6F * run, 2.0F * run);
+            d.at(at.add(0, 0.05, 0)).cylinder(FxStyle.tile("flame", "noise").ramp(iro).heat(0.9F).glow(1).bloom(0.7F).uvA(6, 1).uvB(4, 1).scrollA(0, 0.06F).edge(0, 0.4F).erode(0.25F + 0.75F * CoreCurve.clamp((a - 3) / 10F)).alpha(0.55F * (1 - CoreCurve.clamp((a - 5) / 8F))).soft(0.3F), r0 + 0.1F + 0.5F * run, r0 + 0.5F + 1.6F * run, 2.0F * run);
         });
     }
 
@@ -442,7 +442,7 @@ final class TamaFx {
         Vec3 v = c.entity() == null ? UP : at.subtract(c.entity().getEyePosition()).normalize();
         c.draw(9, (d, t, a) -> {
             d.billboard(Hi.ten(Hi.GIN).heat(1.7F).alpha(1 - t), at, (oo ? 2.2F : 1.2F) * (0.7F + 0.6F * t), 0);
-            d.billboard(Hi.sen(iro).frameAt(t).heat(1.4F), at, oo ? 3.4F : 2.0F, 25);
+            d.billboard(oo ? Hi.ya(iro, 9).heat(1.4F).alpha(1 - t) : Hi.sen(iro).frameAt(t).heat(1.4F), at, oo ? 4.2F : 1.8F, 25);
             d.at(at).face(v).rotX(90).ring(hikari(iro, 1 - t), (0.4F + 2.2F * CoreCurve.out(t)) * (oo ? 1.6F : 1), (0.6F + 2.4F * CoreCurve.out(t)) * (oo ? 1.6F : 1));
             d.warpRing(at, oo ? 4 : 2.4F, t, 0.2F, 1.4F * (1 - t));
         });

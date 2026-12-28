@@ -36,15 +36,15 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class TamaButai extends Butai {
     /** 一の段: 宵の口。茜と藍 */
-    private static final SkyTone YOI = SkyTone.of(0x17184A, 0x6E3C78, 0xFF9450).cloud(0.34F, 0x3E2850, 0xFFB47A).streak(0xFFC88A, 0.10F).stars(0.16F).glow(0xFFB468, 0.60F).land(0xFFC4A0, 0.30F, 0.62F).haze(0.26F);
+    private static final SkyTone YOI = SkyTone.of(0x17184A, 0x6E3C78, 0xFF9450).cloud(0.34F, 0x3E2850, 0xFFB47A).streak(0xFFC88A, 0.10F).stars(0.16F).glow(0xFFB468, 0.60F).land(0xFFD4B4, 0.50F, 0.96F).haze(0.24F);
     /** 二の段: 花盛りの夜 */
-    static final SkyTone YORU = SkyTone.of(0x03051A, 0x0A113C, 0x2E2E66).cloud(0.16F, 0x070A24, 0x3C3C74).stars(0.80F).glow(0xFFCF90, 0.14F).land(0xA0A8E0, 0.34F, 0.58F).haze(0.24F);
+    static final SkyTone YORU = SkyTone.of(0x03051A, 0x0A113C, 0x2E2E66).cloud(0.16F, 0x070A24, 0x3C3C74).stars(0.80F).glow(0xFFCF90, 0.14F).land(0xBCBCEC, 0.50F, 0.90F).haze(0.24F);
     /** 三の段: 煙と金 */
-    private static final SkyTone OOZUME = SkyTone.of(0x0E0812, 0x2C1822, 0x8A4A22).cloud(0.46F, 0x1A1018, 0xC87C40).stars(0.12F).glow(0xFFAA50, 0.50F).land(0xFFC08A, 0.36F, 0.62F).haze(0.34F);
+    private static final SkyTone OOZUME = SkyTone.of(0x0E0812, 0x2C1822, 0x8A4A22).cloud(0.46F, 0x1A1018, 0xC87C40).stars(0.12F).glow(0xFFAA50, 0.50F).land(0xFFCCA0, 0.52F, 0.92F).haze(0.32F);
     /** 逆さ花火の、雲の上 */
-    static final SkyTone UE = SkyTone.of(0x02030F, 0x070C2C, 0x1C2458).stars(1).streak(0xBFD0FF, 0.05F).glow(0xD8E4FF, 0.22F).land(0x9098D0, 0.4F, 0.5F).haze(0.16F);
+    static final SkyTone UE = SkyTone.of(0x02030F, 0x070C2C, 0x1C2458).stars(1).streak(0xBFD0FF, 0.05F).glow(0xD8E4FF, 0.22F).land(0xB4BCEC, 0.60F, 0.90F).dim(0.55F).haze(0.30F);
     /** 別れ: 静かな星月夜 */
-    private static final SkyTone SHIZUKA = SkyTone.of(0x02030C, 0x060A20, 0x161E3C).stars(1).glow(0xC8D4FF, 0.16F).land(0x8890B8, 0.40F, 0.42F).haze(0.20F);
+    private static final SkyTone SHIZUKA = SkyTone.of(0x02030C, 0x060A20, 0x161E3C).stars(1).glow(0xC8D4FF, 0.16F).land(0x98A0CC, 0.52F, 0.64F).haze(0.20F);
     static final Sakuga.Iro IRO = new Sakuga.Iro(0xF0641E, 0xFFE9B0, 0x14103A);
 
     final Matsuri matsuri = new Matsuri(this);
@@ -109,7 +109,7 @@ public final class TamaButai extends Butai {
     protected void scene(Scene s, int late) {
         if (node == null && s != Scene.LEAVE) {
             sora(usual(), s == Scene.BURN || s == Scene.ARRIVAL ? 50 : 30);
-            face = Stage.shine(() -> feet().add(forward().scale(2.4)).add(-1.4, 1.2, 0), 7.0F, 0xFFB468, 0.55F, 20, -1, 30).shade(0.05F);
+            face = Stage.shine(() -> feet().add(forward().scale(3.0)).add(1.4, 2.8, 0), 8.0F, 0xFFD8A8, 0.55F, 20, -1, 30).shade(0.05F);
             node = fx(who.home(), UP).draw(-1, (d, t, a) -> {
                 tako.draw(d, a);
                 TamaFx.tamaDraw(this, d, a);
@@ -235,7 +235,7 @@ public final class TamaButai extends Butai {
                 Hi.noboru(c, g, g.add(0, 30 - 7 * Math.abs(k), 0), 22, 1.4F, Hi.KIN);
                 sound("yasha.tama.noboru", 0.8F, 1 + 0.1F * k);
                 c.after(22, () -> {
-                    Hi.sora(c, g.add(0, 30 - 7 * Math.abs(k), 0), k == 0 ? Hi.Hana.KIKU : Hi.Hana.BOTAN, k == 0 ? 24 : 15, k == 0 ? Hi.KIN : k < 0 ? Hi.MOMO : Hi.RURI, k == 0 ? Hi.BENI : Hi.KIN, 40 + k);
+                    Hi.sora(c, g.add(0, 30 - 7 * Math.abs(k), 0), k == 0 ? Hi.Hana.KIKU : Hi.Hana.BOTAN, k == 0 ? 33 : 21, k == 0 ? Hi.KIN : k < 0 ? Hi.MOMO : Hi.RURI, k == 0 ? Hi.BENI : Hi.KIN, 40 + k);
                     c.after(2, () -> sound(k == 0 ? "yasha.tama.don_oo" : "yasha.tama.don", 1.2F, 1));
                 });
             });
@@ -245,7 +245,7 @@ public final class TamaButai extends Butai {
         CutList l = CutList.of(p, JutsuRank.S);
         l.gaze(1, 12, () -> at(0, 1.4, 0), 0.85F).gaze(who.role().arrivalTicks(full) - 8, 10, null, 0);
         if (full) {
-            Vec3 h = who.home();
+            Vec3 h = who.home(), f0 = Vec3.directionFromRotation(0, who.getYRot()), r0 = new Vec3(-f0.z, 0, f0.x);
             // 茜の空。遠くを、小さな四角い影がよぎる
             l.cut(38).from(() -> h.add(3, 0.9, 3)).to(() -> h.add(2.4, 1.1, 2.4)).look(() -> at(0, 0.6, 0)).fov(-0.06F, -0.18F).ease(CutList::linear).free();
             // 肩の後ろ。足の下を、祭りの灯が流れる
@@ -253,10 +253,10 @@ public final class TamaButai extends Butai {
             // 横顔。髪が火の色になびく
             l.cut(24).from(() -> at(-1.9, 1.75, 1.1)).to(() -> at(-1.6, 1.70, 1.35)).look(() -> at(0, 1.6, 0)).fov(-0.12F, -0.18F).roll(3, -2).ease(CutList::linear).free();
             // 低く。提灯の下をくぐって、頭の上を越える
-            l.cut(TamaoShibai.KURU - 100 + 2).from(l.me(0.9, -1.0, 1.6)).to(l.me(0.7, -0.9, 1.2)).look(() -> at(0, 0.7, 0)).fov(0.18F, 0.30F).roll(-4, 0).free();
+            l.cut(TamaoShibai.KURU - 100 + 2).from(() -> h.add(f0.scale(4.6)).add(r0.scale(-1.9)).add(0, 0.45, 0)).to(() -> h.add(f0.scale(5.4)).add(r0.scale(-1.2)).add(0, 0.35, 0)).look(() -> at(0, 0.9, 0)).fov(0.14F, 0.26F).roll(-6, 0).free();
             // 止まって、見得。背で三発が開く
-            l.cut(who.role().arrivalTicks(true) - TamaoShibai.KURU - 14).from(() -> at(1.7, -0.7, 5.6)).to(() -> at(1.2, -0.5, 7.0)).look(() -> at(0, 1.5, 0)).lookTo(() -> at(0, 3.6, -6)).fov(0.16F, 0.30F).roll(3, 0).free();
-        } else l.cut(62).from(() -> at(1.8, -0.4, 5.4)).to(() -> at(1.3, -0.2, 6.6)).look(() -> at(0, 1.4, 0)).lookTo(() -> at(0, 3.0, -6)).fov(0.12F, 0.24F).free();
+            l.cut(who.role().arrivalTicks(true) - TamaoShibai.KURU - 14).from(() -> at(1.5, -0.8, 3.7)).to(() -> at(1.0, -0.9, 5.2)).look(() -> at(0, 1.5, 0)).lookTo(() -> at(0, 3.0, -6)).fov(0.14F, 0.24F).roll(3, 0).free();
+        } else l.cut(62).from(() -> at(1.6, -0.6, 3.9)).to(() -> at(1.1, -0.6, 5.2)).look(() -> at(0, 1.4, 0)).lookTo(() -> at(0, 3.0, -6)).fov(0.12F, 0.24F).free();
         l.out(12).play();
     }
 
@@ -313,7 +313,7 @@ public final class TamaButai extends Butai {
         l.gaze(2, 10, () -> at(0, 1.5, 0), 0.8F).gaze(who.role().shiftTicks(to) - 14, 10, null, 0);
         if (to == 2) {
             l.cut(34).from(() -> at(-1.3, 1.4, 2.6)).to(() -> at(-1.0, 1.5, 2.1)).look(() -> at(0, 1.7, 0)).fov(-0.02F, -0.12F).roll(-3, 0).free();
-            l.cut(64).from(() -> h.add(forward().scale(9)).add(0, 1.0, 0)).to(() -> h.add(forward().scale(12)).add(0, 1.6, 0)).look(() -> at(0, 5, -4)).lookTo(() -> at(0, 12, -14)).fov(0.26F, 0.36F).free();
+            l.cut(64).from(() -> h.add(forward().scale(8)).add(-forward().z * -3.0, 0.7, forward().x * -3.0)).to(() -> h.add(forward().scale(10.5)).add(-forward().z * -3.4, 1.1, forward().x * -3.4)).look(() -> at(0, 5, -4)).lookTo(() -> at(0, 12, -14)).fov(0.26F, 0.36F).free();
         } else {
             l.cut(30).from(() -> at(1.2, 1.5, 2.2)).to(() -> at(1.0, 1.6, 1.8)).look(() -> at(0, 1.6, 0)).fov(-0.06F, -0.16F).roll(2, -2).free();
             l.cut(26).from(() -> at(-2.6, 0.2, -3.8)).to(() -> at(-2.2, 0.5, -4.4)).look(() -> at(0, 0.8, 0)).fov(0.06F, 0.14F).roll(-4, 0).free();

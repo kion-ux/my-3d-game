@@ -4,6 +4,8 @@ import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxStyle;
+import dev.kiso.ninkai.client.fx.stage.Sakuga;
+import dev.kiso.ninkai.entity.yasha.Migaru;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.entity.yasha.Yasha.Scene;
 import dev.kiso.ninkai.fx.FxPayload;
@@ -51,6 +53,11 @@ public abstract class Butai {
         return scene == Scene.FIGHT || scene == Scene.SHIFT || scene == Scene.BOW;
     }
 
+    /** この夜叉の色（主・明・暗）。題字、目元のカットイン、残像の色になる */
+    protected Sakuga.Iro iro() {
+        return new Sakuga.Iro(0x6A7488, 0xE4ECF4, 0x12141C);
+    }
+
     protected void tick() {}
 
     /** 消えた・遠ざかった */
@@ -71,6 +78,7 @@ public abstract class Butai {
         if (who.moveAt() != moveAt || who.move() != move) {
             moveAt = who.moveAt();
             move = who.move();
+            if (Migaru.is(move)) MigaruFx.play(this, move, (int) Math.max(0, who.moveAge()));
             move(move, (int) Math.max(0, who.moveAge()));
         }
         tick();

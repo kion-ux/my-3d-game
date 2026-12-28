@@ -33,10 +33,13 @@ public abstract class Shibai {
     protected int age;
     private final Map<String, Long> quiet = new HashMap<>();
     private long spoke = -1000;
+    /** 身のこなし（{@link #kuse()} を返した夜叉だけ） */
+    public final Migaru migaru;
 
     protected Shibai(Yasha self) {
         this.self = self;
         this.random = self.getRandom();
+        this.migaru = new Migaru(this);
     }
 
     // ------------------------------------------------------------ 台本が書くもの
@@ -84,6 +87,9 @@ public abstract class Shibai {
     /** 傷を負った後 */
     public void wounded(float dealt) {}
 
+    /** 決め手を受けたが、まだ段の途中 */
+    public void finished(LivingEntity by) {}
+
     /** 相手がしゃがみを二度重ねて煽った */
     public void taunted(ServerPlayer by) {}
 
@@ -98,6 +104,65 @@ public abstract class Shibai {
 
     /** 稽古・撮影用の合図（/ninkai yasha cue）。何番が何かは台本ごと */
     public void cue(int n) {}
+
+    // ---- 身のこなし（{@link Migaru}）
+
+    /** 性分。返せば、見切り・弾き・宙返り・背後取り・空中戦が付く。段ごとに変えてよい。null なら使わない */
+    @javax.annotation.Nullable
+    protected Migaru.Kuse kuse() {
+        return null;
+    }
+
+    /** 応えた後の返しの一手を始める（{@link #act(int)}）。6 tick 以上の前触れを付け、弾けるようにする。始めなければ false */
+    protected boolean kaeshi(ServerPlayer foe, Migaru.How how) {
+        return false;
+    }
+
+    /** 遠くへ逃げた相手への一手（弾・線・跳び込み）を始める。false なら瞬歩で詰める */
+    protected boolean ranged(ServerPlayer foe) {
+        return false;
+    }
+
+    /** 撮影・稽古用。60〜71=身のこなし 100〜111 をただ行う、80〜91=応えとして行い返しへ続く。{@link #cue} の頭で呼ぶ */
+    protected final boolean migaruCue(int n) {
+        int m = n >= 60 && n < 72 ? n + 40 : n >= 80 && n < 92 ? n + 20 : 0;
+        return m > 0 && self.getTarget() instanceof ServerPlayer p && migaru.cue(m, p, n >= 80);
+    }
+
+    /** 今の芸のこの時は、打ち込んでよい隙か。応えも守りもせず、傷がそのまま通る */
+    public boolean open() {
+        return false;
+    }
+
+    /** 身のこなしが割り込んでよい時か（芸の合間だけ呼ばれる） */
+    protected boolean free() {
+        return true;
+    }
+
+    /** 自分から跳んだり回り込んだりしてよいか */
+    protected boolean restless() {
+        return true;
+    }
+
+    /** 場の中心から、どこまで跳んでよいか */
+    protected double arena() {
+        return 24;
+    }
+
+    /**
+     * A級・S級の技の名乗り。加わっている者の画面に、夜叉の目元と大題字が出て、{@code client.yasha.YashaOugi} に登録したカットが流れる。
+     * 始めてから ticks の間は誰も傷つかない（カットが目を奪っている間）。危ない瞬間は、必ずその後に置く。
+     * @param key 技の名の鍵。{@code yasha.ninkai.<夜叉>.waza.<key>} が題字、{@code .yomi} が読み
+     */
+    protected void ougi(String key, dev.kiso.ninkai.jutsu.JutsuRank rank, int ticks) {
+        self.kurai().shield(ticks);
+        for (ServerPlayer p : self.kurai().near(64)) YashaNet.ougi(p, self, key, rank, ticks);
+    }
+
+    /** 技の余韻のカット。同じ鍵に .ato を付けて登録したカットが流れ、ticks の間は誰も傷つかない */
+    protected void ato(String key, dev.kiso.ninkai.jutsu.JutsuRank rank, int ticks) {
+        ougi(key + ".ato", rank, ticks);
+    }
 
     // ---- 打ち合いの体
 

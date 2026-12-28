@@ -115,6 +115,12 @@ public final class Sakuga {
         sound(kind == Men.KAIGAN ? "sakuga.kaigan" : "sakuga.obi", 1);
     }
 
+    /** 系統を持たない者（夜叉など）の目元。色を自分で決める */
+    public static void cutin(LivingEntity e, Men kind, Iro color) {
+        cutin(e, kind, School.NINPO);
+        if (who == e) iro = color;
+    }
+
     /** 画面の上で鳴る音 */
     public static void sound(String id, float pitch) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(dev.kiso.ninkai.util.NkId.of(id)), pitch, 1F));

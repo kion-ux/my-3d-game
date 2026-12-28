@@ -49,6 +49,8 @@ public final class ShinoButai extends Butai {
     private static final SkyTone HARE = SkyTone.of(0x060C20, 0x16294E, 0x4A6E94).cloud(0.10F, 0x0C1428, 0x6C8CB0).stars(1F).glow(0xE8F2FA, 0.75F).land(0xB4CCEE, 0.56F, 0.96F).haze(0.22F);
     private static final FxStyle KASA = FxStyle.tile("nuno", "noise").ramp(FxRamp.stops(0F, 0x0E1210, 0.35F, 0x343B36, 0.7F, 0x67706A, 1F, 0x98A29A)).glow(0).bloom(0).lit(0.75F).uvA(9, 2).uvB(3, 1).soft(0);
     private static final FxStyle TACHI = FxStyle.tile("flow", "water").ramp(MIZU).glow(0.16F).bloom(0.18F).uvA(1.2F, 1.6F).uvB(1, 2).scrollA(0, -0.10F).scrollB(0, -0.06F).edge(0.10F, 0).edgeSoft(0.10F).soft(0);
+    /** 篠突の色: 藍鼠・月白・濡れた墨 */
+    static final Sakuga.Iro IRO = new Sakuga.Iro(0x4C7F98, 0xE6F4FA, 0x0F1C2A);
     @Nullable private Sky sky;
     @Nullable private Glow rim, face;
     private int age, duel = -1000;
@@ -78,6 +80,11 @@ public final class ShinoButai extends Butai {
             if (YashaClient.stage(c.entity()) instanceof ShinoButai b) b.owari(Math.round(c.param(0, 13)));
         });
         FxRegistry.register("yasha/shino/fumi", c -> fumi(c, c.pos, 1));
+    }
+
+    @Override
+    protected Sakuga.Iro iro() {
+        return IRO;
     }
 
     // ------------------------------------------------------------ 場面

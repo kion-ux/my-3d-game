@@ -20,6 +20,7 @@ public final class MeleeTrails {
     private static final List<MeleeCut> LIVE = new ArrayList<>();
     private static final Map<net.minecraft.world.item.Item, float[]> BLADES = new HashMap<>();
     private static final Map<java.util.function.Supplier<? extends net.minecraft.world.item.Item>, float[]> LATER = new HashMap<>();
+    private static final Map<java.util.function.Supplier<? extends net.minecraft.world.item.Item>, java.util.function.Function<LivingEntity, float[]>> CHANGING = new HashMap<>();
     private static MeleeTrail common = c -> {};
 
     private MeleeTrails() {}
@@ -92,8 +93,14 @@ public final class MeleeTrails {
         LATER.put(item, new float[] {from, to, share});
     }
 
+    /** 一打ごとに得物の変わる品（七つ道具）。振る人から、その時の刃を答える */
+    public static void blade(java.util.function.Supplier<? extends net.minecraft.world.item.Item> item, java.util.function.Function<LivingEntity, float[]> of) {
+        CHANGING.put(item, of);
+    }
+
     @Nullable
     static float[] blade(LivingEntity who) {
+        for (var e : CHANGING.entrySet()) if (who.getMainHandItem().is(e.getKey().get())) return e.getValue().apply(who);
         if (!LATER.isEmpty()) {
             LATER.forEach((k, v) -> BLADES.put(k.get(), v));
             LATER.clear();

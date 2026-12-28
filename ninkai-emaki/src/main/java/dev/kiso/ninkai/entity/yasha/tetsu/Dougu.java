@@ -47,16 +47,17 @@ public enum Dougu {
      * @param ore  先が折れて、手元だけ残っている
      * @param tsugi 月の光で継いだ、影の得物
      * @param nashi 笈から無くなった道具（ビットごと）
+     * @param muki 橋の向き（90度ごと）。後から見え始めた人の橋も、同じ向きに架かる
      */
-    public record Te(Dougu dougu, int hibi, boolean ore, boolean tsugi, int nashi) {
-        public static final Te KARA = new Te(SUDE, 0, false, false, 0);
+    public record Te(Dougu dougu, int hibi, boolean ore, boolean tsugi, int nashi, int muki) {
+        public static final Te KARA = new Te(SUDE, 0, false, false, 0, 0);
 
         int pack() {
-            return dougu.ordinal() | hibi << 3 | (ore ? 1 << 5 : 0) | (tsugi ? 1 << 6 : 0) | nashi << 7;
+            return dougu.ordinal() | hibi << 3 | (ore ? 1 << 5 : 0) | (tsugi ? 1 << 6 : 0) | nashi << 7 | muki << 14;
         }
 
         static Te unpack(int v) {
-            return new Te(at(v & 7), v >> 3 & 3, (v & 1 << 5) != 0, (v & 1 << 6) != 0, v >> 7 & 127);
+            return new Te(at(v & 7), v >> 3 & 3, (v & 1 << 5) != 0, (v & 1 << 6) != 0, v >> 7 & 127, v >> 14 & 3);
         }
 
         public ItemStack stack() {

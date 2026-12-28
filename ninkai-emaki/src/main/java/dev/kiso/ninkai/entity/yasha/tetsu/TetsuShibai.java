@@ -151,7 +151,7 @@ public final class TetsuShibai extends Enmoku {
 
     /** 手の様子を品に刻む。変わった時だけ配られる */
     private void kizamu() {
-        self.setItemSlot(EquipmentSlot.MAINHAND, new Dougu.Te(te, te == Dougu.SUDE ? 0 : Math.min(3, kake[te.ordinal()] / 2), ore, tsugi, nashi).stack());
+        self.setItemSlot(EquipmentSlot.MAINHAND, new Dougu.Te(te, te == Dougu.SUDE ? 0 : Math.min(3, kake[te.ordinal()] / 2), ore, tsugi, nashi, Math.floorMod(Math.round((float) (Mth.atan2(-jiku.x, jiku.z) * Mth.RAD_TO_DEG) / 90), 4)).stack());
     }
 
     /** その道具は、もう折れて無いか */

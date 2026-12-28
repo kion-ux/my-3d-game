@@ -399,6 +399,12 @@ public final class Ohashi {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         lay = 0;
+        if (z > 0.004F) {
+            RenderSystem.depthMask(false);
+            begin();
+            Tsuki.kaku(b, pt, Math.min(1, z * 1.4F));
+            end();
+        }
         boolean ue = oy + MEN < -0.08F;
         if (z > 0.004F && ue) kawa(t, z);
         if (ue) {
@@ -430,7 +436,7 @@ public final class Ohashi {
 
     /** 岸までの長さ。橋から離れるほど、川は広がる */
     private static float kishi(float s) {
-        return KISHI + 0.72F * Math.max(0, Math.abs(s) - 13);
+        return KISHI + 1.15F * Math.max(0, Math.abs(s) - 13);
     }
 
     private static void kawa(float t, float z) {
@@ -678,6 +684,14 @@ public final class Ohashi {
                 v(c0 * r, y, s0 * r, u0, v0 + 95.5F, yamairo(f, g0, 1));
             }
         }
+        // 岸の野。月の下で、霞へ溶けてゆく
+        for (int g = -1; g <= 1; g += 2) for (int i = 0; i + 1 < OBI.length; i++) for (int q = 0; q < 4; q++) {
+            float s0 = OBI[i], s1 = OBI[i + 1], a = NO[q], e = NO[q + 1];
+            no(s0, g * (kishi(s0) + a), z);
+            no(s1, g * (kishi(s1) + a), z);
+            no(s1, g * (kishi(s1) + e), z);
+            no(s0, g * (kishi(s0) + e), z);
+        }
         // 岸の縁の葦
         for (int g = -1; g <= 1; g += 2) for (int i = 0; i + 1 < OBI.length; i++) {
             if (OBI[i] >= -11 && OBI[i] < 11) continue;
@@ -694,6 +708,13 @@ public final class Ohashi {
                 v(s0, 0, g * (kishi(s0) + 0.3F), u0, 191, e);
             }
         }
+    }
+
+    private static final float[] NO = {0, 7, 20, 48, 118};
+
+    private static void no(float s, float d, float z) {
+        float l = Mth.sqrt(s * s + d * d), f = Mth.clamp((l - 30) / 85, 0, 1), k = 0.16F + 0.04F * Mth.sin(s * 0.7F + d * 0.31F);
+        v(s, MEN - 0.004F, d, 592, 400, rgba(Mth.lerp(f, TONE[0] * k * 0.8F, TONE[6] * 1.5F), Mth.lerp(f, TONE[1] * k, TONE[7] * 1.4F), Mth.lerp(f, TONE[2] * k * 0.9F, TONE[8] * 1.25F), z));
     }
 
     /** 山の色。根元ほど霞に溶け、月の下はほのかに明るい */
@@ -827,21 +848,29 @@ public final class Ohashi {
             u0 = 128 * (tex % 2);
             v0 = 24 * (tex / 2);
         }
+        // 遠い板は、縮めた絵で。月明かりの木目がちらつかない
+        float lx = (float) (ox + m.x * s + j.x * d), lz = (float) (oz + m.z * s + j.z * d), lod = 1;
+        if (kata == 0 && lx * lx + lz * lz + oy * oy > 15 * 15) {
+            lod = 0.25F;
+            u0 = u0 * 0.25F;
+            v0 = 448 + v0 * 0.25F;
+            l *= 0.25F;
+        }
         float shade = 0.84F + 0.26F * hash(p + 42), nm = ugoku ? 0.75F + 0.35F * (ca * cb) + 0.25F * (sa * md - sb * ms) : 1.06F;
         shade *= Math.max(0.35F, nm);
         // 上の面。高く上がった板ほど、月を受けて光る
         float bright = shade * (1 + Math.min(0.5F, Y[0] * 0.12F));
         int c0 = lit(o, bright), c1 = lit(o + 3, bright), c2 = c1, c3 = c0;
         boolean left = kata == 2;
-        float ua = left ? u0 + l : u0 + 0.5F, ub = left ? u0 + 0.5F : u0 + l;
-        q(0, 1, 2, 3, ua, v0 + 0.3F, ub, v0 + 23.7F, c0, c1, c2, c3);
+        float ua = left ? u0 + l : u0 + 0.5F * lod, ub = left ? u0 + 0.5F : u0 + l;
+        q(0, 1, 2, 3, ua, v0 + 0.3F * lod, ub, v0 + 23.7F * lod, c0, c1, c2, c3);
         if (!ugoku && ana == 0) return;
         int e0 = lit(o, shade * 0.50F), e1 = lit(o + 3, shade * 0.50F), k0 = lit(o, shade * 0.26F);
-        q(0, 1, 5, 4, ua, v0 + 18, ub, v0 + 23.5F, e0, e1, e1, e0);
-        q(3, 2, 6, 7, ua, v0 + 18, ub, v0 + 23.5F, e0, e1, e1, e0);
-        if (kata != 2) q(0, 3, 7, 4, u0 + 1, v0 + 2, u0 + 5, v0 + 20, e0, e0, e0, e0);
-        if (kata != 1) q(1, 2, 6, 5, u0 + 1, v0 + 2, u0 + 5, v0 + 20, e1, e1, e1, e1);
-        if (ugoku) q(4, 5, 6, 7, ua, v0 + 0.3F, ub, v0 + 23.7F, k0, k0, k0, k0);
+        q(0, 1, 5, 4, ua, v0 + 18 * lod, ub, v0 + 23.5F * lod, e0, e1, e1, e0);
+        q(3, 2, 6, 7, ua, v0 + 18 * lod, ub, v0 + 23.5F * lod, e0, e1, e1, e0);
+        if (kata != 2) q(0, 3, 7, 4, u0 + lod, v0 + 2 * lod, u0 + 5 * lod, v0 + 20 * lod, e0, e0, e0, e0);
+        if (kata != 1) q(1, 2, 6, 5, u0 + lod, v0 + 2 * lod, u0 + 5 * lod, v0 + 20 * lod, e1, e1, e1, e1);
+        if (ugoku) q(4, 5, 6, 7, ua, v0 + 0.3F * lod, ub, v0 + 23.7F * lod, k0, k0, k0, k0);
     }
 
     private static int lit(int o, float k) {

@@ -147,6 +147,13 @@ public final class BukiClient {
 
     // ------------------------------------------------------------ 体に帯びる物
 
+    /** 背や腰に帯びた物の見え方を、毎回直す品（笈の七つ道具: 手にしている一つが、笈から抜けている） */
+    private static final Map<String, java.util.function.BiConsumer<LivingEntity, NkModelInstance>> OBIRU = new java.util.HashMap<>();
+
+    public static void obiru(String id, java.util.function.BiConsumer<LivingEntity, NkModelInstance> sugata) {
+        OBIRU.put(id, sugata);
+    }
+
     private static void wear(LivingEntity e, NkWearables.Collector out) {
         NinjaStatus s = NinjaStatus.of(e);
         ItemStack hand = e.getMainHandItem();
@@ -160,7 +167,10 @@ public final class BukiClient {
             }
             else if (held.scabbard) {
                 boolean iai = id.equals("katana") && e instanceof Player && s.ninjaMode;
-                out.add(iai ? e.getMainArm() == HumanoidArm.LEFT ? "wear/katana_iai_l" : "wear/katana_iai" : "wear/" + id + "_saya");
+                var sugata = OBIRU.get(id);
+                if (sugata != null) {
+                    if (!(e instanceof dev.kiso.ninkai.entity.yasha.Yasha)) out.add("wear/" + id + "_saya", m -> sugata.accept(e, m));
+                } else out.add(iai ? e.getMainArm() == HumanoidArm.LEFT ? "wear/katana_iai_l" : "wear/katana_iai" : "wear/" + id + "_saya");
                 back |= held.place == Buki.Place.BACK;
                 hip = held.place == Buki.Place.HIP;
             }

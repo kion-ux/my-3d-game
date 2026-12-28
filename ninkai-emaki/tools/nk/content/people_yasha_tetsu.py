@@ -205,7 +205,7 @@ def g_oi(k):
     WD = lambda s, ax='y', t=.44: wood('c.wood', axis=ax, tone=t, seed=s)
     # 肩の負い縄
     for s in (1, -1):
-        c.tube([(s * 3.9, 15.8, 5.0), (s * 5.2, 16.6, .4), (s * 4.4, 19.0, -5.6), (s * 3.6, 23.4, -5.7), (s * 3.4, 26.6, -1.4), (s * 3.6, 26.4, 3.0), (s * 3.9, 24.4, 6.0)], [.85, .85], rope('c.straw', pitch=1.3, tone=.50), segs=6, n=17, smooth=False, name='oinawa')
+        e.tube([(s * 3.9, 15.8, 5.0), (s * 5.2, 16.6, .4), (s * 4.4, 19.0, -5.6), (s * 3.6, 23.4, -5.7), (s * 3.4, 26.6, -1.4), (s * 3.6, 26.4, 3.0), (s * 3.9, 24.4, 6.0)], [.85, .85], rope('c.straw', pitch=1.3, tone=.50), segs=6, n=17, smooth=False, name='oinawa')
     # 枠
     for s in (1, -1):
         e.taper((s * 5.0 - .85, 5.0, 6.0), (s * 5.0 + .85, 39.0, 7.7), WD(1 + s), top=(.86, .86), rot=(0, 0, -s * 5), pivot=(s * 5, 18, 6.8), name='hashira')

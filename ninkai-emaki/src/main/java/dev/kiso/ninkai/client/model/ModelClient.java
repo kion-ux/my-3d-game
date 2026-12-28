@@ -32,6 +32,7 @@ public final class ModelClient {
     public static void init(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, ModelConfig.SPEC, "ninkai/model-client.toml");
         BoneSources.register(e -> NkEntityRenderer.of(e) != null, NkEntityRenderer.SOURCE);
+        NkAnchor.register();
 
         modBus.addListener(RegisterClientReloadListenersEvent.class, e -> {
             e.registerReloadListener(NkModelLibrary.INSTANCE);

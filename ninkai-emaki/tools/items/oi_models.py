@@ -1,4 +1,4 @@
-"""笈の鉄心の七つ道具。どれも「柄(root)」と「先(saki)」に分かれ、折れると先の骨を隠して、折れ口(ore)を出す。罅は hibi1〜3。
+"""笈の鉄心の七つ道具。どれも「柄(te)」と「先(saki)」に分かれ、折れると先の骨を隠して、折れ口(ore)を出す。罅は hibi1〜3。
 首に巻いた布の色が、形見の持ち主の色（七つの色は IRO）。
 python3 tools/items/oi_models.py [名前…] [--view 絵.png]"""
 import math
@@ -392,7 +392,8 @@ TOOLS = {'naginata': (naginata_o, -13.0, .9, 1.08, 38), 'masakari': (masakari_o,
 def dougu(name):
     fn, z, r, ry, tip = TOOLS[name]
     m = Model('item/dougu_' + name, 3, seed=100 + list(TOOLS).index(name), max_size=1024)
-    b = m.bone('root')
+    m.bone('root')
+    b = m.bone('te', 'root')                                                              # 手元。隠せば、折れて飛んだ先だけが残る
     s = m.bone('saki', 'root')
     fn(m, b, s)
     rnd = np.random.RandomState(3 + len(name))
@@ -400,7 +401,7 @@ def dougu(name):
         p = yumi_line(.34)
         c = lambda u, a: tuple(yumi_line(u) + V(1.0 * _C(a), .8 * _S(a), 0))
         hibi(m, b, [[c(.22, .3), c(.28, .9), c(.34, .4), c(.40, 1.1)]], [[c(.20, 2.6), c(.27, 2.0), c(.33, 2.8), c(.41, 2.2)], [c(.02, 4), c(.08, 4.4), c(.14, 3.9)]], [[c(.30, -.4), c(.36, .1), c(.47, -.5)], [c(-.2, 1), c(-.28, 1.6), c(-.36, .8)]])
-        h = m.bone('ore', 'root', tuple(p))
+        h = m.bone('ore', b.name, tuple(p))
         for i in range(6):
             a = i * 1.05
             h.tube([tuple(p + V(.6 * _C(a), .4 * _S(a), .6)), tuple(p + V(.5 * _C(a), .4 * _S(a) + .3, -1.6 - rnd.rand() * 2.4))], [.36, .03], kashinoki((0x4A3014, 0xA8824A, 0xF0D8A0)), segs=4, n=2, density=5, smooth=False, name='sasa')

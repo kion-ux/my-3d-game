@@ -350,7 +350,7 @@ public final class TamaButai extends Butai {
             matsuri.tomosu(0, 190);
         });
         c.after(Math.max(1, 66 - late), () -> {
-            if (mine()) Kyoku.once("yasha.tama.kyoku.wakare", 0.7F);
+            if (mine()) Kyoku.once("yasha.tama.kyoku.wakare", 0.42F);
         });
         c.after(Math.max(1, Sora.SENKOU_OWARI + 10 - late), matsuri::tatamu);
         c.after(Math.max(1, Sora.SENKOU_OWARI + 22 - late), () -> {

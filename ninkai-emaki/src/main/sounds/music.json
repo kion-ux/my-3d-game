@@ -198,5 +198,41 @@
         "stream": true
       }
     ]
+  },
+  "yasha.tama.kyoku.ichi": {
+    "subtitle": "subtitles.ninkai.yasha.tama.kyoku.ichi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/tama/kyoku/ichi",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.tama.kyoku.ni": {
+    "subtitle": "subtitles.ninkai.yasha.tama.kyoku.ni",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/tama/kyoku/ni",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.tama.kyoku.san": {
+    "subtitle": "subtitles.ninkai.yasha.tama.kyoku.san",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/tama/kyoku/san",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.tama.kyoku.wakare": {
+    "subtitle": "subtitles.ninkai.yasha.tama.kyoku.wakare",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/tama/kyoku/wakare",
+        "stream": true
+      }
+    ]
   }
 }

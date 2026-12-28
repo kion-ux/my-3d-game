@@ -3,6 +3,7 @@ package dev.kiso.ninkai.client.yasha;
 import dev.kiso.ninkai.client.entity.NpcRenderer;
 import dev.kiso.ninkai.client.model.NkLocomotion;
 import dev.kiso.ninkai.client.model.NkModelInstance;
+import dev.kiso.ninkai.entity.yasha.Migaru;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -45,6 +46,11 @@ final class YashaRenderer extends NpcRenderer<Yasha> {
         super.animate(y, m, partial);
         Kao f = YashaClient.face(y);
         if (f != null) f.animate(y, m, partial);
+        // 瞬歩: 消えて、別の所に現れる
+        if (y.move() == Migaru.SHUNPO) {
+            float t = y.moveAge() + partial, d = t < Migaru.KIE ? t / Migaru.KIE : 1 - (t - Migaru.KIE - 1.5F) / 4.5F;
+            m.dissolve = Math.max(m.dissolve, Math.min(1, Math.max(0, d)));
+        }
     }
 
     @Override

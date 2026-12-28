@@ -40,8 +40,18 @@ public final class Daiji {
         show(v.name, v.yomi == null ? "" : v.yomi, Sakuga.Iro.of(j), j.rank());
     }
 
+    /** 題字の大きさ。S級と名乗りは 1 */
+    private static float big = 1;
+
+    /** 大きさを変えた題字（A級の技の名乗りなど）。続けて出す {@link #show} の大きさは 1 に戻る */
+    public static void show(String name, String reading, Sakuga.Iro color, @Nullable dev.kiso.ninkai.jutsu.JutsuRank seal, float size) {
+        show(name, reading, color, seal);
+        big = size;
+    }
+
     /** 術でない物（化身など）の名乗り。rank は無ければ null */
     public static void show(String name, String reading, Sakuga.Iro color, @Nullable dev.kiso.ninkai.jutsu.JutsuRank seal) {
+        big = 1;
         if (!HudConfig.CALLOUT.get() || MoveClientConfig.CUTS.get() == CutMode.OFF) return;
         iro = color;
         rank = seal;
@@ -93,7 +103,7 @@ public final class Daiji {
         Ink ink = Hud.on(g);
         boolean calm = HudConfig.calm();
         Sakuga.Iro s = iro;
-        float out = Motion.span(age, end, end + OUT), size = Math.min(Hud.h * 0.25F, Hud.w * 0.84F / units), cx = Hud.w / 2F, cy = Hud.h * 0.765F;
+        float out = Motion.span(age, end, end + OUT), size = Math.min(Hud.h * 0.25F, Hud.w * 0.84F / units) * big, cx = Hud.w / 2F, cy = Hud.h * 0.765F;
         int main = Kit.rgb(s.main()), dark = Kit.mix(Kit.SUMI, Kit.rgb(s.dark()), 0.5F);
         float w = units * size, left = -w / 2F, in = Motion.outCubic(age / Math.max(0.1F, done));
         // 後ろに、題字を追いかけて走る太い墨と、系統の色の細い一筆

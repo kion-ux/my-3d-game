@@ -68,9 +68,9 @@ def _save(name, r, unlock):
     MADE.append(name)
 
 
-def shaped(out, n, rows, unlock, name=None, cat='misc', **key):
+def shaped(out, n, rows, unlock, name=None, cat='misc', components=None, **key):
     _save(name or out, {'type': 'minecraft:crafting_shaped', 'category': cat, 'pattern': rows, 'key': {k: _ing(v) for k, v in key.items()},
-                        'result': {'id': rid(out), 'count': n}}, unlock)
+                        'result': {'id': rid(out), 'count': n, **({'components': components} if components else {})}}, unlock)
 
 
 def shapeless(out, n, items, unlock, name=None, cat='misc', components=None):

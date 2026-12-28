@@ -78,7 +78,9 @@ public final class Yasha extends PathfinderMob implements Dressed, Boss.Marker, 
     private static final EntityDataAccessor<NpcLook> LOOK = SynchedEntityData.defineId(Yasha.class, NpcLook.SERIALIZER);
 
     /** 一撃で減らせる体力の割合 */
-    static final float CAP = 0.08F;
+    static final float CAP = 0.04F;
+    /** 体力の器（1024）に入り切らない分。傷がこれで割られる */
+    float tough = 1;
 
     @Nullable private Kurai kurai;
     @Nullable private Shibai shibai;
@@ -292,7 +294,9 @@ public final class Yasha extends PathfinderMob implements Dressed, Boss.Marker, 
         // 場に加わっていない者の刃も、獣も、火も水も、相手にしない
         if (!(Allies.root(source.getEntity() == null ? this : source.getEntity()) instanceof ServerPlayer by) || !kurai.struckBy(by)) return false;
         float cap = getMaxHealth() * CAP;
-        amount = Math.min(cap, shibai.hurt(source, amount));
+        amount = shibai.migaru.answer(source, by, amount);
+        if (amount <= 0) return false;
+        amount = Math.min(cap, shibai.hurt(source, amount) / tough);
         if (amount <= 0) return false;
         float before = getHealth();
         boolean ok = super.hurt(source, amount);

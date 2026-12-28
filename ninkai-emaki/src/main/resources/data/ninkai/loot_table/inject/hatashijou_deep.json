@@ -7,13 +7,34 @@
     {
      "type": "minecraft:item",
      "name": "ninkai:hatashijou",
-     "weight": 1
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "ninkai:hoshi": "donrou"
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:hatashijou",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "ninkai:hoshi": "komon"
+       }
+      }
+     ]
     }
    ],
    "conditions": [
     {
      "condition": "minecraft:random_chance",
-     "chance": 0.1
+     "chance": 0.12
     }
    ]
   }

@@ -45,12 +45,12 @@ public final class Shinotsuki extends Yakusha {
 
     @Override
     public float health() {
-        return 240;
+        return 640;
     }
 
     @Override
     public float attack() {
-        return 7;
+        return 9;
     }
 
     @Override

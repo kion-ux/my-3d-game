@@ -95,7 +95,7 @@ final class ShinobiRenderer extends NpcRenderer<Shinobi> {
         Casting c = casts.computeIfAbsent(e, k -> new Casting());
         CastState.Phase ph = st == null || !e.isAlive() || Kimete.inside(e) ? CastState.Phase.NONE : st.phase;
         int i = ph == CastState.Phase.SIGNS ? st.signIndex() : -1;
-        if (i >= 0 && i < st.signs.size()) m.animator.humanoid().sign(st.signs.get(i), st.ticksPerSign);
+        if (i >= 0 && i < st.signs.size()) m.animator.sign(st.signs.get(i), st.ticksPerSign);
         else m.animator.sign(null);
         if (ph == c.phase && (st == null || st.serial == c.serial)) return;
         if (ph != CastState.Phase.NONE && ph != CastState.Phase.SIGNS && st.jutsu != null) {

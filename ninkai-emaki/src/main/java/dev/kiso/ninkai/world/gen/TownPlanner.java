@@ -92,6 +92,7 @@ public final class TownPlanner {
                 best = d;
             }
         }
+        before = dryEnd(cx, cz, best, before);
         int len = before + after + 1;
         main = new Street("main", best, cx - best.getStepX() * before, cz - best.getStepZ() * before, len, cfg.width());
         s0 = before;
@@ -132,6 +133,27 @@ public final class TownPlanner {
             }
             p.points.put("plaza", new BlockPos(main.wx(s0, main.c[s0]), base + 1, main.wz(s0, main.c[s0])));
         });
+    }
+
+    /** 通りの外の端が川や池の中で終わらないよう、いちばん近い乾いた所まで伸び縮みさせる。見つからなければそのまま */
+    private int dryEnd(int cx, int cz, Direction d, int before) {
+        Direction right = d.getClockWise();
+        for (int i = 0; i < 60; i++) {
+            int b = before + (i % 2 == 0 ? i / 2 : -(i + 1) / 2);
+            if (b > R - 5 || b < 72) {
+                continue;
+            }
+            boolean dry = true;
+            for (int s = b - 4; s <= b + 6 && dry; s += 2) {
+                for (int t = -4; t <= 4 && dry; t += 4) {
+                    dry = p.hf.water(cx - d.getStepX() * s + right.getStepX() * t, cz - d.getStepZ() * s + right.getStepZ() * t) == HeightField.DRY;
+                }
+            }
+            if (dry) {
+                return b;
+            }
+        }
+        return before;
     }
 
     /** 中心線の横ずれを動的計画法で決める。尾根や谷を避け、等高線になじむ向きへゆるく曲がる */
@@ -316,11 +338,15 @@ public final class TownPlanner {
                 }
                 int y = main.level[s];
                 int x = main.wx(s, main.c[s]), z = main.wz(s, main.c[s]);
-                for (int k = 0; k < Math.min(main.len(), s + b.lot().depth() / 2 + 3); k++) {
+                int porch = Math.max(0, s - b.lot().depth() / 2 - 4);
+                for (int k = porch; k < Math.min(main.len(), s + b.lot().depth() / 2 + 3); k++) {
                     if (main.level[k] != y && !main.bridge[k]) {
                         relevel(main, k, y);
                     }
                 }
+                approach(porch, y);
+                climb(Math.min(main.len(), s + b.lot().depth() / 2 + 3));
+                rebridge();
                 Placement q = Placement.centered(rl, b, main.dir.getOpposite(), false, x, z, y, p.swap(l.swap()), "gate");
                 gate(q);
                 p.points.put("gate", new BlockPos(main.wx(0, main.c[0]), main.level[0] + 1, main.wz(0, main.c[0])));
@@ -332,7 +358,16 @@ public final class TownPlanner {
             if (l.zone().contains("terminus")) {
                 List<ResourceLocation> opts = new ArrayList<>(l.buildings());
                 java.util.Collections.shuffle(opts, new java.util.Random(p.rand.nextLong()));
-                if (opts.stream().anyMatch(o -> terminus(l, o))) {
+                // 里に館は欠かせない。険しい土地では、石垣を高くしてでも建てる
+                boolean built = false;
+                for (int more = 6; more <= 18 && !built; more += 6) {
+                    for (ResourceLocation o : opts) {
+                        if (built = terminus(l, o, more)) {
+                            break;
+                        }
+                    }
+                }
+                if (built) {
                     break;
                 }
             }
@@ -377,6 +412,77 @@ public final class TownPlanner {
         }
     }
 
+    /** 門前の平らな所から外へ、自然の地面に降りる（登る）まで石段を付ける。道の端が崖で切れず、外から歩いて入れる */
+    private void approach(int porch, int y) {
+        if (porch < 2) {
+            return;
+        }
+        double[] raw = along(main);
+        double[] out = new double[porch];
+        for (int i = 0; i < porch; i++) {
+            out[i] = raw[porch - 1 - i];
+        }
+        int[] l = Street.profile(out, y, 3);
+        int end = (int) Math.round(raw[0]);
+        for (int k = porch - 1; k >= 0; k--) {
+            int v = Math.clamp(l[porch - 1 - k], end - k, end + k);
+            v = Math.clamp(v, main.level[k + 1] - 1, main.level[k + 1] + 1);
+            if (!main.bridge[k]) {
+                relevel(main, k, v);
+            }
+        }
+        for (int k = 0; k <= porch; k++) {
+            int up = main.level[k + 1] - main.level[k], down = k > 0 ? main.level[k - 1] - main.level[k] : 0;
+            if (!main.bridge[k]) {
+                step(main, k, up == 1 ? SiteGrid.dir(main.dir) : down == 1 ? SiteGrid.dir(main.dir.getOpposite()) : 0);
+            }
+        }
+    }
+
+    /** 門の内側: 通りの段へ、一歩ずつ登れる石段でつなぐ */
+    private void climb(int from) {
+        int k = from;
+        while (k < main.len() && k < s0 && Math.abs(main.level[k] - main.level[k - 1]) > 1) {
+            relevel(main, k, Math.clamp(main.level[k], main.level[k - 1] - 1, main.level[k - 1] + 1));
+            k++;
+        }
+        for (int i = from - 1; i < k && i + 1 < main.len(); i++) {
+            int up = main.level[i + 1] - main.level[i], down = main.level[i - 1] - main.level[i];
+            if (!main.bridge[i]) {
+                step(main, i, up == 1 ? SiteGrid.dir(main.dir) : down == 1 ? SiteGrid.dir(main.dir.getOpposite()) : 0);
+            }
+        }
+    }
+
+    /** 段を直した後の岸の高さに、大通りの橋を合わせ直す */
+    private void rebridge() {
+        for (int a = 0; a < main.len(); a++) {
+            if (!main.bridge[a]) {
+                continue;
+            }
+            int e = a;
+            while (e < main.len() && main.bridge[e]) {
+                e++;
+            }
+            int from = a > 0 ? main.level[a - 1] : main.level[0], to = e < main.len() ? main.level[e] : main.level[main.len() - 1];
+            int bx = main.wx(a, main.c[a]), bz = main.wz(a, main.c[a]);
+            p.bridges.replaceAll(o -> o.x() == bx && o.z() == bz && o.dir() == main.dir ? new SitePlan.Bridge(o.x(), o.z(), o.dir(), o.len(), o.lo(), o.hi(), from, to) : o);
+            for (int k = a; k < e; k++) {
+                relevel(main, k, from + Math.round((to - from) * (k - a + 1F) / (e - a + 1)));
+            }
+            a = e;
+        }
+    }
+
+    private void step(Street st, int s, byte dec) {
+        for (int t = st.c[s] + st.lo[s]; t <= st.c[s] + st.hi[s]; t++) {
+            int x = st.wx(s, t), z = st.wz(s, t);
+            if (g.in(x, z)) {
+                g.dec[g.at(x, z)] = dec;
+            }
+        }
+    }
+
     private void relevel(Street st, int s, int y) {
         st.level[s] = y;
         for (int t = st.c[s] + st.lo[s]; t <= st.c[s] + st.hi[s]; t++) {
@@ -389,7 +495,7 @@ public final class TownPlanner {
         }
     }
 
-    private boolean terminus(Settlement.Lot l, ResourceLocation rl) {
+    private boolean terminus(Settlement.Lot l, ResourceLocation rl, int more) {
         Building b = p.building(rl);
         boolean turn = main.dir.getAxis() == Direction.Axis.X;
         for (int back = 0; back < 30 && main.len() - 1 - back > s0 + 12; back += 2) {
@@ -402,7 +508,7 @@ public final class TownPlanner {
             }
             int[] v = g.survey(lot);
             int y = Math.clamp(v[2], main.level[e], main.level[e] + 3);
-            if (b.foundation() == Building.Foundation.PAD && (v[1] - y > def.terrain().maxCut() + 6 || y - v[0] > def.terrain().maxFill() + 6 || v[3] > 25)) {
+            if (b.foundation() == Building.Foundation.PAD && (v[1] - y > def.terrain().maxCut() + more || y - v[0] > def.terrain().maxFill() + more || v[3] > 19 + more)) {
                 continue;
             }
             // 通りの余りを消し、館の前へ段で登る

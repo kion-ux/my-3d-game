@@ -310,6 +310,19 @@ final class SiteDressing {
         return outside && lo <= mid + 9 && hi >= mid - 9;
     }
 
+    /** 門の下と、門の外の道か。門の下には何も、外の道には並べる灯りのほか何も置かない（大門の前が樽で狭くならないように） */
+    private boolean gateway(Rect r, boolean lights) {
+        if (p.gateLine == SitePlan.NO_GATE) {
+            return false;
+        }
+        for (Placement q : p.placed) {
+            if (q.zone().equals("gate") && q.lot().grow(lights ? 1 : 4).intersects(r)) {
+                return true;
+            }
+        }
+        return !lights && approach(r);
+    }
+
     // ------------------------------------------------------------------ 小物と木
 
     private void doorways() {
@@ -354,7 +367,7 @@ final class SiteDressing {
         int bx = front.getStepX() > 0 ? x - r.x0() : front.getStepX() < 0 ? x - r.x1() : 0;
         int bz = front.getStepZ() > 0 ? z - r.z0() : front.getStepZ() < 0 ? z - r.z1() : 0;
         q = new Placement(rl, b, q.rot(), q.mirror(), q.ox() + bx, q.oy(), q.oz() + bz, q.swap(), q.zone());
-        if (!flatRoad(q.lot())) {
+        if (!flatRoad(q.lot()) || gateway(q.lot(), s.every() > 0)) {
             return false;
         }
         place(q, true);

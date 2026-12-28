@@ -40,6 +40,8 @@ public final class Ame {
     private static final int[] TOP = new int[GRID * GRID];
     private static final long[] TOP_AT = new long[GRID * GRID];
     private static final List<float[]> SPLASH = new ArrayList<>();
+    /** 途切れた高さ・経過・長さ */
+    private static final List<double[]> GAPS = new ArrayList<>();
     private static final List<Suji> LINES = new ArrayList<>();
     /** 濃さ・速さと、その目標。fall=これまでに落ちた距離 */
     private static float amount, amountO, amountTo, rate = 1, rateO = 1, rateTo = 1, ease = 0.2F;
@@ -122,7 +124,13 @@ public final class Ame {
         LINES.add(new Suji(ito, life, drops, RandomSource.create(ito.hashCode())));
     }
 
+    /** 高さ y の所だけ、雨が斬られて途切れる。life tick で閉じる */
+    public static void gap(double y, int life) {
+        GAPS.add(new double[] {y, 0, life});
+    }
+
     static void clear() {
+        GAPS.clear();
         amount = amountO = amountTo = 0;
         rate = rateO = rateTo = 1;
         SPLASH.clear();
@@ -141,6 +149,7 @@ public final class Ame {
         rate = Math.abs(rateTo - rate) <= ease ? rateTo : rate + Math.signum(rateTo - rate) * ease;
         fall += rate * SPEED;
         flash *= 0.72F;
+        GAPS.removeIf(g -> ++g[1] > g[2] + 6);
         LINES.removeIf(s -> ++s.age > s.life + 24);
         if (amount <= 0.001F) {
             SPLASH.clear();
@@ -214,11 +223,19 @@ public final class Ame {
             if (d < 0.45 || !near && d < W0 / 2 - 1.5) continue;
             double over = y - top(mc.level, Mth.floor(x + c.x), Mth.floor(z + c.z));
             if (over < 0) continue;
+            float glint = 0;
+            boolean hole = false;
+            for (double[] q : GAPS) {
+                double t = q[1] + pt, wide = 0.42 * Mth.clamp((t - 0.1 * d) / 3, 0, 1) * Mth.clamp((q[2] + 6 - t) / 5, 0, 1), off = Math.abs(y - q[0]);
+                hole |= off < wide;
+                if (off < wide + 0.16) glint = 0.6F;
+            }
+            if (hole) continue;
             // 昇る雨は、水から離れるまでは丸い粒。高くなるほど筋に伸びる
             float round = rising ? Math.max(still, Mth.clamp(1.15F - (float) over / (1.2F + 1.6F * HS[i]), 0, 1)) : still;
             float edge = (float) Mth.clamp((w / 2 - Math.max(Math.abs(x), Math.abs(z))) / (w * 0.15), 0, 1) * (float) Mth.clamp((d - 0.45) / 0.8, 0, 1);
             float a = edge * Mth.lerp(round, near ? 0.46F : 0.36F, 1F);
-            int g = shade(Mth.lerp(round, 0.72F, 1.02F) + 0.5F * lit + 0.12F * HS[i]);
+            int g = shade(Mth.lerp(round, 0.72F, 1.02F) + 0.5F * lit + glint + 0.12F * HS[i]);
             float size = (0.020F + 0.018F * HS[i] * HS[i]) * (near ? 1 : 1.5F) * (1 + 0.55F * round);
             drop(b, x, yy, z, rx, rz, up, size, speed * (near ? 0.85F : 1.3F), round, lean, a, g, rising);
         }

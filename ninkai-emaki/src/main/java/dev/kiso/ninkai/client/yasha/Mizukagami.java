@@ -64,6 +64,21 @@ public final class Mizukagami {
     private static float wavePower;
     private static boolean drawing;
 
+    /** 水の上に立つ物。水面の内と外で、二度描かれる */
+    public interface Tatsu {
+        void draw(Vec3 cam, float pt, boolean flipped);
+    }
+
+    private static final List<Tatsu> STAND = new ArrayList<>();
+
+    public static void stand(Tatsu t) {
+        if (!STAND.contains(t)) STAND.add(t);
+    }
+
+    public static void unstand(Tatsu t) {
+        STAND.remove(t);
+    }
+
     private Mizukagami() {}
 
     static void init(IEventBus modBus) {
@@ -78,6 +93,7 @@ public final class Mizukagami {
                 Vec3 c = e.getCamera().getPosition();
                 float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
                 grass(c, pt, false);
+                for (Tatsu t : List.copyOf(STAND)) t.draw(c, pt, false);
             }
         });
     }
@@ -116,6 +132,11 @@ public final class Mizukagami {
         to = 0;
     }
 
+    /** 映った姿を描いている間か */
+    public static boolean mirroring() {
+        return drawing;
+    }
+
     /** 水面を走る輪 */
     public static void ripple(Vec3 at, float power) {
         wave = at;
@@ -129,6 +150,7 @@ public final class Mizukagami {
         System.arraycopy(YORU, 0, SKY_TO, 0, 7);
         live = liveO = to = tone = toneO = toneTo = calm = calmO = calmTo = 0;
         GRASS.clear();
+        STAND.clear();
     }
 
     static void tick() {
@@ -260,6 +282,7 @@ public final class Mizukagami {
         drawing = true;
         try {
             grass(c, pt, true);
+            for (Tatsu t : List.copyOf(STAND)) t.draw(c, pt, true);
             Hokuto.mirror(pt);
             for (Entity x : mc.level.entitiesForRendering()) {
                 boolean who = x instanceof Yasha y && y.scene() != Yasha.Scene.BURN || x instanceof AbstractClientPlayer p && !p.isSpectator() && !(x == mc.player && mc.options.getCameraType().isFirstPerson() && !e.getCamera().isDetached());

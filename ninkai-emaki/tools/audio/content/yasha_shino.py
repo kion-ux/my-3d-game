@@ -187,3 +187,79 @@ def _breath():
     tone = (np.sin(ph) + .34 * np.sin(2 * ph) + .16 * np.sin(3 * ph) + .06 * np.sin(4 * ph)) * a
     air = bp(noise(s, 7270, .3), 600, 3800) * a * (.16 + .5 * np.exp(-x / .05) + .10 * wobble(s, 9, 1, 7271))
     return tone * .7 + air
+
+
+# ---- A級・S級の技
+
+@sound('yasha.shino.hashiri', ja='水が壁になって走る', en='A wall of water races forth', vol=1, dist=48, var=2)
+def _(k):
+    s = 1.6
+    rip = tvf(noise(s, 7400 + k, .3), lo=glide(s, 240, 900, .3), hi=glide(s, 2600, 7600, .25)) * env(s, (0, 0), (.02, 1.3), (.25, .8), (1.0, .3), (s, 0))
+    body = bp(noise(s, 7402 + k, .8), 90, 480) * env(s, (0, 0), (.03, 1.1), (.4, .5), (1.2, 0), (s, 0))
+    return reverb(rip + body + mix(s, (scrape(.4, 7404 + k, 900, 2400) * env(.4, (0, 0), (.04, 1), (.4, 0)), 0, .5), (water(1.2, 7406 + k, 1000, 420, 12, .9), .06, .8)), .9, .18)
+
+
+@sound('yasha.shino.tsubame', ja='雨の燕が翻る', en='A swallow of rain wheels', vol=.9, dist=48, var=3)
+def _(k):
+    # 羽ばたき二つ、ひと声、風切り
+    s = 1.0
+    r = np.random.default_rng(7410 + k)
+    flap = bp(noise(.09, 7412 + k, .4), 500, 3200) * env(.09, (0, 0), (.015, 1), (.09, 0))
+    f0 = (2793, 3136, 2637)[k]
+    x = T(.16)
+    cry = np.sin(2 * np.pi * np.cumsum(np.interp(x, [0, .05, .16], [f0 * .82, f0 * 1.12, f0 * .7])) / SR) * env(.16, (0, 0), (.02, 1), (.09, .5), (.16, 0)) * .30
+    wind = whoosh(.7, 7416 + k, 700, 5200, .24, .6, .5, 2.2, 2.0)
+    return reverb(mix(s, (flap, 0, .9), (flap, .11, .7), (cry, .05, 1), (cry[::-1], .19, .55), (wind, .16, 1.1), (water(.6, 7419 + k * 3, 1500, 800, 4, .3), .2, .5)), .9, .22, lo=200)
+
+
+@sound('yasha.shino.oto', ja='遅れて、斬った音がする', en='The sound of the cut arrives, late', vol=1, dist=64, var=2)
+def _(k):
+    # 無音の後に、斬撃の音だけが届く。頭は息を呑む間、すぐに鋼
+    s = 1.8
+    edge = whoosh(.36, 7430 + k, 900, 7600, .07, .4, .5, 3.0, 2.6)
+    steel = metal(s, 1318 * (1 - .10 * k), 7432 + k, .34, 1.0) * .8 + modes(s, [1318, 1975, 2637, 3951], [.9, .6, .4, .2], [.8, .5, .3, .15], 7434 + k) * .4
+    crack = smack(s, 7436 + k, 1100, 6200, .006) * 1.5
+    return reverb(crack + steel + mix(s, (edge, 0, 1.6), (thump(.6, 150, 54, .03, .16, 2), 0, 1.1), (water(1.0, 7438 + k, 1300, 600, 9, .5), .05, .6)), 1.6, .28)
+
+
+@sound('yasha.shino.gin', ja='銀の竹が、ざわめき立つ', en='A silver thicket rises and shivers', vol=1, dist=64, var=2)
+def _(k):
+    # 雨の一筋ずつが鋼に変わる: 細い金物が何十も、低い所から昇って鳴る
+    s = 3.0
+    r = np.random.default_rng(7450 + k)
+    notes = [587.3, 698.5, 880, 1046.5, 1174.7, 1396.9, 1760, 2093, 2349.3]
+    m = [(modes(1.1, [f, f * 2.76, f * 5.4], [.5, .22, .10], [1, .45, .2], 7452 + i + 60 * k), float(.05 + 1.35 * (i / 46) ** 1.3 + r.uniform(0, .05)), float(r.uniform(.10, .30))) for i, f in enumerate(notes[min(8, int(i / 46 * 6 + r.integers(0, 4)))] * r.uniform(.99, 1.01) for i in range(46))]
+    rise = scrape(1.7, 7456 + k, 420, 2300, .6) * env(1.7, (0, 0), (1.2, .7), (1.6, .2), (1.7, 0))
+    low = bp(noise(s, 7458 + k, .8), 80, 380) * env(s, (0, 0), (1.0, .8), (1.5, .5), (2.4, 0), (s, 0))
+    return reverb(mix(s, *m, (rise, 0, .6)) + low * .8, 2.0, .34, lo=70)
+
+
+@sound('yasha.shino.gin_furu', ja='刃の竹が、一斉に降る', en='The thicket of blades falls as one', vol=1, dist=64, var=2)
+def _(k):
+    # 風を裂いて落ち、水に立ち、ほどけて水に戻る
+    s = 2.6
+    fall = tvf(noise(.40, 7470 + k, .2), lo=glide(.40, 3200, 700, .2), hi=glide(.40, 9000, 4200, .2)) * env(.40, (0, 0), (.22, 1.2), (.34, .8), (.40, 0))
+    r = np.random.default_rng(7472 + k)
+    hits = [(smack(.5, 7474 + i, 1400, 7000, .004) + metal(.5, float(r.uniform(900, 2400)), 7480 + i, .10, 1.0) * .8, float(.20 + .26 * r.random() ** 1.6), float(r.uniform(.25, .7))) for i in range(22)]
+    melt = rain(1.8, 7476 + k, 1.4) * env(1.8, (0, 0), (.10, 1.2), (.5, .5), (1.8, 0))
+    return reverb(mix(s, (fall, 0, 1.1), *hits, (thump(.8, 118, 46, .04, .26, 2), .24, 1.4), (melt, .34, 1.0)), 1.5, .26)
+
+
+@sound('yasha.shino.kumokiri', ja='雲が、裂ける', en='The clouds are cut in two', vol=1, dist=64)
+def _(k):
+    # 刃音は小さく、遠い。間を置いて、空が低く裂ける
+    s = 4.6
+    far = whoosh(.5, 7490, 700, 5200, .12, .5, .5, 2.4, 2.2)
+    tear = tvf(noise(3.6, 7492, .7), lo=glide(3.6, 70, 40, 1.4), hi=glide(3.6, 2400, 260, 1.0)) * env(3.6, (0, 0), (.05, 1.2), (.7, .8), (2.2, .35), (3.6, 0)) * (.8 + .3 * wobble(3.6, 7, .9, 7493))
+    sky = sum(sine(np.full(n(s), f)) * a for f, a in ((293.7, .16), (440, .13), (659.3, .10), (880, .06))) * env(s, (0, 0), (1.2, 0), (2.2, 1), (3.6, .6), (s, 0)) * (.85 + .15 * wobble(s, 4, .8, 7495))
+    return reverb(mix(s, (far, 0, .9), (tear, .42, 1.3), (thump(1.4, 74, 30, .05, .5, 2), .42, 1.6), (odaiko(0), .43, .8)) + sky * .8, 2.6, .36, lo=34)
+
+
+@sound('yasha.shino.kumoochi', ja='斬られた雲が、落ちてくる', en='The severed cloud comes down', vol=1, dist=64)
+def _(k):
+    # 前半は重くなっていく風、1.9秒で着く。水が一度に跳ね、霧の息だけが残る
+    s = 5.0
+    down = tvf(noise(1.95, 7500, .8), lo=glide(1.95, 160, 40, 1.0), hi=glide(1.95, 1500, 420, 1.0)) * env(1.95, (0, 0), (1.5, 1.0), (1.88, 1.3), (1.95, 0)) * (.8 + .3 * wobble(1.95, 5, .9, 7501))
+    slam = rain(2.6, 7502, 1.6) * env(2.6, (0, 0), (.03, 1.6), (.4, .6), (2.6, 0))
+    mist = bp(noise(3.0, 7504, .6), 260, 1500) * env(3.0, (0, 0), (.2, .7), (1.4, .4), (3.0, 0))
+    return reverb(mix(s, (down, 0, 1.2), (thump(1.6, 82, 28, .05, .55, 2), 1.9, 1.9), (slam, 1.9, 1.1), (mist, 1.95, .5)), 2.0, .3, lo=30)

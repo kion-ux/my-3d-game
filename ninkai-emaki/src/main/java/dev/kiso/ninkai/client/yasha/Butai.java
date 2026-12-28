@@ -89,7 +89,7 @@ public abstract class Butai {
         tick();
     }
 
-    protected final boolean alive() {
+    public final boolean alive() {
         return !who.isRemoved();
     }
 
@@ -98,15 +98,25 @@ public abstract class Butai {
         closed = true;
     }
 
+    /** 今の芸 */
+    public final int now() {
+        return move;
+    }
+
+    /** 芸が始まって t tick を過ぎたか */
+    public final boolean moved(int t) {
+        return who.moveAge() >= t;
+    }
+
     // ---- 道具
 
     /** 自分がこの場の相手か、そのすぐそばにいるか。画面の演出を出してよい */
-    protected boolean mine() {
+    public boolean mine() {
         LocalPlayer p = Minecraft.getInstance().player;
         return p != null && !p.isSpectator() && p.position().distanceToSqr(who.home()) < 40 * 40;
     }
 
-    protected FxContext fx(Vec3 at, Vec3 dir) {
+    public FxContext fx(Vec3 at, Vec3 dir) {
         Entity foe = who.foe();
         return new FxContext(new FxPayload(NkId.of("yasha"), at, dir, at, 1, -1, who.getId(), foe == null ? -1 : foe.getId(), who.getRandom().nextInt(), new float[0]));
     }
@@ -115,21 +125,21 @@ public abstract class Butai {
         return Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
     }
 
-    protected Vec3 feet() {
+    public Vec3 feet() {
         return who.getPosition(partial());
     }
 
-    protected Vec3 forward() {
+    public Vec3 forward() {
         return Vec3.directionFromRotation(0, Mth.rotLerp(partial(), who.yBodyRotO, who.yBodyRot));
     }
 
     /** 夜叉から見た場所。right=夜叉の右 up=足元から fwd=前 */
-    protected Vec3 at(double right, double up, double fwd) {
+    public Vec3 at(double right, double up, double fwd) {
         Vec3 f = forward();
         return feet().add(f.scale(fwd)).add(-f.z * right, up, f.x * right);
     }
 
-    protected void sound(String id, float volume, float pitch) {
+    public void sound(String id, float volume, float pitch) {
         NkSounds.play(who.level(), who.position().add(0, 1.2, 0), id, volume, pitch);
     }
 

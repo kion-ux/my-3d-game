@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -304,6 +305,17 @@ public final class ShinoShibai extends Shibai {
         if (--yanagi > 0) return;
         after(50);
         waza.begin(d < 5 ? ShinoWaza.SODESURI : ShinoWaza.OTOSHI, foe);
+    }
+
+    /** 今、立っていれば当たらない所。無ければ null */
+    @Nullable
+    public Vec3 shelter(Vec3 from) {
+        return waza.shelter(from);
+    }
+
+    /** 音置きの、いま寄ってくる筋。1=高い 0=低い -1=無い */
+    public int suji() {
+        return waza.suji();
     }
 
     // ---- ShinoWaza が使うもの

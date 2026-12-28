@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.yasha.shino;
 
 import dev.kiso.ninkai.client.camera.CutList;
+import dev.kiso.ninkai.client.fx.Curve;
 import dev.kiso.ninkai.client.fx.FxCapture;
 import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxDraw;
@@ -112,7 +113,7 @@ final class ShinoOugi {
         // 八重時雨の間は、本物も写し絵の一枚として描く。水に映るのは本物だけ
         if (y.move() == ShinoWaza.YAE) return t > ShinoWaza.YAE_CHIRU && t < ShinoWaza.YAE_HA + 1 ? 1 : 0;
         if (y.move() == ShinoWaza.OTO) return t > ShinoWaza.OTO_KIE - 0.5F && t < ShinoWaza.OTO_KIE + 3.5F ? 1 : 0;
-        return 0;
+        return y.move() == ShinoWaza.KUMOI ? ShinoDaigi.mist(t) : 0;
     }
 
     private static void splash(FxContext c, Vec3 at, float k) {
@@ -161,8 +162,8 @@ final class ShinoOugi {
             d.at(at).face(f).cloth(MIZUHADA.alpha(0.97F), 14, 9, (u, w, q) -> {
                 float rise = (float) Math.pow(u, 1.25) * (0.86F + 0.14F * Mth.sin(a * 0.9F + u * 8)), lean = w * w;
                 q.set(0.13F * Mth.sin(u * 7 - a * 1.1F) * (1 - w) + 0.10F * lean, 2.35F * up * w * rise, (u - 1) * 3.6F + 0.75F * lean * u);
-                q.erode = Mth.clamp((1 - u) * 0.9F - 0.45F + 0.5F * w * (1 - u) + gone, 0, 1);
-                q.heat = 0.30F + 0.55F * w + (u > 0.86F ? 0.35F : 0);
+                q.erode = Mth.clamp((1 - u) * 0.7F - 0.45F + 0.35F * w * (1 - u) + gone, 0, 1);
+                q.heat = 0.42F + 0.60F * w + (u > 0.86F ? 0.35F : 0);
             });
             for (int s = -1; s <= 1; s += 2) {
                 int k = s;
@@ -232,7 +233,7 @@ final class ShinoOugi {
     /** 水に戻って散る */
     private static void chiru(FxContext c, Vec3 at, float k) {
         c.emit(FxStyle.spark().ramp(ShinoButai.MIZU)).glow(0.35F).bloom(0.25F).at(at).sphere(0.35F * k).speed(0.06F * k, 0.26F * k).lift(0.05F).gravity(0.026F).drag(0.93F).life(10, 22).size(0.022F, 0.055F).streak(1.3F).dieOnHit().burst((int) (40 * k));
-        c.draw(9, (d, t, a) -> d.billboard(FxStyle.ring(0.8F, 0.10F).ramp(ShinoButai.MIZU).glow(0.4F).bloom(0.3F).alpha(1 - t), at, 0.9F * k * CoreCurve.out(t) + 0.1F, 0));
+        c.emit("smoke_poof_small").ramp(ShinoButai.MIZU).glow(0.10F).bloom(0.05F).at(at).sphere(0.25F * k).speed(0.02F, 0.08F).drag(0.88F).life(7, 13).size(0.22F * k, 0.42F * k).alpha(0.55F, Curve.HOLD_FADE).rotation(0, 360).burst(5);
         NkSounds.play(c.level, at, "yasha.shino.fumi", 0.7F, 1.4F);
     }
 
@@ -300,7 +301,12 @@ final class ShinoOugi {
             if (i < 14 || (i - 14) % 15 != 0 || y.move() != ShinoWaza.YAE) return;
             Vec3 at = y.position();
             Mizukagami.ripple(at, 0.20F);
-            c.draw(20, (d, t, a) -> d.groundRing(ShinoButai.NAMI.erode(0.1F + 0.9F * t * t).alpha(0.9F), at, 0.3F + 1.5F * CoreCurve.out(t), 0.44F + 1.62F * CoreCurve.out(t), 0.03F, g));
+            c.draw(20, (d, t, a) -> {
+                for (int k = 0; k < 2; k++) {
+                    float w = CoreCurve.clamp(t * 1.25F - 0.25F * k), q = 0.3F + 1.3F * CoreCurve.out(w);
+                    if (w > 0) d.groundRing(ShinoButai.WA.erode(0.15F + 0.85F * w * w).alpha(0.75F - 0.25F * k), at, q, q + 0.16F, 0.02F, g);
+                }
+            });
         });
         Vec3 home = ShinoWaza.ring(center, turn, real);
         c.draw(ha + 12, (d, t, a) -> {
@@ -362,8 +368,9 @@ final class ShinoOugi {
         LocalPlayer p = Minecraft.getInstance().player;
         Vec3 was = p.position();
         l.cut(14).from(() -> b.at(1.4, 1.35, 2.0)).to(() -> b.at(1.0, 1.55, 1.7)).look(() -> b.at(0, 1.55, 0)).fov(-0.10F, -0.16F).roll(4, 1).free();
-        // 真上から。蓑が開いて回り、八つに散る
-        l.cut(18).from(CutList.at(was.add(1.2, 8.6, 1.4))).to(CutList.at(was.add(0.8, 9.6, 1.0))).look(CutList.at(was.add(0, 0, 0))).fov(0.10F, 0.20F).roll(-14, 8).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 7).free();
+        // 真上から。蓑が開いて回り、水に沈んで、八つに散る
+        Vec3 mid = was.add(b.feet()).scale(0.5);
+        l.cut(18).from(CutList.at(mid.add(0.6, 6.4, 0.8))).to(CutList.at(was.add(0.8, 10.6, 1.0))).look(() -> b.moved(ShinoWaza.YAE_CHIRU) ? was : b.feet().add(was).scale(0.5)).fov(0.04F, 0.20F).roll(-16, 10).ease(CutList::inOut).wipe(Sakuga.Wipe.SUMI, 7).free();
         // 囲まれた者の肩の高さで、八人をひとめぐり
         Vec3 f = b.at(0, 0, 0).subtract(was).multiply(1, 0, 1).normalize();
         l.cut(n - 32).from(CutList.at(was.add(f.scale(-1.5)).add(0.4, 2.0, 0.4))).look(CutList.at(was.add(f.yRot(0.9F).scale(6)).add(0, 1.0, 0))).lookTo(CutList.at(was.add(f.yRot(-0.5F).scale(6)).add(0, 1.0, 0))).fov(0.10F, 0.06F).ease(CutList::inOut).wipe(Sakuga.Wipe.HARAI, 6, 0xA8D4E2).free();
@@ -390,33 +397,44 @@ final class ShinoOugi {
     }
 
     /**
-     * 音の無い太刀筋。止まった雨が、その高さだけ、すでに斬られて途切れている。白い一線が遅れて寄ってきて、着いた時に音がする。
-     * 高い筋は月白、低い筋は藍
+     * 音の無い太刀筋。止まった雨が、その高さだけ、すでに斬られて途切れている。三日月の刃が這うように寄り、終いに一気に抜けて、着いた時に音がする。
+     * 高い筋は月白、低い筋は藍で、水に裂け目を引く
      */
     private static void oto(FxContext c) {
         int wait = Math.round(c.param(0, 24));
         boolean high = c.param(1, 0) >= 1, last = c.param(2, 0) >= 1;
         Vec3 at = c.pos, f = c.dir.multiply(1, 0, 1).normalize();
-        float r = 7.5F;
+        float r = 4.6F;
         Ame.gap(at.y, wait);
-        FxStyle film = FxStyle.tile("slash", "water").ramp(ShinoButai.MIZU).glow(high ? 0.30F : 0.12F).bloom(0.2F).uvA(3, 1).uvB(4, 1).scrollB(0.01F, 0).heat(high ? 1.15F : 0.62F).soft(0), edge = ShinoButai.SEN.copy().tint(high ? 0xF2FBFF : 0x5FA8D8);
-        c.draw(wait + 12, (d, t, a) -> {
-            float in = CoreCurve.out(a / 7F), k = Mth.clamp(a / wait, 0, 1), cut = a - wait, gone = CoreCurve.smooth(cut / 11F);
-            d.at(at).face(f);
-            // 斬られた面
-            d.ring(film.alpha(cut > 0 ? 0.65F * (1 - gone) : 0.16F + 0.16F * k).erode(cut > 0 ? gone : 0.55F - 0.35F * in), 0.05F, r * in);
-            d.ring(edge.alpha((cut > 0 ? 1 : 0.55F) * (1 - gone)).erode(gone), r * in - 0.05F, r * in + 0.05F);
-            // 寄ってくる線。はじめは這うように、終いの五つ数えで一気に
-            float z = cut > 0 ? 0 + cut * 2.6F : -r * (1 - 0.30F * k - 0.70F * (float) Math.pow(k, 5));
-            if (Math.abs(z) < r) {
-                float half = Mth.sqrt(r * r - z * z) * in;
-                Vec3 q = at.add(f.scale(z)), s = new Vec3(-f.z, 0, f.x).scale(half);
-                d.beam(edge.alpha(1 - gone), q.subtract(s), q.add(s), 0.035F + 0.05F * k * k);
+        FxStyle hada = FxStyle.tile("slash", "water").ramp(ShinoButai.MIZU).glow(high ? 0.30F : 0.14F).bloom(0.25F).uvA(2.2F, 1).uvB(3, 1).scrollB(0.02F, 0).heat(high ? 1.25F : 0.85F).soft(0), ha = ShinoButai.SEN.copy().tint(high ? 0xF6FCFF : 0x8CC4E8), mizo = ShinoButai.NAMI.copy().heat(1.1F);
+        double floor = at.y - (high ? ShinoWaza.TAKAI : ShinoWaza.HIKUI);
+        c.draw(wait + 11, (d, t, a) -> {
+            float in = CoreCurve.out(a / 6F), k = Mth.clamp(a / wait, 0, 1), cut = a - wait, gone = CoreCurve.smooth((cut - 1) / 9F);
+            // 刃先が相手に届くのが、ちょうど wait
+            float z = cut > 0 ? cut * 1.9F : -7.2F * (1 - 0.34F * k - 0.66F * (float) Math.pow(k, 5));
+            Vec3 o = at.add(f.scale(z - r));
+            // 月の形の刃。先は細く、腹は厚い。横から見ても刃の厚みがある
+            d.at(o).face(f).cloth(hada.alpha(0.95F * (1 - gone)).erode(0.10F + 0.35F * (1 - in) + 0.8F * gone), 30, 6, (u, v, q) -> {
+                float p = (u - 0.5F) * 2.5F * in, w = (float) Math.pow(Math.max(0, Mth.cos((u - 0.5F) * Mth.PI)), 0.8), back = Math.abs(v - 0.5F) * 2, e = r - 1.35F * w * back;
+                q.set(Mth.sin(p) * e, (v - 0.5F) * 0.42F * w * back, Mth.cos(p) * e);
+                q.heat = 1.25F - 0.75F * back;
+            });
+            d.at(o).face(f).cloth(ha.alpha(1 - gone), 30, 2, (u, v, q) -> {
+                float p = (u - 0.5F) * 2.5F * in, w = (float) Math.pow(Math.max(0, Mth.cos((u - 0.5F) * Mth.PI)), 0.8);
+                q.set(Mth.sin(p) * (r + 0.02F), (v - 0.5F) * (0.10F + 0.06F * k) * w, Mth.cos(p) * (r + 0.02F));
+            });
+            // 低い刃は水を裂いて来る
+            if (!high) for (int s = -1; s <= 1; s += 2) {
+                int side = s;
+                d.at(new Vec3(o.x, floor + 0.03, o.z)).face(f).cloth(mizo.alpha(0.95F * (1 - gone)), 16, 3, (u, v, q) -> {
+                    float p = side * u * 1.15F * in, e = r - 0.15F - 0.5F * v;
+                    q.set(Mth.sin(p) * e, 0.30F * Mth.sin(Mth.PI * v) * (1 - u * u), Mth.cos(p) * e);
+                });
             }
         });
         c.after(wait, () -> {
             Ame.flash(0.9F);
-            c.emit(FxStyle.spark().ramp(ShinoButai.MIZU)).glow(0.6F).bloom(0.4F).at(at).box(r * 0.7F, 0.05F, r * 0.7F).dir(f, 24).speed(0.02F, 0.16F).gravity(0.012F).drag(0.92F).life(12, 24).size(0.02F, 0.045F).streak(1.3F).burst(70);
+            c.emit(FxStyle.spark().ramp(ShinoButai.MIZU)).glow(0.6F).bloom(0.4F).at(at).box(3.6F, 0.05F, 3.6F).dir(f, 24).speed(0.02F, 0.20F).gravity(0.012F).drag(0.92F).life(12, 24).size(0.02F, 0.045F).streak(1.3F).burst(70);
             FxScreen.shake(last ? 0.45F : 0.25F, last ? 7 : 4, at, 14);
             if (last) c.after(8, () -> {
                 Ame.rate(c.entity() instanceof Yasha y && y.phase() >= 3 ? -1.4F : 1.7F, 3);

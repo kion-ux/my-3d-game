@@ -24,7 +24,7 @@ public final class ShinoKao extends Kao {
 
     public ShinoKao() {
         ShinoButai.register();
-        NkItemRenderer.register(YashaItems.AMAYAMI, "item/amayami", (stack, holder, ctx, m) -> m.visible("root", !(holder instanceof Yasha y) || drawn(y)));
+        NkItemRenderer.register(YashaItems.AMAYAMI, "item/amayami", (stack, holder, ctx, m) -> m.visible("root", !(holder instanceof Yasha y) || drawn(y) && ShinoOugi.hidden(y, 0) < 0.5F));
         MeleeTrails.blade(YashaItems.AMAYAMI, 5F, 31F, 0.13F);
         Wield.register(new Wield(s -> s.is(YashaItems.AMAYAMI.get())).stance("sword_kamae").run("sword_run").rest("sword_osame", "sword_run_osame").grip(4.4F).ninja());
     }
@@ -74,7 +74,7 @@ public final class ShinoKao extends Kao {
 
     @Override
     protected void wear(Yasha y, NkWearables.Collector out) {
-        if (!drawn(y)) out.add("wear/amayami_tsuka");
+        if (!drawn(y) && ShinoOugi.hidden(y, 0) < 0.5F) out.add("wear/amayami_tsuka");
     }
 
     /** 雨脚に紛れている間は、雨に溶ける */

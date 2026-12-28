@@ -9,6 +9,7 @@ import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -193,6 +194,28 @@ public final class ShinoWaza {
             case KUMOI -> t > KUMO_ATO + 4;
             default -> false;
         };
+    }
+
+    /** 今、立っていれば当たらない所（銀竹林の乾いた円・雲居断ちの星明かりの帯）。無ければ null */
+    @Nullable
+    Vec3 shelter(Vec3 p) {
+        int t = s.time();
+        if (self.move() == GINCHIKU) for (int due : GIN_CHIN) if (t >= due - GIN_MIE && t <= due + 2) {
+            Vec3 best = null;
+            for (int i = 0; i + 1 < dry.length; i += 2) {
+                Vec3 q = new Vec3(dry[i], p.y, dry[i + 1]);
+                if (best == null || q.distanceToSqr(p) < best.distanceToSqr(p)) best = q;
+            }
+            return best;
+        }
+        if (self.move() == KUMOI && t > 40 && t <= KUMO_OCHI) return new Vec3(center.x, p.y, center.z).add(line.scale(p.subtract(center).dot(line)));
+        return null;
+    }
+
+    /** 音置きの、いま寄ってくる筋。1=高い 0=低い -1=無い */
+    int suji() {
+        int t = s.time() - OTO_SUJI;
+        return self.move() == OTO && t >= 0 && t / OTO_AIDA < lines() && t % OTO_AIDA <= OTO_OKURE ? high ? 1 : 0 : -1;
     }
 
     /** 手の届く相手を斬る。弾かれれば true を残す */

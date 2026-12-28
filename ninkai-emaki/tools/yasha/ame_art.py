@@ -107,3 +107,52 @@ def susuki(n=96):
 
 
 susuki()
+
+
+def gin(w=64, h=256):
+    """銀竹。左 0-23=幹（縦にくり返す） 中 24-47=切っ先(0-95)と鋼の葉(96-159) 右 48-63=水に落ちる影(0-15)"""
+    rgb, a = np.zeros((h, w, 3)), np.zeros((h, w))
+    K, D, M, L, W = (.06, .09, .13), (.17, .25, .33), (.40, .53, .62), (.74, .87, .93), (1., 1., 1.)
+    rg = np.random.default_rng(11)
+
+    def shade(x):
+        """刃の断面: 縁の暗がり・地・鎬の光・平・刃先の白"""
+        s = [(-1.0, K), (-.82, D), (-.42, M), (-.12, D), (.0, L), (.10, W), (.20, M), (.62, L), (.86, W), (1.0, M)]
+        xs = [p for p, _ in s]
+        return np.stack([np.interp(x, xs, [c[i] for _, c in s]) for i in range(3)], -1)
+
+    x = (np.arange(24) + .5) / 12 - 1
+    for y in range(h):
+        n = y % 64
+        k = .70 + (.10 if n < 4 or n > 60 else 0)
+        c = shade(np.clip(x / k, -1, 1))
+        c = c * (.80 + .20 * np.sin(n / 64 * np.pi)) * (.97 + .06 * rg.random())
+        if n in (0, 1):
+            c = np.where((np.abs(x) < k)[:, None], np.asarray(W) * .96, c)
+        if n in (2, 3):
+            c = c * .42
+        rgb[y, :24], a[y, :24] = np.clip(c, 0, 1), np.abs(x) < k
+    for y in range(96):
+        v = (y + .5) / 96
+        k = .72 * min(1, v ** .62 * 1.02)
+        c = shade(np.clip((x + .10 * (1 - v)) / max(k, .02), -1, 1)) * (1.10 - .16 * v)
+        rgb[y, 24:48], a[y, 24:48] = np.clip(c, 0, 1), np.abs(x + .10 * (1 - v)) < k
+    yy, xx = np.mgrid[0:64, 0:24]
+    for ang, ln, ox in ((-24, 40, 11), (22, 42, 13), (-13, 52, 11.5), (11, 50, 12.5), (-1, 60, 12)):
+        t = np.radians(ang)
+        dx, dy = xx + .5 - ox, yy + .5 - 3
+        u, v = dx * np.sin(t) + dy * np.cos(t), dx * np.cos(t) - dy * np.sin(t)
+        k = 2.9 * np.sin(np.clip(u / ln, 0, 1) ** .7 * np.pi)
+        m = (u > 0) & (u < ln) & (np.abs(v) < k)
+        c = lerp(M, L, np.clip(.5 + v / 4, 0, 1))
+        c = np.where((np.abs(v) < .55)[..., None], W, c)
+        rgb[96:160, 24:48] = np.where(m[..., None], c * (.72 + .28 * (u / ln)[..., None]), rgb[96:160, 24:48])
+        a[96:160, 24:48] = np.maximum(a[96:160, 24:48], m)
+    yy, xx = np.mgrid[0:16, 0:16]
+    r = np.hypot((xx + .5) / 8 - 1, (yy + .5) / 8 - 1)
+    rgb[:16, 48:] = (.01, .02, .04)
+    a[:16, 48:] = np.clip((1 - r) / .55, 0, 1) * .9
+    save('gin', rgb, a)
+
+
+gin()

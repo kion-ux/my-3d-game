@@ -226,7 +226,7 @@ public final class Ame {
             float glint = 0;
             boolean hole = false;
             for (double[] q : GAPS) {
-                double t = q[1] + pt, wide = 0.34 * Mth.clamp((t - 0.1 * d) / 3, 0, 1) * Mth.clamp((q[2] + 6 - t) / 5, 0, 1), off = Math.abs(y - q[0]);
+                double t = q[1] + pt, wide = 0.42 * Mth.clamp((t - 0.1 * d) / 3, 0, 1) * Mth.clamp((q[2] + 6 - t) / 5, 0, 1), off = Math.abs(y - q[0]);
                 hole |= off < wide;
                 if (off < wide + 0.16) glint = 0.6F;
             }

@@ -45,16 +45,16 @@ public final class ShinoButai extends Butai {
     /** 三の段の空。雲が天の一点へ巻き上げられ、その奥に星が覗く */
     private static final SkyTone AGARI = SkyTone.of(0x0A0B22, 0x222A52, 0x7FA3B8).cloud(0.50F, 0x0B1024, 0x9FB6D8).stars(0.75F).swirl(0.75F).streak(0x8FB0D0, 0.10F).glow(0xE6F0FA, 0.70F).land(0xA8C6EC, 0.46F, 0.94F).haze(0.30F);
     /** 最後の一太刀の空。雲がひとつ残らず消え、星だけになる */
-    private static final SkyTone SEIJAKU = SkyTone.of(0x03050F, 0x0A1430, 0x2C4A6A).cloud(0.06F, 0x080D1A, 0x4A6A88).stars(1F).glow(0xCFE4F4, 0.50F).land(0x9CBCE8, 0.50F, 0.84F).haze(0.20F);
+    static final SkyTone SEIJAKU = SkyTone.of(0x03050F, 0x0A1430, 0x2C4A6A).cloud(0.06F, 0x080D1A, 0x4A6A88).stars(1F).glow(0xCFE4F4, 0.50F).land(0x9CBCE8, 0.50F, 0.84F).haze(0.20F);
     /** 雨上がり。洗われた夜空に月が出て、水に星が映る */
-    private static final SkyTone HARE = SkyTone.of(0x060C20, 0x16294E, 0x4A6E94).cloud(0.10F, 0x0C1428, 0x6C8CB0).stars(1F).glow(0xE8F2FA, 0.75F).land(0xB4CCEE, 0.56F, 0.96F).haze(0.22F);
+    static final SkyTone HARE = SkyTone.of(0x060C20, 0x16294E, 0x4A6E94).cloud(0.10F, 0x0C1428, 0x6C8CB0).stars(1F).glow(0xE8F2FA, 0.75F).land(0xB4CCEE, 0.56F, 0.96F).haze(0.22F);
     private static final FxStyle KASA = FxStyle.tile("nuno", "noise").ramp(FxRamp.stops(0F, 0x0E1210, 0.35F, 0x343B36, 0.7F, 0x67706A, 1F, 0x98A29A)).glow(0).bloom(0).lit(0.75F).uvA(9, 2).uvB(3, 1).soft(0);
     private static final FxStyle TACHI = FxStyle.tile("flow", "water").ramp(MIZU).glow(0.16F).bloom(0.18F).uvA(1.2F, 1.6F).uvB(1, 2).scrollA(0, -0.10F).scrollB(0, -0.06F).edge(0.10F, 0).edgeSoft(0.10F).soft(0);
     /** 篠突の色: 藍鼠・月白・濡れた墨 */
     static final Sakuga.Iro IRO = new Sakuga.Iro(0x4C7F98, 0xE6F4FA, 0x0F1C2A);
     @Nullable private Sky sky;
     @Nullable private Glow rim, face;
-    private int age, duel = -1000;
+    private int age, was, duel = -1000;
     private boolean fallen;
 
     ShinoButai(Yasha who) {
@@ -64,6 +64,7 @@ public final class ShinoButai extends Butai {
     static void register() {
         AmayamiFx.register();
         ShinoOugi.register();
+        ShinoDaigi.register();
         FxRegistry.register("yasha/shino/ito", c -> {
             int n = Math.round(c.param(1, 3)), life = Math.round(c.param(2, 68));
             for (Ito i : Ito.draw(c.pos, Math.round(c.param(0, 0)), n)) {
@@ -156,6 +157,7 @@ public final class ShinoButai extends Butai {
     @Override
     protected void close() {
         Kyoku.breath(() -> 1);
+        Ginchiku.I.clear();
         Mizukagami.shut();
         Ame.rain(0);
         Ame.rate(1, 6);
@@ -276,7 +278,17 @@ public final class ShinoButai extends Butai {
         Mizukagami.sky(0x86A8BC, 0x232B55, 0.35F);
     }
 
-    private void sora(SkyTone t, int in) {
+    /** 段ごとの、いつもの空と水に戻す */
+    void usual(int in) {
+        if (scene != Scene.FIGHT) return;
+        if (phase >= 3) agari();
+        else {
+            sora(YORU, in);
+            Mizukagami.sky(0x7899B2, 0x162233, 0);
+        }
+    }
+
+    void sora(SkyTone t, int in) {
         if (sky != null) sky.end();
         sky = Stage.sky(who.home().add(0, 8, 0), 120, t, in, -1, 60).glowAt(() -> who.home().add(-8, 70, -10));
     }
@@ -393,6 +405,8 @@ public final class ShinoButai extends Butai {
     @Override
     protected void move(int m, int late) {
         float normal = phase >= 3 ? -0.85F : 1;
+        ShinoDaigi.leave(this, was);
+        was = m;
         FxContext c = fx(who.position(), UP);
         switch (m) {
             case ShinoShibai.IAI -> {
@@ -442,7 +456,8 @@ public final class ShinoButai extends Butai {
             }
             default -> {
                 if (m >= ShinoWaza.SODESURI && m <= ShinoWaza.KUMOI) {
-                    ShinoOugi.move(this, m, late, normal);
+                    if (m >= ShinoWaza.GINCHIKU) ShinoDaigi.move(this, m, late, normal);
+                    else ShinoOugi.move(this, m, late, normal);
                     return;
                 }
                 if (scene == Scene.FIGHT) Mizukagami.still(false);
@@ -467,7 +482,7 @@ public final class ShinoButai extends Butai {
     }
 
     /** 鯉口の光。鍔元に一瞬、細い十字 */
-    private void glint() {
+    void glint() {
         FxContext c = fx(who.position(), UP);
         FxStyle s = FxStyle.flare().ramp(MIZU).glow(1).bloom(1);
         c.draw(7, (d, t, a) -> d.billboard(s.alpha(1 - t), at(-0.28, 0.98, 0.52), 0.34F * (1 - 0.5F * t), 20 + a * 4));
@@ -483,7 +498,7 @@ public final class ShinoButai extends Butai {
         Mizukagami.ripple(who.position(), 0.75F);
     }
 
-    private void slash(float far, float k, int print) {
+    void slash(float far, float k, int print) {
         Vec3 at = who.position().add(0, 1.18, 0), f = forward();
         FxContext c = fx(at, f);
         c.draw(24, (d, t, a) -> {

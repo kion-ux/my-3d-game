@@ -54,6 +54,10 @@ public final class YashaClient {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level != null && mc.level.getEntity(m.who()) instanceof Yasha y) Serifu.say(y, m.key());
         };
+        YashaNet.named = m -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null && mc.level.getEntity(m.who()) instanceof Yasha y) YashaOugi.show(y, m.key(), dev.kiso.ninkai.jutsu.JutsuRank.values()[m.rank()], m.ticks());
+        };
         var bus = NeoForge.EVENT_BUS;
         Ame.init(modBus);
         Hokuto.init();
@@ -79,7 +83,7 @@ public final class YashaClient {
         });
         // 登場の間は動けない。X か左シフトで飛ばせる
         bus.addListener(MovementInputUpdateEvent.class, e -> {
-            if (!watching() && !bound()) return;
+            if (!watching() && !bound() && !YashaOugi.holding()) return;
             e.getInput().forwardImpulse = e.getInput().leftImpulse = 0;
             e.getInput().jumping = e.getInput().shiftKeyDown = false;
         });
@@ -153,5 +157,6 @@ public final class YashaClient {
         Kyoku.clear();
         HoshiObi.clear();
         Serifu.clear();
+        YashaOugi.clear();
     }
 }

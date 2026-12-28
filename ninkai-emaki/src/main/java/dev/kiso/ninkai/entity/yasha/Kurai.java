@@ -49,6 +49,7 @@ public final class Kurai {
     private final Set<UUID> members = new HashSet<>(), skips = new HashSet<>(), lost = new HashSet<>(), fallen = new HashSet<>();
     private final Map<UUID, int[]> crouch = new HashMap<>();
     private int away, shiftTo, eff, clock;
+    private long shield;
     private boolean over, won;
     /** 果たし状を燃やした者。命令で呼んだ時は null */
     @Nullable private UUID owner;
@@ -170,6 +171,8 @@ public final class Kurai {
         };
         float ratio = fresh ? 1 : who.getHealth() / who.getMaxHealth();
         who.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(role.attack() * (1 + 0.015F * up) * hard * (who.serious() ? 1.15F : 1F) * YashaConfig.damage());
+        // 器は 1024 まで。溢れた分は、傷の通りにくさになる
+        who.tough = Math.max(1, h / 1024);
         who.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Math.min(1024, h));
         who.setHealth(who.getMaxHealth() * ratio);
     }
@@ -205,7 +208,7 @@ public final class Kurai {
             case FIGHT -> {
                 if (sparring(here) || gone(here)) return;
                 habits(here);
-                s.tick(foe);
+                if (!s.migaru.tick(foe)) s.tick(foe);
             }
             case SHIFT -> {
                 s.shifting(shiftTo, t);
@@ -318,12 +321,18 @@ public final class Kurai {
         if (who.scene() == Yasha.Scene.FIGHT && who.getHealth() <= Math.max(1, floor()) + 0.01F) end(by);
     }
 
-    /** 決め手。段をひとつ奪う */
+    /** 決め手。段の体力の半分を奪う。段が終わるのは、底まで減った時だけ */
     boolean broken(LivingEntity by) {
         if (who.scene() != Yasha.Scene.FIGHT) return false;
-        who.setHealth(floor());
-        end(by);
+        who.setHealth(Math.max(floor(), who.getHealth() - who.getMaxHealth() / 6));
+        if (who.getHealth() <= Math.max(1, floor()) + 0.01F) end(by);
+        else who.shibai().finished(by);
         return true;
+    }
+
+    /** カットが目を奪っている間、加わっている者は傷つかない */
+    void shield(int ticks) {
+        shield = Math.max(shield, level.getGameTime() + ticks);
     }
 
     /** 段の体力が尽きた */
@@ -345,6 +354,8 @@ public final class Kurai {
         Midare.clear(who);
         CombatState.recover(who);
         who.getNavigation().stop();
+        who.shibai().migaru.land();
+        shield = 0;
     }
 
     void won(LivingEntity by) {
@@ -408,7 +419,7 @@ public final class Kurai {
 
     /** 加わっている者を、よそ者から守る場面か */
     boolean guards(ServerPlayer p) {
-        return members.contains(p.getUUID()) && (who.scene() == Yasha.Scene.ARRIVAL || who.scene() == Yasha.Scene.SHIFT || who.scene() == Yasha.Scene.FAREWELL);
+        return members.contains(p.getUUID()) && (level.getGameTime() < shield || who.scene() == Yasha.Scene.ARRIVAL || who.scene() == Yasha.Scene.SHIFT || who.scene() == Yasha.Scene.FAREWELL);
     }
 
     /** 稽古・撮影用: その段まで飛ばす。4 なら負けを認めさせる */

@@ -7,6 +7,7 @@ import dev.kiso.ninkai.combat.clash.Clash;
 import dev.kiso.ninkai.combat.clash.Pattern;
 import dev.kiso.ninkai.combat.clash.Quarter;
 import dev.kiso.ninkai.combat.clash.Rank;
+import dev.kiso.ninkai.entity.yasha.Migaru;
 import dev.kiso.ninkai.entity.yasha.Shibai;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.fx.Fx;
@@ -90,6 +91,27 @@ public final class ShinoShibai extends Shibai {
         return 3.7;
     }
 
+    // ------------------------------------------------------------ 身のこなし
+
+    /** 篠突は滑る。見切りと瞬歩が主で、宙を返るのは稀。段が進むほど、雨のように間が詰まる */
+    private static final Migaru.Kuse[] KUSE = {new Migaru.Kuse(5, 2, 1, 0.6, 3, 0.4, false, 80, 120), new Migaru.Kuse(5, 3, 1.6, 1.2, 3, 1, false, 60, 100), new Migaru.Kuse(5, 4, 2.2, 1.8, 3, 1.6, false, 50, 80)};
+
+    @Override
+    protected Migaru.Kuse kuse() {
+        return KUSE[Mth.clamp(self.phase(), 1, 3) - 1];
+    }
+
+    @Override
+    protected boolean restless() {
+        return !still;
+    }
+
+    /** 崩れて目を開いた間と、居合の後の納刀は、打ち込んでよい */
+    @Override
+    public boolean open() {
+        return self.move() == HIRAKU || self.move() == KIRU && age > CLICK + 4 && age < CLICK + 48;
+    }
+
     // ------------------------------------------------------------ 出会い
 
     /** 奥から歩いてくる長さ（ブロック / tick） */
@@ -123,8 +145,9 @@ public final class ShinoShibai extends Shibai {
     public void bowing(int t) {
         LivingEntity foe = self.getTarget();
         if (foe != null) face(foe.position(), 3);
-        if (t == 8) clip("shino_rei");
-        if (t == 40) speak("rei");
+        // 礼は短く。頭が下がり切ったら、もう始まっている
+        if (t == 0) clip("shino_rei");
+        if (t == 14) speak("rei");
     }
 
     @Override
@@ -582,8 +605,8 @@ public final class ShinoShibai extends Shibai {
     public void cue(int n) {
         LivingEntity foe = self.getTarget();
         rest = 100000;
-        still = n == 0;
-        if (foe == null) return;
+        still = n == 0 || n >= 60;
+        if (foe == null || migaruCue(n)) return;
         if (n == 1) {
             listen();
             click = 46;

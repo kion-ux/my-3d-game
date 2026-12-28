@@ -320,5 +320,116 @@ def _jus(m, b):
         jusshi_arm(m, m.bone(f'k{i}', 'e', (x, 0, 0), rot=(0, 0, -6 if i else 6)), x, y0=-2.0, s=1 if i == 0 else -1, w=1.8, tail=False)
 
 
+
+# ================================================================ 硯海の大筆「硯海」
+TAKE_ = (0x4A3416, 0xA8823E, 0xEBD79A)               # 煤竹
+KE = (0x8C8474, 0xDCD5C4, 0xFFFDF4)                    # 羊毛
+SUMI_ = (0x07070A, 0x1C1B22, 0x5C5A68)                 # 墨
+GYOKU = (0x3C5A4A, 0x8FB09A, 0xE6F6E8)                 # 青田石
+KOKIN = (0x3C2A10, 0x8A6A2C, 0xE2C470)                 # 古びた真鍮
+
+
+@layer
+def susudake(c, seed=0):
+    """囲炉裏で百年いぶされた竹。節ごとに煤の濃淡、縦に彫った字が一行、墨が染みている"""
+    c.base(TAKE_, .50)
+    z = c.P[..., 2]
+    c.tone += (c.n3((1.6, 1.6, .16), seed, 2) - .5) * .30
+    for q in (-10.2, -3.6, 4.6, 12.4):                                         # 節の下が黒ずむ
+        c.tone -= .26 * np.exp(-np.abs(z - q) * .9) * (z > q - .2)
+    a = np.degrees(np.arctan2(c.P[..., 0], c.P[..., 1]))
+    row = np.floor(z * 1.6).astype(int)
+    h = ((row * 7919 + 31) % 97) / 97.0
+    m = (np.abs(a) < 26 * (.55 + .45 * h)) & ((z * 1.6) % 1 < .58) & ((row % 6) != 5) & (z > -12) & (z < -5)
+    c.fill(SUMI_, m, .42)
+
+
+def ho_mat(sumi=0.0, seed=0):
+    """穂の毛。先へ行くほど墨を含む。sumi=墨の上がり具合"""
+    def f(c):
+        z = -c.P[..., 2]
+        c.base(KE, .56)
+        a = np.arctan2(c.P[..., 0], c.P[..., 1])
+        suji = c.n3((5.0, 5.0, .22), seed, 2)
+        c.tone += (suji - .5) * .62 - .10 * np.sin(a * 22 + z * .1)
+        n = c.n3((2.6, 2.6, .30), seed + 5, 2)
+        y = 24.0 - sumi * 4.0 + (n - .5) * 7.0
+        w = (z > y - 2.4) & (z <= y)
+        c.tone[w] -= .26
+        m = z > y
+        t = c.tone.copy()
+        c.fill(SUMI_, m, None)
+        c.tone[:] = np.where(m, .40 + (suji - .5) * .5 + .16 * (np.sin(a * 2.0 + .6) > .55), t)
+    from nk.paint import L
+    return L(f)
+
+
+def kenkai_body(m, b, tail=True, lite=False):
+    """身の丈の筆。煤竹の軸、古い真鍮の口、頭ほどもある羊毛の穂。尻に朱の紐と青田石の印"""
+    seg = 10 if lite else 14
+    rod(b, [(1.02, -13.6), (1.10, -10.4), (1.26, -10.2), (1.12, -9.8), (1.08, -3.8), (1.22, -3.6), (1.10, -3.2), (1.04, 4.4), (1.18, 4.6), (1.05, 5.0), (.98, 12.2), (1.12, 12.4), (.99, 12.8), (.94, 17.6)], susudake(seed=3), segs=seg, density=4, smooth=False, name='jiku')
+    rod(b, [(1.16, -1.8), (1.26, -1.4), (1.24, 3.4), (1.14, 3.8)], rope((0x101628, 0x2B3A60, 0x7A8CB8), pitch=.8, tone=.48, along='y'), segs=seg, density=5, name='maki')
+    rod(b, [(.96, 17.2), (1.35, 17.6), (1.35, 18.6), (.9, 19.2), (.01, 19.3)], steel(KOKIN, tone=.52), segs=seg, density=5, name='shiri')
+    # 口金: 蓮の花びらの縁
+    rod(b, [(2.0, -17.6), (2.95, -16.9), (2.85, -15.6), (2.1, -14.2), (1.45, -13.2), (1.05, -12.8)], steel(KOKIN, tone=.50), segs=seg, density=5, name='kuchi')
+    for i in range(8):
+        a = math.radians(45 * i)
+        d = V(math.cos(a), math.sin(a), 0)
+        b.petal(tuple(d * 2.1 + V(0, 0, -14.6)), tuple(d * 3.75 + V(0, 0, -19.0)), 2.3, steel(KOKIN, tone=.60), normal=tuple(d), curl=0, n=3, cup=.2, density=5, name='hasu')
+    b.torus((0, 0, -13.6), 1.62, .34, rope('shu', pitch=.6, tone=.5), axis='z', segs=12, ring=5, density=5, name='himo')
+    # 穂: 芯の三節と、外の毛束
+    R = lambda q: float(np.interp(-q, (16.6, 18.2, 20.6, 23.2, 26.0, 29.0, 31.6, 33.6), (2.1, 3.2, 4.0, 4.05, 3.45, 2.35, 1.1, .05)))
+    Z = [-16.8, -21.8, -27.0, -33.6]
+    prev = b.name
+    bn = []
+    for i in range(3):
+        h = m.bone(f'{b.name}_ho{i + 1}', prev, (0, 0, Z[i]), dyn=dict(stiff=.40 - .09 * i, damp=.70, grav=.06, drag=.75, limit=[32, 32, 12]))
+        prev = h.name
+        bn.append(h)
+        zs = np.linspace(Z[i] + (.0 if i == 0 else .5), Z[i + 1] - (.8 if i < 2 else 0), 5 if i < 2 else 6)
+        rod(h, [(max(.02, R(q) * (.95 if i else 1)), q) for q in zs[::-1]], ho_mat(1, 4 + i), segs=seg, density=3, name='ho')
+    rnd = np.random.RandomState(9)
+    for i, z0, k, L_, w in ((0, -17.4, 9 if not lite else 6, 9.8, 3.4), (1, -22.0, 8 if not lite else 5, 8.6, 3.0)):
+        for j in range(k):
+            a = 2 * math.pi * (j + .5 * i + .3 * rnd.rand()) / k
+            d, side = V(math.cos(a), math.sin(a), 0), V(-math.sin(a), math.cos(a), 0)
+            L = L_ + 2.2 * rnd.rand()
+            f = m.bone(f'{b.name}_ke{i}_{j}', bn[i].name, tuple(d * (R(z0) - .2) + V(0, 0, z0)), dyn=dict(stiff=.26 - .05 * i, damp=.72, grav=.10, drag=.9, limit=[36, 36, 10]))
+            g = []
+            for q in np.linspace(0, 1, 6):
+                zz = z0 - L * q
+                r = max(R(zz) + .30 + .55 * math.sin(q * 3.1), .3)
+                ww = w / 2 * float(np.interp(q, (0, .2, .55, .85, 1), (.7, 1, .85, .42, .03)))
+                c = d * r + V(0, 0, zz) + side * .6 * math.sin(q * 2.4 + j)
+                g.append([tuple(c - side * ww - d * .14 * ww), tuple(c + d * .2), tuple(c + side * ww - d * .14 * ww)])
+            f.surface(g, ho_mat(1, 9 + j), density=3, two_sided=True, smooth=False, name='ke')
+    if not tail:
+        return
+    p = V(0, -.4, 19.2)
+    h1 = m.bone(f'{b.name}_himo1', b.name, tuple(p), dyn=dict(stiff=.07, damp=.86, grav=.8, drag=.6, limit=[85, 40, 85]))
+    h1.tube([tuple(p), tuple(p + V(.2, -2.4, .3)), tuple(p + V(0, -4.6, .4))], [.26, .24, .22], rope('shu', pitch=.6, tone=.5), segs=5, n=4, density=4, name='himo')
+    h2 = m.bone(f'{b.name}_himo2', h1.name, tuple(p + V(0, -4.6, .4)), dyn=dict(stiff=.07, damp=.86, grav=.9, drag=.6, limit=[85, 40, 85]))
+    o = p + V(0, -6.4, .4)
+    h2.cbox(tuple(o), (1.7, 2.6, 1.7), stone(GYOKU, tone=.56, crack=.3), density=5, name='in')
+    h2.cbox(tuple(o + V(0, -1.45, 0)), (1.72, .4, 1.72), flat('shu', .5), density=5, name='in')
+    h2.taper(tuple(o + V(-.7, 1.2, -.7)), tuple(o + V(.7, 2.2, .7)), stone(GYOKU, tone=.62, crack=.2), top=(.5, .5), density=5, name='in')
+    for x in (-.4, .4):
+        h2.taper(tuple(o + V(x - .3, -5.6, -.3)), tuple(o + V(x + .3, -1.7, .3)), hair('shu', tone=.52), top=(.6, .6), density=4, name='fusa')
+
+
+@item(fp=P_(-1.6, 1.5, 0, 30, 24, 0, .66), fixed=P_(0, 0, 0, 0, 90, 45, 1.0, True))
+def kenkai():
+    m = Model('item/kenkai', 3, seed=91, max_size=1024)
+    kenkai_body(m, m.bone('root'))
+    m.locator('tip', 'root_ho3', (0, 0, -33.0))
+    m.locator('kubi', 'root', (0, 0, -16))
+    return m
+
+
+@wear('kenkai_osame', *B.CHEST, (-5.4, 9.6, 5.0), (.55, .83, .06), (-.83, .55, 0), 91, size=1024)
+def _ken(m, b):
+    kenkai_body(m, b, lite=True)
+
+
 if __name__ == '__main__':
     B.main(sys.argv[1:])

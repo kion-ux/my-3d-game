@@ -48,7 +48,7 @@ def fumi(seed=0, tone=.57, cell=(7, 6), ox=0, **_):
     """反故紙。縦書きの字の列。墨の薄い列、書きさし、朱の丸の直しが混じる。字は点で打つ（ほかの布と同じ粗さ）"""
     def f(c):
         paper('c.cloth', tone=tone, seed=seed)(c)
-        s, t = np.floor(c.s + .01).astype(int) + ox, np.floor(c.t + .01).astype(int)
+        s, t = np.floor(c.s * 2 + .01).astype(int) + ox, np.floor(c.t * 2 + .01).astype(int)          # 半単位が一画素
         W, H = cell
         ix, iy, u, v = s // W, t // H, s % W, t % H
         h = (ix * 7919 + iy * 104729 + seed * 1299709) % 9973
@@ -128,17 +128,17 @@ def x_kamiko(k):
         g = lambda y, r, j=0, dd=0.: _ring(y, r, n=4, a0=a0 - 1.5, a1=a1 + 1.5, jit=j, d=dd)
         mt = lambda s: ooji(3 if False else 6, 0, 8.4, 9.6, fumi(seed=20 + q), q) if q == 3 else fumi(seed=20 + q)
         hs = hole(ragged(1.1, 1.7, 40 + q))
-        b1.surface([g(17.0, 5.7), g(13.2, 6.15), g(9.2, 6.8)], mt(0), smooth=False, two_sided=False, density=2, name='suso')
-        b2.surface([g(9.4, 6.75), g(5.4, 7.5), g(long, out, 1, .5)], mt(1) + hs, smooth=False, two_sided=False, density=2, name='suso')
+        b1.surface([g(17.0, 5.7), g(13.2, 6.15), g(9.2, 6.8)], mt(0), smooth=False, two_sided=False, name='suso')
+        b2.surface([g(9.4, 6.75), g(5.4, 7.5), g(long, out, 1, .5)], mt(1) + hs, smooth=False, two_sided=False, name='suso')
         r = lambda y, rr, j=0, dd=0.: g(y, rr, j, dd)[::-1]
         b1.surface([r(17.0, 5.58), r(13.2, 6.03), r(9.2, 6.68)], cloth('c.inner', fold=.5, tone=.40, seed=q), smooth=False, two_sided=False, name='ura')
         b2.surface([r(9.4, 6.63), r(5.4, 7.38), r(long + .05, out - .12, 1, .5)], cloth('c.inner', fold=.5, tone=.38, seed=9 + q) + hs, smooth=False, two_sided=False, name='ura')
     # 左の大袖
     a, fa = m['arm_l'], m['forearm_l']
-    a.box((-8, 18.2, -2), (-4, 24, 2), fumi(seed=31), inflate=.62, density=2, name='sode')
-    fa.taper((-8.6, 13.6, -2.7), (-3.4, 19.0, 3.4), {'u': None, 'd': cloth('c.inner', tone=.30), '*': fumi(seed=32)}, top=(.86, .80), density=2, name='sode')
+    a.box((-8, 18.2, -2), (-4, 24, 2), fumi(seed=31), inflate=.62, name='sode')
+    fa.taper((-8.6, 13.6, -2.7), (-3.4, 19.0, 3.4), {'u': None, 'd': cloth('c.inner', tone=.30), '*': fumi(seed=32)}, top=(.86, .80), name='sode')
     s = m.bone('tamoto_l', 'forearm_l', (-6, 15.0, 2.6), dyn=dict(stiff=.16, damp=.80, grav=.8, drag=.55, limit=[50, 14, 30]))
-    s.taper((-8.3, 7.4, .6), (-3.7, 15.2, 4.4), {'u': None, 'd': cloth('c.inner', tone=.30), '*': fumi(seed=33)}, top=(1, .7), density=2, name='tamoto')
+    s.taper((-8.3, 7.4, .6), (-3.7, 15.2, 4.4), {'u': None, 'd': cloth('c.inner', tone=.30), '*': fumi(seed=33)}, top=(1, .7), name='tamoto')
     # 腰に帯がわりの藍の紐を二重、朱の細紐
     t = m['torso']
     for y in (15.6, 14.5):
@@ -177,7 +177,7 @@ def g_makigami(k):
     m = k.m
     t = m['torso']
     wa = L(lambda c: (paper('c.cloth', tone=.62)(c), c.tone.__iadd__(.16 * ((np.hypot(c.P[..., 1] - 16.6, c.P[..., 2] - 6.8) * 2.3) % 1 > .5) - .06)))
-    t.lathe([(2.1, 6.4), (2.35, 6.3), (2.35, -6.3), (2.1, -6.4)], fumi(seed=61), center=(0, 16.6, 6.8), segs=14, axis='x', smooth=False, density=2, name='maki')
+    t.lathe([(2.1, 6.4), (2.35, 6.3), (2.35, -6.3), (2.1, -6.4)], fumi(seed=61), center=(0, 16.6, 6.8), segs=14, axis='x', smooth=False, name='maki')
     for s in (1, -1):
         t.lathe([(.7, 6.42), (2.3, 6.38)] if s > 0 else [(2.3, -6.38), (.7, -6.42)], wa, center=(0, 16.6, 6.8), segs=14, axis='x', smooth=False, name='maki')
         t.lathe([(.62, s * 6.3), (.62, s * 7.6), (.95, s * 7.7), (.95, s * 8.5), (.05, s * 8.7)][::-s], lacquer('c.accent', tone=.5), center=(0, 16.6, 6.8), segs=8, axis='x', smooth=False, name='jiku')
@@ -203,8 +203,8 @@ def g_makigami(k):
         e = hole(ragged(1.4, 1.2, 77)) if i == 4 else None
         fr, bk = mat(i, 0), paper('c.cloth', tone=.60, seed=80 + i)
         # 外（後ろ・上）を向く面に字、内は白い裏
-        b.surface(rows, bk + e if e else bk, smooth=False, two_sided=False, occlude=False, name='nagagami')
-        b.surface([[(x, y + (.07 if lie else .0), z + (.0 if lie else .07)) for x, y, z in r[::-1]] for r in rows], fr + e if e else fr, smooth=False, two_sided=False, occlude=False, density=2, name='nagagami')
+        b.surface(rows, fr + e if e else fr, smooth=False, two_sided=False, occlude=False, name='nagagami')
+        b.surface([[(x, y + (.07 if lie else .0), z + (.0 if lie else .07)) for x, y, z in r[::-1]] for r in rows], bk + e if e else bk, smooth=False, two_sided=False, occlude=False, name='nagagami')
 
 
 @solo('gear/yasha_inzai')

@@ -67,6 +67,32 @@ def jusshi():
     return s.edge()
 
 
+@item
+def kenkai():
+    # 右上に尻、左下に穂。煤竹の軸に藍の握り、古い真鍮の口。羊毛の穂は先の七分まで墨
+    s = Sprite()
+    TAKE, KIN, AI, KE, SUMI = ramp('#4a3416 #a8823e #d8b868 #f6e8b4'), ramp('#3c2a10 #8a6a2c #d0a850 #fbe8a0'), ramp('#101628 #2b3a60 #5a70a4 #a8bce0'), ramp('#7c7464 #c8c0ae #ece6d8 #fffdf4'), ramp('#050508 #1a1920 #45434f #8a8798')
+    a = Axis((29.6, 2.4), 225)
+    s.fill(K.Ribbon([a.p(.6), (31.0, 6.0), (30.2, 9.6)], [.8, .7, .7]).mask, R.SHU, .6, thr=.3)
+    s.fill(K.poly([(28.6, 9.0), (31.8, 9.0), (31.8, 13.0), (28.6, 13.0)]), ramp('#3c5a4a #8fb09a #c8e2cc #eefaf0'), .62 - (YY - 9) * .05, line=.5)
+    s.fill(K.poly([(29.2, 13.4), (31.4, 13.4), (31.0, 17.4), (29.4, 17.4)]), R.SHU, .56, line=.4)
+    r = a.rib(-.4, 20.6, 2.7)
+    s.fill(r.mask, TAKE, cyl(-r.v, .42) * .86 + .06, line=.5)
+    for u in (3.2, 12.4, 17.6):
+        s.fill(a.rib(u, u + .9, 3.2).mask, TAKE, cyl(-a.V / 1.6, .42) * .7, line=.3)
+    s.fill(a.rib(6.4, 10.8, 3.0).mask, AI, cyl(-a.V / 1.5, .45) * .8 + .16 * (np.floor(a.U * 1.1 - a.V * .6) % 2), line=.4)
+    s.dots([tuple(int(q) for q in a.p(u, .1)) for u in (13.8, 15.0, 16.2)], '#1a1920')
+    tip = a.blob((19.6, -2.8, 1), (23.0, -5.4), (28.4, -5.6), (33.6, -2.6), (38.2, .6, 1), (33.0, 4.2), (27.6, 5.8), (23.0, 5.0), (19.6, 2.8, 1))
+    ke = cyl(-a.V / 5.4, .28) * .80 + .16 + (K.streak(135, 9, .9, 4) - .5) * .36
+    s.fill(tip, KE, ke, line=.6, clean=False)
+    ink = a.blob((25.6, -6.4, 1), (23.6, -3.0), (26.4, -1.0), (22.8, 1.0), (26.0, 3.0), (24.6, 6.6, 1), (41, 6, 1), (41, -6, 1))
+    s.fill(K.both(tip, ink), SUMI, ke * .92 + .06, inside=True)
+    k = a.poly((17.8, -2.0), (21.2, -3.6), (21.2, 3.6), (17.8, 2.0))
+    s.fill(k, KIN, cyl(-a.V / 3.2, .45) * .9, line=.5)
+    s.fill(K.both(k, (np.abs(a.U - 18.4) < .6).astype(np.float32)), R.SHU, .62, inside=True, thr=.4)
+    return s.edge()
+
+
 # ------------------------------------------------------------ 七星の果たし状
 # 星の色（暗, 主, 明）。client/yasha/Hokuto の TINT と同じ並び
 HOSHI = {

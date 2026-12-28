@@ -29,6 +29,7 @@ public final class Ninkai {
         dev.kiso.ninkai.entity.yasha.YashaInit.init(modBus, container);
         dev.kiso.ninkai.world.WorldInit.init(modBus, container);
         dev.kiso.ninkai.mise.MiseInit.init(modBus, container);
+        dev.kiso.ninkai.sato.SatoInit.init(modBus);
         NkJutsu.init(modBus);
     }
 }

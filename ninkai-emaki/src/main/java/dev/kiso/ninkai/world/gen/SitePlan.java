@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.world.gen;
 
+import dev.kiso.ninkai.world.data.Basho;
 import dev.kiso.ninkai.world.data.Building;
 import dev.kiso.ninkai.world.data.Rect;
 import dev.kiso.ninkai.world.data.Settlement;
@@ -29,6 +30,8 @@ public final class SitePlan {
     public final List<Rope> ropes = new ArrayList<>();
     /** 任務やNPCが使う地点(gate, plaza, hall …) */
     public final Map<String, BlockPos> points = new LinkedHashMap<>();
+    /** 腰かける・拝むなど、人が何かをする場所 */
+    public final List<Basho> basho = new ArrayList<>();
     /** 門の通り芯(大通りの向きの座標)。塀はこの線で門につながり、これより手前には何も建てない。塀の無い集落では {@link #NO_GATE} */
     public int gateLine = NO_GATE;
     public static final int NO_GATE = Integer.MIN_VALUE;
@@ -92,6 +95,7 @@ public final class SitePlan {
     /** 建物を確定する。敷地を均し、周囲1マスの犬走りをとる */
     public void put(Placement p) {
         placed.add(p);
+        p.b().points().forEach((kind, l) -> l.forEach(q -> basho.add(new Basho(kind, p.pos(q.at()), p.dir(q.face())))));
         Rect lot = p.lot();
         int ground = p.floor() - 1;
         short who = (short) (SiteGrid.LOT + placed.size());

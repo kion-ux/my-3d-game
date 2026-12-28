@@ -1,0 +1,34 @@
+{
+ "faction": "sato",
+ "role": "grunt",
+ "build": "nami",
+ "body": {
+  "level": [24, 34],
+  "health": [48, 2.6],
+  "damage": [4.2, 0.21],
+  "armor": [6, 0.12],
+  "speed": 0.325,
+  "steady": 0.35
+ },
+ "arms": {
+  "rank": "chuunin",
+  "pace": 0.95,
+  "patterns": ["futatsu", "sandan", "hitotsuki", "kari", "samidare"],
+  "weapons": [
+   {"items": ["ninkai:naginata", "minecraft:iron_sword"], "weight": 1}
+  ],
+  "tools": [
+   {"id": "ninkai:kunai", "weight": 2, "fan": [1, 2], "level": 1},
+   {"id": "ninkai:shuriken", "weight": 2, "fan": [2, 3], "level": 1}
+  ],
+  "throw_pause": [44, 90]
+ },
+ "temper": {
+  "courage": 1,
+  "guard": 0.6,
+  "dodge": 0.4,
+  "smoke": 0.0,
+  "sight": 30
+ },
+ "signature": ""
+}

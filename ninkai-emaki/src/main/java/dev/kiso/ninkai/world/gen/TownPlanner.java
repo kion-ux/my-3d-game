@@ -1,5 +1,6 @@
 package dev.kiso.ninkai.world.gen;
 
+import dev.kiso.ninkai.world.data.Basho;
 import dev.kiso.ninkai.world.data.Building;
 import dev.kiso.ninkai.world.data.Rect;
 import dev.kiso.ninkai.world.data.Settlement;
@@ -19,6 +20,8 @@ import net.minecraft.resources.ResourceLocation;
  * だから建物が浮いたり埋まったりしない。差が上限を超える区画には建てない。
  */
 public final class TownPlanner {
+    private static final List<String> ANYWHERE = List.of("main", "side", "lane", "end");
+
     private final SitePlan p;
     private final SiteGrid g;
     private final Settlement def;
@@ -621,8 +624,9 @@ public final class TownPlanner {
                 ResourceLocation rl = l.buildings().get((counts.getOrDefault(l, 0) + (int) (p.rand.nextFloat() * l.buildings().size())) % l.buildings().size());
                 Building b = p.building(rl);
                 boolean done = false;
-                for (int relax = 0; relax < 3 && !done; relax++) {
-                    for (String zone : l.zone()) {
+                // 条件をゆるめながら探す。最後は、決められた通り以外の空きも使う（店が無い里より、横丁にある里の方がいい）
+                for (int relax = 0; relax < 5 && !done; relax++) {
+                    for (String zone : relax < 3 ? l.zone() : ANYWHERE) {
                         if (done = requiredIn(l, rl, b, zone, fronts, relax)) {
                             break;
                         }
@@ -638,7 +642,7 @@ public final class TownPlanner {
     private boolean requiredIn(Settlement.Lot l, ResourceLocation rl, Building b, String zone, List<Front> fronts, int relax) {
         if (zone.equals("end")) {
             for (Street st : p.streets) {
-                if (st.kind.equals("side") && atEnd(st, l, rl, b)) {
+                if (st.kind.equals("side") && atEnd(st, l, rl, b, relax * 2)) {
                     return true;
                 }
             }
@@ -709,7 +713,7 @@ public final class TownPlanner {
         for (int i = s; i < s + w; i++) {
             hi = Math.max(hi, st.level[i]);
         }
-        if (hi - y > 1) {
+        if (hi - y > (slack < 8 ? 1 : 2)) {
             return null;
         }
         int[] v = g.survey(r);
@@ -749,6 +753,7 @@ public final class TownPlanner {
             for (String role : q.b().roles()) {
                 p.points.putIfAbsent(role, new BlockPos(dx, y + 1, dz));
             }
+            p.basho.add(new Basho("kado", new BlockPos(dx, y + 1, dz), fr.getOpposite()));
         }
     }
 
@@ -764,7 +769,7 @@ public final class TownPlanner {
                     continue;
                 }
                 ResourceLocation rl = p.any(l.buildings());
-                if (atEnd(st, l, rl, p.building(rl))) {
+                if (atEnd(st, l, rl, p.building(rl), 0)) {
                     break;
                 }
             }
@@ -772,7 +777,7 @@ public final class TownPlanner {
     }
 
     /** 横丁の突き当たりに建てる。置けなければ false */
-    private boolean atEnd(Street st, Settlement.Lot l, ResourceLocation rl, Building b) {
+    private boolean atEnd(Street st, Settlement.Lot l, ResourceLocation rl, Building b, int slack) {
         int e = st.len() - 1, s = e + 1 + b.lot().depth() / 2;
         Placement q = Placement.centered(rl, b, st.dir.getOpposite(), l.mirror() && p.rand.nextBoolean(), st.x + st.dir.getStepX() * s + st.right.getStepX() * st.c[e],
             st.z + st.dir.getStepZ() * s + st.right.getStepZ() * st.c[e], st.level[e], p.swap(l.swap()), "end");
@@ -782,7 +787,7 @@ public final class TownPlanner {
         }
         int[] v = g.survey(lot);
         if (b.foundation() == Building.Foundation.STILT ? v[1] > st.level[e] + 1 || st.level[e] - v[0] < 2
-            : v[1] - st.level[e] > def.terrain().maxCut() || st.level[e] - v[0] > def.terrain().maxFill() || v[3] > 15) {
+            : v[1] - st.level[e] > def.terrain().maxCut() + slack || st.level[e] - v[0] > def.terrain().maxFill() + slack || v[3] > 15 + slack * 5) {
             return false;
         }
         p.put(q);

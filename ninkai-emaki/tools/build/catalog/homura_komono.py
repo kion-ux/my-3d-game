@@ -26,6 +26,7 @@ def ido():
     c.fill(-1, -1, -1, 3, -1, 3, "ninkai:shikiishi")
     yard.ido(c, 0, 0, 0, P)
     c.set(3, 0, 2, P.furn("oke")[0]); c.set(-1, 0, 2, "barrel[facing=up]"); c.set(-1, 0, 0, P.furn("roji")[0])
+    c.mark("mizu", 1, 0, 3, face="north")
     return c
 
 

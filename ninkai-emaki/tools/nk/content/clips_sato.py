@@ -1,6 +1,6 @@
 """里の暮らしの体: 掃く・耕す・話す・聞く・拝む・稽古をつける・手を振る。里人（Satobito）と里の忍が使う。
 
-輪: sato_haku sato_tagayasu sato_hanasu sato_kiku sato_udegumi sato_seiza sato_kaku sato_shikodachi
+輪: sato_haku sato_tagayasu sato_hanasu sato_kiku sato_udegumi sato_seiza sato_koshikake sato_agura sato_kaku sato_shikodachi
 一度: sato_te_furu sato_unazuku sato_nobi sato_yubisasu sato_mitori sato_rei sato_ogamu sato_hane sato_tsuki_r sato_tsuki_l sato_keri sato_kata
 手の置き場所は clips_hito の _te、長い柄は「手の位置 + 柄の向き」で両手を同時に決める（_e）。
 """
@@ -191,6 +191,54 @@ def seiza():
         v['look'] = v['look'] + V(-8 * k, 0, 0)
     c.add(f)
     return _look(c, [(0, 0, 0, 0), (40, 0, 0, 0), (60, 0, 16, 0), (100, 0, 17, 0), (124, 0, 0, 0), (240, 0, 0, 0), (256, 0, -13, -2), (284, 0, -12, -2), (300, 0, 0, 0)], .1)
+
+
+def koshikake():
+    """縁台に腰かける。膝から下を垂らし、手は腿へ。ときどき空を見上げて足をぶらつかせる"""
+    n = 300
+    b = {k: v for k, v in HITO.items() if not k.startswith(('foot', 'knee'))}
+    b = dict(b, hips=(3, 0, 0), hips_pos=(0, -10.0, 2.2), torso=(-3, 0, 0), chest=(-4, 0, 0), look=(0, 0, 0), leg_r=(80, 0, 7), shin_r=(-76, 0, 0), leg_l=(84, 0, -8), shin_l=(-86, 0, 0), ankle_r=(-4, 0, 0), ankle_l=(4, 0, 0),
+             **_te('r', (3.4, 13.8, -4.6), (1, -.1, .7), (0, -.4, -.3)), **_te('l', (3.0, 13.8, -4.8), (1, -.1, .7), (0, -.4, -.3)))
+    c = Clip('player/sato_koshikake', n, 'loop', fade=(9, 7), air=True)
+    c.key(0, b)
+
+    def f(t, v):
+        br, w = math.sin(TAU * 4 * t / n), math.sin(TAU * 2 * t / n)
+        v['chest'] = v['chest'] + V(1.7 * br, 0, .8 * w)
+        v['torso'] = v['torso'] + V(-.5 * br, 0, 1.1 * w)
+        k = _yama(t, 120, 210, 16)
+        s = math.sin(TAU * t / 22)
+        v['shin_r'] = v['shin_r'] + V(17 * k * s, 0, 0)
+        v['shin_l'] = v['shin_l'] + V(-17 * k * s, 0, 0)
+        v['torso'] = v['torso'] + V(6 * k, 0, 0)
+        v['chest'] = v['chest'] + V(5 * k, 0, 0)
+    c.add(f)
+    return _look(c, [(0, 0, 0, 0), (36, 0, 0, 0), (54, 0, -20, 0), (96, 0, -22, 0), (122, 16, 6, 0), (204, 18, 10, 0), (228, 0, 0, 0), (246, -6, 16, 3), (282, -5, 15, 3), (300, 0, 0, 0)], .15)
+
+
+def agura():
+    """あぐらで湯呑みを持つ。ひと口すすって、ふうと息をつく"""
+    n = 280
+    KUCHI = _te('r', (.8, 21.6, -6.4), (1, -.8, .3), (-.2, .3, -.8))
+    R0, L0 = _te('r', (1.2, 14.8, -6.2), (1, -.4, .5), (0, -.2, -.6)), _te('l', (1.4, 14.4, -6.0), (1, -.4, .5), (0, -.2, -.6))
+    b = {k: v for k, v in HITO.items() if not k.startswith(('foot', 'knee'))}
+    b = dict(b, hips=(-3, 0, 0), hips_pos=(0, -10.1, 1.5), torso=(-5, 0, 0), chest=(-6, 0, 0), look=(-3, 0, 0), leg_r=(74, 0, 52), shin_r=(-128, 0, 0), leg_l=(80, 0, -50), shin_l=(-124, 0, 0), **R0, **L0)
+    c = Clip('player/sato_agura', n, 'loop', fade=(9, 7), air=True)
+    c.key(0, b)
+
+    def f(t, v):
+        br, w = math.sin(TAU * 4 * t / n), math.sin(TAU * 2 * t / n)
+        v['chest'] = v['chest'] + V(1.8 * br, 0, .9 * w)
+        v['torso'] = v['torso'] + V(-.5 * br, 0, 1.2 * w)
+        k = _yama(t, 96, 132, 12)
+        _mv(v, R0, KUCHI, k)
+        v['look'] = v['look'] + V(9 * k, 0, 0)
+        v['chest'] = v['chest'] + V(4 * k, 0, 0)
+        h = math.sin(math.pi * S((t - 142) / 34)) ** 2
+        v['chest'] = v['chest'] + V(-6 * h, 0, 0)
+        v['look'] = v['look'] + V(-7 * h, 0, 0)
+    c.add(f)
+    return _look(c, [(0, 0, 0, 0), (30, 0, 0, 0), (48, 0, 18, 0), (80, 0, 18, 0), (92, 0, 0, 0), (180, 0, 0, 0), (200, 0, -20, 0), (250, 0, -21, 0), (268, 0, 0, 0), (280, 0, 0, 0)], .15)
 
 
 def kaku():
@@ -392,5 +440,5 @@ def keri():
 
 
 def clips():
-    cs = [haku(), tagayasu(), hanasu(), kiku(), udegumi(), seiza(), kaku(), shikodachi(), te_furu(), unazuku(), nobi(), yubisasu(), mitori(), rei(), ogamu(), hane(), _tsuki('r'), _tsuki('l'), keri()]
+    cs = [haku(), tagayasu(), hanasu(), kiku(), udegumi(), seiza(), koshikake(), agura(), kaku(), shikodachi(), te_furu(), unazuku(), nobi(), yubisasu(), mitori(), rei(), ogamu(), hane(), _tsuki('r'), _tsuki('l'), keri()]
     return {c.path: c for c in cs}

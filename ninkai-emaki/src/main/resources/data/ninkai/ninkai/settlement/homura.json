@@ -420,6 +420,17 @@
    "weight": 1
   },
   {
+   "building": "ninkai:homura/ido",
+   "zone": [
+    "side",
+    "lane",
+    "end"
+   ],
+   "required": 1,
+   "max": 2,
+   "weight": 1
+  },
+  {
    "building": "ninkai:homura/yatai",
    "zone": [
     "side",

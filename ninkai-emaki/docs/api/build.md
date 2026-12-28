@@ -86,7 +86,7 @@ def koya():
 | `c.npc(x, y, z, 役, 向き, shop=…)` | 人が立つ。マスは空気になる |
 | `c.loot(x, y, z, "ninkai:chests/machiya", "barrel", 向き)` / `room.loot(表)` | 開けた時に中身が決まる。表は `machiya kura mise banya` |
 | `c.mark("rope", x, y, z)` | 提灯の綱を結ぶ所。集落が道をまたいで渡す |
-| `c.mark("seat", x, y, z)` ほか | 建物情報の `points` に入る（座る所など。まだ使う側は無い） |
+| `c.mark("seat", x, y, z, face="south")` ほか | 里人が何かをする場所。`seat` 腰かける・`ogamu` 拝む・`mizu` 井戸をのぞく・`kaimono` 店先・`asobu` 子どもの遊び場。`face` は居る人の向き。建物情報の `points` → 町を置く時に世界の座標（`Basho`）→ 台帳 `SettlementRecord.basho()`。使う側は `sato/Kurashi` |
 
 地面の扱いは `meta`: `foundation="pad"`(既定。y=0 の床を地面まで伸ばす) / `"stilt"` / `"none"`。書き出す時、軒下(y=1 から屋根まで)と小屋裏の空きマスは空気になる（枝や斜面が入り込まない）。残したい時は `clear=False`。
 

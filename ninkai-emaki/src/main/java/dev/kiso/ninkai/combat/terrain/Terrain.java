@@ -9,7 +9,9 @@ import dev.kiso.ninkai.combat.net.DebrisPayload;
 import dev.kiso.ninkai.combat.net.RisePayload;
 import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.jutsu.JutsuContext;
+import dev.kiso.ninkai.sato.Jumin;
 import dev.kiso.ninkai.util.NkId;
+import dev.kiso.ninkai.world.Settlements;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayDeque;
@@ -173,7 +175,7 @@ public final class Terrain {
 
     /** この術者が地形を壊せるか */
     public boolean canDestroy() {
-        if (mode(level) == TerrainMode.OFF) return false;
+        if (mode(level) == TerrainMode.OFF || actor instanceof Jumin) return false; // 里の者は、自分の里を壊さない
         return actor == null || actor instanceof Player
             || CombatConfig.terrainByMobs() && net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, actor);
     }
@@ -732,7 +734,8 @@ public final class Terrain {
     }
 
     private boolean set(BlockPos pos, BlockState state, long until) {
-        if (mode(level) == TerrainMode.PERMANENT && !state.is(FIRE.get())) {
+        // 里や町の中は、戻らない設定でも必ず元へ戻す
+        if (mode(level) == TerrainMode.PERMANENT && !state.is(FIRE.get()) && !Settlements.get(level).guarded(pos)) {
             return level.setBlock(pos, state, Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
         }
         // 下の段から順に埋まるように戻す（砂が支えより先に戻ると落ちてしまう）

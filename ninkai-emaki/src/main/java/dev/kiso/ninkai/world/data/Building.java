@@ -3,6 +3,7 @@ package dev.kiso.ninkai.world.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.Vec3i;
@@ -17,7 +18,7 @@ import dev.kiso.ninkai.util.NkId;
  * <p>雛形の正面は南(+z)。{@code ground} は床の段(y=0)が雛形の何段目か。{@code lot} は敷地(軒の出を除いた、地面を均す範囲)。
  */
 public record Building(ResourceLocation template, Vec3i size, int ground, Rect lot, int door, Foundation foundation, List<String> roles,
-                       List<BlockPos> ropes, boolean soft, int variants) {
+                       List<BlockPos> ropes, Map<String, List<Basho.Point>> points, boolean soft, int variants) {
     public static final ResourceKey<Registry<Building>> REGISTRY = ResourceKey.createRegistryKey(NkId.of("building"));
 
     /** 足元の納め方 */
@@ -47,6 +48,7 @@ public record Building(ResourceLocation template, Vec3i size, int ground, Rect l
         Foundation.CODEC.optionalFieldOf("foundation", Foundation.PAD).forGetter(Building::foundation),
         Codec.STRING.listOf().optionalFieldOf("roles", List.of()).forGetter(Building::roles),
         BlockPos.CODEC.listOf().optionalFieldOf("ropes", List.of()).forGetter(Building::ropes),
+        Basho.POINTS.optionalFieldOf("points", Map.of()).forGetter(Building::points),
         Codec.BOOL.optionalFieldOf("soft", false).forGetter(Building::soft),
         Codec.INT.optionalFieldOf("variants", 1).forGetter(Building::variants)
     ).apply(i, Building::new));

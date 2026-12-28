@@ -28,6 +28,7 @@ import dev.kiso.ninkai.jutsu.CastManager;
 import dev.kiso.ninkai.jutsu.CastState;
 import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.sato.Jumin;
 import dev.kiso.ninkai.mobility.Mobility;
 import dev.kiso.ninkai.ninja.NinjaData;
 import dev.kiso.ninkai.ninja.NinjaLogic;
@@ -218,12 +219,18 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
 
     /** この勢力が刃を向ける相手か */
     public boolean hostile(LivingEntity e) {
+        if (e instanceof Jumin j && j.away()) return false;
         if (e instanceof Player p) return !p.isCreative() && !p.isSpectator();
         if (e instanceof Allies.Member m) {
             String f = m.faction();
-            return f != null && !f.equals(faction()) && !(e instanceof Shinobi);
+            return f != null && !f.equals(faction()) && (!(e instanceof Shinobi) || e instanceof Jumin);
         }
         return e == getLastHurtByMob() && !(e instanceof Shinobi);
+    }
+
+    /** 自分から目を配る相手か（プレイヤーは別に見ている） */
+    public boolean marks(LivingEntity e) {
+        return e instanceof Allies.Member && hostile(e);
     }
 
     public void setMood(Mood m) {
@@ -253,7 +260,12 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
     }
 
     private void dress() {
-        npcLook(NpcLooks.compose(typeId().getPath(), null, seed()));
+        npcLook(tailor());
+    }
+
+    /** 種から組む、ふだんの姿 */
+    protected NpcLook tailor() {
+        return NpcLooks.compose(typeId().getPath(), null, seed());
     }
 
     @Override

@@ -16,5 +16,25 @@
  "foundation": "pad",
  "roles": [
   "yashiro"
- ]
+ ],
+ "points": {
+  "ogamu": [
+   {
+    "at": [
+     11,
+     1,
+     12
+    ],
+    "face": "north"
+   },
+   {
+    "at": [
+     12,
+     1,
+     13
+    ],
+    "face": "north"
+   }
+  ]
+ }
 }

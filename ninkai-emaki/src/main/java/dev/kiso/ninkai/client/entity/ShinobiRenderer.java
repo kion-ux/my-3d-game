@@ -58,6 +58,12 @@ final class ShinobiRenderer extends NpcRenderer<Shinobi> {
         pose.popPose();
     }
 
+    /** 煙に消えて留守の間は描かない */
+    @Override
+    public boolean shouldRender(Shinobi e, net.minecraft.client.renderer.culling.Frustum f, double x, double y, double z) {
+        return !(e instanceof dev.kiso.ninkai.sato.Jumin j && j.away()) && super.shouldRender(e, f, x, y, z);
+    }
+
     private static String family(Shinobi e) {
         MeleeStyle s = MeleeStyles.of(e);
         return s == MeleeStyles.KUNAI ? "tanto" : s == MeleeStyles.HEAVY ? "oomono" : s == MeleeStyles.SPEAR ? "yari" : s.armed ? "sword" : "gou";

@@ -13,5 +13,17 @@
   4
  ],
  "door": 2,
- "foundation": "none"
+ "foundation": "none",
+ "points": {
+  "mizu": [
+   {
+    "at": [
+     2,
+     3,
+     4
+    ],
+    "face": "north"
+   }
+  ]
+ }
 }

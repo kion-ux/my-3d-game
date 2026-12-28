@@ -92,7 +92,8 @@ def hiroba():
     for x, z in ((8, 1), (18, 1), (8, D - 2), (18, D - 2)):
         c.set(x, -1, z, "ninkai:shikiishi")
         yard.tourou(c, x, 0, z, P)
-    c.mark("seat", 5, 1, 9); c.mark("seat", 6, 1, 9); c.mark("seat", 18, 1, 20)
+    c.mark("seat", 5, 1, 9, face="south"); c.mark("seat", 6, 1, 9, face="south"); c.mark("seat", 18, 1, 20, face="east")
+    c.mark("kaimono", 18, 0, 21, face="east"); c.mark("asobu", CX, 0, 19)
     c.npc(11, 0, 19, "villager", "north"); c.npc(6, 0, 21, "villager", "north")
     c.meta.update(lot=(0, 0, W - 1, D - 1), door=CX, cuts=[2], eyes=[("day a", (13.5, 1.62, 26), (13, 1.5, 6)), ("night b", (24, 1.62, 22), (9, 2, 8)), ("day c", (22, 12, 27), (13, 0, 11))])
     return c

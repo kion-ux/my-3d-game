@@ -21,6 +21,8 @@ public final class WorldClient {
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Render.Pre.class, WorldChoice::draw);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> Asagiri.tick());
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerBlockEntityRenderer(WorldInit.ROPE_HOOK_BE.get(), RopeRenderer::new));
+        // 里や村へ入ると、その名が題字で出る。続けて出入りしても、同じ里は間を置く
+        CurrentSettlement.listen(Daiji::enter);
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> CurrentSettlement.set(SettlementPayload.NONE));
     }
 }

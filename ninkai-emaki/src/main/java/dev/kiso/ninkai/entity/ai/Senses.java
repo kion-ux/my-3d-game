@@ -90,7 +90,7 @@ public final class Senses {
             }
         }
         if (me.tickCount % 12 < STEP) {
-            for (LivingEntity e : me.level().getEntitiesOfClass(LivingEntity.class, me.getBoundingBox().inflate(16, 8, 16), x -> x instanceof Allies.Member && me.hostile(x) && x.isAlive())) {
+            for (LivingEntity e : me.level().getEntitiesOfClass(LivingEntity.class, me.getBoundingBox().inflate(16, 8, 16), x -> x != me && x.isAlive() && me.marks(x))) {
                 float g = gain(e) * 8;
                 if (g > gain) {
                     gain = g;

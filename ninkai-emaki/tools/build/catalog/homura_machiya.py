@@ -76,7 +76,7 @@ def chaya():
     c.set(13, 0, 8, P.furn("mizugame")[0]); c.set(13, 0, 7, "barrel[facing=up]"); c.set(13, 1, 7, P.furn("bonsai")[0])
     c.set(0, 0, 13, P.furn("take_hachi")[0]); c.set(4, 0, 13, P.furn("ikebana")[0])
     yard.kemuridashi(c, r, 2, 2, P)
-    c.mark("seat", 10, 1, 14); c.mark("seat", 9, 1, 14)
+    c.mark("seat", 10, 1, 14, face="south"); c.mark("seat", 9, 1, 14, face="south"); c.mark("seat", 12, 1, 16, face="north")
     c.meta.update(lot=(0, 0, 12, 16), door=2, cuts=[4], eyes=[("hall", (11.3, 2.7, 8.3), (4, 1.6, 4.5)), ("day street", (3.5, 1.62, 19), (7.5, 2.6, 9))])
     return c
 
@@ -372,7 +372,7 @@ def tsuji_no_ie():
         c.set(*p, "barrel[facing=up]")
     c.set(1, 1, 11, P.furn("bonsai")[0]); c.set(3, 0, 11, P.furn("take_hachi")[0]); yard.maki(c, "north", 2, 7, -1, P)
     for z in (2, 3, 4):                                           # 待つ客の縁台
-        c.set(11, 0, z, "spruce_slab[type=bottom]"); c.mark("seat", 11, 0, z)
+        c.set(11, 0, z, "spruce_slab[type=bottom]"); c.mark("seat", 11, 0, z, face="east")
     ro = Room(c, 2, 2, 8, 3, 5, 3, P)
     ro.put(2, 2, ["tansu", "bonsai"], facing="south"); ro.lamp(3, 2); ro.loot("ninkai:chests/machiya")
     c.meta.update(lot=(0, 0, N, N), door=7, cuts=[4, 8], eyes=[("eatery", (9.4, 1.62, 9.3), (3, 1.2, 2)), ("day street", (17, 1.62, 18), (6, 4, 6)), ("zashiki", (8.4, 6.6, 8.5), (3, 5.5, 5))])

@@ -8,6 +8,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -18,14 +19,14 @@ import net.minecraft.world.phys.Vec3;
 public final class Steps {
     private Steps() {}
 
-    public static void still(Shinobi me) {
+    public static void still(Mob me) {
         me.getMoveControl().strafe(0F, 0F);
         me.setZza(0F);
         me.setXxa(0F);
     }
 
     /** その場で、体ごと at のほうへゆっくり向く */
-    public static void turn(Shinobi me, Vec3 at, float speed) {
+    public static void turn(Mob me, Vec3 at, float speed) {
         double dx = at.x - me.getX(), dz = at.z - me.getZ();
         if (dx * dx + dz * dz < 0.05) return;
         float yaw = Mth.approachDegrees(me.yBodyRot, (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG), speed);
@@ -46,7 +47,7 @@ public final class Steps {
         return new Vec3(-d.z, 0, d.x);
     }
 
-    public static void face(Shinobi me, Vec3 at) {
+    public static void face(Mob me, Vec3 at) {
         double dx = at.x - me.getX(), dz = at.z - me.getZ(), dy = at.y - me.getEyeY();
         if (dx * dx + dz * dz < 0.001) return;
         float yaw = (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG);
@@ -77,14 +78,14 @@ public final class Steps {
 
     // ------------------------------------------------------------ 立てる場所
 
-    public static boolean fits(Shinobi me, Vec3 at) {
+    public static boolean fits(Mob me, Vec3 at) {
         AABB b = me.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(at).deflate(0.01);
         return me.level().hasChunkAt(BlockPos.containing(at)) && me.level().noBlockCollision(me, b) && !me.level().containsAnyLiquid(b);
     }
 
     /** at の真上・真下の地面へ合わせる。立てなければ null */
     @Nullable
-    public static Vec3 ground(Shinobi me, Vec3 at, double up, double down) {
+    public static Vec3 ground(Mob me, Vec3 at, double up, double down) {
         BlockHitResult h = me.level().clip(new ClipContext(at.add(0, up, 0), at.add(0, -down, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, me));
         if (h.getType() != HitResult.Type.BLOCK || h.isInside() || h.getDirection() != net.minecraft.core.Direction.UP || !me.level().getFluidState(h.getBlockPos()).isEmpty()) return null;
         var state = me.level().getBlockState(h.getBlockPos());
@@ -93,7 +94,7 @@ public final class Steps {
         return fits(me, v) ? v : null;
     }
 
-    public static boolean clear(Shinobi me, Vec3 a, Vec3 b) {
+    public static boolean clear(Mob me, Vec3 a, Vec3 b) {
         return me.level().clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, me)).getType() == HitResult.Type.MISS;
     }
 

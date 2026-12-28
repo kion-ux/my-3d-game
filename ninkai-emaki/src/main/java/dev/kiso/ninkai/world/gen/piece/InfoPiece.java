@@ -2,6 +2,7 @@ package dev.kiso.ninkai.world.gen.piece;
 
 import dev.kiso.ninkai.world.SettlementRecord;
 import dev.kiso.ninkai.world.WorldInit;
+import dev.kiso.ninkai.world.data.Basho;
 import dev.kiso.ninkai.world.data.Settlement;
 import dev.kiso.ninkai.world.gen.SitePlan;
 import java.util.LinkedHashMap;
@@ -19,13 +20,14 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
-/** ブロックを置かない名札。集落の名前・中心・範囲・主な地点を運び、最初に置かれた時に台帳へ載せる */
+/** ブロックを置かない名札。集落の名前・中心・範囲・主な地点・人の居場所を運び、最初に置かれた時に台帳へ載せる */
 public final class InfoPiece extends StructurePiece {
     private final CompoundTag data;
     private final AtomicBoolean claimed = new AtomicBoolean();
 
     public InfoPiece(SitePlan p, String name) {
         this(p.id, p.def.info(), name, p.centre, p.def.terrain().radius(), p.points);
+        data.put("basho", Basho.save(p.basho));
     }
 
     public InfoPiece(ResourceLocation id, Settlement.Info info, String name, BlockPos centre, int radius, Map<String, BlockPos> points) {
@@ -59,7 +61,7 @@ public final class InfoPiece extends StructurePiece {
         CompoundTag q = data.getCompound("points");
         q.getAllKeys().forEach(k -> points.put(k, BlockPos.of(q.getLong(k))));
         return new SettlementRecord(structure, ResourceLocation.parse(data.getString("id")), data.getString("kind"), data.getString("name"), data.getString("village"),
-            BlockPos.of(data.getLong("centre")), data.getInt("radius"), data.getBoolean("guard"), points);
+            BlockPos.of(data.getLong("centre")), data.getInt("radius"), data.getBoolean("guard"), points, Basho.load(data, "basho"));
     }
 
     @Override

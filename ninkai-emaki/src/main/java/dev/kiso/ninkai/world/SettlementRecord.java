@@ -1,6 +1,8 @@
 package dev.kiso.ninkai.world;
 
+import dev.kiso.ninkai.world.data.Basho;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -17,9 +19,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param village   隠れ里の短い名(homura など。里でなければ空)
  * @param guard     術で壊れた地形を必ず元へ戻す範囲か
  * @param points    主な地点。gate, plaza, hall と、建物の役(shop, inn …)
+ * @param basho     人が何かをする場所(腰かけ・社の前・戸口 …)
  */
 public record SettlementRecord(ResourceLocation structure, ResourceLocation type, String kind, String nameKey, String village, BlockPos centre, int radius,
-                               boolean guard, Map<String, BlockPos> points) {
+                               boolean guard, Map<String, BlockPos> points, List<Basho> basho) {
     public Component name() { return Component.translatable(nameKey); }
 
     /** 水平距離で範囲内か。高さは、地下の巣や上空を除くため上下に余裕を持って見る */
@@ -45,6 +48,7 @@ public record SettlementRecord(ResourceLocation structure, ResourceLocation type
         CompoundTag q = new CompoundTag();
         points.forEach((k, v) -> q.putLong(k, v.asLong()));
         t.put("points", q);
+        t.put("basho", Basho.save(basho));
         return t;
     }
 
@@ -53,6 +57,6 @@ public record SettlementRecord(ResourceLocation structure, ResourceLocation type
         CompoundTag q = t.getCompound("points");
         q.getAllKeys().forEach(k -> points.put(k, BlockPos.of(q.getLong(k))));
         return new SettlementRecord(ResourceLocation.parse(t.getString("structure")), ResourceLocation.parse(t.getString("type")), t.getString("kind"), t.getString("name"),
-            t.getString("village"), BlockPos.of(t.getLong("centre")), t.getInt("radius"), t.getBoolean("guard"), points);
+            t.getString("village"), BlockPos.of(t.getLong("centre")), t.getInt("radius"), t.getBoolean("guard"), points, Basho.load(t, "basho"));
     }
 }

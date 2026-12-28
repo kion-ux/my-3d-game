@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
-/** 商人の言葉。頭の横に和紙の札が開き、筆の速さで字が出る。店の画面を開いている間は、画面の中の札に出す */
+/** 商人と里の人の言葉。頭の横に和紙の札が開き、筆の速さで字が出る。店の画面を開いている間は、画面の中の札に出す */
 public final class Bubbles {
     private static final RenderType PAPER = RenderType.entityCutoutNoCull(NkId.of("textures/gui/mise/fukidashi.png"));
     private static final float LIFE = 4.4F;
@@ -59,12 +59,18 @@ public final class Bubbles {
             s.say(text);
             return;
         }
+        show(who, text);
+    }
+
+    /** 誰かの頭の横に札を開く。前の札は差し替える */
+    public static void show(Entity who, String text) {
+        Minecraft mc = Minecraft.getInstance();
         Style style = Style.EMPTY.withFont(InkFont.MIDASHI.id);
         List<FormattedCharSequence> lines = new ArrayList<>();
         for (String l : wrap(mc.font, text, style, 116)) lines.add(FormattedCharSequence.forward(l, style));
         int w = 0;
         for (FormattedCharSequence l : lines) w = Math.max(w, mc.font.width(l));
-        ALL.put(t.entity(), new Bubble(lines, w, text.length(), System.nanoTime()));
+        ALL.put(who.getId(), new Bubble(lines, w, text.length(), System.nanoTime()));
         if (mc.player != null && mc.player.distanceToSqr(who) < 12 * 12) Zeni.play("mise.koe", 0.25F, 0.9F + (who.getId() * 37 % 30) / 100F);
     }
 

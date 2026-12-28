@@ -242,7 +242,7 @@ def yashiro():
                 c.set(x, 0, z, "fern" if k < .4 else "moss_carpet" if k < .7 else "pink_petals[flower_amount=3]" if k < .9 else "short_grass")
     for x, z in ((5, 17), (11, 22), (5, 22), (11, 16)):               # 参道の足元の行灯
         c.set(x, 0, z, "ninkai:oki_dourou[facing=south,lit=true]")
-    c.npc(m - 1, 0, 12, "villager", "north")
+    c.npc(m - 1, 0, 12, "villager", "north"); c.mark("ogamu", m, 0, 12, face="north"); c.mark("ogamu", m + 1, 0, 13, face="north")
     c.meta.update(lot=(0, 0, W - 1, D - 1), door=m, cuts=[F + 1, h + 3], sealed=[(a0 + 1, F + 2, b0 + 1, a1 - 1, h + 5, b1 - 1)],
                   eyes=[("day sandou", (8.5, 1.62, 33), (8.5, 2.6, 10)), ("night senbon", (8.5, 1.62, 25.5), (8.5, 1.9, 8)), ("day yashiro", (12.6, 2.4, 17.5), (7.5, 4.4, 5)), ("night yashiro", (8.5, 1.62, 17), (8.5, 4.4, 5))])
     return c

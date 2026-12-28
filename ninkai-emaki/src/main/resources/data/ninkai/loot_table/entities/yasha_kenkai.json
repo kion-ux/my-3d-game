@@ -1,0 +1,103 @@
+{
+ "type": "minecraft:entity",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:youkai_no_akashi",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 4
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": []
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:jutsu_makimono",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "ninkai:random_jutsu",
+       "min": "b",
+       "max": "s"
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:jutsu_makimono",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "ninkai:random_jutsu",
+       "min": "a",
+       "max": "s"
+      }
+     ]
+    }
+   ],
+   "conditions": []
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:zenisashi",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": []
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:kikou",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:random_chance",
+     "chance": 0.35
+    }
+   ]
+  }
+ ]
+}

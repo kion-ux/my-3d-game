@@ -37,17 +37,19 @@ VANILLA = {'copper_block': '銅ブロック',
 }
 
 TOOLS = ['kunai', 'shuriken', 'senbon', 'oofuusha', 'bakufu', 'bakufu_kunai', 'kemuridama', 'hikaridama', 'makibishi', 'kousen', 'kaginawa', 'migawari_fuda']
-FUMI = {'donrou': '鞘鳴りの篠突', 'komon': '鐘の大鐘坊'}  # 果たし状の届く夜叉
+FUMI = {'donrou': '鞘鳴りの篠突', 'komon': '鐘の大鐘坊', 'rokuson': '十指の繰音', 'mongoku': '言霊の硯海'}  # 果たし状の届く夜叉
 USE = {**{f'hatashijou_{h}': f'夜、空の見える広い所で開くと「{n}」がやって来る。負けても手元に戻る' for h, n in FUMI.items()},
        'amayami': '篠突の長刀。篠突に初めて勝つともらえる。長押しの溜めの間に足を止めると輪が閉じ、鯉口が鳴ってから放つと10ブロック先まで一本の線が走る',
        'hyakuhachi': '大鐘坊の大槌。大鐘坊に初めて勝つともらえる。長押しで溜めている間、足もとで拍が鳴る。拍に合わせて放つと響きが二重になり、輪が五歩から八歩へ広がる',
+       'jusshi': '繰音の糸の手甲。繰音に初めて勝つともらえる。長押しで糸を張り、放つと離れた相手を目の前まで手繰り寄せる',
+       'kenkai': '硯海の大筆。硯海に初めて勝つともらえる。長押しのあいだ穂先に重・滑・止・燃・眠の字が順に浮かび、放つと前の地面にその字が書かれて、踏んだ敵に本当になる',
        'oofude': '両手で振るう大筆。連撃のたびに墨を含み、左クリックの長押しで叩きつける。手に持っている間だけ、墨染流の術が使える',
        'hiryuusou': '緋の吹き流しを結んだ槍。突きと回転の連撃。手に持っている間だけ、緋龍流の術が使える',
        'sumi_no_kubimaki': '首に巻く。動くと、墨の帯になって後ろへ流れる',
        'uchikomi_mokujin': '置いて、忍モードで叩くと打ち返してくる稽古の相手。右クリックで手ごわさが三段階に変わり、素手でしゃがみながら右クリックすると片づく'}
 # 文章だけの章。beta.json に同じ名の箇条書きがあれば出す（見出し、目次の短い名）
 CHAPTERS = (('yasha', '七忍夜叉'), ('chikei', '忍びの国'), ('keshin', '化身'), ('mise', '店と行商人'))
-YASHA = ['hatashijou_donrou', 'hatashijou_komon', 'amayami', 'hyakuhachi']
+YASHA = ['hatashijou_donrou', 'hatashijou_komon', 'hatashijou_rokuson', 'hatashijou_mongoku', 'amayami', 'hyakuhachi', 'jusshi', 'kenkai']
 HIDEN = ['oofude', 'sumi_no_kubimaki', 'hiryuusou', 'uchikomi_mokujin']
 BUKI = ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'rokushaku', 'kusarigama', 'tekkoukagi', 'kanasaibou', 'tessen']
 MEI = ['okibi', 'wasurejio', 'nowaki', 'yukiokoshi', 'yamanemuri']

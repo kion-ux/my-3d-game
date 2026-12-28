@@ -91,6 +91,42 @@
       }
     ]
   },
+  "yasha.ken.kyoku.ichi": {
+    "subtitle": "subtitles.ninkai.yasha.ken.kyoku.ichi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/ken/kyoku/ichi",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.ken.kyoku.ni": {
+    "subtitle": "subtitles.ninkai.yasha.ken.kyoku.ni",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/ken/kyoku/ni",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.ken.kyoku.san": {
+    "subtitle": "subtitles.ninkai.yasha.ken.kyoku.san",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/ken/kyoku/san",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.ken.kyoku.wakare": {
+    "subtitle": "subtitles.ninkai.yasha.ken.kyoku.wakare",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/ken/kyoku/wakare",
+        "stream": true
+      }
+    ]
+  },
   "yasha.kuri.kyoku.ichi": {
     "subtitle": "subtitles.ninkai.yasha.kuri.kyoku.ichi",
     "sounds": [

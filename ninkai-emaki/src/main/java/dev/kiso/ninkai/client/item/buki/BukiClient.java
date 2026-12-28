@@ -45,7 +45,9 @@ public final class BukiClient {
     /** 扇の開き 0..1 */
     private static final Map<NkModelInstance, float[]> OPEN = new WeakHashMap<>();
     private static final Map<LivingEntity, Float> FAN = new WeakHashMap<>();
-    private static final NkModelInstance[] ARMS = new NkModelInstance[2];
+    private static final Map<String, NkModelInstance> ARMS = new java.util.HashMap<>();
+    /** 手に持たず、両腕に着ける得物 */
+    private static final java.util.Set<String> TEKKOU = java.util.Set.of("tekkoukagi", "jusshi");
 
     private BukiClient() {}
 
@@ -152,7 +154,10 @@ public final class BukiClient {
         boolean back = s.back != null, hip = false;
         if (held != null) {
             String id = name(held);
-            if (id.equals("tekkoukagi")) out.add("wear/tekkoukagi");
+            if (TEKKOU.contains(id)) {
+                // 夜叉の手甲は、体の部品として着ている
+                if (!(e instanceof dev.kiso.ninkai.entity.yasha.Yasha)) out.add("wear/" + id);
+            }
             else if (held.scabbard) {
                 boolean iai = id.equals("katana") && e instanceof Player && s.ninjaMode;
                 out.add(iai ? e.getMainArm() == HumanoidArm.LEFT ? "wear/katana_iai_l" : "wear/katana_iai" : "wear/" + id + "_saya");
@@ -174,8 +179,8 @@ public final class BukiClient {
     // ------------------------------------------------------------ 一人称の爪
 
     private static void claws(LocalPlayer p, int hand, PoseStack pose, MultiBufferSource buffers, int light, float partial) {
-        if (!p.getMainHandItem().is(BukiItems.TEKKOUKAGI.get())) return;
-        NkModelInstance m = ARMS[hand] == null ? ARMS[hand] = new NkModelInstance("wear/tekkoukagi") : ARMS[hand];
+        if (!(p.getMainHandItem().getItem() instanceof Buki b0) || !TEKKOU.contains(name(b0))) return;
+        NkModelInstance m = ARMS.computeIfAbsent(name(b0) + hand, k -> new NkModelInstance("wear/" + name(b0)));
         NkModel model = m.model();
         if (model == null) return;
         boolean slim = p.getSkin().model() == PlayerSkin.Model.SLIM;

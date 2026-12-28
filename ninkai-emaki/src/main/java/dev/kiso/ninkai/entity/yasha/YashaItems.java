@@ -32,6 +32,9 @@ public final class YashaItems {
 
     /** 大鐘坊の大槌「百八」 */
     public static final DeferredItem<Buki> HYAKUHACHI = weapon("hyakuhachi", 14, 0.95, 0.25, Buki.Place.BACK, Buki.Draw.HEAVY, () -> YashaItems.HYAKUHACHI_STYLE);
+
+    /** 繰音の糸の手甲「十指」 */
+    public static final DeferredItem<Buki> JUSSHI = weapon("jusshi", 5.5, 2.2, 0.75, Buki.Place.WAIST, Buki.Draw.CLAW, () -> YashaItems.JUSSHI_STYLE);
     /** 七星の果たし状 */
     public static final DeferredItem<HatashijouItem> HATASHIJOU = letter();
 
@@ -42,6 +45,9 @@ public final class YashaItems {
         .timing(new MeleeStyle.Timing(9, 14, 18, 27))
         .charged(MeleeMove.charged("oomono_tame", Hit.Style.HEAVY).power(2.4).reach(4.4).arc(80).step(0.8).track(6).crowd(1).knockback(1.2).launch(0.4).stamina(11).whoosh("yasha.dai.katsugu"))
         .hooks(new dev.kiso.ninkai.entity.yasha.daishou.Hyakuhachi()).build());
+    static final MeleeStyle JUSSHI_STYLE = MeleeStyles.register(MeleeStyle.of("jusshi").priority(20).item(JUSSHI).like(BukiStyles.TEKKOUKAGI).edge("hand_r").whoosh("yasha.kuri.furu").sound("buki.hit_kagi").color(0xF0A89A)
+        .charged(MeleeMove.charged("jusshi_tame", Hit.Style.SLASH).power(1.2).reach(4.6).arc(120).step(0).track(8).crowd(1).knockback(0.05).launch(0.1).stamina(10).whoosh("yasha.kuri.hajiku"))
+        .hooks(new dev.kiso.ninkai.entity.yasha.kurine.Jusshi()).build());
 
     private YashaItems() {}
 
@@ -50,7 +56,7 @@ public final class YashaItems {
             .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, damage - 1, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
             .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, speed - 4, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
         if (reach > 0) a.add(Attributes.ENTITY_INTERACTION_RANGE, new AttributeModifier(NkId.of("buki_reach"), reach, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND);
-        DeferredItem<Buki> i = NkItems.ITEMS.registerItem(id, p -> new Buki(Mei.MEITOU, p, style, place, draw, true, true) {
+        DeferredItem<Buki> i = NkItems.ITEMS.registerItem(id, p -> new Buki(Mei.MEITOU, p, style, place, draw, draw != Buki.Draw.CLAW, draw != Buki.Draw.CLAW) {
             @Override
             public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> out, TooltipFlag flag) {
                 out.add(Component.translatable("item.ninkai.buki.waza", Component.translatable(getDescriptionId() + ".waza").withStyle(ChatFormatting.AQUA)).withStyle(ChatFormatting.DARK_GRAY));

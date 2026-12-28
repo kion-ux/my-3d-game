@@ -593,9 +593,45 @@ def cha_sasu():
     return c
 
 
+# ================================================================ 得物「十指」（使う人の動き）
+def jusshi_tame_hold():
+    """両手を前へ開き、指を一本ずつ折る。折るたびに糸が一人へ掛かる"""
+    from .clips_weapons import CR, _loop
+    c = _loop('jusshi_tame_hold', 24, dict(hips=(0, 0, 0), hips_pos=(0, -5.4, .8), torso=(-6, 0, 0), chest=(-4, 0, 0), **CR('r', (.46, .10, -.86), 46, 34), **CR('l', (.46, .10, -.86), 46, 34), look=(0, 0, 0)), 'neko', fade=(4, 2), sway=.8)
+    for i in range(9):
+        c.set(3 * i, 'inout_sine', hand_r=(-16 + 12 * math.sin(i * 1.57), 0, 8 * math.cos(i * 1.57)), hand_l=(-16 + 12 * math.cos(i * 1.57), 0, -8 * math.sin(i * 1.57)))
+    return c
+
+
+def jusshi_tame():
+    """手繰り: 掛けた糸をいちど緩め、体ごと後ろへ引き、最後に両手を高く吊り上げる"""
+    from . import clips_gou as gou
+    from .clips_weapons import CR, FP, KG
+    L, h = 34, 7
+    c = gou.Clip('player/jusshi_tame', L, mask='full', fade=(1, 5), step=.25)
+    c.set(0, **{**KG, 'hips': (0, 0, 0), 'hips_pos': (0, -5.4, .8), 'torso': (-6, 0, 0), 'chest': (-4, 0, 0), 'look': (0, 0, 0)}, footw_r=(1,), footw_l=(1,), leg_r=(0, 0, 4), shin_r=(-20, 0, 0), leg_l=(0, 0, -4), shin_l=(-20, 0, 0))
+    X = lambda k, s: tuple((v[0] * (1 if s == 'r' else -1), v[1], v[2]) if isinstance(v, tuple) else v for v in FP[k])
+    for s in 'rl':
+        c.set(0, **CR(s, (.46, .10, -.86), 46, 34))
+        c.set(2.4, 'out_quad', **CR(s, (.20, .06, -.97), 12, 40))
+        c.set(h, 'in_quart', **CR(s, (.66, -.30, .62), 104, 26))
+        c.set(h + 4.5, 'out_back', **CR(s, (.52, .84, -.12), 44, 40))
+        c.set(h + 14, 'inout_sine', **CR(s, (.50, .86, -.12), 46, 40))
+        c.view(s, [(0, *X('neko', s)), (2.4, *X('tsuki', s), 'out_quad'), (h, *X('tsuki_w', s), 'in_quart'), (h + 4.5, *X('sak_w', s), 'out_cubic'), (h + 14, *X('sak_w', s), 'linear'), (L - 1, *X('neko', s), 'inout_sine')])
+    c.set(2.4, 'out_quad', hips_pos=(0, -5.8, -1.6), chest=(-16, 0, 0))
+    c.set(h, 'in_quart', hips_pos=(0, -6.6, 2.4), hips=(8, 0, 0), chest=(14, 0, 0), torso=(6, 0, 0))
+    c.set(h + 4.5, 'out_cubic', hips_pos=(0, -2.6, .6), hips=(0, 0, 0), chest=(20, 0, 0), torso=(6, 0, 0), look=(12, 0, 0))
+    c.set(h + 14, 'inout_sine', hips_pos=(0, -2.8, .6), chest=(18, 0, 0))
+    c.set(L, 'inout_sine', **KG, look=(0, 0, 0))
+    gou.lift(c)
+    c.ev([h, 'hit'], [h, 'fx:core/step_dust@root'], [h - 1, 'sound:yasha.kuri.itohari'])
+    c.cam(rot=[[0, 0, 0, 0], [h, 2.4, 0, 0, 'in_quad'], [h + 4, -2.2, 0, 0, 'out_quad'], [L, 0, 0, 0, 'inout_sine']], pos=[[0, 0, 0, 0], [h, 0, -2, 4, 'in_quad'], [L, 0, 0, 0, 'inout_sine']])
+    return c
+
+
 ALL = [kuri_tatsu, kuri_kamae, kuri_aruku, kuri_rei, kuri_harai, kuri_kaesu, kuri_oroshi, kuri_tsuki, kuri_hiku, kuri_ashi, kuri_mawari, kuri_itobarai, kuri_migawari, kuri_tsuri, kuri_furiko, kuri_utsu, kuri_ayatsuru, kuri_ayatori, kuri_maku,
        kuri_hayagawari, kuri_naraku, kuri_ten, kuri_te_utsu, kuri_kuzure, kuri_miageru, kuri_warau, kuri_ichi, kuri_wakare, kugutsu_tatsu, kugutsu_kamae, kugutsu_aruku, kugutsu_kuzure, kugutsu_okiru,
-       kugutsu_uchi, musha_oroshi, musha_nagi, hana_mai, kitsune_tobi, okina_suzu, oni_uchi, cha_hakobu, cha_sasu]
+       kugutsu_uchi, musha_oroshi, musha_nagi, hana_mai, kitsune_tobi, okina_suzu, oni_uchi, cha_hakobu, cha_sasu, jusshi_tame_hold, jusshi_tame]
 
 
 def clips():

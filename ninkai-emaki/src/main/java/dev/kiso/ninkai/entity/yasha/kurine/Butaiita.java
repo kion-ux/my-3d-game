@@ -12,6 +12,11 @@ public final class Butaiita {
 
     private Butaiita() {}
 
+    /** 技の五枚四方の真ん中。舞台の板（home から同じ幅で敷かれている）の目に合わせ、場の外へは出さない */
+    public static Vec3 snap(Vec3 home, Vec3 p) {
+        return new Vec3(home.x + Mth.clamp(Math.round((p.x - home.x) / HABA), -2, 2) * HABA, p.y, home.z + Mth.clamp(Math.round((p.z - home.z) / HABA), -2, 2) * HABA);
+    }
+
     /** p のある板。場の外なら -1 */
     public static int at(Vec3 center, Vec3 p) {
         int x = Mth.floor((p.x - center.x) / HABA + N / 2.0), z = Mth.floor((p.z - center.z) / HABA + N / 2.0);

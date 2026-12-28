@@ -40,6 +40,33 @@ def hyakuhachi():
     return s.edge()
 
 
+@item
+def jusshi():
+    # 開いた右手。黒い手甲に朱と藤の糸を巻き、指の先は金の針。針から細い糸が垂れる
+    s = Sprite()
+    SHU, FUJI, KIN, KURO = ramp('#4a0c10 #a82a24 #e8604a #ffb49a'), ramp('#2c2046 #7a66a4 #b8a6dc #efe6ff'), ramp('#5a3a10 #b08430 #ecc864 #fff6c8'), ramp('#0a080e #26222e #5a5468 #b6aec4')
+    YB = (((9.6, 15.4), (5.2, 13.2), (1.6, 12.6)), ((11.4, 12.2), (8.6, 7.0), (6.8, 1.8)), ((14.4, 11.4), (14.6, 5.2), (15.0, .4)), ((17.4, 12.4), (20.0, 7.4), (22.6, 3.0)), ((19.4, 14.8), (24.0, 11.8), (28.2, 9.6)))
+    for q, (_, _, (x, y)) in enumerate(YB):                     # 針の先から垂れる糸
+        n = (15, 9, 0, 13, 17)[q]
+        if n:
+            d = -1 if q < 2 else 1
+            s.fill(K.Ribbon([(x, y), (x + d * .8, y + n * .5), (x + d * .2, y + n)], [.56, .56, .46]).mask, FUJI if q % 2 else SHU, .74, thr=.24)
+    for q, (p0, p1, p2) in enumerate(YB):
+        s.fill(K.Ribbon([p0, ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2), p1], [1.75, 1.6, 1.4]).mask, KURO, .60 + .05 * q, line=.55)
+        s.fill(K.Ribbon([p1, ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2), p2], [1.35, .95, .16]).mask, KIN, .82, line=.45)
+    te = K.blob([(9.6, 13.0), (15, 11.0), (19.6, 13.0), (20.4, 18.0), (18.6, 21.0, 1), (11.0, 21.0, 1), (9.0, 18.0)])
+    s.fill(te, KURO, .78 - (YY - 12) * .035, line=.6)
+    ude = K.poly([(10.8, 20.4), (18.8, 20.4), (20.0, 31.4), (9.8, 31.4)])
+    s.fill(ude, KURO, .56 - np.abs(XX - 14.6) * .04, line=.6)
+    for i, y in enumerate((21.6, 23.8, 26.0, 28.2)):
+        s.fill(K.both(ude, (np.abs(YY - y) < .95).astype(np.float32)), FUJI if i % 2 else SHU, .72 - np.abs(XX - 14) * .05 + .10 * (np.floor(XX * .5 + i) % 2), inside=True, thr=.4)
+    s.fill(K.both(ude, (YY > 30).astype(np.float32)), KIN, .62, inside=True, thr=.4)
+    d = np.hypot(XX - 14.8, YY - 16.2)                          # 甲の糸巻き
+    s.fill(K.both(te, ((d < 3.0) & (d > 1.5)).astype(np.float32)), SHU, .70 - (XX + YY - 31) * .05, inside=True, thr=.4)
+    s.fill(K.both(te, (d < 1.35).astype(np.float32)), KIN, .84, inside=True, thr=.4)
+    return s.edge()
+
+
 # ------------------------------------------------------------ 七星の果たし状
 # 星の色（暗, 主, 明）。client/yasha/Hokuto の TINT と同じ並び
 HOSHI = {

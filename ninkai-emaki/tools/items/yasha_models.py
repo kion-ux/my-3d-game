@@ -255,6 +255,70 @@ def _seoi(m, b):
 
 B.PARTS['tsurigane'] = tsurigane
 
+# ================================================================ 繰音の糸の手甲「十指」
+KUROU = (0x0C0A10, 0x26222C, 0x7A7288)               # 黒漆
+SHUI = (0x5A1010, 0xB8322A, 0xFF9A84)                 # 朱の糸
+FUJI = (0x3A2A5C, 0x8E7AB0, 0xE0D4F4)                 # 藤の糸
+
+
+def jusshi_arm(m, b, x, y0=12.0, s=1, w=2.0, tail=True):
+    """腕ひとつ分。黒漆の甲に真鍮の糸巻きがひとつ、五つの指輪の先に針の爪。爪の付け根から細い糸が垂れる"""
+    ura = cloth((0x100E14, 0x2A2630, 0x6A6476), fold=.4, tone=.46)
+    b.box((x - w - .14, y0 + .2, -2.14), (x + w + .14, y0 + 5.6, 2.14), ura + stitch(SHUI, inset=.4), density=5, name='nuno')
+    for q in range(4):                                     # 手首に巻いた糸
+        b.box((x - w - .30, y0 + 3.5 + q * .52, -2.30), (x + w + .30, y0 + 3.92 + q * .52, 2.30), rope(SHUI if q % 2 == 0 else FUJI, pitch=.6, along='x'), density=6, name='ito')
+    G = [[(x - w - .1, y, -2.30), (x - w * .5, y, -2.30 - k * .85), (x, y, -2.30 - k), (x + w * .5, y, -2.30 - k * .85), (x + w + .1, y, -2.30)] for y, k in ((y0 + 3.4, .30), (y0 + 2.4, .62), (y0 + 1.0, .60), (y0 - .1, .34))]
+    b.surface(G, lacquer(KUROU, tone=.42, at=.3) + hem('kin', .22, sides='tb', line=False), smooth=False, density=6, name='kou')
+    # 甲の糸巻き。小さな四つ手の枠
+    c = (x, y0 + 1.7, -3.05)
+    for r in (45, -45):
+        b.cbox(c, (.34, 3.0, .30), lacquer(SHUI, tone=.5, at=.3), rot=(0, 0, r), density=7, name='waku')
+    b.torus((x, y0 + 1.7, -3.06), .92, .22, rope(FUJI, pitch=.4), segs=12, ring=4, density=8, name='maki')
+    b.lathe([(.02, .30), (.30, .20), (.40, 0)], gold(tone=.62), center=(x, y0 + 1.7, -3.2), axis='z', segs=8, density=8, two_sided=True, name='jiku')
+    from nk.mathx import bezier
+    for i in range(5):                                     # 指輪と針の爪
+        q = (i - 2) / 2
+        cx, cz = x + q * (w - .34), -1.75 if i else -.2
+        b.torus((cx, y0 - .15, cz), .42, .14, gold(tone=.58), segs=8, ring=4, axis='y', density=8, name='wa')
+        L = (2.6, 3.3, 3.7, 3.4, 2.8)[i]
+        P = bezier([V(cx, y0 - .1, cz - .5), V(cx + q * .1, y0 - 1.1, cz - 1.1), V(cx + q * .2, y0 - L * .7, cz - .9), V(cx + q * .24, y0 - L, cz + .1)], 6)
+        b.tube([tuple(v) for v in P], [.24, .23, .21, .18, .14, .09, .02], gold(tone=.60), segs=5, n=7, density=8, smooth=False, name='tsume')
+        if tail:
+            n = (4.6, 6.4, 5.4, 7.0, 5.0)[i]
+            e = V(*P[2])
+            h = m.bone(f'{b.name}_ito{i}', b.name, tuple(e), dyn=dict(stiff=.04, damp=.88, grav=.6, drag=.85, limit=[80, 50, 80]))
+            h.tube([tuple(e), tuple(e + V(.15 * s, -n * .5, .3)), tuple(e + V(-.1 * s, -n, .5))], [.07, .06, .04], flat(SHUI if i % 2 == 0 else FUJI, .60), segs=3, n=4, density=8, smooth=False, name='ito')
+
+
+def jusshi_wear(left_only=False):
+    m = Model('wear/jusshi', 5, seed=83, max_size=1024)
+    m.bone('forearm_r', None, (6, 18, 0))
+    m.bone('forearm_l', None, (-6, 18, 0))
+    for q, s in (('r', 1), ('l', -1)):
+        jusshi_arm(m, m.bone(f'jusshi_{q}_wide', 'forearm_' + q, (6 * s, 15, 0)), 6 * s, s=s)
+        jusshi_arm(m, m.bone(f'jusshi_{q}_slim', 'forearm_' + q, (5.5 * s, 15, 0)), 5.5 * s, s=s, w=1.5)
+    return m
+
+
+B.WEAR['jusshi'] = jusshi_wear
+
+
+@item(ground=P_(0, 2, 0, -90, 0, 0, .7, True), fixed=P_(0, 0, 0, 0, 180, 0, .95, True))
+def jusshi():
+    """置いた姿: 一対を少しずらして並べる。腕に着けた姿は wear/jusshi"""
+    m = Model('item/jusshi', 5, seed=83, max_size=1024)
+    m.bone('root')
+    jusshi_arm(m, m.bone('a', 'root', (3.2, 0, 0), rot=(0, 0, -8)), 3.2, y0=1.0, s=1)
+    jusshi_arm(m, m.bone('b', 'root', (-3.2, 0, 0), rot=(0, 0, 8)), -3.2, y0=1.0, s=-1)
+    return m
+
+
+@wear('jusshi_osame', *HIPS, (0, 10.6, 4.6), (0, .10, .995), (0, .995, -.10), 83)
+def _jus(m, b):
+    """腰の後ろに一対を吊る"""
+    for i, x in enumerate((2.5, -2.5)):
+        jusshi_arm(m, m.bone(f'k{i}', 'e', (x, 0, 0), rot=(0, 0, -6 if i else 6)), x, y0=-2.0, s=1 if i == 0 else -1, w=1.8, tail=False)
+
 
 if __name__ == '__main__':
     B.main(sys.argv[1:])

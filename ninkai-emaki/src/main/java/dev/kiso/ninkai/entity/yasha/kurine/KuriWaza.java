@@ -523,7 +523,7 @@ public final class KuriWaza {
 
     private void naraku(ServerPlayer foe, int t) {
         s.face(foe.position(), 6);
-        if (t == NARA_CUT - 1) center = s.floor(foe.position());
+        if (t == NARA_CUT - 1) center = s.floor(Butaiita.snap(self.home(), foe.position()));
         for (int k = 0; k < stomps(); k++) {
             int due = stomp(k);
             if (t == due - 14 && k % 4 == 0) s.clip("kuri_naraku");

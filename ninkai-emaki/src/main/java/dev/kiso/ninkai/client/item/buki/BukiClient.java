@@ -56,7 +56,7 @@ public final class BukiClient {
         }
         wield(BukiItems.NINJATOU, "sword", 4.4F);
         wield(BukiItems.KODACHI, "tanto", 0F);
-        wield(BukiItems.KATANA, "sword", 4.4F).rest("sword_osame", "sword_run_osame");
+        wield(BukiItems.KATANA, "sword", 4.4F).swell(1.12F).rest("sword_osame", "sword_run_osame");
         wield(BukiItems.OODACHI, "oomono", 6F);
         wield(BukiItems.KANASAIBOU, "oomono", 5F);
         wield(BukiItems.NAGINATA, "yari", 8F);

@@ -31,10 +31,18 @@ public final class DashStage {
                 if (QUEUE.isEmpty() || Minecraft.getInstance().isPaused()) return;
                 for (Press p : List.copyOf(QUEUE)) {
                     if (p.at > tick) continue;
-                    MoveDebug.k(new String[] {p.key, p.how});
+                    if (p.key.matches("m[0-2]")) continue; // マウスは tick の終わりに。同じ tick の中で押すと、忍の操作より先にバニラが受け取ってしまう
+                    press(p);
                     QUEUE.remove(p);
                 }
                 tick++;
+            });
+            NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
+                for (Press p : List.copyOf(QUEUE)) {
+                    if (p.at >= tick || !p.key.matches("m[0-2]")) continue;
+                    press(p);
+                    QUEUE.remove(p);
+                }
             });
         }
         tick = 0;
@@ -51,6 +59,17 @@ public final class DashStage {
                 QUEUE.add(new Press(at + (bang + 1 < r.length() ? Integer.parseInt(r.substring(bang + 1)) : 1), key, "up"));
             }
         }
+    }
+
+    /** 鍵。{@code m0} {@code m1} はマウスの左右 */
+    private static void press(Press p) {
+        if (p.key.length() == 2 && p.key.charAt(0) == 'm') {
+            try {
+                MoveDebug.m(new String[] {p.key.substring(1), p.how});
+            } catch (ReflectiveOperationException ex) {
+                throw new IllegalStateException(ex);
+            }
+        } else MoveDebug.k(new String[] {p.key, p.how});
     }
 
     public static void field(String[] a) {

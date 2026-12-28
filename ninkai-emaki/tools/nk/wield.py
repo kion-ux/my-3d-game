@@ -27,6 +27,19 @@ def arc_rot(a, b):
     return np.eye(3) + K + K @ K / (1 + c)
 
 
+def roll_to(R, d, edge, w=1.0):
+    """得物の向き R（先=-Z、刃=-Y）を、先の向き d のまわりに回して、刃を edge の側へ向ける。w=どこまで回すか"""
+    d = norm(np.asarray(d, float))
+    e = np.asarray(edge, float)
+    e = e - d * (e @ d)
+    if np.linalg.norm(e) < 1e-3 or w <= 1e-3:
+        return R
+    e, c = norm(e), R @ np.array([0, -1.0, 0])
+    a = np.arctan2(float(np.cross(c, e) @ d), float(c @ e)) * w
+    K = np.array([[0, -d[2], d[1]], [d[2], 0, -d[0]], [-d[1], d[0], 0]])
+    return (np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K) @ R
+
+
 def item_matrix(pose):
     """得物の座標（握り=原点） → モデル座標"""
     M = skeleton(BONES, pose)
@@ -68,6 +81,8 @@ class WieldClip(Clip):
             F = np.stack([norm(skeleton(BONES, pose)['forearm_r'][:3, i]) for i in range(3)], 1)
             b = F.T @ norm(v['tip'])
             R = arc_rot((0, 0, -1), b)
+            if 'edge' in v:      # 刃筋: 刃を、得物の走る向きへ立てる
+                R = roll_to(R, b, F.T @ np.asarray(v['edge'], float), float(np.clip(v.get('edgew', [1])[0], 0, 1)))
             pose['hand_r'] = {'rot': to_euler(R, (near or {}).get('hand_r', np.zeros(3)))}
         o = float(np.clip(v.get('off', [1])[0], 0, 1))
         pose['item_l'] = {'scl': np.array([o, 1, 1])}
@@ -105,6 +120,8 @@ class WieldClip(Clip):
             z = norm(z) if np.linalg.norm(z) > .12 else norm(np.cross([1, 0, 0], y))
             R = np.stack([np.cross(y, z), y, z], 1)
             I = arc_rot((0, 0, -1), R.T @ d)
+            if len(k) > 5 and k[5] is not None:
+                I = roll_to(I, R.T @ d, R.T @ np.asarray(k[5][0], float), k[5][1])
             r = to_euler(R, nr if nr is not None else (100, 0, 0))
             i = to_euler(I, ni if ni is not None else (0, 0, 0))
             nr, ni = r, i

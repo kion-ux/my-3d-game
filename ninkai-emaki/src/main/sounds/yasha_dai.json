@@ -290,5 +290,41 @@
         "attenuation_distance": 96
       }
     ]
+  },
+  "yasha.dai.koma_himo": {
+    "subtitle": "subtitles.ninkai.yasha.dai.koma_himo",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/koma_himo",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.dai.koma_unari": {
+    "subtitle": "subtitles.ninkai.yasha.dai.koma_unari",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/koma_unari",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "yasha.dai.koma_hajiku": {
+    "subtitle": "subtitles.ninkai.yasha.dai.koma_hajiku",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/koma_hajiku",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.dai.koma_taoreru": {
+    "subtitle": "subtitles.ninkai.yasha.dai.koma_taoreru",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/koma_taoreru",
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

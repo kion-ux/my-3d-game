@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** 大鐘坊を、人の指と同じ操作（鍵とマウスだけ）で遊ぶ自動操縦。{@code call dev.kiso.ninkai.dev.yasha.DaiDebug#play on|caught|deaf|off}。yoke は初めの輪を見送ってから返す、caught は伏せ鐘にわざと入る、deaf は何も避けず拍も外す */
+/** 大鐘坊を、人の指と同じ操作（鍵とマウスだけ）で遊ぶ自動操縦。{@code call dev.kiso.ninkai.dev.yasha.DaiDebug#play on|caught|deaf|off}。yoke は初めの輪を見送ってから返す、caught は伏せ鐘にわざと入る、deaf は何も避けず拍も外す、koma は独楽を打ち返す */
 public final class DaiDebug {
     private static String mode = "off";
     private static boolean ready, clash, film;
@@ -178,6 +178,17 @@ public final class DaiDebug {
         }
         if (in) {
             if (Hyoushi.in(now, per) == 0) tap(o);
+            return;
+        }
+        if (k.mode() == Tsurigane.KOMA) {
+            // 独楽: 来る鐘を間合いの寸前で打つ（koma）か、線から横へ外れる
+            boolean run = k.hashiru();
+            if (mode.equals("koma")) {
+                if (run && d < 3.9 && now - last > 8) {
+                    last = now;
+                    tap(o);
+                }
+            } else o.keyRight.setDown(run || Hyoushi.in(now, per) > per / 2 - 7);
             return;
         }
         // 落ちてくる所からは横へ

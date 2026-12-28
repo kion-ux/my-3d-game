@@ -86,7 +86,20 @@ def daishoubou():
     return L
 
 
+def dai(cue, phase, gap, *shots):
+    """大鐘坊の奥義ひとつ。shots=[(撮り方の命令, 待ち)…]"""
+    def f():
+        L = ['fast 2', 'cmd ninkai yasha come komon', 'fast 200', f'cmd ninkai yasha phase {phase}', 'cmd ninkai yasha cue 0', 'fast 110', 'cmd ninkai yasha cue 0', *face(9, gap), 'fast 30', *face(9, gap), 'fast 3', f'cmd ninkai yasha cue {cue}', 'FILM']
+        for c, w in shots:
+            L += [*([c] if isinstance(c, str) else c), f'wait {w}']
+        return L + ['CUT']
+    return f
+
+
+DAI = 'call dev.kiso.ninkai.dev.yasha.DaiDebug#play '
 STORY = dict(shinotsuki=(shinotsuki, 15700), daishoubou=(daishoubou, 13200))
+# 奥義ひとつずつ（確かめ用）
+STORY['dai.koma'] = (dai(31, 1, 7, ('cam off', 78), ('cam look 9.5 -58.6 9.5 6.0 -58.0 0.5', 70), (['view first', 'cam off', 'hud hand', DAI + 'koma'], 60), (['view back', 'hud off', 'cam look 9.5 -58.4 10.5 6.0 -58.0 0.5'], 90)), 13200)
 
 
 def run(*a):

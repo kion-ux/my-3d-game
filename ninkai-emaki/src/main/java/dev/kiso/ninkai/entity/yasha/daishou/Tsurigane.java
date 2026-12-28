@@ -31,6 +31,10 @@ import org.joml.Vector3f;
 public final class Tsurigane extends Mob {
     /** 背負っている / 置く / 振り回す / 天へ / 落ちる / 打ち下ろす / 抱える / 差し上げる / 振り下ろす / 弾け飛んで背へ / 背へ戻る / 割れた */
     public static final int SEOI = 0, ORU = 1, FURU = 2, AGARU = 3, OCHIRU = 4, TATAKI = 5, KAKAE = 6, SASAGE = 7, NAGU = 8, HAZUMU = 9, MODORU = 10, WARETA = 11;
+    /** 逆さに投げ下ろす / 独楽になって回る / 独楽が倒れる / 口を前へ向けて構える / どこにも無い（舞台が別の姿で見せる） */
+    public static final int SAKASA = 12, KOMA = 13, TAORE = 14, NOMU = 15, KAKURE = 16;
+    /** 逆さに立った鐘の、口までの高さ（竜頭の先から） */
+    public static final double SAKADACHI = 3.12;
     /** 高さと口の半径（ブロック） */
     public static final double TALL = 2.7, WIDE = 1.02;
     /** 差し上げた時の、口の高さ */
@@ -42,6 +46,10 @@ public final class Tsurigane extends Mob {
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.INT), DUR = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.INT),
         OWNER = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.INT), VICTIM = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.INT), HIBI = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> SINCE = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.LONG);
+    /** 大鐘坊の体が辿る道。from から to へ、高さ h の弧（負なら地を滑る） */
+    private static final EntityDataAccessor<Vector3f> MF = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.VECTOR3), MT = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.VECTOR3),
+        MH = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Long> MS = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Vector3f> A = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.VECTOR3), B = SynchedEntityData.defineId(Tsurigane.class, EntityDataSerializers.VECTOR3);
     private static final Vec3 Y = new Vec3(0, 1, 0);
     private static final Map<Yasha, Tsurigane> OF = Collections.synchronizedMap(new WeakHashMap<>());
@@ -82,7 +90,8 @@ public final class Tsurigane extends Mob {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(MODE, SEOI).define(DUR, 1).define(OWNER, -1).define(VICTIM, -1).define(HIBI, 0).define(SINCE, 0L).define(A, new Vector3f()).define(B, new Vector3f());
+        b.define(MODE, SEOI).define(DUR, 1).define(OWNER, -1).define(VICTIM, -1).define(HIBI, 0).define(SINCE, 0L).define(A, new Vector3f()).define(B, new Vector3f())
+            .define(MF, new Vector3f()).define(MT, new Vector3f()).define(MH, new Vector3f()).define(MS, -10000L);
     }
 
     // ------------------------------------------------------------ 決める（サーバー）
@@ -93,6 +102,18 @@ public final class Tsurigane extends Mob {
         entityData.set(DUR, Math.max(1, dur));
         entityData.set(SINCE, level().getGameTime());
         entityData.set(MODE, mode);
+    }
+
+    /** 大鐘坊を from から to へ、dur tick で跳ばせる。どちらの側も同じ式で運ぶので、跳びは滑らかに見える */
+    void carry(Vec3 from, Vec3 to, double high, int dur) {
+        entityData.set(MF, from.toVector3f());
+        entityData.set(MT, to.toVector3f());
+        entityData.set(MH, new Vector3f((float) high, Math.max(1, dur), -1));
+        entityData.set(MS, level().getGameTime());
+    }
+
+    void drop() {
+        entityData.set(MS, -10000L);
     }
 
     void trap(@Nullable Entity who) {
@@ -138,6 +159,52 @@ public final class Tsurigane extends Mob {
         return new Vec3(entityData.get(A));
     }
 
+    /** いま大鐘坊がいるはずの所（足元）。自分の足で立っていれば null */
+    @Nullable
+    public Vec3 rider(float partial) {
+        if (mode() == KOMA && entityData.get(MH).z >= 0) {
+            Sugata s = koma(partial);
+            return s.at.add(0, 0.04, 0);
+        }
+        double t = level().getGameTime() - entityData.get(MS) + partial;
+        Vector3f h = entityData.get(MH);
+        if (t < 0 || t > h.y) return null;
+        double k = t / h.y;
+        Vec3 a = new Vec3(entityData.get(MF)), b = new Vec3(entityData.get(MT));
+        return a.lerp(b, h.x < 0 ? smooth(k) : k).add(0, Math.max(0, h.x) * 4 * k * (1 - k), 0);
+    }
+
+    /** 独楽の芯（竜頭の先）が石に触れている点 */
+    public Vec3 shin(float partial) {
+        double k = Math.min(1, age(partial) / dur());
+        return new Vec3(entityData.get(B)).lerp(a(), 1 - (1 - k) * (1 - k) * (1 - 0.35 * k));
+    }
+
+    /** 回る独楽。進む方へ傾き、頭が小さく円を描く。よろけるほど大きく揺れる */
+    private Sugata koma(float partial) {
+        Vec3 p = shin(partial), go = a().subtract(new Vec3(entityData.get(B))).multiply(1, 0, 1);
+        double k = Math.min(1, age(partial) / dur()), t = level().getGameTime() + partial, w = 0.05 + 0.10 * yure(), lean = go.length() < 0.5 ? 0 : 0.34 * Math.sin(Math.PI * Math.min(1, k * 1.15));
+        Vec3 d = go.length() < 0.5 ? Vec3.ZERO : go.normalize();
+        Vec3 top = new Vec3(d.x * lean + w * Math.cos(t * 0.42), 1, d.z * lean + w * Math.sin(t * 0.42)).normalize();
+        return new Sugata(p.add(top.scale(SAKADACHI)), top.scale(-1));
+    }
+
+    /** 独楽が駆けている最中か */
+    public boolean hashiru() {
+        return mode() == KOMA && age(0) < dur() && a().distanceToSqr(new Vec3(entityData.get(B))) > 0.5;
+    }
+
+    /** 独楽のよろけ 0..2 */
+    public int yure() {
+        return Math.max(0, (int) entityData.get(MH).z);
+    }
+
+    /** よろけを決め、大鐘坊を独楽の上に乗せる（{@link #carry} で降りる） */
+    void yure(int n) {
+        Vector3f h = entityData.get(MH);
+        entityData.set(MH, new Vector3f(h.x, h.y, n));
+    }
+
     /** 地に座っているか */
     public boolean seated() {
         int m = mode();
@@ -146,7 +213,7 @@ public final class Tsurigane extends Mob {
 
     /** 叩けるか */
     public boolean struckable() {
-        return seated() || mode() == KAKAE;
+        return seated() || mode() == KAKAE || mode() == KOMA;
     }
 
     /** 背にあるか（体の側に描く） */
@@ -156,7 +223,7 @@ public final class Tsurigane extends Mob {
     }
 
     public boolean hidden() {
-        return worn() || mode() == WARETA || mode() == AGARU && age(0) >= dur();
+        return worn() || mode() == WARETA || mode() == KAKURE || mode() == AGARU && age(0) >= dur();
     }
 
     private static double smooth(double k) {
@@ -208,6 +275,25 @@ public final class Tsurigane extends Mob {
             case NAGU -> {
                 Vec3 up = lean(f, 1.0 * Math.sin(Math.PI * Math.min(1, k * 0.72))), hold = p.add(0, HOLD + TALL / 2, 0);
                 yield about(hold.lerp(a.add(0, 1.9, 0), k * k), up);
+            }
+            case SAKASA -> {
+                // 前へ放った鐘が、宙で逆立ちして、竜頭から石に刺さる
+                Vec3 to = a.add(0, SAKADACHI - TALL / 2, 0);
+                yield about(new Vec3(b).lerp(to, k).add(0, 3.4 * Math.sin(Math.PI * k), 0), lean(f, -Math.PI * smooth(k * 1.1)));
+            }
+            case KOMA -> koma(partial);
+            case TAORE -> {
+                // 倒れる皿と同じ。傾くほど速く、低く、うなって、止まる
+                double q = Math.min(1, Math.pow(k, 1.4)), th = b.x + t * 0.16 + 0.010 * t * t * (1 + k), lie = 1.50 * q;
+                th = t >= d ? b.x + d * 0.16 + 0.010 * d * d * 2 : th;
+                Vec3 u = new Vec3(Math.cos(th) * Math.sin(lie), -Math.cos(lie), Math.sin(th) * Math.sin(lie));
+                yield new Sugata(a.subtract(u.scale(SAKADACHI * Math.cos(lie) + 1.35 * Math.sin(lie))).add(0, 1.06 * Math.sin(lie), 0), u);
+            }
+            case NOMU -> {
+                // 肩に担いで、口を相手へ
+                double in = smooth(k);
+                Vec3 u = f.scale(-Math.sin(1.52 * in)).add(0, Math.cos(1.52 * in), 0);
+                yield about(p.add(f.scale(0.25 + 0.75 * in)).add(0, 1.95 + 0.25 * in, 0), u);
             }
             case HAZUMU, MODORU -> {
                 boolean h = mode() == HAZUMU;

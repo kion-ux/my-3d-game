@@ -259,3 +259,49 @@ def _(k):
     b.taiko(0, .6)
     b.taiko(16, .5)
     return b.mix(dens=.9)
+
+
+# ---------------------------------------------------------------- 独楽鐘
+
+@sound('yasha.dai.koma_himo', ja='鎖の紐が、一息に引かれる', en='The chain cord rips free', vol=1, dist=64)
+def _(k):
+    s = 1.5
+    r = np.random.default_rng(7900)
+    zip_ = mix(s, *[(metal(.12, 900 + 70 * i, 7901 + i, .02, .9, 5), .02 + .20 * (i / 16) ** .7, float(r.uniform(.4, .9))) for i in range(16)])
+    up = tvf(noise(s, 7920, .4), lo=glide(s, 200, 2600, .16), hi=glide(s, 1400, 9000, .16)) * env(s, (0, .1), (.19, 1.5), (.26, .2), (s, 0))
+    return fade(reverb(zip_ + up + mix(s, (tsurigane(1.2, 220, 7921, .35), .20, .6)), 1.0, .16)[:n(s)], .0004, .3)
+
+
+@sound('yasha.dai.koma_unari', ja='鐘の独楽が唸る', en='The spinning bell howls', vol=1, dist=48, loop=True)
+def _(k):
+    # 口が前を過ぎるたびに息をつく、低い「ごうん、ごうん」。一巡に整数回
+    s = 1.6
+    t = np.arange(n(s)) / n(s)
+    beat = .5 + .5 * np.sin(2 * np.pi * 12 * t)
+    x = sum(np.sin(2 * np.pi * (round(f * s) * t)) * a for f, a in ((104, .8), (124, .45), (209, .5), (313, .22), (447, .10))) * (.45 + .55 * beat)
+    w = loop(bp(noise(s + .4, 7930, .5), 180, 1500), .4)[:n(s)] * (.3 + .7 * beat ** 2)
+    g = loop(bp(noise(s + .4, 7931, .1), 2600, 7000), .4)[:n(s)] * .16
+    return norm(x * .5 + w * 1.0 + g, -4)
+
+
+@sound('yasha.dai.koma_hajiku', ja='独楽を弾いた！', en='The spinning bell is knocked away!', vol=1, dist=64)
+def _(k):
+    s = 2.4
+    x = tsurigane(s, 233, 7940, .7) + metal(s, 1320, 7941, .30, 1.0, 7) * .45 + smack(s, 7942, 900, 7000, .012) * 1.1 + thump(s, 200, 70, .02, .09) * .8
+    zz = bp(noise(s, 7943, .1), 3000, 9000) * hit(s, .004, .16) * (.5 + .5 * np.sin(2 * np.pi * 46 * np.arange(n(s)) / SR)) * .8
+    return fade(reverb(drive(x + zz, 1.4), 1.6, .20, 90)[:n(s)], .0004, .6)
+
+
+@sound('yasha.dai.koma_taoreru', ja='独楽が回りながら倒れる', en='The great top wobbles down', vol=1, dist=64)
+def _(k):
+    # 皿と同じ。間がだんだん詰まり、最後は連なって、止まる（2秒）
+    s = 3.0
+    ev, t, gap = [], .02, .34
+    i = 0
+    while t < 1.96:
+        ev.append((mix(.5, (tsurigane(.5, 150 + 6 * i ** .7, 7950 + i, .10), 0, .8), (thump(.3, 120, 60, .02, .05), 0, .8), (wood(.2, 240, 7990 + i, .02), 0, .4)), t, 1.0 - .28 * t))
+        t += gap
+        gap = max(.030, gap * .86)
+        i += 1
+    end = mix(1.0, (thump(1.0, 130, 40, .05, .20, 2.2), 0, 1.4), (tsurigane(1.0, 96, 7999, .4), 0, .6), (quake(1.0, 7998, .2), 0, .6))
+    return fade(reverb(mix(s, *ev, (end, 2.0, 1.1)), 1.0, .16, 60)[:n(s)], .0004, .5)

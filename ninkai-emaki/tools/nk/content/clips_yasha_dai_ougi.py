@@ -155,3 +155,73 @@ def dai_haratsuzumi():
 
 
 ALL += [dai_ishiatama, dai_hataku, dai_haratsuzumi]
+
+
+# ---------------------------------------------------------------- 木霊呑み
+
+KATSU = dict(arm_r=(104, 0, 20), forearm_r=(34, 0, -24), arm_l=(96, 0, -22), forearm_l=(40, 0, 24))   # 肩の鐘を、下と横から支える
+
+
+def dai_kodama_katsugu():
+    """背の鐘を前へ回し、口を相手に向けて担ぐ。腰を割って、腹をへこませる。50 tick"""
+    c = Clip('player/dai_kodama_katsugu', 90, fade=(3, 5))
+    c.set(0, look=(0, 0, 0), **MARU, **ASHI, **KN, **B(0, -4, 0, 4.0, 0))
+    c.set(4, 'inout_sine', arm_r=(150, 0, -40), forearm_r=(70, 0, 0), arm_l=(60, 0, -30), forearm_l=(50, 0, 0), **B(-26, 8, 6, 6.4, -1.4))
+    c.set(11, 'out_back', look=(4, 0, 0), **KATSU, foot_r=(6.0, 0, 3.4, 0, 40), foot_l=(-5.6, 0, -5.4, 0, 14), **B(-10, -14, 0, 7.6, -.6))
+    c.set(18, 'inout_sine', **B(-10, -10, 0, 7.0, -.8))
+    # 息を吐き切る
+    c.set(34, 'inout_sine', look=(-8, 0, 0), **B(-8, -26, 0, 9.2, 0))
+    c.set(48, 'inout_sine', look=(6, 0, 0), **B(-10, -4, 0, 7.4, -1.6))
+    c.set(90, 'inout_sine', **B(-10, -2, 0, 7.4, -1.8))
+    lift(c)
+    c.ev([1, 'dai:kara'], [3, 'sound:yasha.dai.kusari'], [11, 'sound:yasha.dai.suwaru'], [11, 'fx:core/step_dust@root'])
+    return c
+
+
+def dai_kodama_suu():
+    """吸う。腹が風船のように膨らみ、体が後ろへ反っていく。一巡 28 tick"""
+    c = Clip('player/dai_kodama_suu', 28, loop='loop', fade=(4, 4))
+    c.set(0, look=(8, 0, 0), forearm_r=(34, 0, -24), forearm_l=(40, 0, 24), foot_r=(6.0, 0, 3.4, 0, 40), foot_l=(-5.6, 0, -5.4, 0, 14), **KN)
+    for i in range(9):
+        a = math.tau * i / 8
+        s, z = math.sin(a), math.cos(a)
+        c.set(28 * i / 8, 'inout_sine', hips=A(6 + 2 * z, -6, 0), torso=A(6 + 3 * z, -3, 1.5 * s), chest=A(10 - 4 * z, -3 + 2 * s, 0), hips_pos=A(.4 * s, -7.6 + .5 * z, -1.8), arm_r=A(104 + 4 * z, 0, 20 + 3 * s), arm_l=A(96 + 4 * z, 0, -22 - 3 * s))
+    c.ev([0, 'dai:kara'])
+    return c
+
+
+def dai_kodama_kamae():
+    """吐く前の構え。頬も腹もぱんぱん"""
+    c = Clip('player/dai_kodama_kamae', 60, loop='hold', fade=(3, 4))
+    c.set(0, look=(4, 0, 0), **KATSU, foot_r=(6.0, 0, 3.4, 0, 40), foot_l=(-5.6, 0, -5.4, 0, 14), **KN, **B(-10, 16, 0, 6.6, -2.6))
+    c.set(60, 'inout_sine', **B(-10, 18, 0, 6.8, -2.8))
+    c.ev([0, 'dai:kara'])
+    return c
+
+
+def dai_kodama_haku():
+    """ひとつ吐く。鐘ごと前へ突き、反動で後ろへ戻る"""
+    c = Clip('player/dai_kodama_haku', 14, loop='hold', fade=(.6, 3))
+    f = dict(foot_r=(6.0, 0, 3.4, 0, 40), foot_l=(-5.6, 0, -5.4, 0, 14))
+    c.set(0, look=(-4, 0, 0), arm_r=(112, 0, 14), forearm_r=(8, 0, -10), arm_l=(108, 0, -16), forearm_l=(12, 0, 10), **f, **KN, **B(-10, -24, 0, 8.6, 2.6))
+    c.set(3, 'out_quad', arm_r=(92, 0, 24), forearm_r=(50, 0, -26), arm_l=(86, 0, -26), forearm_l=(54, 0, 26), look=(10, 0, 4), **B(-10, 12, 0, 7.6, -3.4))
+    c.set(14, 'inout_sine', look=(4, 0, 0), **KATSU, **B(-10, 16, 0, 6.6, -2.6))
+    c.ev([0, 'dai:kara'])
+    return c
+
+
+def dai_kodama_oo():
+    """家ほどの一つ。両足を踏み込み、体ごと吐き切って、膝に手をつく"""
+    c = Clip('player/dai_kodama_oo', 60, fade=(.6, 8))
+    c.set(0, look=(-10, 0, 0), arm_r=(116, 0, 10), forearm_r=(2, 0, -6), arm_l=(114, 0, -12), forearm_l=(4, 0, 6), foot_r=(6.0, 0, 5.0, -20, 40), foot_l=(-5.6, 0, -7.6, 0, 14), **KN, **B(-6, -40, 0, 10.0, 5.6))
+    c.set(4, 'out_quad', look=(16, 0, 0), arm_r=(96, 0, 34), arm_l=(96, 0, -34), **B(-6, 14, 0, 7.0, -4.6))
+    c.set(12, 'inout_sine', look=(-20, 0, 6), arm_r=(40, 0, 10), forearm_r=(20, 0, 0), arm_l=(40, 0, -10), forearm_l=(20, 0, 0), foot_r=(5.6, 0, 1.0, 0, 34), foot_l=(-5.6, 0, 0, 0, 26), **B(0, -46, 0, 8.4, -.6))
+    for i in range(4):
+        c.set(18 + 8 * i, 'inout_sine', look=(-22 + 8 * (i % 2), 0, 6 - 6 * (i % 2)), **B(0, -46 + 7 * (i % 2), 0, 8.4 - .8 * (i % 2), -.6))
+    c.set(60, 'inout_sine', look=(0, 0, 0), **MARU, **ASHI, **B(-8, -8, 0, 4.4, .4))
+    lift(c)
+    c.ev([0, 'dai:kara'], [0, 'fx:core/land_dust@root'], [16, 'sound:yasha.dai.kodama_iki'], [56, 'dai:tsuchi'])
+    return c
+
+
+ALL += [dai_kodama_katsugu, dai_kodama_suu, dai_kodama_kamae, dai_kodama_haku, dai_kodama_oo]

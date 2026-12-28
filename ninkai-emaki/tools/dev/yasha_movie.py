@@ -89,7 +89,7 @@ def daishoubou():
 def dai(cue, phase, gap, *shots):
     """大鐘坊の奥義ひとつ。shots=[(撮り方の命令, 待ち)…]"""
     def f():
-        L = ['fast 2', 'cmd ninkai yasha come komon', 'fast 200', f'cmd ninkai yasha phase {phase}', 'cmd ninkai yasha cue 0', 'fast 110', 'cmd ninkai yasha cue 0', *face(9, gap), 'fast 30', *face(9, gap), 'fast 3', f'cmd ninkai yasha cue {cue}', 'FILM']
+        L = ['fast 2', 'cmd ninkai yasha come komon', 'fast 200', f'cmd ninkai yasha phase {phase}', 'cmd ninkai yasha cue 0', 'fast 110', 'cmd ninkai yasha cue 0', *face(9, gap), 'fast 30', *face(9, gap), 'fast 3', 'wait 24', f'cmd ninkai yasha cue {cue}', 'FILM']
         for c, w in shots:
             L += [*([c] if isinstance(c, str) else c), f'wait {w}']
         return L + ['CUT']
@@ -110,7 +110,18 @@ def migaru(star='donrou'):
 
 STORY = dict(migaru=(migaru, 15700), shinotsuki=(shinotsuki, 15700), daishoubou=(daishoubou, 13200))
 # 大鐘坊の奥義ひとつずつ（確かめ用）
-STORY['dai.koma'] = (dai(31, 1, 7, ('cam off', 78), ('cam look 9.5 -58.6 9.5 6.0 -58.0 0.5', 70), (['view first', 'cam off', 'hud hand', DAI + 'koma'], 60), (['view back', 'hud off', 'cam look 9.5 -58.4 10.5 6.0 -58.0 0.5'], 90)), 13200)
+STORY['dai.koma'] = (dai(31, 1, 7, ('cam off', 90), (['view first', 'hud hand', DAI + 'koma'], 110), (['view back', 'hud off'], 60)), 13200)
+
+
+def gaeshi():
+    """返し三つと、受け。横から"""
+    L = ['fast 2', 'cmd ninkai yasha come komon', 'fast 200', 'cmd ninkai yasha phase 1', 'cmd ninkai yasha cue 0', 'fast 110']
+    for n, gap, wait in ((21, 2.6, 40), (22, 3, 44), (23, 4, 44), (90, 3, 60), (66, 3, 30), (68, 7, 32), (65, 3, 28)):
+        L += ['cam off', 'cmd ninkai yasha cue 0', *face(9, gap), 'fast 40', *face(9, gap), 'fast 4', 'cam look 7.2 -58.7 7.4 7.8 -58.5 0.5', 'FILM', 'wait 3', f'cmd ninkai yasha cue {n}', f'wait {wait}', 'CUT']
+    return L
+
+
+STORY['dai.gaeshi'] = (gaeshi, 13200)
 
 
 def run(*a):

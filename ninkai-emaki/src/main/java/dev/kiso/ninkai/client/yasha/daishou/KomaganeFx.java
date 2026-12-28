@@ -6,11 +6,13 @@ import dev.kiso.ninkai.client.fx.FxContext;
 import dev.kiso.ninkai.client.fx.FxGround;
 import dev.kiso.ninkai.client.fx.FxPath;
 import dev.kiso.ninkai.client.fx.FxPose;
+import dev.kiso.ninkai.client.fx.FxRamp;
 import dev.kiso.ninkai.client.fx.FxRegistry;
 import dev.kiso.ninkai.client.fx.FxScreen;
 import dev.kiso.ninkai.client.fx.FxStyle;
 import dev.kiso.ninkai.client.fx.stage.BrushTrail;
 import dev.kiso.ninkai.client.fx.stage.Sakuga;
+import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.client.sound.LoopSound;
 import dev.kiso.ninkai.client.yasha.YashaOugi;
@@ -27,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 final class KomaganeFx {
     /** 逆さの鐘の輪郭（芯からの高さ → 半径） */
     private static final float[][] KATACHI = {{0, 0.05F}, {0.30F, 0.26F}, {0.52F, 0.30F}, {0.66F, 0.62F}, {0.95F, 0.86F}, {1.8F, 0.93F}, {2.7F, 1.00F}, {3.12F, 1.10F}};
-    private static final FxStyle SUJI = FxStyle.tile("flow", "noise").ramp(DaiButai.DOU).glow(0.30F).bloom(0.25F).uvA(3, 2).uvB(5, 2).scrollA(-0.42F, 0).scrollB(-0.27F, 0).edge(0, 0.10F).soft(0), HANE = FxStyle.tile("fude", "noise").ramp(DaiButai.HIKU).glow(0.55F).bloom(0.5F).uvA(3, 1).uvB(4, 1).scrollA(-0.36F, 0).edge(0, 0.3F).soft(0),
+    private static final FxStyle SUJI = FxStyle.tile("fude", "noise").ramp(FxRamp.stops(0F, 0x0C120E, 0.30F, 0x26443A, 0.48F, 0x5A5A34, 0.64F, 0x9A7434, 0.82F, 0xF0C468, 1F, 0xFFF6D0)).glow(0.16F).bloom(0.20F).uvA(1, 3).uvB(1, 7).scrollA(-0.31F, 0).scrollB(-0.23F, 0).edge(0, 0.04F).soft(0), HANE = FxStyle.tile("fude", "noise").ramp(DaiButai.HIKU).glow(0.55F).bloom(0.5F).uvA(3, 1).uvB(4, 1).scrollA(-0.36F, 0).edge(0, 0.3F).soft(0),
         KAZE = FxStyle.tile("flow", "noise").ramp(DaiButai.TSUCHI).glow(0.08F).bloom(0).lit(0.6F).uvA(2, 1).uvB(5, 2).scrollA(-0.22F, 0.01F).edge(0, 0.45F).soft(0);
     private static final FxStyle SEN = FxStyle.tile("fude", "noise").ramp(DaiButai.HIKU).glow(0.45F).bloom(0.35F).uvA(5, 1).uvB(7, 2).scrollA(-0.10F, 0).edge(0.04F, 0.05F).soft(0), FUCHI = FxStyle.tile("fude").ramp(DaiButai.HIKU).glow(0.7F).bloom(0.6F).uvA(7, 1).edge(0.02F, 0.2F).soft(0);
     private static final FxStyle KUSARI = FxStyle.tile("noise").ramp(DaiButai.TETSU).glow(0).bloom(0).lit(1).solid(true);
@@ -42,6 +44,8 @@ final class KomaganeFx {
             DaiButai b = (DaiButai) butai;
             Vec3 h = b.who.position(), f = b.toward(), r = new Vec3(-f.z, 0, f.x);
             l.gaze(1, 8, () -> b.at(0, 2.0, 0.8), 0.9F, 0, 0.1F).gaze(26, 6, CutList.at(h.add(f.scale(3.4)).add(0, 1.4, 0)), 0.9F, -4, 0).gaze(39, 9, CutList.at(h.add(f.scale(3.4)).add(0, 4.6, 0)), 0.9F, 0, 0.25F).gaze(ticks - 8, 8, null, 0);
+            // 夕日を背にした山を、手前から照らす
+            Stage.shine(oku(h, f, r, 2.6, 2.4, 7.5), 16, 0xFFD8A8, 0.95F, 2, ticks - 6, 10).shade(0);
             // 石畳すれすれ。鐘の胴へ、鎖が巻かれていく
             l.cut(24).from(oku(h, f, r, 2.7, 0.45, 4.4)).to(oku(h, f, r, 2.2, 0.75, 3.9)).look(oku(h, f, r, 0, 1.75, 0.7)).fov(0.06F, -0.04F).roll(4, 1).free();
             // 真横。放って、紐をちぎる
@@ -118,6 +122,7 @@ final class KomaganeFx {
     private static void mawaru(DaiButai b, Tsurigane k) {
         if (k.mode() != Tsurigane.KOMA && k.mode() != Tsurigane.SAKASA) return;
         FxContext c = b.fx(k.shin(0), DaiButai.UE);
+        tsumuji(b, c, k);
         LoopSound.follow(k, "yasha.dai.koma_unari", 1.1F, () -> !k.isRemoved() && (k.mode() == Tsurigane.KOMA || k.mode() == Tsurigane.SAKASA)).pitch(() -> k.hashiru() ? 1.16 : 0.96 - 0.08 * k.yure()).swell(() -> k.hashiru() ? 1 : 0.72).fade(5, 8);
         BrushTrail mizo = new BrushTrail(DaiButai.HIKU, 46);
         Vec3[] was = {k.shin(0)};
@@ -139,7 +144,7 @@ final class KomaganeFx {
             mizo.draw(d);
             float on = Math.min(1, a / 4F);
             d.at(p).standOn(top).push();
-            d.lathe(SUJI.alpha((go ? 0.62F : 0.46F) * on), 40, 14, (u, v, o) -> {
+            d.lathe(SUJI.heat(go ? 1.25F : 1.05F).alpha(0.92F * on), 40, 14, (u, v, o) -> {
                 float y = 0.5F + 2.62F * v;
                 o.set(hankei(y) + 0.05F, y, 1, 0.45F + 0.4F * v);
             });
@@ -164,6 +169,25 @@ final class KomaganeFx {
             if (n % 2 == 0) c.emit("smoke_billow").ramp(DaiButai.TSUCHI).matte().at(p.add(0, 0.15, 0)).ring(0.7F, 0.3F).tangent().lift(0.02F).speed(0.08F, 0.22F).drag(0.92F).life(12, 26).size(0.20F, go ? 0.65F : 0.42F).burst(go ? 5 : 2);
             if (n % 5 == 0) c.emit(ha).at(p.add(0, 0.3, 0)).ring(1.5F, 0.6F).tangent().lift(0.10F).speed(0.16F, 0.30F).orbit(7).drag(0.98F).gravity(0.004F).life(24, 46).size(0.16F, 0.26F).tumble().spin(-9, 9).burst(2);
         });
+    }
+
+    /** 回り始めに、葉と砂が独楽を芯にして天まで巻き上がる */
+    private static void tsumuji(DaiButai b, FxContext c, Tsurigane k) {
+        FxStyle ha = FxStyle.texture(NkId.of("textures/yasha/keidai.png")).window(0, 0.5F, 0.25F, 0.75F).glow(0).bloom(0).lit(0.7F);
+        FxStyle s = FxStyle.tile("flow", "noise").ramp(DaiButai.TSUCHI).glow(0.10F).bloom(0).lit(0.55F).uvA(3, 1).uvB(4, 2).scrollA(-0.10F, 0.04F).scrollB(-0.16F, 0.02F).edge(0, 0.30F).soft(0);
+        c.draw(66, (d, t, a) -> {
+            Vec3 p = k.mode() == Tsurigane.KOMA ? k.shin(d.partial()) : c.pos;
+            float up = CoreCurve.out(a / 16F), gone = CoreCurve.smooth((a - 38) / 28F);
+            d.at(p);
+            for (int i = 0; i < 2; i++) {
+                float w = 1 + 0.55F * i;
+                d.tornado(s.erode(0.24F + 0.14F * i + 0.7F * gone).alpha(0.55F * (1 - gone)), 1.3F * w, 4.6F * w * up, 12.5F * up, 0.55F, 1.6F + i);
+            }
+        });
+        for (int i = 0; i < 12; i++) {
+            int n = i;
+            c.after(1 + 2 * i, () -> c.emit(ha).at(k.shin(0).add(0, 0.3 + 0.2 * n, 0)).ring(1.5F + 0.12F * n, 0.8F).tangent().lift(0.24F).speed(0.10F, 0.26F).orbit(9).drag(0.985F).life(40, 70).size(0.16F, 0.30F).tumble().spin(-9, 9).burst(9));
+        }
     }
 
     /** 狙いの線。伸び切って、縁が締まり、独楽が通り過ぎると冷める */

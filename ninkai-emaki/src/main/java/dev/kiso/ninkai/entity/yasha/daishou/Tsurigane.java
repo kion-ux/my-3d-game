@@ -323,7 +323,7 @@ public final class Tsurigane extends Mob {
         if (y == null) return;
         if (level().isClientSide) OF.put(y, this);
         else if (y.scene() == Yasha.Scene.FIGHT && y.shibai() instanceof DaiShibai s) s.hibiku();
-        Vec3 at = hidden() ? y.position() : sugata(0).at;
+        Vec3 at = hidden() ? y.position() : mode() == KOMA ? shin(0) : sugata(0).at;
         setPos(at.x, at.y, at.z);
         setDeltaMovement(Vec3.ZERO);
     }

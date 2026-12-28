@@ -96,7 +96,7 @@ public final class DaiShibai extends Shibai {
 
     public DaiShibai(Yasha self) {
         super(self);
-        for (DaiWaza w : new DaiWaza[] {new Komagane(this)}) waza.put(w.move, w);
+        for (DaiWaza w : new DaiWaza[] {new Komagane(this), new Kodamanomi(this)}) waza.put(w.move, w);
     }
 
     private static Beat b(String anim, int gap, Quarter at, double power) {
@@ -221,6 +221,7 @@ public final class DaiShibai extends Shibai {
     void hibiku() {
         waves();
         watch();
+        for (DaiWaza w : waza.values()) w.hibiku();
     }
 
     private void waves() {
@@ -456,10 +457,11 @@ public final class DaiShibai extends Shibai {
         int o = d > 12 ? 0 : order++;
         switch (self.phase()) {
             case 1 -> {
-                switch (o % 3) {
+                switch (o % 4) {
                     case 0 -> plant(foe);
                     case 1 -> waza.get(KOMA).start(foe);
-                    default -> whirl(foe);
+                    case 2 -> whirl(foe);
+                    default -> waza.get(KODAMA).start(foe);
                 }
             }
             case 2 -> {
@@ -785,7 +787,9 @@ public final class DaiShibai extends Shibai {
     @Override
     protected boolean ranged(ServerPlayer foe) {
         if (off(foe.position()) > NIWA) return false;
-        leap(foe, foe.position());
+        // 三度に一度は、跳ばずに呑む
+        if (rest < 200 && rest > 40 && random.nextInt(3) == 0) waza.get(KODAMA).start(foe);
+        else leap(foe, foe.position());
         return true;
     }
 
@@ -942,7 +946,7 @@ public final class DaiShibai extends Shibai {
         return switch (self.move()) {
             case SAIGO -> 0;
             case HIRAKU -> amount * 1.5F;
-            default -> amount;
+            default -> waza.containsKey(self.move()) ? waza.get(self.move()).hurt(source, amount) : amount;
         };
     }
 

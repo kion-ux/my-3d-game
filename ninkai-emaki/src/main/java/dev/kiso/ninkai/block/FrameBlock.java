@@ -33,8 +33,10 @@ public class FrameBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { SIDES.values().forEach(b::add); }
 
+    /** 上は屋根と棟、横は屋根の斜面ともつながる扱いにする（妻壁の端の柱が、茅や瓦を突き抜けて見えないように） */
     private static boolean joins(Direction d, BlockState o) {
-        return o.getBlock() instanceof FrameBlock || d == Direction.UP && (o.getBlock() instanceof SlopeBlock || o.getBlock() instanceof RidgeBlock);
+        return o.getBlock() instanceof FrameBlock || d == Direction.UP && (o.getBlock() instanceof SlopeBlock || o.getBlock() instanceof RidgeBlock)
+            || d.getAxis().isHorizontal() && o.getBlock() instanceof SlopeBlock r && (r.profile == SlopeBlock.Profile.STEEP || r.profile == SlopeBlock.Profile.LOW);
     }
 
     @Override

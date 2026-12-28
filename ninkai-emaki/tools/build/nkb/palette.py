@@ -52,8 +52,8 @@ FURN = {
     "zabuton": "{accent}_carpet", "futon": "white_wool", "futon_kake": "{accent}_carpet",
     "zen": "dark_oak_slab[type=bottom]",            # 低い膳・卓
     "irori": "campfire[lit=true]", "jizai": "chain[axis=y]",
-    "kama": "smoker[lit=true]", "kama_dai": "mud_bricks", "mizugame": "water_cauldron[level=3]",
-    "oke": "composter[level=0]", "hako": "barrel[facing=up]", "tawara": "hay_block[axis=x]", "tana": "bookshelf",
+    "kama": "smoker[lit=true]", "kama_dai": "mud_bricks", "mizugame": "ninkai:mizugame",
+    "oke": "ninkai:oke", "hako": "barrel[facing=up]", "tawara": "ninkai:komedawara[axis=x]", "tana": "bookshelf",
     "tansu": "barrel", "hondana": "chiseled_bookshelf[slot_0_occupied=true,slot_1_occupied=true,slot_3_occupied=true,slot_4_occupied=true,slot_5_occupied=true,slot_2_occupied=false]",
     "hata": "loom", "sagyoudai": "crafting_table", "toishi": "grindstone[face=floor]", "kanadoko": "anvil",
     "ikebana": "potted_lily_of_the_valley", "bonsai": "potted_cherry_sapling", "take_hachi": "potted_bamboo", "tsubo": "flower_pot",

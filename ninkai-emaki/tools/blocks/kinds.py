@@ -164,7 +164,7 @@ def settle(blocks, pk):
             for d in D6:
                 o = at(p, d)
                 if not given(t, d):
-                    q[d] = 'true' if o and (kind(o) == 'frame' or d == 'up' and kind(o) in ('roof', 'roof_low', 'mune', 'oni')) else 'false'
+                    q[d] = 'true' if o and (kind(o) == 'frame' or d == 'up' and kind(o) in ('roof', 'roof_low', 'mune', 'oni') or d in NSWE and kind(o) in ('roof', 'roof_low')) else 'false'
         elif k == 'cap' and not given(t, 'up'):
             o = at(p, 'up')
             q['up'] = 'true' if o and o.id == s.id else 'false'

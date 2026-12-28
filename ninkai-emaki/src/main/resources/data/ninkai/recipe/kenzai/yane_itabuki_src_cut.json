@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "minecraft:wooden_slabs"
+ },
+ "result": {
+  "id": "ninkai:yane_itabuki",
+  "count": 1
+ }
+}

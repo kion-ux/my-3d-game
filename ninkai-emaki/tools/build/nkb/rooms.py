@@ -18,8 +18,8 @@ def passable(s):
     if s is None or s is AIR:
         return True
     n = s.id
-    return s.name.startswith("ninkai:") and n in ("shouji", "koushido", "amado", "fusuma_kumo", "fusuma_matsu", "fusuma_nami") or n.startswith("noren") or n == "misu" or \
-        n.endswith(("_carpet", "_door")) or n in ("light", "structure_void", "ladder", "tobiishi", "pink_petals", "short_grass", "fern", "snow") or n.endswith("torch")
+    return s.name.startswith("ninkai:") and n in ("shouji", "koushido", "amado", "fusuma_kumo", "fusuma_matsu", "fusuma_nami") or n.startswith(("noren", "hoshi_", "jinmaku", "nobori", "umajirushi")) or n in ("misu", "mino_kasa", "nougu", "kuronawa", "shimenawa") or \
+        n.endswith(("_carpet", "_door")) or n in ("light", "structure_void", "ladder", "nawabashigo", "nae", "inaho", "tobiishi", "pink_petals", "short_grass", "fern", "snow") or n.endswith("torch")
 
 
 def is_door(s):

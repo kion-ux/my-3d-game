@@ -356,6 +356,160 @@
     30,
     60
    ]
+  },
+  "yane_furukaya": {
+   "kind": "roof",
+   "map": "gray",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_furukaya_noki": {
+   "kind": "roof",
+   "map": "gray",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_furukaya_yuru": {
+   "kind": "roof_low",
+   "map": "gray",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_furukaya_yuru_noki": {
+   "kind": "roof_low",
+   "map": "gray",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_furukaya_mune": {
+   "kind": "mune",
+   "map": "gray",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_furukaya_oni": {
+   "kind": "oni",
+   "map": "gray",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_furukaya_slab": {
+   "kind": "slab",
+   "map": "gray",
+   "body": "kaya",
+   "sound": "straw",
+   "hardness": 0.8,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "yane_itabuki": {
+   "kind": "roof",
+   "map": "gray",
+   "body": "ita",
+   "sound": "wood",
+   "hardness": 1.2,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "yane_itabuki_noki": {
+   "kind": "roof",
+   "map": "gray",
+   "body": "ita",
+   "sound": "wood",
+   "hardness": 1.2,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "yane_itabuki_yuru": {
+   "kind": "roof_low",
+   "map": "gray",
+   "body": "ita",
+   "sound": "wood",
+   "hardness": 1.2,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "yane_itabuki_yuru_noki": {
+   "kind": "roof_low",
+   "map": "gray",
+   "body": "ita",
+   "sound": "wood",
+   "hardness": 1.2,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "yane_itabuki_mune": {
+   "kind": "mune",
+   "map": "gray",
+   "body": "ita",
+   "sound": "wood",
+   "hardness": 1.2,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "yane_itabuki_oni": {
+   "kind": "oni",
+   "map": "gray",
+   "body": "ita",
+   "sound": "wood",
+   "hardness": 1.2,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "yane_itabuki_slab": {
+   "kind": "slab",
+   "map": "gray",
+   "body": "ita",
+   "sound": "wood",
+   "hardness": 1.2,
+   "fire": [
+    5,
+    20
+   ]
   }
  }
 }

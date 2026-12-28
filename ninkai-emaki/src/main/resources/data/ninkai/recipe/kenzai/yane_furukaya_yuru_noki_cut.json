@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "tag": "ninkai:yane/furukaya"
+ },
+ "result": {
+  "id": "ninkai:yane_furukaya_yuru_noki",
+  "count": 2
+ }
+}

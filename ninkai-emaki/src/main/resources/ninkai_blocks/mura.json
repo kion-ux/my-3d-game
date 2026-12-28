@@ -139,6 +139,24 @@
     ]
    ]
   },
+  "yane_ishi": {
+   "kind": "facing",
+   "boxes": [
+    [
+     0,
+     0,
+     5,
+     16,
+     1,
+     14
+    ]
+   ],
+   "no_collision": true,
+   "sound": "stone",
+   "hardness": 1.6,
+   "map": "stone",
+   "open": true
+  },
   "komedawara": {
    "kind": "post",
    "boxes": [

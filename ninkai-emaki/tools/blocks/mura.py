@@ -557,6 +557,20 @@ def suisha_fix():
     return m
 
 
+def yane_ishi(seed):
+    """板葺きの屋根の押さえ木と重し石。緩い屋根の「上半分」の瓦の上のマスに置く（形は下のマスへ沈む）。facing=軒の向き"""
+    m = mesh(TX['s'], 'swxo')
+    r = np.random.default_rng(300 + seed)
+    y = -4.0
+    tube(m, [(0, y + .9, 8), (16, y + .9, 8)], .95, 'x', 6, False)
+    for i in range(1 + seed % 2):
+        x = (8 if seed % 2 == 0 else 4 + i * 8) + r.uniform(-1.6, 1.6)
+        ph = r.uniform(0, 6, 3)
+        w = r.uniform(2.6, 3.7)
+        blob(m, (x, y + 2.9, 9.6), (w, w * .62, w * .78), 'so'[int(r.random() < .3)], rot(x=-14, y=r.uniform(-30, 30)), nu=9, nv=6, bump=lambda d: 1 + .07 * np.sin(d[0] * 4 + ph[0]) + .06 * np.sin(d[2] * 5 + ph[1]))
+    return m
+
+
 def ine(tex, h, seed, k=4):
     """田に植わった稲。1マスに4株"""
     m = Mesh({'a': P + tex, 'b': P + tex + '_2', 'particle': P + tex}, render='cutout')
@@ -628,6 +642,7 @@ def build(o):
     for id, ja, en, fn, use, col in (('hoshi_daikon', '干し大根', 'Drying Daikon', daikon, '軒下に吊るす。横へ並べると竿がつながる', 'snow'), ('hoshi_gaki', '吊るし柿', 'Drying Persimmons', kaki, '軒下に吊るす。秋の終わりの縁側に', 'orange'),
                                      ('hoshi_kibi', '吊るし唐黍', 'Drying Maize', morokoshi, '軒下に吊るす', 'yellow'), ('hoshi_tougarashi', '吊るし唐辛子', 'Drying Chillies', tougarashi, '軒下に吊るす。大蒜の房もひとつ', 'red')):
         facing(o, id, ja, en, [fn(s) for s in (1, 2)], (.95, .5, 20), use=use, map=col, **hang)
+    facing(o, 'yane_ishi', '屋根の重し石', 'Roof Weight Stones', [yane_ishi(i) for i in range(4)], (.95, 7, 20), boxes=[[0, 0, 5, 16, 1, 14]], no_collision=True, use='緩い屋根（上半分の段）の上のマスに置く。押さえ木が横へつながる', **stone)
     o.block('komedawara', '米俵', 'Rice Bale', 'post', boxes=[[.5, 0, .5, 15.5, 16, 15.5]], use='寝かせて積む。蔵・納屋・荷車', states='axis waterlogged', fuel=100, **straw)
     n = put(o, tawara(), 'komedawara')
     o.variants('komedawara', {'axis=y': v(n), 'axis=z': v(n, 0, 90), 'axis=x': v(n, 90, 90)})
@@ -664,6 +679,7 @@ def build(o):
         o.variants(id, {'': [v(n, y) for n in ns for y in (0, 90)]})
         o.item(id, 'minecraft:item/generated', textures={'layer0': P + tex})
 
+    o.shaped('yane_ishi', 4, ['CSC'], C='minecraft:cobblestone', S='minecraft:stick')
     o.cut('jizou', 1, 'minecraft:stone')
     o.cut('dousojin', 1, 'minecraft:mossy_cobblestone')
     o.cut('michishirube', 1, 'minecraft:stone')

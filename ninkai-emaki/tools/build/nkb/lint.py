@@ -33,6 +33,7 @@ def _top(s):
         return .44
     return 1
 
+LADDER = ("ladder", "nawabashigo")
 HANG = re.compile("chouchin_|oochouchin|tsuridourou")                    # 吊る灯り
 STAND = ("andon", "andon_maru", "roji_andon", "shokudai", "teshoku", "kasuga_dourou", "yukimi_dourou", "oki_dourou", "kagaribi", "tsuji_andon")
 
@@ -66,7 +67,7 @@ def walk(c, ground=-1):
     def stand(x, y, z):
         """マス (x,y,z) に足を置けるなら足の高さ、駄目なら None"""
         s, d = at(x, y, z), at(x, y - 1, z)
-        if s is not None and s.id == "ladder":
+        if s is not None and s.id in LADDER:
             return y
         a = _top(s)
         if a is not None and a < 1:
@@ -107,10 +108,10 @@ def walk(c, ground=-1):
                     seen[a, yy, b] = k
                     st.append((a, yy, b))
         s = at(x, y, z)
-        if s is not None and s.id == "ladder":
+        if s is not None and s.id in LADDER:
             for yy in (y + 1, y - 1):
                 q = at(x, yy, z)
-                if (x, yy, z) not in seen and (q is not None and q.id == "ladder" or stand(x, yy, z) is not None or yy > y and passable(q)):
+                if (x, yy, z) not in seen and (q is not None and q.id in LADDER or stand(x, yy, z) is not None or yy > y and passable(q)):
                     seen[x, yy, z] = yy
                     st.append((x, yy, z))
     return seen
@@ -148,6 +149,8 @@ def check(c, ground=-1, dark=5, full=True):
                     say("支え", (x, y, z), f"吊り灯りの上が {up}")
             elif s["face"] != "wall" and s["part"] in (None, "0") and (_top(dn) or 0) < 1 and not (dn is None and y - 1 <= ground):
                 say("支え", (x, y, z), f"置き灯りの下が {dn}")
+        if n.startswith("hoshi_") and (up is None or up is AIR or passable(up)):
+            say("支え", (x, y, z), f"干し物の上が {up}")
         if n.startswith("noren"):
             f = s["facing"]
             bk = c.get(x - DIRS[f][0], y, z - DIRS[f][2])

@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "T  ",
+  "TT ",
+  "TTT"
+ ],
+ "key": {
+  "T": {
+   "item": "ninkai:yane_wara"
+  }
+ },
+ "result": {
+  "id": "ninkai:yane_furukaya",
+  "count": 8
+ }
+}

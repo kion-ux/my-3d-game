@@ -168,6 +168,7 @@ class Body:
 KAWARA = Body('kawara')
 DOUBAN = Body('douban', rows=2, halfw=.95, high=1.35, top=.72, lift=.22, disk=1.25, drop=2.6, hip=(1.7, 1.7))
 KAYA = Body('kaya', rows=0, lift=.7, slab=8.5, hip=(3.2, 2.2))
+ITA = Body('ita', rows=0, lift=1.15, slab=4.6, hip=(1.7, 1.7))
 
 
 def tiles(m, prof, B=KAWARA, front=0.):
@@ -234,7 +235,7 @@ def under(m, prof, thick, back=True, front=True, over=0.):
 
 def verge(m, prof, B=KAWARA, side='both', out=.55, front=0.):
     """けらば（屋根の横の端）。破風板と、その上に被さる袖瓦。隣に同じ斜面が続く時は間引かれる"""
-    if B is KAYA:
+    if B.rows == 0:
         return verge_kaya(m, prof, side)
     n, thick = len(prof), B.slab
     for c in range(n):
@@ -417,7 +418,7 @@ def noki_trim(prof, B=KAWARA):
     m = Mesh(TEX)
     a, b, N, T, L = prof.seg(0)
     ex = np.array([1., 0, 0])
-    if B is KAYA:
+    if B.rows == 0:
         return trim_kaya(m, prof)
     rows, p = B.rows, 16 / B.rows
     z, y = 16.75, a[1] + B.lift * N[1]
@@ -546,7 +547,7 @@ HALF = Prof((0, 0), (8, 8))
 
 def mune(pair=False, B=KAWARA):
     """棟 axis=x。pair=False: 1ブロック幅の頂に跨る / True: 南隣の棟と 2 つで 1 本になる（継ぎ目の上に積む）"""
-    body = {'kawara': mune_body, 'douban': mune_douban, 'kaya': mune_kaya}[B.name]
+    body = {'kawara': mune_body, 'douban': mune_douban, 'kaya': mune_kaya, 'ita': mune_douban}[B.name]
     if pair:
         return body(0).move(dz=8).clip((0, 0, -1, -16))
     s = verge(under(tiles(Mesh(TEX), HALF, B), HALF, B.slab, back=False, front=False), HALF, B).clip((0, 0, 1, 8))
@@ -664,7 +665,7 @@ def oni(pair=False, B=KAWARA):
     """鬼瓦 facing=east（東の端を向く）。棟の端 1 ブロックと、面の板・角・眉・鼻の盛り上がり"""
     m = Mesh({**TEX, 'o': 'ninkai:block/yane/oni_sumi'}, render='cutout')
     body = mune(pair, B)
-    m.add(body.drop(cull='east') if B is not KAYA else body)
+    m.add(body.drop(cull='east') if B.rows else body)
     A, s = (0, 1.) if pair else (8, 1.)
     f = Mesh(m.textures)
     cy, cz = A - 6.6, 8
@@ -855,6 +856,47 @@ def kaya_sheet(color='k_wara', var=0):
     return t
 
 
+def ita_sheet(color='furuki', var=0):
+    """板葺き。割り板を少しずつずらして重ねる。雨に晒された銀鼠と、差し替えた新しい板"""
+    t = Tex(64, 64, color, seed=71, tone=.5, wrap=False, steps=13)
+
+    def region(n):
+        x0, y0, x1, y1 = R[n]
+        return t.rect(x0, y0, x1, y1), t.X - x0, t.Y - y0, x1 - x0, y1 - y0
+    r = np.random.default_rng(710 + var)
+    g = t.noise(1.6, 18, 3 + var) * .10 + t.noise(5, 30, 5 + var) * .05
+    m, x, y, w, h = region('pan')
+    edges = [0]
+    while edges[-1] < w:
+        edges.append(edges[-1] + r.integers(4, 8))
+    for a, b in zip(edges[:-1], edges[1:]):
+        k = m & (x >= a) & (x < min(b, w))
+        q = r.uniform(-.09, .09)
+        t.tone[k] = (.50 + q + g)[k]
+        if r.random() < .07:
+            t.fill('furuki', k, np.clip(t.tone + .17, 0, 1))                 # 差し替えた板
+        cut = r.uniform(0, 1.6)
+        t.tone[k & (x == a)] -= .20
+        t.tone[k & (x == a + 1)] += .06
+        t.tone[k & (y < 2 + cut)] -= .17
+        t.tone[k & (y >= h - 2)] += .10
+        if r.random() < .5:                                                   # 干割れ
+            cx, y0 = r.integers(a + 1, max(a + 2, b - 1)), r.integers(4, h - 6)
+            t.tone[k & (x == cx) & (y > y0) & (y < y0 + r.integers(4, 10))] -= .16
+    t.fill('koke2', m & (t.noise(5, 6, 21 + var) + (h - y) / h * .5 > 1.02), .40)
+    for n in ('lip', 'panlip', 'edge', 'cover0', 'cover1', 'cover2', 'disk', 'crownend', 'noshi', 'flat', 'crown'):
+        m, x, y, w, h = region(n)
+        t.tone[m] = (.46 + t.noise(14, 2.0, 8) * .10)[m]
+        t.tone[m & (y == 0)] += .16
+        t.tone[m & (y == h - 1)] -= .16
+        if n in ('noshi', 'flat'):
+            t.tone[m & (np.mod(y, 4) == 3)] -= .16
+        if n == 'flat':
+            t.tone[m & (np.mod(x, 7) == 0)] -= .18
+    t.keep[:] = True
+    return t
+
+
 # ---- 書き出し -------------------------------------------------------------------------
 P = 'ninkai:block/yane/'
 KINDS = dict(                               # 色: (部材, 階調, 日本語, 英語, 材料, 地図の色)
@@ -863,7 +905,9 @@ KINDS = dict(                               # 色: (部材, 階調, 日本語, �
     aomidori=(KAWARA, 'k_aomidori', '青緑瓦', 'Teal Tile', 'minecraft:cyan_terracotta', 'teal'),
     kogecha=(KAWARA, 'k_kogecha', '焦茶瓦', 'Umber Tile', 'minecraft:brown_terracotta', 'brown'),
     rokushou=(DOUBAN, 'k_rokushou', '銅緑', 'Verdigris Copper', '#ninkai:copper_sheets', 'copper'),
-    wara=(KAYA, 'k_wara', '茅葺き', 'Thatch', 'minecraft:hay_block', 'yellow'))
+    wara=(KAYA, 'k_wara', '茅葺き', 'Thatch', 'minecraft:hay_block', 'yellow'),
+    furukaya=(KAYA, (0x3A3A2C, 0x74705A, 0xA8A488), '古茅', 'Mossy Thatch', 'yane_wara', 'gray'),
+    itabuki=(ITA, 'furuki', '板葺き', 'Shingle', '#minecraft:wooden_slabs', 'gray'))
 PARTS = dict(                               # 接尾: (種類, 日本語, 英語, 石切台で1個から, 用途)
     _=('roof', 'の屋根', 'Roof', 1, '45度の斜面。1段で1ブロック上がる'),
     _noki=('roof', 'の軒', 'Eave', 1, '斜面の一番下。軒丸瓦と白い木口の垂木が付き、壁より1ブロック外へ出す'),
@@ -890,7 +934,7 @@ def roof_states(name, lo, hi):
 def build(o):
     kigumi().save(P + 'kigumi')
     put = lambda m, r: o.put(_path(P + r), m.json(), True)
-    for B in (KAWARA, DOUBAN, KAYA):
+    for B in (KAWARA, DOUBAN, KAYA, ITA):
         n = B.name + '/'
         for nm, (pr, f) in dict(slope=(STEEP, 0), noki=(NOKI, 1), yuru_b=(LOW_B, 0), yuru_t=(LOW_T, 0), yuru_noki=(NOKI_LOW, 1)).items():
             for shp in ('straight', 'inner', 'outer'):
@@ -906,10 +950,10 @@ def build(o):
         put(flat(0, B), n + 'slab')
         put(flat(8, B), n + 'slab_top')
     for c, (B, ramp, ja, en, src, mapc) in KINDS.items():
-        make = {'kawara': tile_sheet, 'douban': copper_sheet, 'kaya': kaya_sheet}[B.name]
+        make = {'kawara': tile_sheet, 'douban': copper_sheet, 'kaya': kaya_sheet, 'ita': ita_sheet}[B.name]
         for i in (0, 1):
             make(ramp, i).save(f'{P}{c}_{i}')
-        oni_tex('k_kogecha' if B is KAYA else ramp).save(f'{P}oni_{c}')
+        oni_tex('k_kogecha' if B.rows == 0 else ramp).save(f'{P}oni_{c}')
         done = {}
 
         def mod(name, i=0):
@@ -921,7 +965,7 @@ def build(o):
         solo = lambda n: [(mod(n), None)]
         base = 'yane_' + c
         phys = dict(sound='tile', hardness=1.4, needs_tool=True, tool='pickaxe') if B is KAWARA else dict(sound='copper', hardness=2, needs_tool=True, tool='pickaxe') \
-            if B is DOUBAN else dict(sound='straw', hardness=.8, tool='hoe', fire=[30, 60], fuel=300)
+            if B is DOUBAN else dict(sound='wood', hardness=1.2, tool='axe', fire=[5, 20], fuel=300) if B is ITA else dict(sound='straw', hardness=.8, tool='hoe', fire=[30, 60], fuel=300)
         for sfx, (kind, pj, pe, cnt, use) in PARTS.items():
             i = base + sfx.rstrip('_')
             o.block(i, ja + pj, f'{en} {pe}', kind, map=mapc, body=B.name, use=use, states=ST[kind], mates=f'yane_{c}_*',

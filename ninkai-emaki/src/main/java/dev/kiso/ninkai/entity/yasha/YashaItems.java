@@ -37,6 +37,8 @@ public final class YashaItems {
     public static final DeferredItem<Buki> JUSSHI = weapon("jusshi", 5.5, 2.2, 0.75, Buki.Place.WAIST, Buki.Draw.CLAW, () -> YashaItems.JUSSHI_STYLE);
     /** 硯海の身の丈の大筆「硯海」 */
     public static final DeferredItem<Buki> KENKAI = weapon("kenkai", 12, 1.05, 0.75, Buki.Place.BACK, Buki.Draw.HEAVY, () -> YashaItems.KENKAI_STYLE);
+    /** 宵花火の玉緒の手筒「宵花火」 */
+    public static final DeferredItem<Buki> YOIHANABI = weapon("yoihanabi", 12, 1.0, 0.5, Buki.Place.BACK, Buki.Draw.HEAVY, () -> YashaItems.YOIHANABI_STYLE);
     /** 七星の果たし状 */
     public static final DeferredItem<HatashijouItem> HATASHIJOU = letter();
 
@@ -60,6 +62,9 @@ public final class YashaItems {
         .charged(MeleeMove.charged("fude_tame", Hit.Style.HEAVY).power(1.6).reach(4.6).arc(120).step(0.5).track(6).crowd(1).knockback(0.4).launch(0.1).stamina(10))
         .edge("item_r:16,30").color(0x26242C).dust(0x3A3742).whoosh("yasha.ken.furu").sound("hiden.oofude.hit").flourish("fude_draw", "fude_rest")
         .hooks(new dev.kiso.ninkai.entity.yasha.kenkai.Kotodama()).build());
+    static final MeleeStyle YOIHANABI_STYLE = MeleeStyles.register(MeleeStyle.of("yoihanabi").priority(20).item(YOIHANABI).like(MeleeStyles.HEAVY).edge("item_r:16,28").whoosh("yasha.tama.furu").sound("buki.hit_kanabou").color(0xFFC46A)
+        .charged(MeleeMove.charged("tedutsu_tame", Hit.Style.HEAVY).power(0.6).reach(3.0).arc(70).step(0).track(0).crowd(1).knockback(0.2).stamina(12).timing(5, 0, 0).whoosh("yasha.tama.tedu"))
+        .hooks(new dev.kiso.ninkai.entity.yasha.tamao.Tedutsu()).build());
 
     private YashaItems() {}
 

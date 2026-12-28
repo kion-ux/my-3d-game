@@ -93,6 +93,33 @@ def kenkai():
     return s.edge()
 
 
+@item
+def yoihanabi():
+    # 右上に柄、左下に口。孟宗竹に荒縄を二か所、裂けた鉄の口から火の粉がこぼれる
+    s = Sprite()
+    TAKE, NAWA, TETSU, HI, KIN = ramp('#4e3a12 #b08a34 #dcc060 #f6eaa8'), ramp('#6a4c22 #b89050 #e0c088 #f8e8c0'), ramp('#0c0c10 #35343c #6a6876 #b4b2c0'), ramp('#7a1408 #f0601a #ffb03c #fff4b0'), ramp('#5a3a08 #d89a20 #ffd058 #fff4c0')
+    a = Axis((30.0, 2.0), 225)
+    s.fill(K.Ribbon([a.p(-.6), (31.2, 5.4), (30.6, 9.0)], [.8, .7, .7]).mask, ramp('#9a8e78 #eee6d2 #ffffff #ffffff'), .5, thr=.3)
+    d = np.hypot(XX - 30.4, YY - 11.0)
+    s.fill((d < 2.1).astype(np.float32), ramp('#4a3618 #b08a4e #e0c48c #f8ecc8'), .8 - d * .16, line=.4)
+    s.fill(K.both((d < 2.1).astype(np.float32), (np.abs(YY - 11) < .8).astype(np.float32)), R.SHU, .6, inside=True, thr=.4)
+    s.fill(a.rib(-1.0, 1.0, 2.6).mask, KIN, cyl(-a.V / 1.6, .42) * .9, line=.4)
+    s.fill(a.rib(.6, 8.6, 2.1).mask, R.SHU, cyl(-a.V / 1.2, .45) * .8 + .16 * (np.floor(a.U * 1.1 - a.V * .7) % 2), line=.5)
+    s.fill(a.poly((8.2, -1.6), (10.0, -4.4), (28.0, -4.4), (28.0, 4.4), (10.0, 4.4), (8.2, 1.6)), TAKE, cyl(-a.V / 4.4, .36) * .88 + .06, line=.6)
+    for u in (10.8, 19.2):
+        s.fill(a.rib(u, u + 5.4, 9.8).mask, NAWA, cyl(-a.V / 4.9, .38) * .84 + .14 * (np.floor(a.U * .9 - a.V * .55) % 2), line=.5)
+    for u in (17.2, 25.4):
+        s.fill(a.rib(u, u + 1.2, 10.0).mask, R.SHU, cyl(-a.V / 5.0, .40) * .9, line=.4)
+    hi = a.blob((28.6, -3.4), (34.0, -5.6), (40.4, -2.0), (43.0, .4, 1), (39.6, 2.6), (34.4, 5.8), (28.6, 3.4))
+    s.fill(hi, HI, .95 - np.abs(a.V) * .10 - (a.U - 29) * .025, thr=.35)
+    for q, w in ((-5.6, 1.0), (-2.4, .8), (.8, .8), (3.8, .9)):
+        s.fill(a.poly((27.2, q - .4), (32.6, q * 1.45 + .4), (27.2, q + 2.6)), TETSU, .62 - (a.V - q) * .10, line=.5)
+    s.fill(a.rib(26.8, 28.8, 10.4).mask, TETSU, cyl(-a.V / 5.2, .42) * .9, line=.5)
+    s.dots([(2, 25), (5, 29), (1, 30), (8, 31), (3, 21)], '#ffd058')
+    s.dots([(4, 27), (7, 27)], '#fff4b0')
+    return s.edge()
+
+
 # ------------------------------------------------------------ 七星の果たし状
 # 星の色（暗, 主, 明）。client/yasha/Hokuto の TINT と同じ並び
 HOSHI = {

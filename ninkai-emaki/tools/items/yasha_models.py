@@ -431,5 +431,84 @@ def _ken(m, b):
     kenkai_body(m, b, lite=True)
 
 
+# ================================================================ 玉緒の手筒「宵花火」
+MOU = (0x4E3A12, 0xB08A34, 0xF0DC92)                   # 孟宗竹
+SARASHI = (0x9A8E78, 0xEEE6D2, 0xFFFFF6)
+HINOKO = (0x7A1408, 0xF0601A, 0xFFE27A)
+KUROG = (0x0C0C10, 0x35343C, 0x8C8A98)
+
+
+@layer
+def mousou(c, seed=0):
+    """孟宗竹。口へ近づくほど、火に焼けて炭の色になる"""
+    c.base(MOU, .54)
+    z = -c.P[..., 2]
+    c.tone += (c.n3((1.3, 1.3, .14), seed, 2) - .5) * .26
+    for q in (4.2, 13.4, 22.0):
+        c.tone -= .24 * np.exp(-np.abs(z - q) * .9)
+    n = (c.n3((.8, .8, .4), seed + 5, 2) - .5) * 6
+    m = z + n > 24.0
+    c.fill((0x050406, 0x17131A, 0x4A424E), m, None)
+    e = (z + n > 23.2) & ~m
+    c.fill((0x2A1408, 0x7A3C18, 0xC87838), e, .5)
+
+
+def yoihanabi_body(m, b, tail=True, lite=False):
+    """片手で抱える、太い手筒。孟宗竹に荒縄を固く巻き、口には菊の花びらに裂けた鉄の輪。奥で熾火が息をしている"""
+    seg = 10 if lite else 14
+    # 柄: 黒漆の樫に朱の糸。尻に真鍮の輪
+    rod(b, [(.82, -4.4), (.92, -3.4), (.84, 1.0), (.80, 5.0), (.98, 7.4)], lacquer((0x0A080C, 0x241C22, 0x6A5C68), tone=.44), segs=8, density=5, name='tsuka')
+    rod(b, [(.96, -2.6), (1.04, -2.2), (1.0, 4.4), (.92, 4.8)], rope('shu', pitch=.72, tone=.52, along='y'), segs=8, density=5, name='maki')
+    rod(b, [(.9, 7.0), (1.4, 7.5), (1.4, 8.3), (.9, 8.9), (.01, 9.0)], brass(tone=.54), segs=8, density=5, name='shiri')
+    b.torus((0, 0, 10.0), 1.2, .26, brass(tone=.60), axis='x', segs=10, ring=5, density=5, name='wa')
+    # 筒
+    rod(b, [(2.35, -27.0), (2.75, -26.4), (2.62, -25.4), (2.62, -22.4), (2.82, -22.0), (2.62, -21.6), (2.60, -13.8), (2.82, -13.4), (2.60, -13.0), (2.58, -5.6), (2.2, -4.6), (.9, -3.9)], mousou(seed=3), segs=seg, density=4, smooth=False, name='tsutsu')
+    b.lathe([(1.90, 27.1), (1.70, 20.5)], flat((0x050304, 0x140C0E, 0x3A2A2A), .34), axis='z', segs=seg, density=4, smooth=False, two_sided=True, name='ana')
+    b.lathe([(1.75, 21.0), (.01, 21.2)], ember(tone=.70), axis='z', segs=seg, density=4, smooth=False, two_sided=True, name='okibi')
+    # 荒縄: 手元と真ん中に太く二か所、間は細い筋
+    for z0, z1, k in ((-6.2, -11.8, 'wara'), (-15.0, -20.4, 'wara')):
+        rod(b, [(2.62, z1), (2.98, z1 + .5), (2.98, z0 - .5), (2.62, z0)], rope(k, pitch=.92, tone=.54, along='y'), segs=seg, density=4, name='nawa')
+    for z in (-12.6, -21.0):
+        b.torus((0, 0, z), 2.74, .30, rope('shu', pitch=.6, tone=.52), axis='z', segs=seg, ring=5, density=5, name='himo')
+    # 口: 火で花に裂けた鉄の輪
+    rod(b, [(2.62, -26.2), (3.02, -25.8), (3.02, -24.4), (2.62, -24.0)], steel(KUROG, tone=.46), segs=seg, density=5, name='kuchi')
+    for i in range(9 if not lite else 7):
+        a = 2 * math.pi * i / (9 if not lite else 7)
+        d = V(math.cos(a), math.sin(a), 0)
+        b.petal(tuple(d * 2.78 + V(0, 0, -25.6)), tuple(d * (4.7 + .5 * (i % 2)) + V(0, 0, -30.4 + .7 * (i % 2))), 1.75, steel(KUROG, tone=.52), normal=tuple(d), curl=.18, n=4, cup=.22, density=5, name='hana')
+        if not lite:
+            b.petal(tuple(d * 2.70 + V(0, 0, -26.0)), tuple(d * (4.1 + .4 * (i % 2)) + V(0, 0, -29.4 + .6 * (i % 2))), .9, brass(tone=.62), normal=tuple(-d), curl=-.1, n=3, cup=.1, density=5, name='hana')
+    # 抱える時の、横の把手
+    b.tube([(0, 2.4, -7.4), (0, 5.0, -8.4), (0, 5.2, -11.4), (0, 2.6, -12.4)], .62, rope('shu', pitch=.8, tone=.5), segs=6, n=9, density=5, smooth=False, name='totte')
+    # 晒の帯に、煤けた火の粉よけ
+    rod(b, [(2.64, -14.6), (2.72, -14.2), (2.72, -12.9), (2.64, -12.6)], bandage(SARASHI, tone=.58), segs=seg, density=5, name='sarashi')
+    if not tail:
+        return
+    # 尻の輪から、火縄と小さな玉
+    p = V(0, -1.2, 10.0)
+    h1 = m.bone(f'{b.name}_hinawa1', b.name, tuple(p), dyn=dict(stiff=.06, damp=.86, grav=.8, drag=.6, limit=[85, 40, 85]))
+    h1.tube([tuple(p + V(0, .3, 0)), tuple(p + V(.3, -2.4, .4)), tuple(p + V(0, -4.8, .5))], [.24, .22, .20], rope(SARASHI, pitch=.5, tone=.56), segs=5, n=4, density=4, name='himo')
+    h2 = m.bone(f'{b.name}_hinawa2', h1.name, tuple(p + V(0, -4.8, .5)), dyn=dict(stiff=.06, damp=.86, grav=.9, drag=.5, limit=[85, 40, 85]))
+    o = p + V(0, -6.4, .5)
+    h2.lathe([(.02, 1.5), (.85, 1.2), (1.45, .4), (1.45, -.4), (.85, -1.2), (.02, -1.5)], paper((0x4A3618, 0xB08A4E, 0xE8CC94), tone=.56), center=tuple(o), segs=8, density=5, smooth=False, name='tama')
+    h2.lathe([(1.50, .34), (1.54, 0), (1.50, -.34)], cloth('shu', tone=.54, fold=.1), center=tuple(o), segs=8, density=5, smooth=False, name='tama')
+    for x in (-.4, .4):
+        h2.taper(tuple(o + V(x - .3, -5.4, -.3)), tuple(o + V(x + .3, -1.4, .3)), hair('shu', tone=.54), top=(.6, .6), density=4, name='fusa')
+
+
+@item(fp=P_(-1.6, 1.0, 0, 30, 24, 0, .72), fixed=P_(0, 0, 0, 0, 90, 45, 1.1, True))
+def yoihanabi():
+    m = Model('item/yoihanabi', 3, seed=95, max_size=1024)
+    yoihanabi_body(m, m.bone('root'))
+    m.locator('tip', 'root', (0, 0, -30.0))
+    m.locator('kuchi', 'root', (0, 0, -27.5))
+    return m
+
+
+@wear('yoihanabi_osame', *B.CHEST, (4.6, 11.0, 5.2), (-.62, .78, .06), (.78, .62, 0), 95, size=1024)
+def _yoi(m, b):
+    yoihanabi_body(m, b, lite=True)
+
+
 if __name__ == '__main__':
     B.main(sys.argv[1:])

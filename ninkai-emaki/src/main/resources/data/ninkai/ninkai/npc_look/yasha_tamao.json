@@ -1,0 +1,13 @@
+{
+ "name": "宵花火の玉緒",
+ "build": ["slim"],
+ "height": [1.0, 1.0],
+ "who": "woman",
+ "colors": {
+  "skin": ["D9A886"], "hair": ["3A2420"], "beard": ["3A2420"], "eye": ["F0A020"],
+  "cloth": ["1F2E66"], "cloth2": ["16204A"], "trim": ["E8B23A"], "obi": ["C2371E"], "inner": ["F2ECDF"],
+  "cord": ["C2371E"], "accent": ["CC3A20"], "lacquer": ["1A1416"], "fitting": ["E0AC3C"], "wood": ["A87C42"], "leather": ["4A2F20"], "wrap": ["F2ECDD"], "sole": ["2A2430"], "straw": ["CDB27A"], "paint": ["E0502A"]
+ },
+ "parts": [["under/sarashi"], ["bottom/momohiki"], ["leg/kyahan"], ["feet/tabi"], ["outer/yasha_hanten"], ["arm/yasha_hibuse"], ["gear/yasha_tamaobi"], ["gear/yasha_hiya"], ["head/yasha_tama"]],
+ "face": {"eye": ["tama"], "brow": ["tama"], "mouth": ["tama"], "marks": [["tama_susu"], ["tama_beni"]]}
+}

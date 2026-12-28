@@ -216,3 +216,17 @@ brain.begin(MY_PATTERN, 0);               // 見せ場で型を指定して打�
 - **人型でない体**は `ExchangeBrain.Body` を実装して姿勢を自分で作る（手本: `Mokujin` と `client.combat.clash.MokujinRenderer`）。
 - バニラの人型の敵にも `NkAnim.play` のクリップが掛かる（`VanillaMobs`）。得物を持つヴィンディケーター・ウィザースケルトン・ピグリンブルート・ゾンビは、忍モードの相手とだけ弾き合う（`combat-common.toml` の `clash.vanillaExchange`）。
 - 撮影と確認: `call dev.kiso.ninkai.dev.clash.ClashDebug#auto on|deflect|attack|kiri|off`（自動で弾き、打つ。`kiri` は相手と同時に打って斬り結び、競り合いの拍を押す）、`#kimete seoi`（近くの相手へ決め手）、`#kime nuki 12`（相手が崩れて 12 tick 後に決め手。映像の通し撮り用）、`#pattern samidare`、`#midare foe 90`、`#grade 0..2`。
+
+## 刀の構え・受け流し・居合（`combat/melee/Kamae` `Iai`、`combat/clash/Nagashi`）
+
+| やりたいこと | 書き方 |
+|---|---|
+| 今の構え | `CombatState.kamae(e)`（両サイド）。効いている構え（納刀中の中段は居合腰）は `Kamae.now(e, MeleeStyles.of(e))` |
+| 構えを替える（サーバー、NPCも） | `Kamae.set(e, Kamae.JOUDAN)`。得物が構えを持たなければ `false` |
+| 得物に構えを持たせる | `MeleeStyle.of(…).form(Kamae.WAKI, Form.of(連撃…).with(返し, 待てるtick).charged(溜め).moves(ほかの技))`。`like` で写した型は構えも継ぐ。納められない刃は `bareBlade()` |
+| 受けの姿 | 構えごとの `guard_ken_c/j/w/i`、受けた瞬間は来た側ごとの `uke_ken_ru/lu/rd/ld`（`Clash.block`） |
+| 受け流し | 受けている間に横へ動いていれば `Guard` が自動で `Nagashi.turn`。NPCが見せる時は `Nagashi.flow(level, who, foe, 相手への向き, +1/-1)` |
+| 返し | 受け・弾き・受け流しの直後 `Nagashi.ready(who, 0)` が窓を開き、次の一太刀が `Form.riposte` になる |
+| 居合 | 居合腰の溜めは `Iai`。24 tick で輪が閉じ、以後 20 tick ごと。鯉口の音の −2〜+4 tick で離すと澄んだ一太刀（`MeleeSwing.data == Iai.CLEAR`、傷と止めが増す） |
+
+撮影の道具（開発時）: `call dev.kiso.ninkai.dev.move.DashStage#play 0:z!2 20:m0!2`（キーとマウスを tick どおり）、`#kamae 0..3`、`#blow 12 26`（近い相手に打たせる）。

@@ -2,12 +2,12 @@
 中段の連撃は clips_ken.py。書き方は nk/ken.py、置き場 Q と一人称の座標 E も clips_ken.py。"""
 from ..ken import A, AIRLEG, B, FEET, Ken, lift, pose_loop, st
 from .clips_ken import (AGE_F, AGE_H, AGE_W, DOU_F, DOU_H, DOU_W, E, FP_OUT_L, FREE_SAYA, GYAKU_F, GYAKU_H, GYAKU_W, HIDARI_F, HIDARI_H, HIDARI_W, KAMAE, KAMAE_S, KARA_F, KARA_H, KARA_V, KARA_W, KESA_F, KESA_H, KESA_W,
-                        NUKI_F, NUKI_H, NUKI_M, Q, SAYA, SAYA_L, SAYA_S, STAMP, STEP, TAME_S, cut)
+                        NUKI_F, NUKI_H, NUKI_M, Q, SAYA, SAYA_L, SAYA_S, STAMP, STEP, TAME_S, U, TSUKI_F, TSUKI_H, YOKO_E, cut, sword_iai)
 
 UP_L = dict(edge=(0, .6, -.8))
 
 # 上段: 柄を額の上に。左足前、胸を開く。一人称は柄と拳が右上の隅に
-JOU_S = Q((2.0, 29.2, -3.6), (-.05, .60, .80), E(.58, .66, 13, .50, 1.9, back=True, el=(19, 1, -3)))
+JOU_S = Q((2.0, 29.2, -3.6), (-.05, .60, .80), U(.36, .47))
 JOU = (JOU_S, B(-8, 2, 0, 2.2, .2))
 # 脇構え: 半身。刃は右の腰の後ろへ流し、左の肩を見せる
 WAKI_S = Q((7.0, 13.4, 2.6), (.30, -.40, .87), E(.80, -.56, 12.5, 1.60, -.95))
@@ -22,12 +22,46 @@ def ken_waki_kamae():
     return pose_loop('ken_waki_kamae', 68, WAKI, feet='L2', edge=(0, -1, 0), sway=.8, fade=(5, 5))
 
 
+# ---------------------------------------------------------------- 中段の溜め: 貫き
+C_TAME = Q((7.6, 17.8, 3.8), (-.12, .05, -.99), E(.60, -.50, 10.5, .10, -.04, el=(15, -16, 2)))
+
+
+def ken_c_tame_hold():
+    """刃を寝かせて右の腰の後ろへ引き、切っ先だけを相手に残す"""
+    return pose_loop('ken_c_tame_hold', 20, (C_TAME, B(-60, -12, 0, 6.2, -1.4)), feet='L2', edge=YOKO_E, sway=.45, fade=(4, 2))
+
+
+def ken_c_tame():
+    """貫き: 後ろ足から腰、腰から切っ先まで一直線。伸びきった所で止まる"""
+    far = Q((.6, 19.0, -15.2), (0, .03, -1), E(.16, -.33, 21, .0, -.04, el=(11, -16, -8)))
+    return cut('ken_c_tame', 5, 36, (C_TAME, B(-66, -14, 0, 7.0, -2.0)), (TSUKI_H, B(38, -26, 0, 6.8, 9.0)), (far, B(50, -32, 0, 7.4, 10.8)), KAMAE, s0=C_TAME, body0=B(-60, -12, 0, 6.2, -1.4), w0=1.0, edge0=(YOKO_E, YOKO_E),
+               feet=('L2', dict(foot_r=(2.6, 0, -13.8, 0, 4), foot_l=(-3.2, 0, 7.0, -54, 20))), run=1.5, follow=1.2, over=.03, hold=10, sink=3, push=-6, edge=(YOKO_E, YOKO_E), cam=(-2.4, 1.8, 1.2), osc=.6, fade=(1, 5), ev=[[4.6, 'fx:core/land_dust@root']])
+
+
+def ken_nuku():
+    """静かに抜く: 鞘を引き、切っ先を前へ回して構えへ"""
+    c = Ken('ken_nuku', 16, mask='auto', fade=(1, 5))
+    m = Q((4.8, 18.4, -11.2), (.30, .20, -.93), E(.46, -.36, 16, .56, .16))
+    c.blade = [(0, st(SAYA_S), 'linear'), (4.6, st(NUKI_M), 'in_quad'), (6.4, st(m), 'linear'), (9, st((m[0], (.26, .60, -.75), *E(.40, -.40, 16, .30, .50))), 'out_quad'), (16, st(KAMAE_S), 'inout_sine')]
+    for t, b in ((0, SAYA[1]), (5, B(16, -12, 0, 3.4, .8)), (9, B(-14, -6, 0, 2.6, .6)), (16, KAMAE[1])):
+        c.set(t, 'inout_sine', **b)
+    c.set(0, **FEET['R2'], knee_r=(12,), knee_l=(12,), look=(-2, 0, 0), off=(0,), **SAYA_L)
+    c.set(6, off=(0,))
+    c.set(7, 'inout_sine', **FREE_SAYA)
+    c.set(12, 'inout_sine', off=(1,))
+    c.set(16, **FEET['R'])
+    lift(c)
+    c.dense = (3.6, 9)
+    c.ev([3.0, 'sound:sword.draw'])
+    return c.wire(FP_OUT_L)
+
+
 # ---------------------------------------------------------------- 上段: 真っ向 → 大袈裟 → 兜割り
-JOU_W = Q((2.2, 29.6, -.8), (.0, .16, .98), E(.60, 1.04, 12, .50, 2.6, back=True, el=(22, 9, -3)))
+JOU_W = Q((2.2, 29.6, -.8), (.0, .16, .98), U(.36, .50))
 
 
 def ken_j1():
-    return cut('ken_j1', 7, 24, (JOU_W, B(-10, 18, 0, .4, -1.0)), (KARA_H, B(2, -24, 0, 6.0, 5.4)), (KARA_F, B(3, -36, 0, 7.6, 6.2)), JOU, ('L', 'R3'), run=1.8, follow=1.3, over=.05, hold=3, cam=(-4.2, 0, 0), sink=4, push=-2.4, osc=.7, end='L', ev=[[6.6, 'fx:core/land_dust@root']])
+    return cut('ken_j1', 7, 24, (JOU_W, B(-10, 18, 0, .4, -1.0)), (KARA_H, B(2, -24, 0, 6.0, 5.4)), (KARA_F, B(3, -36, 0, 7.6, 6.2)), JOU, ('L', 'R3'), run=1.8, follow=1.3, over=.05, hold=3, cam=(-4.2, 0, 0), sink=4, push=-2.4, osc=.7, end='L', ev=[[6.6, 'fx:core/land_dust@root']], eye_l=None)
 
 
 def ken_j2():
@@ -42,22 +76,22 @@ LEAP = [(0, dict(foot_l=(-2.8, 0, -9.4, 0, 6), foot_r=(3.4, 0, 5.8, -44, 26), fo
 
 def ken_j3():
     """兜割り: 跳び上がり、背まで振りかぶった刃を地まで落とす"""
-    w = Q((2.4, 29.2, 1.4), (.0, -.34, .94), E(.60, 1.10, 12, .50, 2.6, back=True, el=(22, 10, -3)))
+    w = Q((2.4, 29.2, 1.4), (.0, -.34, .94), U(.36, .54))
     low = Q((1.4, 11.0, -12.6), (-.03, -.46, -.89), E(.08, -.66, 15.0, -.02, -.44))
-    return cut('ken_j3', 11, 36, (w, B(-6, 32, 0, -6.2, .6)), (KARA_H, B(4, -34, 0, 6.0, 5.4)), (low, B(3, -52, 0, 9.0, 6.0)), JOU, prev='ken_j2', run=2.0, follow=1.2, over=.03, hold=9, legs=LEAP, sink=7, push=-2.6, cam=(-6.0, 0, 0), osc=.5, ev=[[2.6, 'fx:core/step_dust@root'], [11, 'fx:core/land_dust@root']])
+    return cut('ken_j3', 11, 36, (w, B(-6, 32, 0, -6.2, .6)), (KARA_H, B(4, -34, 0, 6.0, 5.4)), (low, B(3, -52, 0, 9.0, 6.0)), JOU, prev='ken_j2', run=2.0, follow=1.2, over=.03, hold=9, legs=LEAP, sink=7, push=-2.6, cam=(-6.0, 0, 0), osc=.5, ev=[[2.6, 'fx:core/step_dust@root'], [11, 'fx:core/land_dust@root']], eye_l=None)
 
 
 def ken_j_tame_hold():
-    s = Q((2.4, 28.8, 1.0), (.0, -.10, .99), E(.60, .82, 12.5, .52, 2.4, back=True, el=(20, 4, -3)))
+    s = Q((2.4, 28.8, 1.0), (.0, -.10, .99), U(.36, .48))
     return pose_loop('ken_j_tame_hold', 20, (s, B(-14, 20, 0, 3.2, -1.2)), feet='L2', edge=(0, .7, -.7), sway=.5, fade=(4, 2))
 
 
 def ken_j_tame():
     """岩断ち: 一足で踏み砕き、真っ二つに"""
-    w = Q((2.4, 28.8, 1.6), (.0, -.20, .98), E(.60, 1.06, 12, .50, 2.6, back=True, el=(22, 9, -3)))
+    w = Q((2.4, 28.8, 1.6), (.0, -.20, .98), U(.36, .52))
     low = Q((1.4, 11.4, -12.6), (-.03, -.44, -.90), E(.08, -.66, 15.0, -.02, -.44))
-    return cut('ken_j_tame', 6, 38, (w, B(-14, 26, 0, .6, -1.0)), (KARA_H, B(4, -30, 0, 7.2, 7.4)), (low, B(3, -48, 0, 9.4, 8.2)), JOU, s0=Q((2.4, 28.8, 1.0), (.0, -.10, .99), E(.60, .82, 12.5, .52, 2.4, back=True, el=(20, 4, -3))), body0=B(-14, 20, 0, 3.2, -1.2), edge0=((0, .7, -.7), (0, .7, -.7)), w0=1.0,
-               feet=('L2', dict(foot_r=(3.0, 0, -13.0, 0, 6), foot_l=(-3.6, 0, 6.4, -50, 24))), run=1.7, follow=1.2, over=.03, hold=12, sink=7, push=-4, cam=(-6.6, 0, 0), osc=.7, fade=(1, 5), end='L', ev=[[5.6, 'fx:core/land_dust@root']])
+    return cut('ken_j_tame', 6, 38, (w, B(-14, 26, 0, .6, -1.0)), (KARA_H, B(4, -30, 0, 7.2, 7.4)), (low, B(3, -48, 0, 9.4, 8.2)), JOU, s0=Q((2.4, 28.8, 1.0), (.0, -.10, .99), U(.36, .48)), body0=B(-14, 20, 0, 3.2, -1.2), edge0=((0, .7, -.7), (0, .7, -.7)), w0=1.0,
+               feet=('L2', dict(foot_r=(3.0, 0, -13.0, 0, 6), foot_l=(-3.6, 0, 6.4, -50, 24))), run=1.7, follow=1.2, over=.03, hold=12, sink=7, push=-4, cam=(-6.6, 0, 0), osc=.7, fade=(1, 5), end='L', ev=[[5.6, 'fx:core/land_dust@root']], eye_l=None)
 
 
 # ---------------------------------------------------------------- 脇構え: 逆風 → 左の袈裟 → 車斬り
@@ -90,15 +124,10 @@ def ken_w_tame():
 
 
 # ---------------------------------------------------------------- 居合腰: 抜き打ち → 真っ向 → 袈裟（あとは血振りと納刀）
-def ken_i1():
-    c = cut('ken_i1', 5, 22, (SAYA_S, B(52, -30, 6, 6.2, 1.0)), (NUKI_H, B(-6, -20, 0, 6.0, 4.8)), (NUKI_F, B(-52, -14, -10, 5.4, 5.2)), KAMAE, ('R2', 'R3'), s0=SAYA_S, body0=SAYA[1], run=1.7, mid=[(4.2, NUKI_M)], follow=1.8, hold=2, free=FREE_SAYA, off=[(0, 0), (13, 0), (19, 1)],
-            cam=(.4, -3.8, -3.0), push=-2.4, fade=(1, 4), ev=[[3.2, 'sound:sword.draw'], STEP])
-    return c
-
-
 def ken_i2():
     """右へ抜けた刃を頭の上で返し、両手で真っ向に"""
-    return cut('ken_i2', 5, 19, (KARA_W, B(-12, 16, -2, 2.4, 2.6)), (KARA_H, B(3, -22, 0, 5.8, 5.4)), (KARA_F, B(4, -32, 0, 7.4, 6.0)), KAMAE, ('R3', 'L3'), prev='ken_i1', mid=[(1.6, KARA_V)], run=1.8, follow=1.3, off=[(0, 0), (2.6, 1)], cam=(-3.6, 0, 0), sink=3, ev=[STEP])
+    sword_iai()     # 足と刃を抜き打ちの終いから始める
+    return cut('ken_i2', 5, 19, (KARA_W, B(-12, 16, -2, 2.4, 2.6)), (KARA_H, B(3, -22, 0, 5.8, 5.4)), (KARA_F, B(4, -32, 0, 7.4, 6.0)), KAMAE, ('R3', 'L3'), prev='sword_iai', mid=[(1.6, KARA_V)], run=1.8, follow=1.3, off=[(0, 0), (2.6, 1)], cam=(-3.6, 0, 0), sink=3, ev=[STEP], eye_l=None)
 
 
 def ken_i3():
@@ -126,12 +155,12 @@ def ken_iai_nobori():
 def ken_c_kaeshi():
     """擦り上げ面: 相手の刃を棟で擦り上げ、落ちる間に面へ"""
     w = Q((3.8, 24.6, -7.4), (-.06, .97, .22), E(.36, .10, 14, .22, 1.0, el=(16, -11, -4)))
-    return cut('ken_c_kaeshi', 4, 18, (w, B(-20, 6, 0, 3.0, .6)), (KARA_H, B(2, -20, 0, 5.2, 5.0)), (KARA_F, B(3, -28, 0, 6.4, 5.8)), KAMAE, ('R', 'R2'), run=1.5, follow=1.2, cam=(-3.4, 0, .6), sink=2, fade=(1, 4), ev=[[3.6, 'fx:core/step_dust@root']])
+    return cut('ken_c_kaeshi', 4, 18, (w, B(-20, 6, 0, 3.0, .6)), (KARA_H, B(2, -20, 0, 5.2, 5.0)), (KARA_F, B(3, -28, 0, 6.4, 5.8)), KAMAE, ('R', 'R2'), run=1.5, follow=1.2, cam=(-3.4, 0, .6), sink=2, fade=(1, 4), ev=[[3.6, 'fx:core/step_dust@root']], eye_l=None)
 
 
 def ken_j_kaeshi():
     """切り落とし: 相手の刃ごと上から落とす"""
-    return cut('ken_j_kaeshi', 4, 22, (KARA_W, B(-4, 14, 0, 1.6, .4)), (KARA_H, B(3, -28, 0, 7.0, 5.0)), (KARA_F, B(4, -44, 0, 9.0, 5.6)), JOU, ('L', 'R3'), run=1.5, follow=1.2, over=.04, hold=3, cam=(-5.0, 0, 0), sink=5, fade=(1, 4), end='L', ev=[[3.8, 'fx:core/land_dust@root']])
+    return cut('ken_j_kaeshi', 4, 22, (KARA_W, B(-4, 14, 0, 1.6, .4)), (KARA_H, B(3, -28, 0, 7.0, 5.0)), (KARA_F, B(4, -44, 0, 9.0, 5.6)), JOU, ('L', 'R3'), run=1.5, follow=1.2, over=.04, hold=3, cam=(-5.0, 0, 0), sink=5, fade=(1, 4), end='L', ev=[[3.8, 'fx:core/land_dust@root']], eye_l=None)
 
 
 def ken_w_kaeshi():
@@ -151,7 +180,7 @@ def ken_i_kaeshi():
 UKE_C = (Q((4.6, 15.8, -9.4), (-.40, .90, -.18), E(.44, -.44, 15, -.16, .30)), B(-12, -10, 0, 3.4, .4))
 UKE_J = (Q((7.0, 26.0, -7.4), (-.92, -.16, -.36), E(.74, .30, 14.5, -.62, .44, el=(18, -8, -4))), B(-14, -6, -3, 3.0, .4))
 UKE_W = (Q((6.6, 15.0, -7.6), (-.56, -.60, -.57), E(.66, -.26, 14, -.24, -.60, el=(17, -14, -4))), B(-26, -14, 0, 5.0, .4))
-UKE_I = (Q((1.8, 18.0, -10.6), (-.52, -.50, .69), E(.14, -.30, 14, -.62, -.62, back=True)), B(18, -14, 0, 4.4, .8))
+UKE_I = (Q((1.8, 18.0, -10.6), (-.52, -.50, .69), E(.34, -.22, 15.5, -.78, -.66)), B(18, -14, 0, 4.4, .8))
 OUT = dict(edge=(0, .1, -1))
 
 
@@ -235,7 +264,7 @@ def ken_nagashi_r():
 
 def ken_nagashi_l():
     """左へ抜ける。刃は右へ滑り落ちる"""
-    return _nagashi('ken_nagashi_l', Q((-1.6, 26.2, -9.2), (.82, .12, -.56), E(-.36, .20, 15, .80, .42, el=(6, -14, -4))), Q((-2.4, 26.8, -7.8), (.72, -.60, -.35), E(-.42, .32, 14.5, .84, -.12, el=(5, -13, -4))), HIDARI_W, 10, 56, dict(foot_l=(-6.4, 0, -3.8, 0, -14), foot_r=(1.6, 0, 4.8, -20, 24)), (-1.6, 2.4, -3.4))
+    return _nagashi('ken_nagashi_l', Q((-1.6, 26.2, -9.2), (.82, .12, -.56), E(-.34, .05, 15.5, .80, .36, el=(-3, -21, -5))), Q((-2.4, 26.8, -7.8), (.72, -.60, -.35), E(-.40, .13, 15, .84, -.18, el=(-4, -21, -5))), HIDARI_W, 10, 56, dict(foot_l=(-6.4, 0, -3.8, 0, -14), foot_r=(1.6, 0, 4.8, -20, 24)), (-1.6, 2.4, -3.4))
 
 
 def ken_nagasare():
@@ -252,7 +281,7 @@ def ken_nagasare():
     return c
 
 
-ALL = [ken_jou_kamae, ken_waki_kamae, ken_j1, ken_j2, ken_j3, ken_j_tame_hold, ken_j_tame, ken_w1, ken_w2, ken_w3, ken_w_tame_hold, ken_w_tame, ken_i1, ken_i2, ken_i3, ken_iai_nuke, ken_iai_nobori, ken_c_kaeshi, ken_j_kaeshi, ken_w_kaeshi, ken_i_kaeshi,
+ALL = [ken_c_tame_hold, ken_c_tame, ken_nuku, ken_jou_kamae, ken_waki_kamae, ken_j1, ken_j2, ken_j3, ken_j_tame_hold, ken_j_tame, ken_w1, ken_w2, ken_w3, ken_w_tame_hold, ken_w_tame, ken_i2, ken_i3, ken_iai_nuke, ken_iai_nobori, ken_c_kaeshi, ken_j_kaeshi, ken_w_kaeshi, ken_i_kaeshi,
        guard_ken_c, guard_ken_j, guard_ken_w, guard_ken_i, uke_ken_ru, uke_ken_lu, uke_ken_rd, uke_ken_ld, ken_nagashi_r, ken_nagashi_l, ken_nagasare]
 
 

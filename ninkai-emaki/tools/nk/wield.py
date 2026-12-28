@@ -144,13 +144,15 @@ def eye_parts(js, t, sample, track, grip=GRIP):
     A[:3, :3], A[:3, 3] = R @ I, p + R @ [0, -1.8, 0]
     s = js['bones'].get('item_l', {}).get('scl')
     w = float(sample(track(s), t, lp)[0]) if s else 1.0
-    if 'l' in js['fp'] or w < .05:
+    if 'l' in js['fp'] and grip != 4.4 or w < .5:
         return A, None, w
     T = (A @ [0, 0, grip, 1])[:3]
-    if grip != GRIP and T[1] > 2:
+    if grip not in (GRIP, 4.4) and T[1] > 2:
         return A, None, w
     # 拳が右上にある時、左腕は画面の真ん中を通さず下から添える（Java の Wield.tuck）
-    d = norm(np.array([-12.5 + (0 if grip == GRIP else 1.25 * max(0.0, T[0] - 1)), -17, -4.5]) - T)
+    high = min(1, max(0, (T[1] - .8) / 2.0)) if grip == 4.4 else 0     # 刀は頭の上でも両手（Wield.overhead）
+    high = high * high * (3 - 2 * high)
+    d = norm(np.array([-12.5 + (0 if grip == GRIP else 1.25 * max(0.0, T[0] - 1)), -17 + 26 * high, -4.5 - 5.5 * high]) - T)
     z = norm(np.cross([1, 0, 0], d))
     L = np.eye(4)
     L[:3, :3], L[:3, 3] = np.stack([np.cross(d, z), d, z], 1), T + d * 1.9

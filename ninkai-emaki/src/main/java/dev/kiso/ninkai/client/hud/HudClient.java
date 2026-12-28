@@ -43,6 +43,7 @@ public final class HudClient {
         bus.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {
             BossPart.clear();
             MidarePart.clear();
+            KamaePart.clear();
         });
     }
 
@@ -52,6 +53,7 @@ public final class HudClient {
         e.registerAbove(VanillaGuiLayers.AIR_LEVEL, NkId.of("hud_status"), layer(StatusPart::effects));
         e.registerAbove(VanillaGuiLayers.AIR_LEVEL, NkId.of("hud_gauge"), layer(GaugePart::render));
         e.registerAbove(NkId.of("hud_gauge"), NkId.of("hud_midare"), layer(MidarePart::own));
+        e.registerAbove(NkId.of("hud_midare"), NkId.of("hud_kamae"), layer(KamaePart::render));
         e.registerAbove(NkId.of("hud_nameplate"), NkId.of("hud_midare_foes"), layer(MidarePart::foes));
         e.registerBelow(VanillaGuiLayers.EFFECTS, NkId.of("hud_header"), layer(g -> {
             HeaderPart.render(g);

@@ -1,6 +1,6 @@
 """刀の型「太刀」。両手で握り、腰で斬る。書き方は nk/ken.py。
 構えは二つ: 抜いた後の中段（sword_kamae）と、鞘に納めた居合腰（sword_osame）。三秒打ち合わなければ納め、次の一打は抜き打ちになる。"""
-from ..ken import A, AIRLEG, B, FEET, Ken, cut, pose_loop, st
+from ..ken import A, AIRLEG, B, FEET, Ken, cut, norm, pose_loop, st
 from .clips_move import RUN_FOOT, _s, feet as run_feet, wave
 
 # 中段: 右足前。切っ先は相手の喉
@@ -65,6 +65,11 @@ def E(sx, sy, z, tx, ty, back=False, el=None, L=17.0):
     return tuple(f), tuple(r * k - f), el or (f[0] * .45 + 10.5, min(-15.0, f[1] - 9.5), -4.5)
 
 
+def U(sx, sy, z=14.5, el=(19, 8, -3), way=(-.12, .62, .78)):
+    """頭の上へ振りかぶる一人称の置き場: 拳は画面の上の縁、刃は頭の後ろへ抜ける（反りが目の前へ垂れない）"""
+    return A(sx * z, (sy + .04) * z, -z).tolist(), norm(A(*way)).tolist(), el
+
+
 def Q(hand, tip, eye):
     return (hand, tip, *eye)
 
@@ -86,7 +91,7 @@ HIDARI_W = Q((-3.4, 24.0, -2.6), (-.30, .84, .44), E(-.56, -.16, 14, -.90, .95, 
 HIDARI_H = Q((.8, 19.0, -11.2), (.12, .40, -.91), E(-.06, -.38, 16, .12, .20))
 HIDARI_F = Q((6.4, 12.6, -7.4), (.58, -.42, -.70), E(.52, -.56, 15, 1.08, -.40))
 # 唐竹（頭上 → 臍）
-KARA_W = Q((1.8, 28.4, .4), (.02, .52, .85), E(.34, 1.02, 12.5, .26, 2.2, back=True, el=(21, 9, -3)))
+KARA_W = Q((1.8, 28.4, .4), (.02, .52, .85), U(.34, .50))
 KARA_V = Q((5.4, 21.0, -6.4), (.34, .92, .20), E(.86, -.10, 14, 1.16, 1.0, el=(19, -13, -4)))      # 振りかぶりへの通り道: 右の肩先を上がる。目の前を横切らない
 KARA_H = Q((1.6, 19.8, -11.8), (-.02, .34, -.94), E(.10, -.36, 16, .00, .24))
 KARA_F = Q((1.4, 13.4, -11.8), (-.03, -.30, -.95), E(.10, -.62, 15.5, -.01, -.30))
@@ -155,7 +160,7 @@ STAMP = [(0, dict(foot_l=(-3.2, 0, 5.6, -30, 30), foot_r=(2.8, 0, -7.6, 0, 6), f
 def sword_4():
     """締め・唐竹割り: 右足を高く上げて踏み下ろし、頭上から臍まで真っ直ぐに落とす"""
     return cut('sword_4', 8, 32, (KARA_W, B(-8, 20, 0, .6, -.6)), (KARA_H, B(2, -24, 0, 6.0, 5.6)), (KARA_F, B(3, -36, 0, 8.2, 6.4)), KAMAE, prev='sword_3', mid=[(2.0, KARA_V)], run=1.8, follow=1.3, over=.05, hold=8, sink=5, push=-2.4, cam=(-4.6, 0, 0), osc=.6, legs=STAMP,
-               ev=[[8, 'fx:core/land_dust@root']])
+               ev=[[8, 'fx:core/land_dust@root']], eye_l=None)
 
 
 # ---------------------------------------------------------------- 前へ: 突き → 抜き胴 → 左の袈裟 → 諸手突き
@@ -181,8 +186,8 @@ def sword_f4():
 
 # ---------------------------------------------------------------- 後ろへ: 引き面 → 脛払い → 逆風 → 大車
 def sword_b1():
-    w = Q((2.6, 27.6, -.4), (.08, .62, .78), E(.40, .98, 12.5, .34, 2.0, back=True, el=(21, 8, -3)))
-    return cut('sword_b1', 5, 18, (w, B(-10, 14, 0, 1.6, -1.0)), (KARA_H, B(4, -16, 0, 4.2, -2.4)), (KARA_F, B(8, -26, 0, 5.4, -2.8)), KAMAE, ('R', dict(foot_r=(2.8, 0, -3.0, 0, 6), foot_l=(-3.4, 0, 8.6, -20, 36))), push=1.2, cam=(-2.8, 0, 0))
+    w = Q((2.6, 27.6, -.4), (.08, .62, .78), U(.35, .50))
+    return cut('sword_b1', 5, 18, (w, B(-10, 14, 0, 1.6, -1.0)), (KARA_H, B(4, -16, 0, 4.2, -2.4)), (KARA_F, B(8, -26, 0, 5.4, -2.8)), KAMAE, ('R', dict(foot_r=(2.8, 0, -3.0, 0, 6), foot_l=(-3.4, 0, 8.6, -20, 36))), push=1.2, cam=(-2.8, 0, 0), eye_l=None)
 
 
 def sword_b2():
@@ -227,7 +232,7 @@ def sword_slam():
     """前へ一回り宙を返り、刃を落とす"""
     return cut('sword_slam', 5, 24, (KARA_W, B(-6, 20, 0, -2.0, 0)), (KARA_H, B(4, -40, 0, 0, 2.0)), (KARA_F, B(2, -50, 0, 2.0, 2.4)), AIR_E, prev='sword_air2', run=2.2, follow=1.2, over=.03, hold=6, air=True, cam=(-6.0, 0, 0), push=-2.4,
                turns=dict(flip=[(0, 0), (1.0, 0), (4.6, 360, 'inout_sine'), (5, 360)]),
-               legs=[(0, dict(footw_r=(0,), footw_l=(0,), **AIRLEG)), (2.6, dict(leg_r=(84, 0, 6), shin_r=(-112, 0, 0), leg_l=(92, 0, -6), shin_l=(-118, 0, 0)), 'inout_sine'), (5, dict(leg_r=(-6, 0, 8), shin_r=(-54, 0, 0), leg_l=(66, 0, -8), shin_l=(-70, 0, 0)), 'smooth'), (14, dict(leg_r=(-10, 0, 8), shin_r=(-60, 0, 0), leg_l=(60, 0, -8), shin_l=(-74, 0, 0))), (24, dict(leg_r=(10, 0, 6), shin_r=(-40, 0, 0), leg_l=(30, 0, -6), shin_l=(-50, 0, 0)), 'inout_sine')])
+               legs=[(0, dict(footw_r=(0,), footw_l=(0,), **AIRLEG)), (2.6, dict(leg_r=(84, 0, 6), shin_r=(-112, 0, 0), leg_l=(92, 0, -6), shin_l=(-118, 0, 0)), 'inout_sine'), (5, dict(leg_r=(-6, 0, 8), shin_r=(-54, 0, 0), leg_l=(66, 0, -8), shin_l=(-70, 0, 0)), 'smooth'), (14, dict(leg_r=(-10, 0, 8), shin_r=(-60, 0, 0), leg_l=(60, 0, -8), shin_l=(-74, 0, 0))), (24, dict(leg_r=(10, 0, 6), shin_r=(-40, 0, 0), leg_l=(30, 0, -6), shin_l=(-50, 0, 0)), 'inout_sine')], eye_l=None)
 
 
 SLIDE = dict(foot_r=(3.4, 0, -9.6, 8, 8), foot_l=(-4.2, 0, 6.8, -30, 40))
@@ -258,7 +263,7 @@ NUKI_F = Q((10.4, 20.4, -3.4), (.86, .20, -.18), E(.66, -.22, 15, 1.20, .02, el=
 
 def sword_iai():
     """抜き打ち: 鞘を引きながら抜き、左から右へ一閃。抜いた刃がそのまま右上へ抜ける"""
-    return cut('sword_iai', 5, 22, (SAYA_S, B(52, -30, 6, 6.2, 1.0)), (NUKI_H, B(-6, -20, 0, 6.0, 4.8)), (NUKI_F, B(-52, -14, -10, 5.4, 5.2)), KAMAE, ('R2', 'R3'), s0=SAYA_S, body0=KAMAE[1], run=1.7, mid=[(4.2, NUKI_M)], follow=1.8, hold=2, free=FREE_SAYA, off=[(0, 0), (13, 0), (19, 1)],
+    return cut('sword_iai', 5, 22, (SAYA_S, B(52, -30, 6, 6.2, 1.0)), (NUKI_H, B(-6, -20, 0, 6.0, 4.8)), (NUKI_F, B(-52, -14, -10, 5.4, 5.2)), KAMAE, ('R2', 'R3'), s0=SAYA_S, body0=SAYA[1], run=1.7, mid=[(4.2, NUKI_M)], follow=1.8, hold=2, free=FREE_SAYA, off=[(0, 0), (13, 0), (19, 1)],
                cam=(.4, -3.8, -3.0), push=-2.4, fade=(1, 4), ev=[[3.2, 'sound:sword.draw'], [4.4, 'fx:core/step_dust@root']])
 
 

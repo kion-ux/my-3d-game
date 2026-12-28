@@ -32,6 +32,8 @@ public final class Wield {
     private boolean ninja;
     @Nullable private net.minecraft.world.item.Item slid;
     private float slidPx, swell = 1F;
+    /** 頭の上まで振りかぶっても、一人称の添え手を柄から離さない */
+    private boolean overhead;
 
     private final Predicate<ItemStack> match;
     String stance = "idle_ninja", run = "ninja_run";
@@ -70,7 +72,9 @@ public final class Wield {
     }
 
     String standing(LivingEntity e) {
-        return rest != null && dev.kiso.ninkai.client.combat.melee.Bosom.sheathed(e) ? rest : stance;
+        if (rest != null && dev.kiso.ninkai.client.combat.melee.Bosom.sheathed(e)) return rest;
+        String own = dev.kiso.ninkai.combat.CombatState.kamae(e).stand;
+        return own != null && dev.kiso.ninkai.combat.CombatState.kamae(e).fits(dev.kiso.ninkai.combat.melee.MeleeStyles.of(e)) ? own : stance;
     }
 
     String running(LivingEntity e) {
@@ -91,6 +95,12 @@ public final class Wield {
 
     public float slide(ItemStack stack) {
         return slid != null && stack.is(slid) ? slidPx : 0F;
+    }
+
+    /** 一人称で頭の上へ振りかぶる間も両手で握る。左の腕は画面の左上から添える（中央は空く） */
+    public Wield overhead() {
+        overhead = true;
+        return this;
     }
 
     /** 振っている間だけ、得物を握りを中心に k 倍に見せる（重い物の迫力。何で打ったかが読める） */
@@ -175,9 +185,10 @@ public final class Wield {
         f.rot[lead].transform(G.set(0F, -1.8F, 0F)).add(f.pos[lead]);
         f.rot[lead].mul(f.item[lead], Q).transform(T.set(0F, 0F, grip)).add(G);
         // 頭の上まで振りかぶる間は、添え手を画面の外へ下ろす。腕が目の前を塞がない
-        if (ninja) w *= 1F - SignLayer.smooth((T.y + 0.5F) / 4.5F);
+        float high = SignLayer.smooth(overhead ? (T.y - 0.8F) / 2F : (T.y + 0.5F) / 4.5F);
+        if (ninja && !overhead) w *= 1F - high;
         if (w <= 0.001F) return;
-        D.set(side * (12.5F - (ninja ? 1.25F * Math.max(0F, -side * T.x - 1F) : 0F)), -17F, -4.5F).sub(T).normalize();
+        D.set(side * (12.5F - (ninja ? 1.25F * Math.max(0F, -side * T.x - 1F) : 0F)), overhead ? -17F + 26F * high : -17F, overhead ? -4.5F - 5.5F * high : -4.5F).sub(T).normalize();
         along(D, R);
         T.fma(Rig.HAND - 1.1F, D);
         f.pos[o].lerp(T, w);

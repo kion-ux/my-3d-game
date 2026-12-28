@@ -28,6 +28,37 @@ public final class MeleeStyle {
         public static final Timing FIST = new Timing(5, 10, 12, 20), SWORD = new Timing(5, 9, 12, 18), SHORT = new Timing(3, 6, 8, 12), SPEAR = new Timing(6, 10, 13, 20), HEAVY = new Timing(8, 13, 16, 24);
     }
 
+    /**
+     * 構えごとの中身。null の所は型の物を使う。
+     * @param chain   地上の連撃（移動の向きで枝は変わらない）
+     * @param charged 溜め
+     * @param riposte 受けた直後の返し
+     * @param grace   返しを受け付ける長さ(tick)
+     * @param extra   ほかに使う手（居合の抜け・昇りなど）
+     */
+    public record Form(@Nullable List<MeleeMove> chain, @Nullable MeleeMove charged, @Nullable MeleeMove riposte, int grace, @Nullable Timing timing, List<MeleeMove> extra) {
+        public static Form of(@Nullable MeleeMove charged, @Nullable MeleeMove riposte, int grace, @Nullable Timing timing, MeleeMove... chain) {
+            return new Form(chain.length == 0 ? null : List.of(chain), charged, riposte, grace, timing, List.of());
+        }
+
+        public Form with(MeleeMove... more) {
+            return new Form(chain, charged, riposte, grace, timing, List.of(more));
+        }
+
+        public Form charged(MeleeMove m) {
+            return new Form(chain, m, riposte, grace, timing, extra);
+        }
+
+        List<MeleeMove> moves() {
+            List<MeleeMove> l = new ArrayList<>();
+            if (chain != null) l.addAll(chain);
+            if (charged != null) l.add(charged);
+            if (riposte != null) l.add(riposte);
+            l.addAll(extra);
+            return l;
+        }
+    }
+
     /** 当たってから次の手へ流れ始めるまで（止めを除く） */
     public static final int FLOW = 2;
     /** 残心・打ち終わりを、動きや術で抜けられるようになるまで */
@@ -39,6 +70,7 @@ public final class MeleeStyle {
     final List<MeleeMove> air = new ArrayList<>();
     @Nullable MeleeMove sprint, launcher, slam, charged, opener;
     public final Timing timing;
+    final Map<Kamae, Form> forms = new EnumMap<>(Kamae.class);
     final MeleeHooks hooks;
     final int priority;
     final Predicate<ItemStack> match;
@@ -73,6 +105,7 @@ public final class MeleeStyle {
         charged = b.charged;
         opener = b.opener;
         sheath = b.sheath;
+        forms.putAll(b.forms);
         timing = b.timing;
         hooks = b.hooks;
         priority = b.priority;
@@ -89,12 +122,19 @@ public final class MeleeStyle {
         for (MeleeDir d : MeleeDir.values()) if (ground.containsKey(d)) all.addAll(ground.get(d));
         all.addAll(air);
         for (MeleeMove m : new MeleeMove[] {sprint, launcher, slam, charged, opener}) if (m != null) all.add(m);
+        for (Form f : forms.values()) for (MeleeMove m : f.moves()) if (!all.contains(m)) all.add(m);
         if (!ground.containsKey(MeleeDir.STAND)) throw new IllegalStateException("型 " + id + " に地上の連撃(STAND)がない");
     }
 
     List<MeleeMove> chain(MeleeDir d) {
         List<MeleeMove> l = ground.get(d);
         return l == null ? ground.get(MeleeDir.STAND) : l;
+    }
+
+    /** この型で取れる構えの中身。取れなければ null */
+    @Nullable
+    public Form form(Kamae k) {
+        return forms.get(k);
     }
 
     /** 通信と描画で使う手の番号 */
@@ -133,6 +173,7 @@ public final class MeleeStyle {
         private List<MeleeMove> air = List.of();
         private MeleeMove sprint, launcher, slam, charged, opener;
         private String sheath;
+        private final Map<Kamae, Form> forms = new EnumMap<>(Kamae.class);
         private MeleeStyle family;
         private Timing timing = Timing.SWORD;
         private MeleeHooks hooks = MeleeHooks.NONE;
@@ -160,6 +201,7 @@ public final class MeleeStyle {
             charged = s.charged;
             opener = s.opener;
             sheath = s.sheath;
+            forms.putAll(s.forms);
             timing = s.timing;
             hooks = s.hooks;
             whoosh = s.whoosh;
@@ -174,7 +216,9 @@ public final class MeleeStyle {
         /** 決め手の選び方だけを組み込みの型に合わせる */
         public Builder family(MeleeStyle s) { family = s.family; return this; }
         /** 納刀と抜き打ちをしない（{@link #like} で借りた物を外す） */
-        public Builder bareBlade() { opener = null; sheath = null; return this; }
+        public Builder bareBlade() { opener = null; sheath = null; forms.remove(Kamae.IAI); return this; }
+        /** 構えの中身（刀の型だけ）。中段を書けば、その型は構えを替えられるようになる */
+        public Builder form(Kamae k, Form f) { forms.put(k, f); return this; }
 
         /** 地上の連撃。最後は {@link MeleeMove#finish} にする */
         public Builder ground(MeleeMove... chain) { ground.put(MeleeDir.STAND, List.of(chain)); return this; }

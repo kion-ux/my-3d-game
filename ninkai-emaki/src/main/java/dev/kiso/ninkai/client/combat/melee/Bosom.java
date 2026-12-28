@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.combat.melee;
 
 import dev.kiso.ninkai.combat.CombatState;
+import dev.kiso.ninkai.combat.melee.Kamae;
 import dev.kiso.ninkai.combat.melee.MeleeStyle;
 import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.fx.FxPayload;
@@ -62,6 +63,7 @@ public final class Bosom {
 
     private record Drawn(MeleeStyle style, long at) {}
     private static final Map<LivingEntity, Drawn> DRAWN = new WeakHashMap<>();
+    private static final Map<LivingEntity, Kamae> KAMAE = new WeakHashMap<>();
 
     static void drawn(LivingEntity who, MeleeStyle style) {
         DRAWN.put(who, new Drawn(style, who.level().getGameTime()));
@@ -71,10 +73,14 @@ public final class Bosom {
     public static boolean sheathed(LivingEntity who) {
         MeleeStyle style = MeleeStyles.of(who.getMainHandItem());
         if (style.sheath == null) return false;
-        Drawn d = DRAWN.get(who);
         long now = who.level().getGameTime();
-        if (d != null && d.style == style && now - d.at < 74 && CombatState.guarding(who)) DRAWN.put(who, new Drawn(style, now));
-        return d == null || d.style != style || now - d.at >= 74;
+        Kamae k = CombatState.kamae(who), was = KAMAE.put(who, k);
+        if (was != null && was != k) DRAWN.put(who, new Drawn(style, k == Kamae.IAI ? now - 33 : now)); // 構え替えで納める・抜く
+        if (k == Kamae.JOUDAN || k == Kamae.WAKI) return false;
+        int full = k == Kamae.IAI ? 60 : 74;
+        Drawn d = DRAWN.get(who);
+        if (d != null && d.style == style && now - d.at < full && CombatState.guarding(who)) DRAWN.put(who, new Drawn(style, now));
+        return d == null || d.style != style || now - d.at >= full;
     }
 
     /** この手の物を描かずにおくか */

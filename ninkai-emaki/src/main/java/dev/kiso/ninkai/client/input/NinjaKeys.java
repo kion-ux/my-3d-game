@@ -21,6 +21,8 @@ public final class NinjaKeys {
     public static final NinjaKey WIRE = key("wire", GLFW.GLFW_KEY_C, false);
     public static final NinjaKey GUARD = key("guard", GLFW.GLFW_KEY_F, false);
     public static final NinjaKey PREV = key("prev", GLFW.GLFW_KEY_Z, false);
+    /** 刀の構え。はじめは PREV と同じ Z で、刀を手にしている間はこちらが先（しゃがんで押せば直前の術） */
+    public static final NinjaKey KAMAE = key("kamae", GLFW.GLFW_KEY_Z, false);
     public static final NinjaKey CANCEL = key("cancel", GLFW.GLFW_KEY_X, false);
     public static final NinjaKey VIEW = key("view", GLFW.GLFW_KEY_V, false);
     public static final NinjaKey CHAKRA = key("chakra", GLFW.GLFW_KEY_LEFT_ALT, false);
@@ -52,6 +54,11 @@ public final class NinjaKeys {
 
     public static List<NinjaKey> all() {
         return ALL;
+    }
+
+    /** 刀の構えと直前の術は、持っている物で使い分けるので同じキーでよい */
+    static boolean shares(KeyMapping a, KeyMapping b) {
+        return a == KAMAE && b == PREV || a == PREV && b == KAMAE;
     }
 
     static void register(RegisterKeyMappingsEvent e) {

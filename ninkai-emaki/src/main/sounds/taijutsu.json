@@ -1,4 +1,48 @@
 {
+  "sword.nagashi": {
+    "subtitle": "subtitles.ninkai.sword.nagashi",
+    "sounds": [
+      {
+        "name": "ninkai:sword/nagashi_1",
+        "volume": 0.95,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:sword/nagashi_2",
+        "volume": 0.95,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:sword/nagashi_3",
+        "volume": 0.95,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "sword.kiwami": {
+    "subtitle": "subtitles.ninkai.sword.kiwami",
+    "sounds": [
+      {
+        "name": "ninkai:sword/kiwami",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "sword.furu": {
+    "subtitle": "subtitles.ninkai.sword.furu",
+    "sounds": [
+      {
+        "name": "ninkai:sword/furu_1",
+        "volume": 0.6,
+        "attenuation_distance": 16
+      },
+      {
+        "name": "ninkai:sword/furu_2",
+        "volume": 0.6,
+        "attenuation_distance": 16
+      }
+    ]
+  },
   "taijutsu.whoosh_light": {
     "subtitle": "subtitles.ninkai.taijutsu.whoosh_light",
     "sounds": [

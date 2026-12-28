@@ -61,6 +61,25 @@ public final class DashStage {
         }
     }
 
+    /** 刀の構えを決めておく。{@code #kamae 0..3} */
+    public static void kamae(String[] a) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.execute(() -> server.getPlayerList().getPlayers().forEach(p -> dev.kiso.ninkai.combat.melee.Kamae.set(p, dev.kiso.ninkai.combat.melee.Kamae.of(Integer.parseInt(a[0])))));
+    }
+
+    /** いちばん近い相手に打たせる。{@code #blow 10 30 50} 今から数えた tick に、傷 5 の一打 */
+    public static void blow(String[] a) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        for (String at : a) {
+            server.execute(() -> dev.kiso.ninkai.jutsu.JutsuTasks.schedule(server.overworld(), null, Integer.parseInt(at), 1, 1, i -> server.getPlayerList().getPlayers().forEach(p -> {
+                var foe = p.level().getNearestEntity(net.minecraft.world.entity.Mob.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat(), p, p.getX(), p.getY(), p.getZ(), p.getBoundingBox().inflate(6));
+                if (foe == null) return;
+                foe.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                p.hurt(p.damageSources().mobAttack(foe), 5F);
+            })));
+        }
+    }
+
     /** 鍵。{@code m0} {@code m1} はマウスの左右 */
     private static void press(Press p) {
         if (p.key.length() == 2 && p.key.charAt(0) == 'm') {

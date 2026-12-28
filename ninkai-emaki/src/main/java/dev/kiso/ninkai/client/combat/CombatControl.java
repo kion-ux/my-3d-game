@@ -5,6 +5,7 @@ import dev.kiso.ninkai.combat.Allies;
 import dev.kiso.ninkai.combat.CombatState;
 import dev.kiso.ninkai.combat.Targets;
 import dev.kiso.ninkai.combat.effect.NkEffects;
+import dev.kiso.ninkai.combat.melee.Kamae;
 import dev.kiso.ninkai.combat.melee.MeleeDir;
 import dev.kiso.ninkai.combat.melee.MeleeStyle;
 import dev.kiso.ninkai.combat.melee.MeleeStyles;
@@ -73,6 +74,33 @@ public final class CombatControl {
         PacketDistributor.sendToServer(new CombatInputPayload(pressed ? CombatInputPayload.GUARD_ON : CombatInputPayload.GUARD_OFF));
     }
 
+    // ------------------------------------------------------------ 構え
+
+    /** 刀のような、構えを替えられる得物を手にしているか */
+    public static boolean blade(LocalPlayer p) {
+        return MeleeStyles.of(p).form(Kamae.CHUUDAN) != null;
+    }
+
+    /** 構えを step だけ送る */
+    public static void kamae(LocalPlayer p, int step) {
+        MeleeStyle style = MeleeStyles.of(p);
+        Kamae now = CombatState.kamae(p);
+        if (!now.fits(style)) now = Kamae.CHUUDAN;
+        // 続けて送っても、返事を待たずに数える
+        if (p.tickCount - askedAt < 10 && asked != null && asked.fits(style)) now = asked;
+        asked = now.next(style, step);
+        askedAt = p.tickCount;
+        PacketDistributor.sendToServer(new CombatInputPayload((byte) (CombatInputPayload.KAMAE | asked.ordinal() << CombatInputPayload.DIR_SHIFT)));
+    }
+
+    /** 画面に出す構え。送ったばかりなら、返事を待たずにそれを */
+    public static Kamae shown(LocalPlayer p) {
+        return p.tickCount - askedAt < 10 && p.tickCount >= askedAt && asked != null ? asked : CombatState.kamae(p);
+    }
+
+    @javax.annotation.Nullable private static Kamae asked;
+    private static int askedAt = -100;
+
     static void tick(LocalPlayer p) {
         if (held > 0) {
             // isDown() は忍の側で受けた押しを隠すので、生の状態を見る
@@ -80,7 +108,10 @@ public final class CombatControl {
             if (down) {
                 if (++held == HOLD) PacketDistributor.sendToServer(new CombatInputPayload(CombatInputPayload.HOLD_ON));
             } else {
-                if (held >= HOLD) PacketDistributor.sendToServer(new CombatInputPayload(CombatInputPayload.HOLD_OFF));
+                if (held >= HOLD) {
+                    MeleeDir dir = p.input.up == p.input.down ? MeleeDir.STAND : p.input.up ? MeleeDir.FORWARD : MeleeDir.BACK;
+                    PacketDistributor.sendToServer(new CombatInputPayload((byte) (CombatInputPayload.HOLD_OFF | dir.ordinal() << CombatInputPayload.DIR_SHIFT)));
+                }
                 held = 0;
             }
         }
@@ -96,5 +127,7 @@ public final class CombatControl {
     static void reset() {
         guarding = false;
         held = 0;
+        asked = null;
+        askedAt = -100;
     }
 }

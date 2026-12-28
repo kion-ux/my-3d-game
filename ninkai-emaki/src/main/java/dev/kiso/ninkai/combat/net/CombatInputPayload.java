@@ -12,7 +12,9 @@ public record CombatInputPayload(byte action) implements CustomPacketPayload {
         /** 凍結・拘束中のもがき */
         STRUGGLE = 4,
         /** 攻撃の長押しが始まった / 終わった */
-        HOLD_ON = 5, HOLD_OFF = 6;
+        HOLD_ON = 5, HOLD_OFF = 6,
+        /** 構えを替える。上の2ビットに Kamae の番号 */
+        KAMAE = 7;
     /** 下位4ビット=操作。攻撃では、その上の2ビットに移動入力（MeleeDir の番号）を入れる */
     public static final int ACTION = 15, DIR_SHIFT = 4;
     public static final Type<CombatInputPayload> TYPE = new Type<>(NkId.of("combat/input"));

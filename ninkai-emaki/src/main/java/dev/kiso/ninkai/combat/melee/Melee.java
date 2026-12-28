@@ -73,6 +73,13 @@ public final class Melee {
     @Nullable private MeleeMove move;
     @Nullable private MeleeSwing swing;
     private MeleeStyle set = MeleeStyles.GOU;
+    /** 刀の構えと、その間・溜め。構えの無い型では型の物 */
+    private Kamae kamae = Kamae.CHUUDAN;
+    private MeleeStyle.Timing pace = MeleeStyle.Timing.FIST;
+    @Nullable private MeleeMove tame;
+    /** いま続けている地上の連撃 */
+    @Nullable private List<MeleeMove> run;
+    private MeleeDir letGo = MeleeDir.STAND;
     private int t;
     private int hitAt, chainAt, endAt, stepAt;
     private int step, airStep;
@@ -133,8 +140,22 @@ public final class Melee {
         if (!(who.level() instanceof ServerLevel) || !who.isAlive() || who.isSpectator() || down && barred(who)) return;
         Melee m = down ? ACTIVE.computeIfAbsent(who, Melee::new) : ACTIVE.get(who);
         if (m == null) return;
-        m.holding = down && MeleeStyles.of(who).charged != null && !CombatState.incapacitated(who);
+        m.holding = down && charged(who, MeleeStyles.of(who)) != null && !CombatState.incapacitated(who);
         if (m.holding) m.memory = Math.max(m.memory, 10);
+    }
+
+    /** 長押しを離した。dir=その時の移動入力（居合が立ち居合か抜けかを決める） */
+    public static void letGo(LivingEntity who, MeleeDir dir) {
+        Melee m = ACTIVE.get(who);
+        if (m != null) m.letGo = dir;
+        hold(who, false);
+    }
+
+    /** いまの構えの溜め技。無ければ型の物 */
+    @Nullable
+    static MeleeMove charged(LivingEntity who, MeleeStyle style) {
+        MeleeStyle.Form f = style.form(Kamae.now(who, style));
+        return f != null && f.charged() != null ? f.charged() : style.charged;
     }
 
     /** しばらく攻撃ボタンを受け付けない（土に潜っている間など）。続ける間は毎tick呼ぶ。振りかけの一手と溜めは打ち切る */
@@ -191,15 +212,15 @@ public final class Melee {
         if (m == null || m.charging < 0) return;
         m.charging = -1;
         m.holding = false;
-        NkAnim.stop(who, m.set.charged.anim + "_hold");
-        m.start(m.set.charged, 0, MeleeDir.STAND, false, false, k);
+        NkAnim.stop(who, m.tame.anim + "_hold");
+        m.start(m.tame, 0, MeleeDir.STAND, false, false, k);
     }
 
     /** 瞬身や術の発動で動作を打ち切る */
     public static void cancel(LivingEntity who) {
         Melee m = ACTIVE.remove(who);
         if (m == null) return;
-        if (m.charging >= 0) NkAnim.stop(who, m.set.charged.anim + "_hold");
+        if (m.charging >= 0) NkAnim.stop(who, m.tame.anim + "_hold");
         if (m.move != null) NkAnim.stop(who, m.move.anim);
         m.finish(true);
     }
@@ -242,6 +263,11 @@ public final class Melee {
             flowing = false;
         }
         set = now;
+        Kamae k = Kamae.now(who, set);
+        MeleeStyle.Form form = set.form(k);
+        if (k != kamae && !(step > 0 && kamae == Kamae.IAI && CombatState.kamae(who) == Kamae.CHUUDAN)) step = 0;
+        kamae = step == 0 ? k : kamae;
+        pace = form != null && form.timing() != null ? form.timing() : set.timing;
         boolean airborne = !who.onGround() && !who.isInWater() && Double.isNaN(Targets.groundY(who.level(), who.getX(), who.getY(), who.getZ(), 0, 1));
         boolean chase = followWindow > 0 && launched != null && launched.isAlive() && launched.distanceToSqr(who) < 100;
         MoveState ms = NinjaStatus.of(who).move;
@@ -257,7 +283,13 @@ public final class Melee {
         } else if (sneak && set.launcher != null) {
             next = set.launcher;
             n = step = airStep = 0;
-        } else if (step == 0 && set.opener != null && MeleeWatch.sheathed(who, set) && !who.isSprinting() && !ms.runs()) {
+        } else if (form != null && form.riposte() != null && CombatState.of(who).riposteUntil >= who.level().getGameTime()) {
+            // 受けた直後: 構えごとの返し
+            CombatState.of(who).riposteUntil = 0;
+            next = form.riposte();
+            n = step = airStep = 0;
+            flowing = false;
+        } else if (step == 0 && form == null && set.opener != null && MeleeWatch.sheathed(who, set) && !who.isSprinting() && !ms.runs()) {
             next = set.opener;
             n = 0;
             step = 1;
@@ -268,7 +300,8 @@ public final class Melee {
             step = 1;
             airStep = 0;
         } else {
-            List<MeleeMove> chain = set.chain(dir);
+            if (step == 0) run = form == null || form.chain() == null || k == Kamae.IAI && !MeleeWatch.sheathed(who, set) ? null : form.chain();
+            List<MeleeMove> chain = run != null ? run : set.chain(dir);
             n = step >= chain.size() ? 0 : step;
             next = chain.get(n);
             step = next.finisher ? 0 : n + 1;
@@ -293,7 +326,7 @@ public final class Melee {
 
         // 武器の攻撃速度を反映する（剣1.6が基準）。疲れていると遅い
         double rate = !set.armed || !(who instanceof Player) ? 1 : Mth.clamp(who.getAttributeValue(Attributes.ATTACK_SPEED) / 1.6, 0.8, 1.3);
-        if (who instanceof Player && set.timing.first() >= 8) rate = Mth.clamp(who.getAttributeValue(Attributes.ATTACK_SPEED), 0.85, 1.3);
+        if (who instanceof Player && pace.first() >= 8) rate = Mth.clamp(who.getAttributeValue(Attributes.ATTACK_SPEED), 0.85, 1.3);
         if (tired) rate *= 0.8;
         double want = (next.hit > 0 ? next.hit : wind(next, flowing)) / rate;
         float natural = AnimTiming.hit(next.anim, (float) want);
@@ -301,7 +334,7 @@ public final class Melee {
         hitAt = Math.max(1, Math.round(natural / speed));
         int late = next.again.length == 0 ? 0 : next.again[next.again.length - 1];
         chainAt = hitAt + late + (next.chain > 0 ? next.chain - next.hit : next.finisher ? MeleeStyle.RELEASE : MeleeStyle.FLOW + STOP);
-        endAt = hitAt + late + (next.end > 0 ? next.end - next.hit : next.finisher ? set.timing.zanshin() : MeleeStyle.RELEASE + 4);
+        endAt = hitAt + late + (next.end > 0 ? next.end - next.hit : next.finisher ? pace.zanshin() : MeleeStyle.RELEASE + 4);
         boolean planted = who.onGround() && !chase && next.kind != MeleeMove.Kind.SPRINT;
         // 踏み込みは、体が前へ出る瞬間に合わせる
         stepAt = planted ? Math.max(0, hitAt - 4) : 0;
@@ -332,7 +365,7 @@ public final class Melee {
 
     /** 動き出しから当たりまで */
     private int wind(MeleeMove m, boolean flowing) {
-        MeleeStyle.Timing k = set.timing;
+        MeleeStyle.Timing k = pace;
         return switch (m.kind) {
             case NORMAL -> flowing ? Math.max(2, (m.finisher ? k.finish() : k.interval()) - MeleeStyle.FLOW - STOP) : k.first() + (m.finisher ? 2 : 0);
             case AIR -> flowing ? Math.max(3, k.interval() - MeleeStyle.FLOW - STOP - 1) : Math.min(4, k.first());
@@ -412,7 +445,7 @@ public final class Melee {
             face(d);
         }
         // 摩擦の分、書いた速さより少し短く進む
-        slide = go.scale(tired ? 0.3 : Mth.clamp(far / ticks * 1.08, 0.3, 1.15));
+        slide = go.scale(tired ? 0.3 : Mth.clamp(far / ticks * 1.08, 0.3, m.track >= 10 ? 1.55 : 1.15));
         HitStop.set(who, slide.add(0, who.getDeltaMovement().y, 0));
     }
 
@@ -431,7 +464,7 @@ public final class Melee {
         lastX = who.getX();
         lastZ = who.getZ();
         if (CombatState.incapacitated(who)) {
-            if (charging >= 0) NkAnim.stop(who, set.charged.anim + "_hold");
+            if (charging >= 0) NkAnim.stop(who, tame.anim + "_hold");
             charging = -1;
             holding = false;
             finish(true);
@@ -478,15 +511,24 @@ public final class Melee {
 
     private void beginCharge() {
         MeleeStyle now = MeleeStyles.of(who);
-        if (now.charged == null) {
+        tame = charged(who, now);
+        if (tame == null) {
             holding = false;
             return;
         }
         finish(false);
         set = now;
+        kamae = Kamae.now(who, set);
+        MeleeStyle.Form form = set.form(kamae);
+        pace = form != null && form.timing() != null ? form.timing() : set.timing;
         step = airStep = 0;
         charging = 0;
-        NkAnim.play(who, set.charged.anim + "_hold");
+        letGo = MeleeDir.STAND;
+        NkAnim.play(who, tame.anim + "_hold");
+        if (kamae == Kamae.IAI) {
+            Iai.breathe(who);
+            return;
+        }
         Fx.on(who, "core/melee_charge").dir(aim()).params(set.net, CHARGE_FULL, MeleeWatch.chi(who) && !set.armed ? 1 : 0).color(MeleeWatch.color(MeleeWatch.school(who))).range(48).send();
     }
 
@@ -495,10 +537,17 @@ public final class Melee {
         if (charging < 0) return; // 受け流しなど、型が自分で次へ移った
         if (++charging < CHARGE_MIN || holding && charging < CHARGE_LIMIT) return;
         float k = Mth.clamp((charging - CHARGE_MIN) / (float) (CHARGE_FULL - CHARGE_MIN), 0F, 1F);
+        int held = charging;
         charging = -1;
         holding = false;
-        NkAnim.stop(who, set.charged.anim + "_hold");
-        start(set.charged, 0, MeleeDir.STAND, false, false, k);
+        NkAnim.stop(who, tame.anim + "_hold");
+        if (kamae == Kamae.IAI) {
+            boolean clear = Iai.clear(held);
+            start(Iai.pick(who, set, tame, letGo), 0, MeleeDir.STAND, false, false, clear ? 1F : Math.min(k, 0.8F));
+            Iai.release(swing, clear);
+            return;
+        }
+        start(tame, 0, MeleeDir.STAND, false, false, k);
     }
 
     // ------------------------------------------------------------ 当たり
@@ -533,7 +582,8 @@ public final class Melee {
         ItemStack weapon = who.getMainHandItem();
         boolean armed = set.armed && m.kind != MeleeMove.Kind.LAUNCH;
         List<LivingEntity> struck = new ArrayList<>();
-        int stop = m.finisher ? 4 : m.style == Hit.Style.HEAVY ? 3 : 2;
+        boolean blade = set.family == MeleeStyles.SWORD;
+        int stop = blade ? m.finisher ? sw.data == Iai.CLEAR ? 8 : 6 : m.kind == MeleeMove.Kind.SPRINT || m.kind == MeleeMove.Kind.LAUNCH ? 4 : kamae == Kamae.JOUDAN ? 3 : 2 : m.finisher ? 4 : m.style == Hit.Style.HEAVY ? 3 : 2;
         for (LivingEntity target : near) {
             if (target != main && m.crowd <= 0) continue;
             if (who instanceof Player p && !net.neoforged.neoforge.common.CommonHooks.onPlayerAttackTarget(p, target)) continue;
@@ -548,8 +598,9 @@ public final class Melee {
             }
             h.knockback(m.knockback * (1 + sw.charge * 0.5)).launch(m.launch)
                 .sound(armed && set.sound != null ? set.sound : m.style == Hit.Style.HEAVY || m.finisher ? "taijutsu.hit_heavy" : "taijutsu.hit_light");
-            if (!m.finisher && m.kind != MeleeMove.Kind.SPRINT) h.hitstun(set.timing.interval() + 4);
+            if (!m.finisher && m.kind != MeleeMove.Kind.SPRINT) h.hitstun(pace.interval() + 4);
             if (m.style == Hit.Style.HEAVY || m.finisher) h.guardBreak(1.6F);
+            if (blade && kamae == Kamae.JOUDAN) h.guardBreak(m.finisher ? 2.6F : 1.9F);
             if (m.kind == MeleeMove.Kind.SLAM) h.push(new Vec3(0, -1.5, 0)).hitstop(5);
             if (m.again.length > 0) h.hitstop(1);
             h.flare(flare(m, sw));

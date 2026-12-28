@@ -62,6 +62,7 @@ public final class NinjaKey extends KeyMapping {
 
     @Override
     public boolean same(KeyMapping other) {
+        if (NinjaKeys.shares(this, other)) return false;
         return other instanceof NinjaKey && super.same(other);
     }
 }

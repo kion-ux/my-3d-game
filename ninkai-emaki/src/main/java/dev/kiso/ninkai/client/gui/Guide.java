@@ -5,7 +5,7 @@ import java.util.List;
 
 /** 手引きと「ベータ版について」の中身。文は言語ファイル gui.ninkai.guide.* / gui.ninkai.beta.* にある。 */
 final class Guide {
-    static final String[] TOPICS = {"start", "cast", "weave", "guard", "clash", "move", "combo", "scroll", "craft", "keys"};
+    static final String[] TOPICS = {"start", "cast", "weave", "guard", "clash", "kamae", "move", "combo", "scroll", "craft", "keys"};
 
     private Guide() {}
 
@@ -19,7 +19,7 @@ final class Guide {
             String id = "guide." + TOPICS[i];
             if (TOPICS[i].equals("keys")) d.turn();
             d.topic(i, t(id));
-            if (!TOPICS[i].equals("craft") && !TOPICS[i].equals("keys")) d.figure(TOPICS[i]);
+            if (!TOPICS[i].equals("craft") && !TOPICS[i].equals("kamae") && !TOPICS[i].equals("keys")) d.figure(TOPICS[i]);
             switch (TOPICS[i]) {
                 case "craft" -> {
                     d.para(t(id + ".1"));

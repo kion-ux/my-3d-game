@@ -302,7 +302,7 @@ final class HeaderPart {
         if (hints) {
             float l4 = barY + 13F;
             float hx = 1F;
-            if (previous != null && previous != selected) {
+            if (previous != null && previous != selected && dev.kiso.ninkai.client.input.InputController.prevKeyFree()) {
                 HudText.View p = HudText.view(previous);
                 hx += KitDraw.binding(ink, HudKeys.PREV, "Z", hx, l4, 8.6F, false, 0.95F) + 3F;
                 ink.center(Kit.school(previous.school()), hx + 3.5F, l4, 7F, 7F, Kit.schoolText(previous.school()));

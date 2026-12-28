@@ -305,3 +305,52 @@ def _(k):
         i += 1
     end = mix(1.0, (thump(1.0, 130, 40, .05, .20, 2.2), 0, 1.4), (tsurigane(1.0, 96, 7999, .4), 0, .6), (quake(1.0, 7998, .2), 0, .6))
     return fade(reverb(mix(s, *ev, (end, 2.0, 1.1)), 1.0, .16, 60)[:n(s)], .0004, .5)
+
+
+# ---------------------------------------------------------------- 木霊呑み
+
+@sound('yasha.dai.kodama_sui', ja='鐘の口が、風を吸う', en='The bell mouth draws in the wind', vol=1, dist=48, loop=True)
+def _(k):
+    # 逆さに回した息。低い洞の唸りが、一巡に四度うねる
+    s = 2.0
+    t = np.arange(n(s)) / n(s)
+    m = .5 + .5 * np.sin(2 * np.pi * 4 * t)
+    w = loop(bp(noise(s + .5, 8000, .6), 140, 900), .5)[:n(s)] * (.45 + .55 * m)
+    h = loop(bp(noise(s + .5, 8001, .2), 1200, 4200), .5)[:n(s)] * (.10 + .22 * m ** 2)
+    x = sum(np.sin(2 * np.pi * (round(f * s) * t) + .25 * np.sin(2 * np.pi * 4 * t)) * a for f, a in ((62, .8), (93, .5), (131, .32), (196, .14)))
+    return norm(w * 1.4 + h + x * .42, -4)
+
+
+@sound('yasha.dai.kodama_nomu', ja='音が、ごくりと呑まれる', en='The sound is swallowed whole', vol=1, dist=40)
+def _(k):
+    s = .7
+    f = env(s, (0, 330), (.10, 120), (.16, 210), (.30, 70), (s, 60))
+    g = sine(f) * env(s, (0, 0), (.02, 1), (.12, .5), (.17, 1), (.34, .1), (s, 0))
+    suck = bp(noise(s, 8010, .4), 300, 2600) * env(s, (0, .2), (.09, 1.2), (.12, 0), (s, 0)) * .8
+    return fade(reverb(drive(g * 1.1 + suck + tsurigane(s, 196, 8011, .16) * .5, 1.4), .7, .2, 60)[:n(s)], .0004, .15)
+
+
+@sound('yasha.dai.kodama_haku', ja='呑んだ音が、吐き返される！', en='The swallowed sound is spat back!', vol=1, dist=64)
+def _(k):
+    s = 1.7
+    x = toll(s, 220, 8020, .42, .9) + bp(noise(s, 8021, .4), 260, 2400) * hit(s, .004, .09) * 1.1 + thump(s, 210, 64, .03, .09) * .9
+    return fade(reverb(x, 1.3, .24, 90, 5200)[:n(s)], .0004, .5)
+
+
+@sound('yasha.dai.kodama_oo', ja='家ほどの木霊が来る！', en='An echo the size of a house!', vol=1, dist=96)
+def _(k):
+    s = 3.2
+    up = tvf(noise(s, 8030, .6), lo=glide(s, 50, 160, .7), hi=glide(s, 700, 2600, .7)) * env(s, (0, 1.2), (.4, 1.0), (1.3, .5), (2.0, 0), (s, 0))
+    x = toll(s, 110, 8031, 1.0, 1.2) + tsurigane(s, 165, 8032, .8) * .6 + quake(s, 8033, .6) + up * 1.1
+    return fade(reverb(drive(x, 1.6), 1.8, .24, 50, 5200)[:n(s)], .0004, .9)
+
+
+@sound('yasha.dai.kodama_iki', ja='大鐘坊が息を切らす', en='The bell monk gasps for breath', vol=.9, dist=32)
+def _(k):
+    s = 2.0
+    out = np.zeros(n(s))
+    for i, t in enumerate((.05, .52, .98, 1.42)):
+        d = .40
+        v = bp(noise(d, 8040 + i, .35), 380, 1900) * env(d, (0, 0), (.08, 1), (.20, .4), (d, 0)) + bp(saw(glide(d, 92, 78, .3), seed=8050 + i), 300, 1100) * env(d, (0, 0), (.06, .5), (d, 0)) * .5
+        out = mix(s, (out, 0, 1), (v, t, 1 - .13 * i))
+    return fade(reverb(out, .6, .12, 80)[:n(s)], .002, .3)

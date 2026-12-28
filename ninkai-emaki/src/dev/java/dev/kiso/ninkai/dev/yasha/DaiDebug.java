@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** 大鐘坊を、人の指と同じ操作（鍵とマウスだけ）で遊ぶ自動操縦。{@code call dev.kiso.ninkai.dev.yasha.DaiDebug#play on|caught|deaf|off}。yoke は初めの輪を見送ってから返す、caught は伏せ鐘にわざと入る、deaf は何も避けず拍も外す、koma は独楽を打ち返す */
+/** 大鐘坊を、人の指と同じ操作（鍵とマウスだけ）で遊ぶ自動操縦。{@code call dev.kiso.ninkai.dev.yasha.DaiDebug#play on|caught|deaf|off}。yoke は初めの輪を見送ってから返す、caught は伏せ鐘にわざと入る、deaf は何も避けず拍も外す、koma は独楽を打ち返す、nomase は木霊呑みに刃を呑ませる */
 public final class DaiDebug {
     private static String mode = "off";
     private static boolean ready, clash, film;
@@ -189,6 +189,19 @@ public final class DaiDebug {
                     tap(o);
                 }
             } else o.keyRight.setDown(run || Hyoushi.in(now, per) > per / 2 - 7);
+            return;
+        }
+        if (y.move() == DaiShibai.KODAMA) {
+            // 木霊呑み: nomase は二拍のあいだ斬って呑ませる。吐かれたら横へ歩き続ける
+            boolean sui = now < y.moveAt() + Math.round(y.moveArg()) + 2L * per;
+            if (sui && mode.equals("nomase") && y.moveAge() > 50) {
+                o.keyUp.setDown(to.horizontalDistance() > 3.4);
+                o.keyDown.setDown(to.horizontalDistance() < 3.0);
+                if (now - last > 11 && to.horizontalDistance() < 4.2) {
+                    last = now;
+                    tap(o);
+                }
+            } else if (y.moveAge() > 50) o.keyRight.setDown(true);
             return;
         }
         // 落ちてくる所からは横へ

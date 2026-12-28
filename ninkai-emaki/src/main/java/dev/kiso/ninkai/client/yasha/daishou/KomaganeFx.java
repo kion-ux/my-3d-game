@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
 final class KomaganeFx {
     /** 逆さの鐘の輪郭（芯からの高さ → 半径） */
     private static final float[][] KATACHI = {{0, 0.05F}, {0.30F, 0.26F}, {0.52F, 0.30F}, {0.66F, 0.62F}, {0.95F, 0.86F}, {1.8F, 0.93F}, {2.7F, 1.00F}, {3.12F, 1.10F}};
-    private static final FxStyle SUJI = FxStyle.tile("fude", "noise").ramp(FxRamp.stops(0F, 0x0C120E, 0.30F, 0x26443A, 0.48F, 0x5A5A34, 0.64F, 0x9A7434, 0.82F, 0xF0C468, 1F, 0xFFF6D0)).glow(0.16F).bloom(0.20F).uvA(1, 3).uvB(1, 7).scrollA(-0.31F, 0).scrollB(-0.23F, 0).edge(0, 0.04F).soft(0), HANE = FxStyle.tile("fude", "noise").ramp(DaiButai.HIKU).glow(0.55F).bloom(0.5F).uvA(3, 1).uvB(4, 1).scrollA(-0.36F, 0).edge(0, 0.3F).soft(0),
+    private static final FxStyle SUJI = FxStyle.tile("fude", "noise").ramp(FxRamp.stops(0F, 0x0C100C, 0.30F, 0x263630, 0.46F, 0x4A4A30, 0.62F, 0x8A642C, 0.82F, 0xECBC60, 1F, 0xFFF2C8)).glow(0.16F).bloom(0.20F).uvA(1, 3).uvB(1, 7).scrollA(-0.31F, 0).scrollB(-0.23F, 0).edge(0, 0.04F).soft(0), HANE = FxStyle.tile("fude", "noise").ramp(DaiButai.HIKU).glow(0.55F).bloom(0.5F).uvA(3, 1).uvB(4, 1).scrollA(-0.36F, 0).edge(0, 0.3F).soft(0),
         KAZE = FxStyle.tile("flow", "noise").ramp(DaiButai.TSUCHI).glow(0.08F).bloom(0).lit(0.6F).uvA(2, 1).uvB(5, 2).scrollA(-0.22F, 0.01F).edge(0, 0.45F).soft(0);
     private static final FxStyle SEN = FxStyle.tile("fude", "noise").ramp(DaiButai.HIKU).glow(0.45F).bloom(0.35F).uvA(5, 1).uvB(7, 2).scrollA(-0.10F, 0).edge(0.04F, 0.05F).soft(0), FUCHI = FxStyle.tile("fude").ramp(DaiButai.HIKU).glow(0.7F).bloom(0.6F).uvA(7, 1).edge(0.02F, 0.2F).soft(0);
     private static final FxStyle KUSARI = FxStyle.tile("noise").ramp(DaiButai.TETSU).glow(0).bloom(0).lit(1).solid(true);
@@ -45,7 +45,7 @@ final class KomaganeFx {
             Vec3 h = b.who.position(), f = b.toward(), r = new Vec3(-f.z, 0, f.x);
             l.gaze(1, 8, () -> b.at(0, 2.0, 0.8), 0.9F, 0, 0.1F).gaze(26, 6, CutList.at(h.add(f.scale(3.4)).add(0, 1.4, 0)), 0.9F, -4, 0).gaze(39, 9, CutList.at(h.add(f.scale(3.4)).add(0, 4.6, 0)), 0.9F, 0, 0.25F).gaze(ticks - 8, 8, null, 0);
             // 夕日を背にした山を、手前から照らす
-            Stage.shine(oku(h, f, r, 2.6, 2.4, 7.5), 16, 0xFFD8A8, 0.95F, 2, ticks - 6, 10).shade(0);
+            Stage.shine(oku(h, f, r, 2.6, 2.4, 7.5), 16, 0xFFD8A8, 0.55F, 2, ticks - 6, 10).shade(0);
             // 石畳すれすれ。鐘の胴へ、鎖が巻かれていく
             l.cut(24).from(oku(h, f, r, 2.7, 0.45, 4.4)).to(oku(h, f, r, 2.2, 0.75, 3.9)).look(oku(h, f, r, 0, 1.75, 0.7)).fov(0.06F, -0.04F).roll(4, 1).free();
             // 真横。放って、紐をちぎる
@@ -56,7 +56,7 @@ final class KomaganeFx {
         });
     }
 
-    private static CutList.Spot oku(Vec3 h, Vec3 f, Vec3 r, double right, double up, double fwd) {
+    static CutList.Spot oku(Vec3 h, Vec3 f, Vec3 r, double right, double up, double fwd) {
         return CutList.at(h.add(f.scale(fwd)).add(r.scale(right)).add(0, up, 0));
     }
 
@@ -86,7 +86,7 @@ final class KomaganeFx {
         });
     }
 
-    private static float hankei(float y) {
+    static float hankei(float y) {
         for (int i = 1; i < KATACHI.length; i++) if (y <= KATACHI[i][0]) return Mth.lerp((y - KATACHI[i - 1][0]) / (KATACHI[i][0] - KATACHI[i - 1][0]), KATACHI[i - 1][1], KATACHI[i][1]);
         return KATACHI[KATACHI.length - 1][1];
     }
@@ -181,7 +181,7 @@ final class KomaganeFx {
             d.at(p);
             for (int i = 0; i < 2; i++) {
                 float w = 1 + 0.55F * i;
-                d.tornado(s.erode(0.24F + 0.14F * i + 0.7F * gone).alpha(0.55F * (1 - gone)), 1.3F * w, 4.6F * w * up, 12.5F * up, 0.55F, 1.6F + i);
+                d.tornado(s.erode(0.24F + 0.14F * i + 0.7F * gone).alpha(0.34F * (1 - gone)), 1.7F * w, 4.6F * w * up, 12.5F * up, 0.55F, 1.6F + i);
             }
         });
         for (int i = 0; i < 12; i++) {
@@ -210,7 +210,7 @@ final class KomaganeFx {
         });
     }
 
-    private static void obi(dev.kiso.ninkai.client.fx.FxDraw d, FxStyle s, Vec3 o, Vec3 f, Vec3 r, float a, float b, float l0, float l1, FxGround g, float past) {
+    static void obi(dev.kiso.ninkai.client.fx.FxDraw d, FxStyle s, Vec3 o, Vec3 f, Vec3 r, float a, float b, float l0, float l1, FxGround g, float past) {
         int n = Math.max(2, Math.round((b - a) * 1.4F));
         d.cloth(s, n, 2, (u, v, p) -> {
             double m = Mth.lerp(u, a, b), q = Mth.lerp(v, l0, l1), x = o.x + f.x * m + r.x * q, z = o.z + f.z * m + r.z * q;

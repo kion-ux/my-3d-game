@@ -77,7 +77,10 @@ public final class Kodamanomi extends DaiWaza {
         }
         if (t < 0) return;
         if (t < 2L * p) {
-            if (t == 0) s.play("dai_kodama_suu", 28F / p);
+            if (t == 0) {
+                s.play("dai_kodama_suu", 28F / p);
+                s.tell("kodama", 300);
+            }
             s.look(foe.position(), 3.2F);
             suu();
             return;

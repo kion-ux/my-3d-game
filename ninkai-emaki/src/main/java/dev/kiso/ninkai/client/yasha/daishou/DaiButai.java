@@ -56,6 +56,8 @@ public final class DaiButai extends Butai {
 
     /** 独楽鐘: 夕焼けが渦を巻く */
     private static final SkyTone TSUMUJI = SkyTone.of(0x241A34, 0x9A4A34, 0xF2A850).cloud(0.85F, 0x3A1E2A, 0xFFB068).swirl(0.95F).streak(0xFFD08A, 0.30F).glow(0xFFDC9A, 0.70F).land(0xF0B888, 0.40F, 0.90F).haze(0.34F);
+    /** 木霊呑み: 音も色も、口へ吸われて薄くなる */
+    private static final SkyTone KODAMA = SkyTone.of(0x15161E, 0x5A4A40, 0xC8A468).cloud(0.70F, 0x241C20, 0xD8AC74).swirl(0.60F).glow(0xF0D8A0, 0.60F).streak(0x8A6A4A, 0.35F).land(0xC8B088, 0.50F, 0.78F).dim(0.18F).haze(0.40F);
     static final Vec3 UE = UP;
     /** 大鐘坊の色: 朽葉・燭・煤 */
     static final Sakuga.Iro IRO = new Sakuga.Iro(0xB8782A, 0xFFE8B8, 0x1C1008);
@@ -110,6 +112,10 @@ public final class DaiButai extends Butai {
         return move;
     }
 
+    static float koma() {
+        return partial();
+    }
+
     int dan() {
         return phase;
     }
@@ -128,6 +134,7 @@ public final class DaiButai extends Butai {
 
     static void register() {
         KomaganeFx.register();
+        KodamaFx.register();
         FxRegistry.register("yasha/dai/gaeshi", DaiButai::gaeshi);
         FxRegistry.register("yasha/dai/wa", c -> {
             boolean high = c.param(0, 0) > 0.5F;
@@ -359,7 +366,7 @@ public final class DaiButai extends Butai {
 
     private void kyoku(int in) {
         if (!mine()) return;
-        Kyoku.breath(() -> move == DaiShibai.SAIGO ? 0 : inside() ? 0.35 : 1);
+        Kyoku.breath(() -> move == DaiShibai.SAIGO ? 0 : inside() || move == DaiShibai.KODAMA ? 0.35 : 1);
         Kyoku.play("yasha.dai.kyoku." + (phase >= 3 ? "joya" : phase == 2 ? "yoi" : "yuu"), 0.42F, in, 40, () -> alive() && mine() && scene != Scene.FAREWELL && scene != Scene.LEAVE);
     }
 
@@ -515,6 +522,10 @@ public final class DaiButai extends Butai {
             karisora(TSUMUJI, 16);
             KomaganeFx.begin(this, late);
         }
+        if (m == DaiShibai.KODAMA) {
+            karisora(KODAMA, 22);
+            KodamaFx.begin(this, late);
+        }
         if (m == DaiShibai.SAIGO) shizuka();
         else if (m == 0 && phase >= 3 && scene == Scene.FIGHT && sky != null) {
             Ishidatami.lamps(8);
@@ -594,12 +605,9 @@ public final class DaiButai extends Butai {
         int n = Math.round(c.param(0, DaiShibai.ISHI));
         NkSounds.play(c.level, c.pos.add(0, 2, 0), "yasha.dai.fuchi", 1, n == DaiShibai.HATAKU ? 1.5F : n == DaiShibai.HARA ? 0.8F : 1.15F);
         if (n == DaiShibai.ISHI) {
-            dev.kiso.ninkai.client.fx.FxAnchor head = dev.kiso.ninkai.client.fx.FxAnchor.bone(b.who, "head");
-            dev.kiso.ninkai.client.fx.FxPose o = new dev.kiso.ninkai.client.fx.FxPose();
             FxStyle star = FxStyle.flare().ramp(HIKU).glow(1).bloom(0.9F).soft(0);
             c.draw(3, 11, (d, t, a) -> {
-                if (!head.resolve(d.partial(), o)) return;
-                d.billboard(star.alpha(1 - t * t), o.pos().add(0, 0.45, 0).add(b.forward().scale(0.35)), 0.55F + 0.9F * Mth.sin(t * Mth.PI), 20 + a * 7);
+                d.billboard(star.alpha(1 - t * t), b.at(0, 2.42, 0.18), 0.55F + 0.9F * Mth.sin(t * Mth.PI), 20 + a * 7);
             });
             c.after(11, () -> {
                 Vec3 at = b.at(0, 1.2, 1.7);

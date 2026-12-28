@@ -112,6 +112,8 @@ STORY = dict(migaru=(migaru, 15700), shinotsuki=(shinotsuki, 15700), daishoubou=
 # 大鐘坊の奥義ひとつずつ（確かめ用）
 STORY['dai.koma'] = (dai(31, 1, 7, ('cam off', 90), (['view first', 'hud hand', DAI + 'koma'], 110), (['view back', 'hud off'], 60)), 13200)
 
+STORY['dai.kodama'] = (dai(32, 1, 8, ('cam off', 92), (['view first', 'hud hand', DAI + 'nomase'], 60), (['view back', 'hud off'], 130)), 13200)
+
 
 def gaeshi():
     """返し三つと、受け。横から"""

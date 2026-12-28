@@ -326,5 +326,51 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "yasha.dai.kodama_sui": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kodama_sui",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kodama_sui",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "yasha.dai.kodama_nomu": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kodama_nomu",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kodama_nomu",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "yasha.dai.kodama_haku": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kodama_haku",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kodama_haku",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.dai.kodama_oo": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kodama_oo",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kodama_oo",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "yasha.dai.kodama_iki": {
+    "subtitle": "subtitles.ninkai.yasha.dai.kodama_iki",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/kodama_iki",
+        "volume": 0.9,
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

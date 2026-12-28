@@ -70,6 +70,19 @@ def textures():
     t = Tex(32, 32, 'takekawa', seed=901, tone=.54, steps=14)                         # 竹竿
     t.tone += t.noise(24, 3, 1) * .10 - np.where(np.mod(t.X, 16) == 3, .24, 0) + np.where(np.mod(t.X, 16) == 4, .12, 0)
     t.save(P + 'take')
+    t = Tex(32, 32, 'k_wara', seed=930, tone=.52, steps=16)                          # 藁束の切り口: 茎の丸い穴が詰まる
+    a, b = np.mod(t.X, 3) - 1, np.mod(t.Y + (np.mod(t.X // 3, 2)) * 1.5, 3) - 1
+    t.tone += np.where(np.hypot(a, b) < .8, -.20, .12) + t.noise(4, 4, 1) * .10
+    t.save(P + 'wara_kuchi')
+    t = Tex(32, 32, 'kami', seed=931, tone=.60, wrap=False, steps=14)                 # 霞的: 白地に黒の三つの輪
+    d = np.hypot(t.X - 15.5, t.Y - 15.5)
+    t.tone += t.noise(7, 7, 1) * .05
+    t.fill('k_sumi', (d < 3.6) | (d > 6.0) & (d < 8.6) | (d > 11.6) & (d < 13.2) | (d > 15.0), .40)
+    t.keep[:] = True
+    t.save(P + 'mato')
+    t = Tex(16, 16, 'kami', seed=932, tone=.60, wrap=False, steps=12)                 # 矢羽: 白に黒の斑
+    t.fill('k_sumi', np.mod(t.Y + abs(t.X - 8) * .5, 5) < 1.8, .40)
+    t.save(P + 'yabane')
     # 俵の菰: 藁を横に並べ、細縄で編む
     t = Tex(32, 32, 'k_wara', seed=902, tone=.60, steps=16)
     t.tone += t.noise(1.4, 13, 1) * .17 + t.noise(6, 9, 2) * .06
@@ -651,7 +664,138 @@ def shibagaki(lf, rt, seed):
     return m
 
 
+def koshikake(lf, rt, seed):
+    """丸太を縦に割った腰掛け。座る面は手斧の削り跡、皮は下に残る。端に丸太の脚"""
+    m = mesh(TX['w'], 'wxey', u=P + 'usu_kuchi', B=P + 'shiba', o=P + 'okeita')
+    r = np.random.default_rng(700 + seed)
+    y, R, z0 = 7.6, 4.6, 8.0
+    a = np.linspace(-np.pi / 2, np.pi / 2, 8)
+    pts = [(z0 + R * np.sin(q), y - R * .86 * np.cos(q)) for q in a]
+    x0, x1 = 0. if rt else 1.0, 16. if lf else 15.0
+    for i in range(7):                                                                             # 皮のついた丸い腹
+        (za, ya), (zb, yb) = pts[i], pts[i + 1]
+        N = [(0, (h - y) / R, (z - z0) / R) for z, h in ((zb, yb), (za, ya), (za, ya), (zb, yb))]
+        quad(m, [(x0, yb, zb), (x0, ya, za), (x1, ya, za), (x1, yb, zb)], [(x0, 2.2 * i + 2.2), (x0, 2.2 * i), (x1, 2.2 * i), (x1, 2.2 * i + 2.2)], 'B', N)
+    k = [z0 - R, z0 - R * .34 + r.uniform(-.3, .3), z0 + R * .34, z0 + R]                         # 座面: 三枚に割れた木目
+    for i in range(3):
+        h = y + (.12 if i == 1 else 0)
+        quad(m, [(x0, h, k[i]), (x0, h, k[i + 1]), (x1, h, k[i + 1]), (x1, h, k[i])], [(5.33 * i, x0), (5.33 * i + 5.33, x0), (5.33 * i + 5.33, x1), (5.33 * i, x1)], 'o', dir='up')
+    for on, x, d in ((lf, x1, 1), (rt, x0, -1)):
+        if on:
+            continue
+        for i in range(7):                                                                         # 木口
+            (za, ya), (zb, yb) = pts[i], pts[i + 1]
+            q = [(x, y, z0), (x, ya, za), (x, yb, zb)]
+            uv = [(8, 8), (8 + (za - z0) * 1.5, 8 + (y - ya) * 1.5), (8 + (zb - z0) * 1.5, 8 + (y - yb) * 1.5)]
+            q, uv = (q + [q[2]], uv + [uv[2]]) if d < 0 else (q[::-1] + [q[0]], uv[::-1] + [uv[0]])
+            quad(m, q, uv, 'u')
+        xx = x - d * 3.0
+        tube(m, [(xx, 0, 8), (xx, 4.4, 8)], [2.5, 2.3], 'B', 9)
+        obox(m, (xx, 4.3, 8), (1.5, 1.2, 7.4), 'w')
+    return m
+
+
 # ---- 登録 ------------------------------------------------------------------------
+def warataba(seed):
+    """藁束: 刈り藁を太く束ねて二か所で締めた積み草。寝かせて積むと隙間なく並ぶ"""
+    m = mesh(TX['r'], 'rna')
+    r = np.random.default_rng(720 + seed)
+    k = 20
+    def ring(y, R, j):                                                             # 角の丸い四角の輪
+        o = []
+        for i in range(k):
+            a = TAU * i / k + np.pi
+            c, s_ = np.cos(a), np.sin(a)
+            q = R / (abs(c) ** 5 + abs(s_) ** 5) ** .2 + r.uniform(-j, j)
+            o.append((8 + q * s_, y, 8 + q * c))
+        return o
+    ys = (16.0, 14.6, 12.2, 11.2, 8.0, 4.8, 3.8, 1.4, 0.0)
+    Rs = (7.5, 7.95, 7.5, 7.5, 7.95, 7.5, 7.5, 7.95, 7.5)
+    rings = [ring(y, R, .12) for y, R in zip(ys, Rs)]
+    for a in range(len(rings) - 1):
+        for i in range(k):
+            j = (i + 1) % k
+            P_ = [rings[a][i], rings[a + 1][i], rings[a + 1][j], rings[a][j]]
+            n = [np.array([p[0] - 8, 0, p[2] - 8]) / np.hypot(p[0] - 8, p[2] - 8) for p in P_]
+            u0, u1 = 48 * i / k, 48 * (i + 1) / k
+            quad(m, P_, [(u0 % 16, 16 - ys[a]), (u0 % 16, 16 - ys[a + 1]), (u0 % 16 + u1 - u0, 16 - ys[a + 1]), (u0 % 16 + u1 - u0, 16 - ys[a])], 'r', n)
+    for y, up in ((16.0, True), (0.0, False)):                                     # 切り口
+        g = ring(y, 7.5, .1)[::1 if up else -1]
+        for i in range(0, k, 2):
+            t = [(8, y, 8), g[i], g[(i + 1) % k], g[(i + 2) % k]]
+            quad(m, t, [(q[0], q[2]) for q in t], 'W', dir='up' if up else 'down')
+    m.textures['W'] = P + 'wara_kuchi'
+    for y in (11.7, 4.3):
+        tube(m, ring(y, 7.66, .03) + [ring(y, 7.66, 0)[0]], .62, 'n', 5, False)
+    return m
+
+
+def ya(m, p, yaw, pitch, L=11.):
+    """刺さった矢。羽は三枚"""
+    R = rot(y=yaw) @ rot(x=pitch)
+    f = lambda z: np.array(p) + R @ np.array([0, 0, -z])
+    tube(m, [f(-.8), f(L)], .32, 'b', 5)
+    for i in range(3):
+        Q = R @ rot(z=120 * i)
+        g = lambda y, z: np.array(p) + Q @ np.array([0, y, -z])
+        P_ = [g(1.35, L - .4), g(.2, L), g(.2, L - 4.4), g(1.2, L - 3.6)]
+        quad(m, P_, [(4, 0), (4, 5), (0, 5), (0, 0)], 'F')
+        quad(m, P_[::-1], [(4, 0), (4, 5), (0, 5), (0, 0)][::-1], 'F')
+
+
+def mato(seed):
+    """的: 藁を巻いた台に霞の的紙。矢が二、三本刺さったまま"""
+    m = mesh(P + 'komo', 'nwbra', M=P + 'mato', F=P + 'yabane')
+    B = mesh(P + 'komo', 'na')
+    lathe(B, [(6.4, 4.6, 0), (7.4, 3.9, 1.2), (7.7, 2.2, 3), (7.7, -2.2, 8), (7.2, -3.6, 10), (5.8, -4.2, 11)], 'k', 18, (0, 0), u=(0, 48))
+    B.textures['k'] = P + 'komo'
+    disc(B, 6.5, 4.5, 'a', 18, (0, 0)); disc(B, 5.9, -4.1, 'a', 18, (0, 0), up=False)
+    for y in (2.9, .2, -2.6):
+        tube(B, [(7.7 * np.sin(a), y, 7.7 * np.cos(a)) for a in np.linspace(0, TAU, 19)], .42, 'n', 5, False)
+    B.textures['M'] = P + 'mato'
+    for i in range(18):                                                            # 的紙。わずかに反る
+        a, b = TAU * i / 18, TAU * (i + 1) / 18
+        q = [(0, 4.95, 0), (5.9 * np.sin(a), 4.8, 5.9 * np.cos(a)), (5.9 * np.sin(b), 4.8, 5.9 * np.cos(b)), (0, 4.95, 0)]
+        quad(B, q, [(8 + x * 1.32, 8 + z * 1.32) for x, _, z in q], 'M', dir='up')
+    m.add(place(B, rot(x=-84), (8, 9.0, 8.4)))
+    for x in (-1, 1):                                                              # 台: 二本の脚と受け木
+        tube(m, [(8 + x * 6.6, 0, 6.6), (8 + x * 6.0, 6.2, 8.4)], [.95, .85], 'w', 6)
+        tube(m, [(8 + x * 6.0, 0, 13.4), (8 + x * 5.8, 8.6, 11.8)], [.85, .75], 'w', 6)
+    obox(m, (8, 1.5, 7.4), (14.6, 1.3, 1.3), 'w'); obox(m, (8, 1.9, 12.8), (13.4, 1.2, 1.2), 'w')
+    r = np.random.default_rng(740 + seed)
+    for i in range(2 + seed % 2):
+        a, d = r.uniform(0, TAU), r.uniform(.6, 4.6)
+        ya(m, (8 + d * np.cos(a), 9 + d * np.sin(a), 3.4), r.uniform(-7, 7), r.uniform(-2, 7))
+    return m
+
+
+def uchikomi():
+    """打ち込みの杭: 丈2。藁と縄を巻いた柱に、突き出した腕木。打たれた所は藁がほつれている"""
+    m = mesh(A + 'ki', 'wxnrk', B=P + 'shiba', o=A + 'mikage')
+    slab(m, 5.2, 4.6, 0, 1.5, 'o', 9)
+    tube(m, [(8, 0, 8), (8, 28.6, 8)], [2.3, 2.1], 'B', 10)
+    lathe(m, [(.01, 29.7, 0), (2.0, 29.3, 2), (2.3, 28.4, 4)], 'x', 10)
+    lathe(m, [(2.5, 25.4, 0), (3.5, 24.4, 1.4), (3.7, 21, 5), (3.6, 13.4, 13), (3.4, 10.4, 16), (2.5, 9.6, 17)], 'r', 14, u=(0, 24))
+    m.textures['r'] = S + 'wara'
+    for y in np.arange(14.4, 21.4, .92):                                           # 肩の高さは縄を隙間なく
+        tube(m, [(8 + 3.72 * np.sin(a), y + .92 * a / TAU, 8 + 3.72 * np.cos(a)) for a in np.linspace(0, TAU, 13)], .56, 'n', 5, False)
+    for y in (24.0, 11.0):
+        tube(m, [(8 + 3.6 * np.sin(a), y, 8 + 3.6 * np.cos(a)) for a in np.linspace(0, TAU, 13)], .5, 'n', 5, False)
+    for yaw, y, L in ((18, 22.8, 7.6), (-24, 19.4, 7.0), (4, 12.4, 6.6)):          # 腕木(北へ)
+        R = rot(y=yaw)
+        a, b = np.array([8, y, 8]) + R @ np.array([0, 0, -2.4]), np.array([8, y + .3, 8]) + R @ np.array([0, .0, -2.4 - L])
+        tube(m, [a, b], [1.05, .85], 'w', 7)
+        q = b + (a - b) * .28
+        tube(m, [q + (a - b) * .001, q + (a - b) * .16], 1.12, 'n', 7, False)
+    r = np.random.default_rng(752)
+    for i in range(16):                                                            # ほつれた藁
+        a, y = r.uniform(0, TAU), r.choice([9.9, 10.4, 24.8, 14.0])
+        d = np.array([np.sin(a), 0, np.cos(a)])
+        p_ = np.array([8, y, 8]) + d * 3.2
+        tube(m, [p_, p_ + d * r.uniform(1.0, 2.2) + [0, r.uniform(-2.6, -.6), 0]], [.42, .12], 'r', 4)
+    return m
+
+
 def put(o, m, name):
     o.put(_path(P + name), m.json(), True)
     return P + name
@@ -766,6 +910,32 @@ def build(o):
     o.variants('shibagaki', q)
     item(o, 'shibagaki', P + 'shibagaki/00_0', show(.85, -1, 20))
     o.shaped('shibagaki', 3, ['SSS', 'BTB', 'SSS'], S='minecraft:stick', B='minecraft:bamboo', T='minecraft:string')
+    o.block('koshikake', '丸太の腰掛け', 'Split-Log Bench', 'span', boxes=[[0, 0, 3, 16, 8, 13]], use='広場・焚き火のまわり・縁側の前。横へつながり、端に脚が付く', states='facing left right waterlogged', **{**wood, 'fuel': 300})
+    q = {}
+    for l in (0, 1):
+        for r in (0, 1):
+            ns = [put(o, koshikake(l, r, i), f'koshikake/{l}{r}_{i}') for i in range(2)]
+            for f, y in TURN.items():
+                for a in ((0,) if not l else (1, 2)):
+                    for b in ((0,) if not r else (1, 2)):
+                        q[f'facing={f},left={a},right={b}'] = [v(n, y) for n in ns]
+    o.variants('koshikake', q)
+    item(o, 'koshikake', P + 'koshikake/00_0', show(.90, 2, 25))
+    o.shaped('koshikake', 2, ['LL', 'SS'], L='#minecraft:logs', S='minecraft:stick')
+    o.block('warataba', '藁束', 'Straw Bundle', 'post', boxes=[[0, 0, 0, 16, 16, 16]], use='納屋・田の脇・寝床。積むと山になる', states='axis waterlogged', **{**straw, 'open': False, 'fuel': 100})
+    ns = [put(o, warataba(i), 'warataba' + (f'_{i}' if i else '')) for i in range(3)]
+    o.variants('warataba', {'axis=y': [v(n) for n in ns], 'axis=z': [v(n, 0, 90) for n in ns], 'axis=x': [v(n, 90, 90) for n in ns]})
+    item(o, 'warataba', ns[0], show(.92, 0, 25))
+    o.shapeless('warataba', 1, ['minecraft:hay_block', 'minecraft:string'])
+    facing(o, 'mato', '的', 'Archery Target', [mato(i) for i in range(3)], (.92, 0, 20), boxes=[[0, 0, 4, 16, 16, 13]], use='稽古場・射場。弓や手裏剣の的', tool='axe', sound='straw', hardness=.8, map='yellow', open=True, fire=[30, 60], fuel=100)
+    o.shaped('mato', 1, ['SPS', 'PHP', 'S S'], S='minecraft:stick', P='minecraft:paper', H='minecraft:hay_block')
+    o.block('uchikomi', '打ち込みの杭', 'Striking Post', 'tall', height=2, boxes=[[3.5, 0, 3.5, 12.5, 16, 12.5]], use='稽古場。丈2。藁と縄を巻いた柱を木刀や拳で打つ', states='facing part waterlogged', **{**wood, 'hardness': 1.6})
+    m = uchikomi()
+    yp, yashiro.P = yashiro.P, P
+    yashiro.tall_block(o, 'uchikomi', m, 2)
+    yashiro.P = yp
+    item(o, 'uchikomi', put(o, m, 'uchikomi/item'), show(.52, -7, 200))
+    o.shaped('uchikomi', 1, [' H ', 'SLS', ' L '], S='minecraft:stick', L='#minecraft:logs', H='minecraft:hay_block')
     o.block('suisha', '水車', 'Water Wheel', 'wheel', boxes=[[3, 3, 0, 13, 13, 16]], radius=2.4, turn=1.1, use='壁を背にして掛ける。上下左右に2ブロック空け、下を水路に。いつも回り続ける', states='facing waterlogged', **{**wood, 'hardness': 2.5})
     n = put(o, suisha_fix(), 'suisha')
     put(o, suisha_body(), 'suisha/body')

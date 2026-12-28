@@ -46,7 +46,7 @@ small("michi_taru", (0, 0, 0, "barrel[facing=up]"), (1, 0, 0, "barrel[facing=sou
 small("michi_sakadaru", (0, 0, 0, "barrel[facing=up]"), (1, 0, 0, "barrel[facing=up]"), (0, 1, 0, "barrel[facing=up]"), (2, 0, 0, "potted_fern"))
 small("michi_hachi", (0, 0, 0, "potted_cherry_sapling"), (1, 0, 0, P.furn("take_hachi")[0]), (2, 0, 0, "potted_lily_of_the_valley"), (1, 0, 1, "potted_red_tulip"))
 small("michi_hachi2", (0, 0, 0, "composter[level=8]"), (0, 1, 0, "pink_petals[flower_amount=4]"), (1, 0, 0, "potted_oak_sapling"), (1, 0, 1, "potted_oxeye_daisy"))
-small("michi_tawara", (0, 0, 0, "hay_block[axis=x]"), (1, 0, 0, "barrel[facing=south]"))
+small("michi_tawara", (0, 0, 0, "ninkai:warataba[axis=x]"), (1, 0, 0, "barrel[facing=south]"))
 small("michi_maki", (0, 0, 0, "oak_log[axis=z]"), (1, 0, 0, "spruce_log[axis=z]"), (2, 0, 0, "oak_log[axis=z]"), (1, 1, 0, "stripped_oak_log[axis=z]"))
 small("michi_mizu", (0, 0, 0, P.furn("mizugame")[0]), (1, 0, 0, P.furn("oke")[0]), (2, 0, 0, "potted_fern"))
 small("michi_dai", (0, 0, 0, "spruce_trapdoor[facing=south,half=top,open=false]"), (1, 0, 0, "spruce_trapdoor[facing=south,half=top,open=false]"), (0, 1, 0, "red_carpet"), (1, 1, 0, "red_carpet"), (2, 0, 0, P.furn("take_hachi")[0]))

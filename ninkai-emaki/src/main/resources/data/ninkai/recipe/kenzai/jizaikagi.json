@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "B",
+  "S",
+  "B"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:bamboo"
+  },
+  "S": {
+   "item": "minecraft:string"
+  }
+ },
+ "result": {
+  "id": "ninkai:jizaikagi",
+  "count": 2
+ }
+}

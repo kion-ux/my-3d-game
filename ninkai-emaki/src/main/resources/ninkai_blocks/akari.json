@@ -893,6 +893,61 @@
     60
    ]
   },
+  "chouchin_kokujou": {
+   "kind": "hang_lamp",
+   "map": "snow",
+   "light": {
+    "level": 14,
+    "when": {
+     "lit": "true"
+    }
+   },
+   "boxes": [
+    [
+     3,
+     1,
+     3,
+     13,
+     16,
+     13
+    ]
+   ],
+   "boxes_wall": [
+    [
+     3,
+     1,
+     3,
+     13,
+     16,
+     13
+    ],
+    [
+     6,
+     6,
+     13,
+     10,
+     16,
+     16
+    ]
+   ],
+   "boxes_floor": [
+    [
+     3,
+     0,
+     3,
+     13,
+     16,
+     16
+    ]
+   ],
+   "sound": "paper",
+   "hardness": 0.4,
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
   "chouchin_dai_aka": {
    "kind": "hang_lamp",
    "map": "red",
@@ -1498,6 +1553,61 @@
     60
    ]
   },
+  "chouchin_dai_kokujou": {
+   "kind": "hang_lamp",
+   "map": "snow",
+   "light": {
+    "level": 15,
+    "when": {
+     "lit": "true"
+    }
+   },
+   "boxes": [
+    [
+     0.40000000000000036,
+     1,
+     0.40000000000000036,
+     15.6,
+     16,
+     15.6
+    ]
+   ],
+   "boxes_wall": [
+    [
+     0.40000000000000036,
+     1,
+     0.40000000000000036,
+     15.6,
+     16,
+     15.6
+    ],
+    [
+     6,
+     6,
+     13,
+     10,
+     16,
+     16
+    ]
+   ],
+   "boxes_floor": [
+    [
+     0.40000000000000036,
+     0,
+     0.40000000000000036,
+     15.6,
+     16,
+     16
+    ]
+   ],
+   "sound": "paper",
+   "hardness": 0.4,
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
   "andon": {
    "kind": "lamp",
    "open": true,
@@ -1684,6 +1794,142 @@
    "map": "gray",
    "height": 2,
    "smoke": true
+  },
+  "takibi": {
+   "kind": "lamp",
+   "open": true,
+   "light": {
+    "level": 15,
+    "when": {
+     "lit": "true"
+    }
+   },
+   "boxes": [
+    [
+     1,
+     0,
+     1,
+     15,
+     7,
+     15
+    ]
+   ],
+   "flames": [
+    [
+     8,
+     13,
+     8
+    ]
+   ],
+   "hot": true,
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "podzol",
+   "smoke": true
+  },
+  "irori": {
+   "kind": "lamp",
+   "open": true,
+   "light": {
+    "level": 13,
+    "when": {
+     "lit": "true"
+    }
+   },
+   "boxes": [
+    [
+     0,
+     0,
+     0,
+     16,
+     11,
+     16
+    ],
+    [
+     0,
+     11,
+     0,
+     16,
+     16,
+     2.2
+    ],
+    [
+     0,
+     11,
+     13.8,
+     16,
+     16,
+     16
+    ],
+    [
+     0,
+     11,
+     2.2,
+     2.2,
+     16,
+     13.8
+    ],
+    [
+     13.8,
+     11,
+     2.2,
+     16,
+     16,
+     13.8
+    ]
+   ],
+   "flames": [
+    [
+     8,
+     15,
+     8
+    ]
+   ],
+   "hot": true,
+   "sound": "wood",
+   "hardness": 1.6,
+   "map": "wood",
+   "fire": null
+  },
+  "jizaikagi": {
+   "kind": "facing",
+   "boxes": [
+    [
+     6.5,
+     0,
+     6.5,
+     9.5,
+     16,
+     9.5
+    ]
+   ],
+   "open": true,
+   "no_collision": true,
+   "sound": "wood",
+   "hardness": 0.8,
+   "map": "wood",
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "tetsubin": {
+   "kind": "facing",
+   "boxes": [
+    [
+     3.5,
+     0,
+     3.5,
+     12.5,
+     14,
+     12.5
+    ]
+   ],
+   "open": true,
+   "no_collision": false,
+   "sound": "metal",
+   "hardness": 1.5,
+   "map": "gray"
   },
   "tsuji_andon": {
    "kind": "tall_lamp",

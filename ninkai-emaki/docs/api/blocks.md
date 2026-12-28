@@ -9,14 +9,16 @@
 
 | 役 | id | 丈 | 明るさの出る置き方・状態 |
 |---|---|---|---|
-| 提灯・中 | `chouchin_{aka,shiro,ki,ao,midori,murasaki}` 里の紋 `chouchin_{homura,hayate,ikazuchi,iwao,mio}` | 1 | `face=ceiling` 上に吊る所 / `wall` 後ろの壁から腕木で / `floor` 竿立て。`facing` |
-| 提灯・大 | `chouchin_dai_{上の11種}` | 1 | 同じ。店先・門の両脇 |
+| 提灯・中 | `chouchin_{aka,shiro,ki,ao,midori,murasaki}` 里の紋 `chouchin_{homura,hayate,ikazuchi,iwao,mio}` 敵の陣 `chouchin_kokujou` | 1 | `face=ceiling` 上に吊る所 / `wall` 後ろの壁から腕木で / `floor` 竿立て。`facing` |
+| 提灯・大 | `chouchin_dai_{上の12種}` | 1 | 同じ。店先・門の両脇 |
 | 小提灯の列 | `chouchin_ko_{6色}` | 1 | 1ブロックに2つ。`facing` に直角の向きへ並べると紐が一本につながる（祭りの通り・舟宿）。`face` も使える |
 | 置き行灯 | `andon`（角） `andon_maru`（丸） | 1 | `facing`。座敷・床 |
 | 露地行灯 | `roji_andon` | 1 | `facing`。庭・道の脇 |
 | 辻行灯 | `tsuji_andon` | **3** | `facing` `part=0..2`。町の角 |
 | 燭台・手燭 | `shokudai` `teshoku` | 1 | 仏間・机の上 |
 | 篝火 | `kagaribi` | **2** | `part=0..1`。門・陣。上に立つと熱い |
+| 焚き火 | `takibi` | 1 | 石を並べた上に薪を組む。広場・野営。上に立つと熱い |
+| 囲炉裏・自在鉤 | `irori` `jizaikagi` `tetsubin` | 1 | `irori` は床と同じ段に置く。その真上に鉄瓶、上へ自在鉤の竹 |
 | 釣灯籠 | `tsuridourou` | 1 | `face=ceiling/wall/floor`。社寺の軒 |
 | 春日灯籠 | `kasuga_dourou` | **2** | `facing` `part=0..1`。参道の両脇 |
 | 雪見灯籠・置き灯籠 | `yukimi_dourou` `oki_dourou` | 1 | `facing`。池の端・坪庭 |
@@ -80,6 +82,66 @@ KKKKKKK
 - `shimenawa` は小麦と紙、`shimenawa_dai` はそれを3つ撚る。`emakake` は板のハーフと感圧板、`saisenbako` は板・棒・金塊。
 - `taiko` は革・板・糸、`oodaiko` は太鼓2つと原木。`bonshou` は銅ブロック6つ、`hanshou` は銅インゴット5つ、`suzuo` は金インゴット・リード・赤い羊毛。
 - 道具は、木の物が斧、石と金物がツルハシ。注連縄は手で外せる。上から吊る物と注連縄は、支えを外すと1つだけ落ちる。
+
+## 村の道具 (mura)
+`tools/blocks/mura.py`。村・田畑・庭先・稽古場に置く物。`span` は横へつながって端に脚や柱が付く。`tall` は `part=0` が下。
+| 物 | ID | 種類 |
+|---|---|---|
+| お地蔵さま | `jizou` | facing |
+| 道祖神 | `dousojin` | facing |
+| 道標 | `michishirube` | facing |
+| 干し大根 | `hoshi_daikon` | facing |
+| 吊るし柿 | `hoshi_gaki` | facing |
+| 吊るし唐黍 | `hoshi_kibi` | facing |
+| 吊るし唐辛子 | `hoshi_tougarashi` | facing |
+| 屋根の重し石 | `yane_ishi` | facing |
+| 米俵 | `komedawara` | post |
+| 臼と杵 | `usu` | facing |
+| 蓑と笠 | `mino_kasa` | facing |
+| 背負い籠 | `seoi_kago` | facing |
+| 梅干しの笊 | `ume_zaru` | facing |
+| 農具 | `nougu` | facing |
+| 木桶 | `oke` | facing |
+| 水桶 | `mizu_oke` | facing |
+| 水甕 | `mizugame` | facing |
+| 稲架 | `hasa` | span |
+| 案山子 | `kakashi` | tall・丈2 |
+| 柴垣 | `shibagaki` | span |
+| 丸太の腰掛け | `koshikake` | span |
+| 藁束 | `warataba` | post |
+| 的 | `mato` | facing |
+| 打ち込みの杭 | `uchikomi` | tall・丈2 |
+| 水車 | `suisha` | wheel |
+| 早苗 | `nae` | shaped |
+| 稲穂 | `inaho` | shaped |
+
+- 囲炉裏は灯りの一族の `irori`（床を1つ切って落とし込み、上の面が床と揃う）。真上に `tetsubin`、その上へ `jizaikagi` を梁までつなぐ。組み立ての道具では `Room.irori()` が全部置く。
+- `suisha` は壁を背に掛け、上下左右に2ブロックずつ空ける。下に水があると回る。
+
+## 黒縄衆の陣 (jin)
+`tools/blocks/jin.py`。黒と朱、縄の輪が目印。灯りは `chouchin_kokujou` と `chouchin_dai_kokujou`。
+| 物 | ID | 種類 |
+|---|---|---|
+| 丸太の杭 | `kui` | shaped |
+| 尖らせた杭 | `kui_saki` | shaped |
+| 縄で締めた杭 | `kui_nawa` | shaped |
+| 竹矢来 | `mogari` | facing |
+| 竹矢来の頭 | `mogari_saki` | facing |
+| 逆茂木 | `sakamogi` | span |
+| 陣幕（裾） | `jinmaku` | span |
+| 陣幕 | `jinmaku_ue` | span |
+| 陣幕（黒縄の印） | `jinmaku_mon` | span |
+| 黒縄衆の幟 | `nobori_kokujou` | tall・丈3 |
+| 縄輪の馬印 | `umajirushi` | tall・丈3 |
+| 立て盾 | `tate_ita` | facing |
+| 槍掛け | `yari_kake` | tall・丈2 |
+| 黒縄 | `kuronawa` | span |
+| 檻の格子 | `ori` | facing |
+| 床几 | `shougi` | facing |
+| 具足櫃 | `gusoku_bitsu` | facing |
+| 絵図台 | `ezu_dai` | facing |
+| 縄梯子 | `nawabashigo` | facing |
+
 
 ## 組物と看板 (kumiki)
 `docs/api/build.md` を見る。`ishidourou`・`oochouchin` は灯りの一族と並べて使える。

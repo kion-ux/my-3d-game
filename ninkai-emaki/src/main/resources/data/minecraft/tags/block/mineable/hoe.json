@@ -7,10 +7,19 @@
   "ninkai:yane_wara_mune",
   "ninkai:yane_wara_oni",
   "ninkai:yane_wara_slab",
+  "ninkai:yane_furukaya",
+  "ninkai:yane_furukaya_noki",
+  "ninkai:yane_furukaya_yuru",
+  "ninkai:yane_furukaya_yuru_noki",
+  "ninkai:yane_furukaya_mune",
+  "ninkai:yane_furukaya_oni",
+  "ninkai:yane_furukaya_slab",
   "ninkai:tatami",
   "ninkai:tatami_ryukyu",
   "ninkai:komedawara",
   "ninkai:mino_kasa",
-  "ninkai:hasa"
+  "ninkai:hasa",
+  "ninkai:kakashi",
+  "ninkai:warataba"
  ]
 }

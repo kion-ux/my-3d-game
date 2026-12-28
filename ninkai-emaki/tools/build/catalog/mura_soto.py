@@ -9,6 +9,8 @@ from .homura_machiya import base, ring
 from .homura_soto import kakashi
 from .mura_ie import ALL, hosu, kamado, niwatsuchi, shibagaki, tawara, walls
 
+K = "ninkai:"
+
 
 def tsuchi(x, z, seed=0):
     q = vnoise(x * .3, seed, z * .3, 4) + hash01(x, 1, z + seed) * .3
@@ -93,7 +95,7 @@ def iriguchi():
     c.set(5, 0, 3, "ninkai:michishirube[facing=south]"); c.set(7, -1, 3, P["stone"]); c.set(7, 0, 3, "ninkai:dousojin[facing=south]")
     c.set(6, 0, 3, "potted_fern"); c.set(8, 0, 3, "ninkai:oki_dourou[facing=south,lit=true]")
     c.set(-3, 0, 3, "ninkai:roji_andon[facing=south,lit=true]"); c.set(3, 0, 3, "ninkai:roji_andon[facing=south,lit=true]")
-    c.set(6, 0, 1, "stripped_spruce_log[axis=x]"); c.set(7, 0, 1, "stripped_spruce_log[axis=x]"); c.mark("seat", 6, 1, 1, face="south")
+    c.set(6, 0, 1, K + "koshikake[facing=south]"); c.set(7, 0, 1, K + "koshikake[facing=south]"); c.mark("seat", 6, 0, 1, face="south")
     for x in range(-10, 11):
         for z in range(-3, 5):
             if abs(x) > 3 and not (x < -3 and z > 1) and c.get(x, 0, z) is None and c.get(x, -1, z) and c.get(x, -1, z).id in ("moss_block", "grass_block") and hash01(x, 7, z) < .5:
@@ -130,7 +132,7 @@ def hiroba():
             c.set(x, 3, z, f"ninkai:shimenawa[facing={f}]")
     c.set(tx + 3, 0, tz, "ninkai:shikiishi_slab[type=bottom]"); c.set(tx + 3, 0, tz + 1, "ninkai:shikiishi_slab[type=bottom]")
     for x in (3, 4, 5, 6):
-        c.set(x, 0, 8, "spruce_slab[type=bottom]")
+        c.set(x, 0, 8, K + "koshikake[facing=south]")
     c.mark("seat", 4, 0, 8, face="south"); c.mark("seat", 6, 0, 8, face="south"); c.mark("ogamu", 5, 0, 9, face="north")
     # 井戸
     c.fill(14, -1, 2, 18, -1, 6, P["stone"]); yard.ido(c, 15, 0, 3, P)
@@ -142,10 +144,10 @@ def hiroba():
     for x in range(fx - 1, fx + 2):
         for z in range(fz - 1, fz + 2):
             c.set(x, -1, z, "ninkai:tamajari")
-    c.set(fx, 0, fz, "campfire[lit=true,facing=north]"); c.set(fx, -1, fz, P["stone"])
-    for x, z, a in ((fx - 3, fz, "z"), (fx - 3, fz + 1, "z"), (fx, fz + 3, "x"), (fx + 1, fz + 3, "x"), (fx + 3, fz - 1, "z")):
-        c.set(x, 0, z, f"stripped_spruce_log[axis={a}]")
-    c.mark("seat", fx - 3, 1, fz, face="east"); c.mark("seat", fx, 1, fz + 3, face="north"); c.mark("seat", fx + 3, 1, fz - 1, face="west")
+    c.set(fx, 0, fz, "ninkai:takibi[lit=true]"); c.set(fx, -1, fz, P["stone"])
+    for x, z, a in ((fx - 3, fz, "east"), (fx - 3, fz + 1, "east"), (fx - 3, fz - 1, "east"), (fx, fz + 3, "north"), (fx + 1, fz + 3, "north"), (fx + 3, fz - 1, "west"), (fx + 3, fz, "west")):
+        c.set(x, 0, z, K + f"koshikake[facing={a}]")
+    c.mark("seat", fx - 3, 0, fz, face="east"); c.mark("seat", fx, 0, fz + 3, face="north"); c.mark("seat", fx + 3, 0, fz - 1, face="west")
     # 干し場
     for x in (12, 13, 14, 15):
         c.set(x, 0, 9, "ninkai:hasa[facing=south]")
@@ -168,7 +170,7 @@ def shouya():
     W, D = 29, 27
     c = Canvas(seed=203)
     P = pal("nouson", walls="tsuchi", stone="uchikomi")
-    K = pal("nouson", walls="shiro", stone="uchikomi", roof="yane_sumi")
+    KU = pal("nouson", walls="shiro", stone="uchikomi", roof="yane_sumi")
     # --- 母屋: x 5..21, z 3..12
     a0, a1, d0, d1 = 5, 21, 3, 12
     base(c, a0, d0, a1, d1, P, (a0 + 1, d0 + 1, a0 + 5, d1 - 1))
@@ -178,7 +180,7 @@ def shouya():
     Face(c, "north", a0, a1, d0, P).draw(5, ["w" * 17, "|hhhh|hhhh|hhhhh|", "|wwww|wwww|wwwww|", "|wRRw|wKKw|wwwww|", "|bbbb|bbbb|bbbbb|", "|oooo|oooo|ooooo|"])
     for o, at, mid in (("east", a1, "|KKK|wwww|"), ("west", a0, "|wKKw|wRR|"[::1])):
         Face(c, o, d0, d1, at, P).draw(5, ["w" * 10, "|hhh|hhhh|" if o == "east" else "|hhhh|hhh|", "|www|wwww|" if o == "east" else "|wwww|www|", mid, "|bbb|bbbb|" if o == "east" else "|bbbb|bbb|", "|ooo|oooo|" if o == "east" else "|oooo|ooo|"])
-    skirt((a0 - 2, d0 - 2, a1 + 2, d1 + 2), 5, 3, "LL", ALL).place(c, K["roof"])            # 瓦の庇
+    skirt((a0 - 2, d0 - 2, a1 + 2, d1 + 2), 5, 3, "LL", ALL).place(c, KU["roof"])            # 瓦の庇
     for x in range(a0, a1 + 1):
         for z in range(d0, d1 + 1):
             if x in (a0, a1) or z in (d0, d1):
@@ -220,7 +222,7 @@ def shouya():
     c.npc(i0 + 7, 1, d0 + 8, "satoosa", "south"); c.npc(a0 + 3, 0, d0 + 3, "cook", "north"); c.npc(a0 + 4, 0, d1 + 3, "okami", "south")
     # --- 蔵: x 23..28, z 2..8 なまこの腰に白壁
     k0, k1, q0, q1 = 23, 28, 3, 9
-    base(c, k0, q0, k1, q1, K); c.fill(k0 + 1, 0, q0 + 1, k1 - 1, 0, q1 - 1, K["itanoma"], axis="x"); c.frame(k0, 0, q0, k1, 0, q1, K["stone"])
+    base(c, k0, q0, k1, q1, KU); c.fill(k0 + 1, 0, q0 + 1, k1 - 1, 0, q1 - 1, KU["itanoma"], axis="x"); c.frame(k0, 0, q0, k1, 0, q1, KU["stone"])
     for x in range(k0, k1 + 1):
         for z in range(q0, q1 + 1):
             if x in (k0, k1) or z in (q0, q1):
@@ -232,13 +234,13 @@ def shouya():
         c.fill(k0, 6, z, k1, 6, z, "ninkai:shikkui")
     for x in (k0, k1):
         c.fill(x, 6, q0, x, 6, q1, "ninkai:shikkui")
-    g = Face(c, "south", k0, k1, q1, K)
-    g.rect(2, 1, 3, 2, "air"); c.set(k0 + 2, 0, q1, K["stone"]); g.door(2, 1, 2, role="amado", open=(0,)); c.set(k0 + 2, 0, q1 + 1, "ninkai:shikiishi_stairs[facing=north,half=bottom,shape=straight]"); c.set(k0 + 3, 0, q1 + 1, "ninkai:shikiishi_stairs[facing=north,half=bottom,shape=straight]")
+    g = Face(c, "south", k0, k1, q1, KU)
+    g.rect(2, 1, 3, 2, "air"); c.set(k0 + 2, 0, q1, KU["stone"]); g.door(2, 1, 2, role="amado", open=(0,)); c.set(k0 + 2, 0, q1 + 1, "ninkai:shikiishi_stairs[facing=north,half=bottom,shape=straight]"); c.set(k0 + 3, 0, q1 + 1, "ninkai:shikiishi_stairs[facing=north,half=bottom,shape=straight]")
     g.set(2, 5, "ninkai:mushiko_mado", facing="out"); g.set(3, 5, "ninkai:mushiko_mado", facing="out")
-    kr = gable((k0 - 1, q0 - 1, k1 + 1, q1 + 1), 7, "SSSS", "z").place(c, K["roof"]); kr.gable_wall(c, ring(k0, q0, k1, q1), 7, "ninkai:shikkui")
-    c.air(k0 + 1, 1, q0 + 1, k1 - 1, 5, q1 - 1); c.fill(k0 + 1, 6, q0 + 1, k1 - 1, 6, q1 - 1, K["ceiling"])
+    kr = gable((k0 - 1, q0 - 1, k1 + 1, q1 + 1), 7, "SSSS", "z").place(c, KU["roof"]); kr.gable_wall(c, ring(k0, q0, k1, q1), 7, "ninkai:shikkui")
+    c.air(k0 + 1, 1, q0 + 1, k1 - 1, 5, q1 - 1); c.fill(k0 + 1, 6, q0 + 1, k1 - 1, 6, q1 - 1, KU["ceiling"])
     tawara(c, k1 - 1, q0 + 1, "x", y=1, n=4); tawara(c, k0 + 1, q0 + 1, "x", y=1, n=3); c.loot(k0 + 2, 1, q0 + 1, "ninkai:chests/kura", "barrel", "south"); c.set(k0 + 2, 2, q0 + 1, "barrel[facing=south]"); c.set(k0 + 3, 1, q0 + 1, "barrel[facing=south]")
-    c.set(k0 + 1, 1, q1 - 1, "barrel[facing=east]"); c.set(k0 + 2, 5, q0 + 3, K.furn("tsuri")[0])
+    c.set(k0 + 1, 1, q1 - 1, "barrel[facing=east]"); c.set(k0 + 2, 5, q0 + 3, KU.furn("tsuri")[0])
     # --- 長屋門: z 21..25, x 0..28。真ん中に通り(幅5)
     t0, t1, m = 21, 25, 13
     N = pal("nouson", walls="tsuchi", stone="uchikomi", roof="yane_kogecha")
@@ -269,7 +271,7 @@ def shouya():
     # 左の部屋=若い衆の寝所、右=農具と馬の飼葉
     c.fill(1, -1, 22, 4, -1, 24, N["itanoma"], axis="x"); c.fill(1, 0, 22, 2, 0, 23, "white_carpet"); c.set(1, 0, 24, N.furn("tansu")[0], facing="north"); c.set(1, 1, 24, N.furn("rousoku")[0]); c.set(9, 0, 24, "barrel[facing=north]"); c.set(9, 0, 22, "ninkai:oke[facing=west]")
     c.set(5, 3, 23, N.furn("tsuri")[0]); c.fill(1, 4, 23, 9, 4, 23, N.s("pillar", axis="x")); c.fill(17, 4, 23, 27, 4, 23, N.s("pillar", axis="x")); c.set(22, 3, 23, N.furn("tsuri")[0])
-    c.set(27, 0, 22, "hay_block[axis=y]"); c.set(27, 1, 22, "hay_block[axis=x]"); c.set(27, 0, 23, "hay_block[axis=z]"); c.set(17, 0, 24, "ninkai:nougu[facing=north]"); c.set(18, 0, 24, "ninkai:nougu[facing=north]"); c.set(25, 0, 24, "ninkai:usu[facing=north]"); c.set(24, 0, 24, "barrel[facing=north]")
+    c.set(27, 0, 22, "ninkai:warataba[axis=y]"); c.set(27, 1, 22, "ninkai:warataba[axis=x]"); c.set(27, 0, 23, "ninkai:warataba[axis=z]"); c.set(17, 0, 24, "ninkai:nougu[facing=north]"); c.set(18, 0, 24, "ninkai:nougu[facing=north]"); c.set(25, 0, 24, "ninkai:usu[facing=north]"); c.set(24, 0, 24, "barrel[facing=north]")
     c.npc(m - 2, 0, 27, "guard", "south")
     for x in (m - 4, m + 4):
         c.set(x, 0, t1 + 1, N.furn("roji")[0])
@@ -508,9 +510,9 @@ def inada():
             c.set(x, 0, z, "ninkai:hasa[facing=south]")
     kakashi(c, 5, 0, 6)
     for x, z, a in ((13, 11, "x"), (14, 11, "z"), (19, 5, "z")):
-        c.set(x, 0, z, f"hay_block[axis={a}]")
-    c.set(14, 1, 11, "hay_block[axis=x]"); c.set(16, 0, 12, "ninkai:komedawara[axis=x]"); c.set(16, 0, 11, "ninkai:komedawara[axis=x]")
-    c.set(18, 0, 12, "stripped_spruce_log[axis=x]"); c.set(19, 0, 12, "stripped_spruce_log[axis=x]"); c.mark("seat", 18, 1, 12, face="south"); c.set(11, 0, D - 1, "ninkai:jizou[facing=south]"); c.set(W - 1, 0, D - 1, P.furn("roji")[0]); c.set(0, 0, D - 1, "ninkai:oki_dourou[facing=south,lit=true]")
+        c.set(x, 0, z, f"ninkai:warataba[axis={a}]")
+    c.set(14, 1, 11, "ninkai:warataba[axis=x]"); c.set(16, 0, 12, "ninkai:komedawara[axis=x]"); c.set(16, 0, 11, "ninkai:komedawara[axis=x]")
+    c.set(18, 0, 12, K + "koshikake[facing=south]"); c.set(19, 0, 12, K + "koshikake[facing=south]"); c.mark("seat", 18, 0, 12, face="south"); c.set(11, 0, D - 1, "ninkai:jizou[facing=south]"); c.set(W - 1, 0, D - 1, P.furn("roji")[0]); c.set(0, 0, D - 1, "ninkai:oki_dourou[facing=south,lit=true]")
     c.npc(11, 0, 9, "hyakushou", "west"); c.npc(15, 0, 7, "hyakushou", "north")
     c.meta.update(lot=(0, 0, W - 1, D - 1), door=11, eyes=[("day", (23, 7, 24), (9, 0, 6)), ("day naka", (12, 1.7, 14), (4, .6, 4))])
     return c
@@ -622,7 +624,7 @@ small("michi_tawara", (0, 0, 0, "ninkai:komedawara[axis=x]"), (0, 0, 1, "ninkai:
 small("michi_ume", (0, 0, 0, "ninkai:ume_zaru[facing=south]"), (1, 0, 0, "ninkai:ume_zaru[facing=east]"), (0, 0, 1, "ninkai:oke[facing=south]"))
 small("michi_maki", (0, 0, 0, "oak_log[axis=z]"), (1, 0, 0, "spruce_log[axis=z]"), (2, 0, 0, "oak_log[axis=z]"), (0, 1, 0, "stripped_oak_log[axis=z]"), (1, 1, 0, "oak_log[axis=z]"))
 small("michi_usu", (0, 0, 0, "ninkai:usu[facing=south]"), (1, 0, 0, "ninkai:mizugame[facing=south]"))
-small("michi_koshikake", (0, 0, 0, "stripped_spruce_log[axis=x]"), (1, 0, 0, "stripped_spruce_log[axis=x]"), (2, 0, 0, "potted_fern"))
+small("michi_koshikake", (0, 0, 0, K + "koshikake[facing=south]"), (1, 0, 0, K + "koshikake[facing=south]"), (2, 0, 0, "potted_fern"))
 tree("sugi1", lambda c: sugi(c, 0, 0, 0, 13, 1))
 tree("sugi2", lambda c: sugi(c, 0, 0, 0, 16, 4))
 tree("sugi3", lambda c: sugi(c, 0, 0, 0, 20, 6, True), 2)

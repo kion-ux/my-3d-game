@@ -313,7 +313,9 @@ YAKU = {'satobito': ('里人', 'Villager'), 'souji': ('掃き手', 'Sweeper'), '
 # 里や町に入った時の題字の下
 SUB = {'homura': ('千の灯籠が守る、火の里', 'Village of Fire, kept by a thousand lanterns'),
        'yamazato.1': ('水車のまわる谷', 'Where the water wheel turns'), 'yamazato.2': ('棚田に月の映る村', 'Where the moon sits in every paddy'), 'yamazato.3': ('大欅の下の村', 'Beneath the great zelkova'),
-       'yamazato.4': ('干し柿と榾火の村', 'Of dried persimmons and hearth smoke'), 'yamazato.5': ('杉木立の奥の村', 'Behind the cedar grove'), 'yamazato.6': ('霧の下りる峠の村', 'Where mist comes down the pass')}
+       'yamazato.4': ('干し柿と榾火の村', 'Of dried persimmons and hearth smoke'), 'yamazato.5': ('杉木立の奥の村', 'Behind the cedar grove'), 'yamazato.6': ('霧の下りる峠の村', 'Where mist comes down the pass'),
+       'kokujou.1': ('街道を縛る縄の関', 'A knot tied across the road'), 'kokujou.2': ('鴉の群れる峰', 'Where the crows gather'), 'kokujou.3': ('杭の一本ごとに、奪った旗', 'A stolen banner on every stake'),
+       'kokujou.4': ('夜ごと篝火の絶えぬ丘', 'The hill whose fires never die'), 'kokujou.5': ('朱の縄の内は、奴らの土地', 'Inside the red rope, the land is theirs')}
 # 名の幾つもある集落。info.name に並べた順
-NAME = {'yamazato': ('山里', 'the Hill Villages'), 'yamazato.1': ('水音村', 'Mizuoto'), 'yamazato.2': ('月田村', 'Tsukida'), 'yamazato.3': ('欅野村', 'Keyakino'), 'yamazato.4': ('柿ノ木村', 'Kakinoki'), 'yamazato.5': ('杉沢村', 'Sugisawa'), 'yamazato.6': ('霧下村', 'Kirishita')}
+NAME = {'yamazato': ('山里', 'the Hill Villages'), 'yamazato.1': ('水音村', 'Mizuoto'), 'yamazato.2': ('月田村', 'Tsukida'), 'yamazato.3': ('欅野村', 'Keyakino'), 'yamazato.4': ('柿ノ木村', 'Kakinoki'), 'yamazato.5': ('杉沢村', 'Sugisawa'), 'yamazato.6': ('霧下村', 'Kirishita'), 'kokujou': ('黒縄衆の砦', 'Black Rope Forts'), 'kokujou.1': ('縄手砦', 'Fort Nawate'), 'kokujou.2': ('鴉峰砦', 'Fort Karasumine'), 'kokujou.3': ('黒杭砦', 'Fort Kurogui'), 'kokujou.4': ('篝ヶ丘砦', 'Fort Kagarigaoka'), 'kokujou.5': ('朱縄砦', 'Fort Akanawa')}
 KIND = {'hidden_village': ('隠れ里', 'Hidden Village'), 'town': ('町', 'Town'), 'village': ('村', 'Village'), 'camp': ('陣', 'Camp'), 'fort': ('砦', 'Fort')}

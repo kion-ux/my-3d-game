@@ -36,6 +36,48 @@
   "ninkai:yane_wara_slab": {
    "burn_time": 300
   },
+  "ninkai:yane_furukaya": {
+   "burn_time": 300
+  },
+  "ninkai:yane_furukaya_noki": {
+   "burn_time": 300
+  },
+  "ninkai:yane_furukaya_yuru": {
+   "burn_time": 300
+  },
+  "ninkai:yane_furukaya_yuru_noki": {
+   "burn_time": 300
+  },
+  "ninkai:yane_furukaya_mune": {
+   "burn_time": 300
+  },
+  "ninkai:yane_furukaya_oni": {
+   "burn_time": 300
+  },
+  "ninkai:yane_furukaya_slab": {
+   "burn_time": 300
+  },
+  "ninkai:yane_itabuki": {
+   "burn_time": 300
+  },
+  "ninkai:yane_itabuki_noki": {
+   "burn_time": 300
+  },
+  "ninkai:yane_itabuki_yuru": {
+   "burn_time": 300
+  },
+  "ninkai:yane_itabuki_yuru_noki": {
+   "burn_time": 300
+  },
+  "ninkai:yane_itabuki_mune": {
+   "burn_time": 300
+  },
+  "ninkai:yane_itabuki_oni": {
+   "burn_time": 300
+  },
+  "ninkai:yane_itabuki_slab": {
+   "burn_time": 300
+  },
   "ninkai:shouji": {
    "burn_time": 200
   },
@@ -186,6 +228,9 @@
   "ninkai:chouchin_mio": {
    "burn_time": 100
   },
+  "ninkai:chouchin_kokujou": {
+   "burn_time": 100
+  },
   "ninkai:chouchin_dai_aka": {
    "burn_time": 100
   },
@@ -219,6 +264,9 @@
   "ninkai:chouchin_dai_mio": {
    "burn_time": 100
   },
+  "ninkai:chouchin_dai_kokujou": {
+   "burn_time": 100
+  },
   "ninkai:andon": {
    "burn_time": 200
   },
@@ -226,6 +274,12 @@
    "burn_time": 200
   },
   "ninkai:roji_andon": {
+   "burn_time": 200
+  },
+  "ninkai:irori": {
+   "burn_time": 200
+  },
+  "ninkai:jizaikagi": {
    "burn_time": 200
   },
   "ninkai:tsuji_andon": {
@@ -320,6 +374,15 @@
   },
   "ninkai:usu": {
    "burn_time": 300
+  },
+  "ninkai:koshikake": {
+   "burn_time": 300
+  },
+  "ninkai:warataba": {
+   "burn_time": 100
+  },
+  "ninkai:mato": {
+   "burn_time": 100
   },
   "ninkai:kui": {
    "burn_time": 300

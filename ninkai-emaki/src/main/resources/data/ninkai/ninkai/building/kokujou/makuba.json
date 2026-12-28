@@ -1,0 +1,20 @@
+{
+ "template": "ninkai:kokujou/makuba",
+ "size": [
+  11,
+  4,
+  11
+ ],
+ "ground": 1,
+ "lot": [
+  0,
+  0,
+  10,
+  10
+ ],
+ "door": 5,
+ "foundation": "pad",
+ "roles": [
+  "yaei"
+ ]
+}

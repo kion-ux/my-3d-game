@@ -1,0 +1,36 @@
+{
+ "structures": [
+  {
+   "structure": "ninkai:kokujou_toride",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "ninkai:apart",
+  "spacing": 32,
+  "separation": 14,
+  "salt": 733150894,
+  "apart": [
+   {
+    "set": "ninkai:sato",
+    "chunks": 13
+   },
+   {
+    "set": "ninkai:yamazato",
+    "chunks": 9
+   },
+   {
+    "set": "minecraft:villages",
+    "chunks": 7
+   },
+   {
+    "set": "minecraft:pillager_outposts",
+    "chunks": 7
+   },
+   {
+    "set": "minecraft:woodland_mansions",
+    "chunks": 7
+   }
+  ]
+ }
+}

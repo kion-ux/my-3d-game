@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:kokujou/nawa_mon",
+ "size": [
+  14,
+  9,
+  3
+ ],
+ "ground": 1,
+ "lot": [
+  0,
+  0,
+  14,
+  2
+ ],
+ "door": 14,
+ "foundation": "none"
+}

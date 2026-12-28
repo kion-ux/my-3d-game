@@ -179,9 +179,9 @@ def yorozuya():
     tana(c, "yorozu_dana", [(1, y, z) for y in range(0, 3) for z in (5, 6)], "east")
     c.npc(6, 0, 3, "shopkeeper", "south", shop="yorozu", dan="spruce_slab")
     # 往来の見世棚
-    for x, s, t in ((1, "barrel[facing=up]", P.furn("take_hachi")[0]), (2, "ninkai:yorozu_dana[facing=south]", "yellow_carpet"), (8, "hay_block[axis=x]", "ninkai:teshoku[lit=true]"), (9, "ninkai:yorozu_dana[facing=south]", "orange_carpet")):
+    for x, s, t in ((1, "barrel[facing=up]", P.furn("take_hachi")[0]), (2, "ninkai:yorozu_dana[facing=south]", "yellow_carpet"), (8, "ninkai:warataba[axis=x]", "ninkai:teshoku[lit=true]"), (9, "ninkai:yorozu_dana[facing=south]", "orange_carpet")):
         c.set(x, 0, D, s); c.set(x, 1, D, t)
-    for x, s in ((0, "hay_block[axis=z]"), (9, "barrel[facing=south]"), (10, "composter[level=6]")):
+    for x, s in ((0, "ninkai:warataba[axis=z]"), (9, "barrel[facing=south]"), (10, "composter[level=6]")):
         c.set(x, 0, D + 1, s)
     c.set(0, 1, D + 1, "pumpkin"); c.set(9, 1, D + 1, "melon")
     for x in (3, 6, 8):

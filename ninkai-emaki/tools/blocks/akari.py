@@ -32,6 +32,7 @@ IRO = {  # 色: (名, 英名, 紙の階調, 灯の色 暗→芯, 染料, 地図,
 SATO = {  # 里: (名, 英名, 紙, 紋の色, 帯の色, 帯の柄)
     'homura': ('焔ノ里', 'Homura', 'aka', 'k_sumi', 'k_sumi', 'uroko'), 'hayate': ('颯ノ里', 'Hayate', 'shiro', 'matsuba', 'matsuba', 'seigaiha'),
     'ikazuchi': ('霆ノ里', 'Ikazuchi', 'shiro', 'kon', 'kon', 'uroko'), 'iwao': ('巌ノ里', 'Iwao', 'ki', 'kogecha', 'kogecha', 'kikkou'), 'mio': ('澪ノ里', 'Mio', 'ao', 'shikkui', 'shikkui', 'seigaiha'),
+    'kokujou': ('黒縄衆', 'Black Rope', 'shiro', 'enshu', 'k_sumi', 'uroko'),                    # 敵の陣。紋は里章でなく縄の輪
 }
 KARA = (0x241C16, 0x5E4A30, 0xA88C56)                 # 唐金(からかね)の地
 KO, CHU, DAI = 'ko', '', 'dai'
@@ -126,6 +127,7 @@ SHIRUSHI = {'aka': 'tomoe', 'shiro': 'janome', 'ki': 'uroko', 'ao': 'nami', 'mid
 INK = {  # 灯の入った時の墨と染めの色（暗→明）
     'k_sumi': (0x120808, 0x2A1210, 0x4A2216, 0x6E3420), 'kogecha': (0x1A0C08, 0x3A1C12, 0x5E3018, 0x864A22), 'kon': (0x10142A, 0x1E2A4E, 0x36486E, 0x5A6A80),
     'matsuba': (0x0E1E18, 0x22463A, 0x446A50, 0x7A8E62), 'shikkui': (0xB49C78, 0xEAD8AC, 0xFFF0CC, 0xFFFBEA), 'kinari': (0xB49C78, 0xEAD8AC, 0xFFF0CC, 0xFFFBEA),
+    'enshu': (0x4A0C0A, 0x8E1C14, 0xB82E1C, 0xD84A28),
 }
 
 
@@ -142,7 +144,11 @@ def chou_tex(size, iro, sato=None, lit=False, f=0):
     motif = None
     if sato:
         inkr, bandr, motif = SATO[sato][3:]
-        k = crest_mask(sato, {CHU: 25, DAI: 32}[size])
+        if sato == 'kokujou':
+            from blocks.jin import nawa_no_wa
+            k = nawa_no_wa({CHU: 25, DAI: 32}[size])
+        else:
+            k = crest_mask(sato, {CHU: 25, DAI: 32}[size])
     elif size == DAI:
         k = moji(IRO[iro][6], 32)
     else:
@@ -698,6 +704,96 @@ def kagaribi(lit):
     return m
 
 
+def takibi(lit):
+    """焚き火: 石を丸く並べ、灰の上に割り木を立て掛けて組む。芯が熾き、炎が上がる"""
+    m = mesh(P + 'takigi', e=P + 'okibi', o=P + 'takigi_kuchi', c=P + 'takigi', k=P + 'kagari', s=P + 'mikage', K=P + 'mikage_koke')
+    r = np.random.default_rng(41)
+    for i in range(11):                                                            # かまどの石
+        a = TAU * i / 11 + r.uniform(-.06, .06)
+        q, h = 6.25 + r.uniform(-.25, .25), r.uniform(1.5, 2.5)
+        blob(m, (8 + q * np.sin(a), h * .45, 8 + q * np.cos(a)), (1.75 + r.uniform(-.2, .25), h, 1.45 + r.uniform(-.2, .2)), 's' if i % 4 else 'K', rot(y=np.degrees(a)), nu=8, nv=5)
+    disc(m, 5.6, .35, 's', 12, tone=.42)                                           # 灰
+    lathe(m, [(.01, 1.9, 0), (2.6, 1.5, 6), (4.2, .4, 12)], 'e' if lit else 'c', 11, u=(0, 16), **glow(lit, 13))
+    for i in range(3):                                                             # 寝かせた太い薪
+        R = rot(y=25 + 60 * i) @ rot(z=(6, -5, 4)[i])
+        obox(m, (8, 1.7 + i * .85, 8), (11.4, 1.8, 1.8), {'west': 'o', 'east': 'o', 'all': 'c'}, R, off=(0, i * 4), **({'glow': 4} if lit else {}))
+    for i in range(7):                                                             # 立て掛けた割り木
+        a = TAU * i / 7 + .3
+        d = np.array([np.sin(a), 0, np.cos(a)])
+        L = r.uniform(9.2, 11.0)
+        tube(m, [np.array([8, .4, 8]) + d * 4.7, np.array([8, .4, 8]) + d * 2.2 + [0, L * .55, 0], np.array([8, .4, 8]) - d * .5 + [0, L, 0]], [.95, .85, .62], 'c', 5, **({'glow': 5} if lit else {}))
+    if lit:
+        cross(m, (8, 1.0, 8), 13, 16.5, 'k', planes=3, turn=15)
+    return m
+
+
+def irori(lit):
+    """囲炉裏: 床に落とし込む炉。黒ずんだ炉縁、灰にならした筋、五徳、熾きた炭と低い炎。上の面は床と揃う"""
+    m = mesh(P + 'ki', y=P + 'ki_y', s=P + 'hai', S=P + 'mikage', t=P + 'tetsu', e=P + 'okibi', c=P + 'takigi', o=P + 'takigi_kuchi', k=P + 'kagari', **T('w'))
+    obox(m, (8, 6.6, 8), (16, 13.2, 16), 'S', skip=('up',))
+    for z, d in ((1.1, 1), (14.9, -1)):                                            # 炉縁
+        obox(m, (8, 14.6, z), (16, 2.9, 2.2), {'west': 'y', 'east': 'y', 'all': 'w'})
+        obox(m, (z, 14.6, 8), (2.2, 2.9, 11.6), 'w', skip=('north', 'south'), off=(3, 5))
+    A_, B_, Y1, Y0 = 2.2, 13.8, 13.15, 9.9                                          # 内側の壁
+    for a, b in (((A_, A_), (B_, A_)), ((B_, A_), (B_, B_)), ((B_, B_), (A_, B_)), ((A_, B_), (A_, A_))):
+        quad(m, [(a[0], Y1, a[1]), (a[0], Y0, a[1]), (b[0], Y0, b[1]), (b[0], Y1, b[1])], [(2, 0), (2, 3), (14, 3), (14, 0)], 'S')
+    G = 6                                                                           # 灰。真ん中が低く、縁へ寄せてある
+    h = lambda x, z: 11.0 + .9 * min(1, np.hypot(x - 8, z - 8) / 6) ** 2 + .12 * np.sin(x * 2.1) * np.cos(z * 1.3)
+    g = np.linspace(2.0, 14.0, G + 1)
+    for i in range(G):
+        for j in range(G):
+            q = [(g[i], g[j]), (g[i], g[j + 1]), (g[i + 1], g[j + 1]), (g[i + 1], g[j])]
+            quad(m, [(x, h(x, z), z) for x, z in q], [(x, z) for x, z in q], 's', dir='up')
+    lathe(m, [(.01, 12.7, 0), (1.8, 12.3, 4), (3.1, 11.0, 9)], 'e' if lit else 'c', 9, u=(0, 16), **glow(lit, 14))
+    r = np.random.default_rng(17)
+    for i in range(6):                                                              # 炭と細い薪
+        a = TAU * i / 6 + .2
+        R = rot(y=np.degrees(a) + r.uniform(-14, 14)) @ rot(x=r.uniform(10, 22))
+        obox(m, (8 + 2.5 * np.sin(a), 12.35, 8 + 2.5 * np.cos(a)), (1.1, 1.1, 3.8), {'north': 'o', 'south': 'o', 'all': 'c'}, R, off=(i, i * 2), **({'glow': 6} if lit else {}))
+    tube(m, [(8 + 3.5 * np.cos(a), 14.4, 8 + 3.5 * np.sin(a)) for a in np.linspace(0, TAU, 13)], .36, 't', 4, False)
+    for i in range(3):                                                              # 五徳
+        a = TAU * i / 3 + .5
+        d = np.array([np.sin(a), 0, np.cos(a)])
+        tube(m, [np.array([8, 10.8, 8]) + d * 3.8, np.array([8, 14.4, 8]) + d * 3.5, np.array([8, 14.9, 8]) + d * 2.3], [.36, .34, .26], 't', 4)
+    tube(m, [(12.6, 11.4, 12.4), (12.2, 17.6, 12.9)], [.18, .16], 't', 4)           # 火箸
+    tube(m, [(11.9, 11.4, 12.7), (11.7, 17.6, 13.0)], [.18, .16], 't', 4)
+    if lit:
+        cross(m, (8, 11.6, 8), 7.5, 8.5, 'k', planes=3, turn=20)
+    return m
+
+
+def jizai(kama):
+    """自在鉤: 煤けた竹筒に鉤棒を通し、横木の魚で高さを決める。kama=鉄瓶を掛けた下の段"""
+    m = mesh(P + 'susudake', b=P + 'susudake', n='ninkai:block/yashiro/nawa', t=P + 'tetsu', **T('w', 'g'))
+    if not kama:
+        tube(m, [(8, 0, 8), (8, 16, 8)], 1.25, 'b', 10)
+        for y in (2.2, 13.6):
+            tube(m, [(8 + 1.35 * np.cos(a), y, 8 + 1.35 * np.sin(a)) for a in np.linspace(0, TAU, 9)], .34, 'n', 4, False)
+        return m
+    tube(m, [(8, 13.2, 8), (8, 16, 8)], 1.25, 'b', 10)
+    tube(m, [(8, 13.4, 8), (8, 8.9, 8), (8.0, 8.2, 8.0), (8.7, 7.7, 8), (9.3, 8.3, 8)], [.42, .42, .42, .4, .24], 't', 6)
+    B = lambda x, y, z: (8 + x, 12.4 + y, 8 + z)                                    # 横木の魚
+    pr = [(-5.0, .35), (-3.6, 1.1), (-1.4, 1.5), (1.2, 1.35), (3.2, .7), (4.2, .45)]
+    for i in range(len(pr) - 1):
+        (xa, ra), (xb, rb) = pr[i], pr[i + 1]
+        for s_ in (-1, 1):
+            q = [B(xa, 0, s_ * ra * .55), B(xa, -ra, 0), B(xb, -rb, 0), B(xb, 0, s_ * rb * .55)]
+            w = [B(xa, ra, 0), B(xa, 0, s_ * ra * .55), B(xb, 0, s_ * rb * .55), B(xb, rb, 0)]
+            for f in (q, w):
+                f = f if s_ > 0 else f[::-1]
+                quad(m, f, [(p_[0], p_[1] - 8) for p_ in f], 'w')
+    for s_ in (-1, 1):                                                              # 尾びれ
+        f = [B(4.0, 0, 0), B(6.4, 1.9 * s_, 0), B(5.6, 0, 0), B(4.0, 0, 0)]
+        quad(m, f, [(p_[0], p_[1] - 8) for p_ in f], 'w'); quad(m, f[::-1], [(p_[0], p_[1] - 8) for p_ in f[::-1]], 'w')
+    tube(m, [(8, 15.0, 8), B(-3.2, 1.0, 0)], .22, 'n', 4)
+    # 鉄瓶
+    lathe(m, [(.01, 5.55, 0), (.55, 5.5, .5), (.6, 5.0, 1), (1.9, 4.75, 2)], 't', 14, u=(0, 16))
+    lathe(m, [(1.9, 4.75, 0), (2.4, 4.55, 1), (4.0, 3.5, 3), (4.5, 1.8, 6), (4.2, .2, 9), (3.0, -1.0, 11), (.01, -1.2, 13)], 't', 16, u=(0, 32))
+    tube(m, [(11.6, 1.8, 8), (13.0, 2.9, 8), (13.6, 4.2, 8)], [.95, .7, .5], 't', 7)
+    tube(m, [(8 + 3.6 * np.cos(a), 3.6 + 4.5 * np.sin(a), 8) for a in np.linspace(0, np.pi, 10)], .34, 't', 5, False)
+    return m
+
+
 def tsuji(lit):
     """辻行灯: 石の沓に立つ角柱、檜皮の屋根、四方に筆の「灯」。丈3ブロック"""
     m = mesh(P + 'ki', k=P + 'tsuji' + ('_lit' if lit else ''), s=P + 'mikage', y=P + 'ki_y', a=P + 'hiwada', p=P + 'hiwada_kuchi', **T('w', 'u', 'g', 't'))
@@ -918,7 +1014,7 @@ def chouchin(o):
             item(o, id, it, show({KO: 1.15, CHU: 1.2, DAI: 1.0}[size], {KO: -3, CHU: -.6, DAI: 0}[size], 25))
             tag = '#ninkai:chouchin' + ('_' + size if size else '')
             if sato:
-                o.shapeless(id, 1, [tag, {'homura': 'minecraft:blaze_powder', 'hayate': 'minecraft:feather', 'ikazuchi': 'minecraft:copper_ingot', 'iwao': 'minecraft:brick', 'mio': 'minecraft:prismarine_shard'}[sato]], name=id)
+                o.shapeless(id, 1, [tag, {'homura': 'minecraft:blaze_powder', 'hayate': 'minecraft:feather', 'ikazuchi': 'minecraft:copper_ingot', 'iwao': 'minecraft:brick', 'mio': 'minecraft:prismarine_shard', 'kokujou': 'minecraft:ink_sac'}[sato]], name=id)
             else:
                 o.shapeless(id, 1, [tag, f'minecraft:{IRO[iro][4]}_dye'], name=id + '_dye')
         w = pre + 'shiro'
@@ -936,6 +1032,12 @@ def build(o):
     for ramp, n in (('kogecha', 'ki'), ('furuki', 'furuki')):
         zai(ramp, .5, amp=.085, vertical=True, seed=351).save(P + n)
         zai(ramp, .5, amp=.085, seed=352).save(P + n + '_y')
+    t = Tex(32, 32, 'mikage', seed=360, tone=.66, steps=14)                          # 灰。火箸でならした筋
+    t.tone += .07 * np.sin((t.Y + 1.6 * np.sin(t.X * .39)) * TAU / 4) + t.noise(5, 5, 1) * .07
+    t.save(P + 'hai')
+    t = Tex(32, 32, (0x2A1408, 0x6E3E1C, 0xA86E38), seed=361, tone=.50, steps=14)    # 煤竹
+    t.tone += t.noise(2, 26, 1) * .12 + t.noise(10, 10, 2) * .08 - np.where(np.mod(t.Y, 16) == 3, .24, 0) + np.where(np.mod(t.Y, 16) == 4, .14, 0)
+    t.save(P + 'susudake')
     t = zai('kogecha', .46, amp=.12, seed=353)
     t.save(P + 'takigi')
     t = Tex(32, 32, 'sugi', seed=354, tone=.55, wrap=False, steps=12)
@@ -982,6 +1084,13 @@ def build(o):
     lamp(o, 'shokudai', '燭台', 'Iron Candle Stand', shokudai, '広間・寺・舞台の両脇', 12, [[8, 14.6, 8]], boxes=[[4, 0, 4, 12, 13, 12]], disp=(1.05, .2), **iron)
     lamp(o, 'teshoku', '手燭', 'Hand Candlestick', teshoku, '文机・棚の上', 10, [[8, 6, 8]], boxes=[[4.5, 0, 4.5, 11.5, 5, 15]], disp=(1.5, 4.5), **iron)
     lamp(o, 'kagaribi', '篝火', 'Kagaribi Brazier', kagaribi, '門前・砦・水辺。丈2。触れると熱い', 15, [[8, 28, 8]], height=2, boxes=[[3, 0, 3, 13, 16, 13]], boxes_1=[[2, 0, 2, 14, 9, 14]], disp=(.56, -8), smoke=True, hot=True, **iron)
+    lamp(o, 'takibi', '焚き火', 'Campfire Ring', takibi, '広場・野営・砦の庭。上に乗ると熱い', 15, [[8, 13, 8]], boxes=[[1, 0, 1, 15, 7, 15]], disp=(.85, -1), smoke=True, hot=True, tool='axe', sound='wood', hardness=1.2, map='podzol')
+    lamp(o, 'irori', '囲炉裏', 'Sunken Hearth', irori, '床を1つ切って落とし込む。上の面が床と揃う。真上に自在鉤を', 13, [[8, 15, 8]], boxes=[[0, 0, 0, 16, 11, 16], [0, 11, 0, 16, 16, 2.2], [0, 11, 13.8, 16, 16, 16], [0, 11, 2.2, 2.2, 16, 13.8], [13.8, 11, 2.2, 16, 16, 13.8]], disp=(.80, 0), hot=True, **{**wood, 'hardness': 1.6, 'fire': None})
+    for id, ja, en, kama, use in (('jizaikagi', '自在鉤の竹', 'Hearth Hook Pole', False, '囲炉裏の真上。梁から下へつなげる'), ('tetsubin', '自在鉤と鉄瓶', 'Hearth Hook and Kettle', True, '自在鉤の竹のいちばん下に掛ける。湯の沸いた鉄瓶')):
+        o.block(id, ja, en, 'facing', use=use, states='facing waterlogged', boxes=[[6.5, 0, 6.5, 9.5, 16, 9.5]] if not kama else [[3.5, 0, 3.5, 12.5, 14, 12.5]], open=True, no_collision=not kama, **{**(iron if kama else wood)})
+        o.put(_path(P + id), jizai(kama).json(), True)
+        o.variants(id, {f'facing={f}': v(P + id, y) for f, y in TURN.items()})
+        item(o, id, P + id, show(1.0, 0, 30))
     lamp(o, 'tsuji_andon', '辻行灯', 'Street Lamp', tsuji, '通りの角・橋のたもと。丈3', 15, [], height=3, boxes=[[4, 0, 4, 12, 3, 12], [6.3, 3, 6.3, 9.7, 16, 9.7]], boxes_1=[[6.3, 0, 6.3, 9.7, 13, 9.7], [3, 13, 3, 13, 16, 13]],
          boxes_2=[[3, 0, 3, 13, 9, 13], [0, 9, 0, 16, 13, 16]], disp=(.36, -17), **{**wood, 'hardness': 1.6})
     n = lamp(o, 'tsuridourou', '釣灯籠', 'Hanging Bronze Lantern', tsuri, '社の軒・回廊。壁にも床にも付く', 14, [], mount=tsuri_mount, boxes=[[2.5, .4, 2.5, 13.5, 16, 13.5]], boxes_wall=[[2.5, .4, 2.5, 13.5, 16, 13.5], [6, 10, 13, 10, 16, 16]], disp=(1.05, 0), **{**iron, 'map': 'teal'})
@@ -1003,6 +1112,10 @@ def build(o):
     o.shaped('roji_andon', 2, ['WWW', 'PTP', 'S S'], S=S, P=PA, T=TO, W=W)
     o.shaped('shokudai', 1, ['C', 'I', 'I'], C='#minecraft:candles', I=I)
     o.shaped('teshoku', 1, ['C ', 'II'], C='#minecraft:candles', I=I)
+    o.shaped('irori', 1, ['WCW', 'BBB'], W='#minecraft:planks', C='minecraft:campfire', B='minecraft:brick')
+    o.shaped('jizaikagi', 2, ['B', 'S', 'B'], B='minecraft:bamboo', S='minecraft:string')
+    o.shaped('tetsubin', 1, [' S ', 'IBI', 'III'], S='minecraft:string', B='minecraft:bamboo', I=I)
+    o.shaped('takibi', 1, [' S ', 'LCL', 'III'], C='minecraft:campfire', I='minecraft:cobblestone', S=S, L='#minecraft:logs')
     o.shaped('kagaribi', 1, ['ICI', 'III', 'S S'], C='minecraft:campfire', I=I, S=S)
     o.shaped('tsuji_andon', 1, ['A', 'L', 'K'], A='andon', L='#minecraft:logs', K='minecraft:stone')
     o.shaped('tsuridourou', 2, [' C ', 'CTC', ' C '], C='minecraft:copper_ingot', T=TO)

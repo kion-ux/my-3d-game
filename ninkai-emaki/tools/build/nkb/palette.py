@@ -51,7 +51,7 @@ FURN = {
     "rousoku": "ninkai:teshoku[lit=true]", "shokudai": "ninkai:shokudai[lit=true]",
     "zabuton": "{accent}_carpet", "futon": "white_wool", "futon_kake": "{accent}_carpet",
     "zen": "dark_oak_slab[type=bottom]",            # 低い膳・卓
-    "irori": "campfire[lit=true]", "jizai": "chain[axis=y]",
+    "irori": "ninkai:irori[lit=true]", "jizai": "ninkai:jizaikagi", "tetsubin": "ninkai:tetsubin",
     "kama": "smoker[lit=true]", "kama_dai": "mud_bricks", "mizugame": "ninkai:mizugame",
     "oke": "ninkai:oke", "hako": "barrel[facing=up]", "tawara": "ninkai:komedawara[axis=x]", "tana": "bookshelf",
     "tansu": "barrel", "hondana": "chiseled_bookshelf[slot_0_occupied=true,slot_1_occupied=true,slot_3_occupied=true,slot_4_occupied=true,slot_5_occupied=true,slot_2_occupied=false]",

@@ -1,0 +1,212 @@
+{
+ "info": {
+  "kind": "fort",
+  "name": [
+   "settlement.ninkai.kokujou.1",
+   "settlement.ninkai.kokujou.2",
+   "settlement.ninkai.kokujou.3",
+   "settlement.ninkai.kokujou.4",
+   "settlement.ninkai.kokujou.5"
+  ],
+  "guard": true
+ },
+ "terrain": {
+  "radius": 64,
+  "search": 24,
+  "max_relief": 24,
+  "max_water": 0.08,
+  "max_cut": 7,
+  "max_fill": 7,
+  "blend": 13
+ },
+ "layout": {
+  "type": "single",
+  "approach": {
+   "width": 5,
+   "length": [
+    22,
+    28
+   ],
+   "mat": "street",
+   "along": [
+    "ninkai:kokujou/michi_nobori",
+    "ninkai:kokujou/michi_kagari",
+    "ninkai:kokujou/michi_sakamogi",
+    "ninkai:kokujou/michi_nobori"
+   ],
+   "every": 5,
+   "over": [
+    "ninkai:kokujou/nawa_mon"
+   ],
+   "over_every": 40
+  },
+  "satellites": [
+   {
+    "buildings": [
+     "ninkai:kokujou/makuba",
+     "ninkai:kokujou/mihari"
+    ],
+    "count": [
+     2,
+     4
+    ],
+    "distance": [
+     42,
+     54
+    ],
+    "face": "out"
+   }
+  ]
+ },
+ "materials": {
+  "street": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 5
+   },
+   {
+    "block": "minecraft:coarse_dirt",
+    "weight": 3
+   },
+   {
+    "block": "ninkai:tamajari",
+    "weight": 1
+   }
+  ],
+  "shoulder": [
+   {
+    "block": "minecraft:coarse_dirt",
+    "weight": 2
+   },
+   {
+    "block": "minecraft:grass_block",
+    "weight": 2
+   },
+   {
+    "block": "minecraft:podzol",
+    "weight": 1
+   }
+  ],
+  "yard": [
+   {
+    "block": "minecraft:coarse_dirt",
+    "weight": 3
+   },
+   {
+    "block": "minecraft:podzol",
+    "weight": 2
+   },
+   {
+    "block": "minecraft:grass_block",
+    "weight": 2
+   }
+  ],
+  "wall": [
+   {
+    "block": "ninkai:ishigaki",
+    "weight": 4
+   },
+   {
+    "block": "minecraft:cobblestone",
+    "weight": 1
+   }
+  ],
+  "stair": [
+   {
+    "block": "ninkai:ishigaki_stairs",
+    "weight": 1
+   }
+  ],
+  "rail": [
+   {
+    "block": "minecraft:spruce_fence",
+    "weight": 1
+   }
+  ],
+  "bridge_deck": [
+   {
+    "block": "minecraft:spruce_planks",
+    "weight": 1
+   }
+  ],
+  "bridge_slab": [
+   {
+    "block": "minecraft:spruce_slab",
+    "weight": 1
+   }
+  ],
+  "bridge_beam": [
+   {
+    "block": "ninkai:hashira",
+    "weight": 1
+   }
+  ],
+  "bridge_post": [
+   {
+    "block": "ninkai:futobashira",
+    "weight": 1
+   }
+  ],
+  "bridge_rail": [
+   {
+    "block": "minecraft:spruce_fence",
+    "weight": 1
+   }
+  ]
+ },
+ "lots": [
+  {
+   "building": "ninkai:kokujou/toride",
+   "zone": [
+    "main"
+   ],
+   "mirror": true
+  }
+ ],
+ "scatter": [
+  {
+   "buildings": [
+    "ninkai:kokujou/michi_kirikabu",
+    "ninkai:kokujou/michi_kui",
+    "ninkai:kokujou/michi_maruta",
+    "ninkai:kokujou/michi_kirikabu"
+   ],
+   "where": "belt",
+   "count": [
+    10,
+    16
+   ],
+   "space": 1
+  },
+  {
+   "buildings": [
+    "ninkai:mura/ki_sugi1",
+    "ninkai:mura/ki_sugi2",
+    "ninkai:mura/ki_sugi3",
+    "ninkai:mura/ki_sugi2"
+   ],
+   "where": "belt",
+   "count": [
+    30,
+    44
+   ],
+   "space": 2
+  }
+ ],
+ "cover": [
+  {
+   "plant": "minecraft:short_grass",
+   "p": 0.2
+  },
+  {
+   "plant": "minecraft:fern",
+   "p": 0.12,
+   "patch": 6
+  },
+  {
+   "plant": "minecraft:dead_bush",
+   "p": 0.02,
+   "patch": 5
+  }
+ ]
+}

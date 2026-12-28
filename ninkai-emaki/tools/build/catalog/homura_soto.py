@@ -277,10 +277,10 @@ def tanbo():
         c.set(x, -1, 7, "water"); c.set(x, -2, 7, "ninkai:tamajari"); c.set(x, 0, 7, "spruce_slab[type=bottom]")
     kakashi(c, 8, 0, 7)
     for x in range(1, 8):                                            # 稲架
-        c.set(x, 1, 0, "hay_block[axis=z]" if x % 3 else "spruce_fence")
+        c.set(x, 1, 0, "ninkai:warataba[axis=z]" if x % 3 else "spruce_fence")
         c.set(x, 2, 0, "spruce_slab[type=bottom]" if x % 3 else "spruce_fence")
         c.set(x, 0, 0, "spruce_fence")
-    c.set(14, 0, 0, "barrel[facing=up]"); c.set(15, 0, 0, "composter[level=6]"); c.set(13, 0, 0, "hay_block[axis=x]"); c.set(16, 0, 14, P.furn("roji")[0]); c.set(0, 0, 14, P.furn("roji")[0])
+    c.set(14, 0, 0, "barrel[facing=up]"); c.set(15, 0, 0, "composter[level=6]"); c.set(13, 0, 0, "ninkai:warataba[axis=x]"); c.set(16, 0, 14, P.furn("roji")[0]); c.set(0, 0, 14, P.furn("roji")[0])
     c.npc(8, 0, 11, "hyakushou", "south")
     c.meta.update(lot=(0, 0, W - 1, D - 1), door=8, eyes=[("day", (20, 7, 24), (7, 0, 6))])
     return c
@@ -361,7 +361,7 @@ def keikoba():
     for x in range(3, 12):
         c.set(x, 0, 2, "coarse_dirt"); c.set(x, 0, 1, "ninkai:ishigaki"); c.set(x, 1, 1, "coarse_dirt"); c.set(x, 2, 1, P["siding"])
     for x in (4, 7, 10):
-        c.set(x, 1, 2, "target")
+        c.set(x, 1, 2, "ninkai:mato[facing=south]")
     for x in (3, 11):
         c.fill(x, 0, 3, x, 3, 3, P.s("post", axis="y")); c.set(x, 3, 1, P.s("post", axis="y")); c.set(x, 3, 2, P.s("post", axis="z"))
     c.fill(3, 4, 3, 11, 4, 3, P.s("post", axis="x")); c.fill(3, 4, 1, 11, 4, 1, P.s("post", axis="x")); c.fill(3, 4, 2, 11, 4, 2, P.s("post", axis="x"))
@@ -373,7 +373,7 @@ def keikoba():
         c.set(x, -1, 12, "ninkai:shikiishi")
     # 巻藁
     for x, z in ((15, 4), (17, 6), (19, 4)):
-        c.set(x, 0, z, "spruce_log[axis=y]"); c.set(x, 1, z, "hay_block[axis=y]"); c.set(x, 2, z, "spruce_slab[type=bottom]")
+        c.set(x, 0, z, "ninkai:uchikomi[facing=south,part=0]"); c.set(x, 1, z, "ninkai:uchikomi[facing=south,part=1]")
         c.set(x, -1, z, P["stone"])
     # 跳び渡りの杭: 低い方から高い方へ、渦を巻く
     for x, z, hh in ((15, 14, 1), (17, 15, 1), (19, 14, 2), (20, 12, 2), (19, 10, 3), (17, 9, 3), (15, 10, 4), (17, 12, 5)):

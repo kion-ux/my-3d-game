@@ -272,7 +272,7 @@ class Room:
         P, c, y = self.P, self.c, self.y
         cx = (self.x0 + self.x1) // 2 if cx is None else cx
         cz = (self.z0 + self.z1) // 2 if cz is None else cz
-        c.set(cx, y - 1, cz, P.furn("irori")[0].with_(facing="north", signal_fire="false", waterlogged="false"))
+        c.set(cx, y - 1, cz, P.furn("irori")[0].with_(facing="north"))
         c.set(cx, y - 2, cz, "bricks")
         self.block.add((cx, cz))
         for d in HORIZ:                                         # 炉縁
@@ -283,7 +283,7 @@ class Room:
         for a, b in ((cx + 1, cz + 1), (cx - 1, cz - 1), (cx + 1, cz - 1), (cx - 1, cz + 1)):
             c.set(a, y - 1, b, P.plank())
         for k in range(self.h - 1):
-            c.set(cx, y + 1 + k, cz, P.furn("jizai")[0])
+            c.set(cx, y + 1 + k, cz, P.furn("jizai" if k else "tetsubin")[0].with_(facing="north" if (cx + cz) % 2 else "east"))
         if shelves:
             s = self.free_sides()
             self.along(s[0], [["tansu", "ikebana"], "hondana", None, ["tansu", "tsubo"], "tawara"])

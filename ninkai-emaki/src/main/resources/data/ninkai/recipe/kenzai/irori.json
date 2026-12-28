@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "WCW",
+  "BBB"
+ ],
+ "key": {
+  "W": {
+   "tag": "minecraft:planks"
+  },
+  "C": {
+   "item": "minecraft:campfire"
+  },
+  "B": {
+   "item": "minecraft:brick"
+  }
+ },
+ "result": {
+  "id": "ninkai:irori",
+  "count": 1
+ }
+}

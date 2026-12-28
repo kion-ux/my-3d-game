@@ -1,0 +1,13 @@
+{
+ "values": [
+  "minecraft:taiga",
+  "minecraft:old_growth_pine_taiga",
+  "minecraft:old_growth_spruce_taiga",
+  "minecraft:dark_forest",
+  "minecraft:forest",
+  "minecraft:windswept_hills",
+  "minecraft:windswept_forest",
+  "minecraft:savanna",
+  "minecraft:savanna_plateau"
+ ]
+}

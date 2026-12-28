@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "SPS",
+  "PHP",
+  "S S"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "H": {
+   "item": "minecraft:hay_block"
+  }
+ },
+ "result": {
+  "id": "ninkai:mato",
+  "count": 1
+ }
+}

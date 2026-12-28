@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/akari/jizaikagi"},"facing=east":{"model":"ninkai:block/akari/jizaikagi","y":90},"facing=south":{"model":"ninkai:block/akari/jizaikagi","y":180},"facing=west":{"model":"ninkai:block/akari/jizaikagi","y":270}}}

@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  " H ",
+  "SLS",
+  " L "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "H": {
+   "item": "minecraft:hay_block"
+  }
+ },
+ "result": {
+  "id": "ninkai:uchikomi",
+  "count": 1
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "template": "ninkai:kokujou/mihari",
+ "size": [
+  9,
+  17,
+  9
+ ],
+ "ground": 1,
+ "lot": [
+  0,
+  0,
+  8,
+  8
+ ],
+ "door": 4,
+ "foundation": "pad",
+ "roles": [
+  "yaei"
+ ],
+ "ropes": [
+  [
+   1,
+   7,
+   7
+  ],
+  [
+   7,
+   7,
+   7
+  ]
+ ]
+}

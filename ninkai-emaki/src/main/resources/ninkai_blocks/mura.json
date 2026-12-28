@@ -409,6 +409,91 @@
     60
    ]
   },
+  "koshikake": {
+   "kind": "span",
+   "boxes": [
+    [
+     0,
+     0,
+     3,
+     16,
+     8,
+     13
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "warataba": {
+   "kind": "post",
+   "boxes": [
+    [
+     0,
+     0,
+     0,
+     16,
+     16,
+     16
+    ]
+   ],
+   "sound": "straw",
+   "hardness": 0.4,
+   "map": "yellow",
+   "open": false,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "mato": {
+   "kind": "facing",
+   "boxes": [
+    [
+     0,
+     0,
+     4,
+     16,
+     16,
+     13
+    ]
+   ],
+   "sound": "straw",
+   "hardness": 0.8,
+   "map": "yellow",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "uchikomi": {
+   "kind": "tall",
+   "height": 2,
+   "boxes": [
+    [
+     3.5,
+     0,
+     3.5,
+     12.5,
+     16,
+     12.5
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.6,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
   "suisha": {
    "kind": "wheel",
    "boxes": [

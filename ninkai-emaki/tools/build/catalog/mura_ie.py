@@ -152,12 +152,12 @@ def magariya():
     # 馬屋: 藁を敷いた床と飼い葉桶。土間とは柵で仕切る
     for x in range(1, W):
         for z in range(D + 1, Z):
-            c.set(x, -1, z, "ninkai:michi_tsuchi" if hash01(x, 2, z) < .4 else "hay_block[axis=%s]" % ("x" if hash01(x, 3, z) < .5 else "z"))
+            c.set(x, -1, z, "ninkai:michi_tsuchi" if hash01(x, 2, z) < .4 else "ninkai:warataba[axis=%s]" % ("x" if hash01(x, 3, z) < .5 else "z"))
     c.fill(1, -1, 1, W, -1, D - 1, P["doma"])
     for x in (1, 4):
         c.set(x, 0, D, "spruce_fence")
     c.set(1, 1, D, "spruce_fence"); c.set(4, 1, D, "spruce_fence")
-    c.set(1, 0, Z - 2, "ninkai:oke[facing=east]"); c.set(1, 0, Z - 3, "hay_block[axis=y]"); c.set(1, 0, D + 2, "ninkai:mizu_oke[facing=east]")
+    c.set(1, 0, Z - 2, "ninkai:oke[facing=east]"); c.set(1, 0, Z - 3, "ninkai:warataba[axis=y]"); c.set(1, 0, D + 2, "ninkai:mizu_oke[facing=east]")
     g.door(2, 0, 1); c.set(3, 0, Z, "spruce_fence"); c.set(3, 1, Z, "spruce_fence")      # 格子戸と馬栓棒。閉めてあるので馬は出ない
     c.set(3, 3, D + 3, P.furn("tsuri")[0]); c.npc(3, 0, D + 4, "uma", "south")
     # 土間と台所
@@ -238,11 +238,11 @@ def naya():
         for z in range(1, 5):
             c.set(x, 4, z, "spruce_slab[type=top]")
             if hash01(x, 5, z) < .8 and z < 4:
-                c.set(x, 5, z, "hay_block[axis=%s]" % ("x" if hash01(x, 6, z) < .5 else "z"))
+                c.set(x, 5, z, "ninkai:warataba[axis=%s]" % ("x" if hash01(x, 6, z) < .5 else "z"))
     c.set(4, 4, 4, "air")
     for y in range(0, 5):
         c.set(4, y, 4, "ladder[facing=west]"); c.set(5, y, 4, P.s("pillar", axis="y"))
-    tawara(c, 10, 1, "x", n=4); tawara(c, 9, 1, "x", n=3); c.set(1, 0, 1, "hay_block[axis=y]"); c.set(2, 0, 1, "hay_block[axis=x]"); c.set(1, 1, 1, "hay_block[axis=z]")
+    tawara(c, 10, 1, "x", n=4); tawara(c, 9, 1, "x", n=3); c.set(1, 0, 1, "ninkai:warataba[axis=y]"); c.set(2, 0, 1, "ninkai:warataba[axis=x]"); c.set(1, 1, 1, "ninkai:warataba[axis=z]")
     c.set(1, 0, 3, "ninkai:nougu[facing=east]"); c.set(1, 0, 5, "ninkai:usu[facing=east]"); c.set(6, 0, 1, "barrel[facing=south]"); c.set(6, 1, 1, "barrel[facing=up]"); c.loot(7, 0, 1, "ninkai:chests/kura", "barrel", "south")
     c.set(5, 3, 2, P.furn("tsuri")[0]); c.set(5, 3, 6, P.furn("tsuri")[0])
     f = Face(c, "south", 0, X, D, P)

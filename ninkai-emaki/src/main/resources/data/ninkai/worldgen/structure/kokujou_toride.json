@@ -1,0 +1,12 @@
+{
+ "type": "ninkai:settlement",
+ "settlement": "ninkai:kokujou_toride",
+ "biomes": "#ninkai:has_structure/kokujou_toride",
+ "step": "surface_structures",
+ "spawn_overrides": {
+  "monster": {
+   "bounding_box": "full",
+   "spawns": []
+  }
+ }
+}

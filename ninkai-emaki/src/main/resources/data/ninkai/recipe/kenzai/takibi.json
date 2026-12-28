@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  " S ",
+  "LCL",
+  "III"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:campfire"
+  },
+  "I": {
+   "item": "minecraft:cobblestone"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "L": {
+   "tag": "minecraft:logs"
+  }
+ },
+ "result": {
+  "id": "ninkai:takibi",
+  "count": 1
+ }
+}

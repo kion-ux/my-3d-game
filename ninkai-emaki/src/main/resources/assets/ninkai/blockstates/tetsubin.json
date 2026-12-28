@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/akari/tetsubin"},"facing=east":{"model":"ninkai:block/akari/tetsubin","y":90},"facing=south":{"model":"ninkai:block/akari/tetsubin","y":180},"facing=west":{"model":"ninkai:block/akari/tetsubin","y":270}}}

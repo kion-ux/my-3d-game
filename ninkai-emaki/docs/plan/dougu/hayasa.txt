@@ -1,0 +1,156 @@
+world flat gamemode=survival mobs=false structures=false
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd time set day
+cmd difficulty normal
+cmd ninkai level 30
+cmd attribute @s minecraft:generic.max_health base set 400
+cmd effect give @s minecraft:instant_health 1 10
+cmd tp @s 0.5 -60 0.5 0 0
+ready 400
+call dev.kiso.ninkai.dev.entity.NpcDebug#log 0
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_shitappa 12 0 25 me
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa see
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_shitappa 3 0 25 away
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa hit
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_jutsushi 12 0 25 me
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa see
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_jutsushi 3 0 25 away
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa hit
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_kage 12 0 25 me
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa see
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_kage 3 0 25 away
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa hit
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_gouriki 12 0 25 me
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa see
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_gouriki 3 0 25 away
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa hit
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_kumigashira 12 0 25 me
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa see
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_kumigashira 3 0 25 away
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa hit
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_yatou 12 0 25 me
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa see
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_yatou 3 0 25 away
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa hit
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_kanabou 12 0 25 me
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa see
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_kanabou 3 0 25 away
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa hit
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_yumi 12 0 25 me
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa see
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_yumi 3 0 25 away
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa hit
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_taishou 12 0 25 me
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa see
+wait 64
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 10
+wait 15
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_taishou 3 0 25 away
+wait 2
+call dev.kiso.ninkai.dev.entity.NpcDebug#hayasa hit
+wait 64
+quit

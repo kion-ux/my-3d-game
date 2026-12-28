@@ -1,0 +1,80 @@
+world flat gamemode=survival mobs=false structures=false
+cmd gamerule doDaylightCycle false
+cmd gamerule doMobSpawning false
+cmd gamerule naturalRegeneration false
+cmd time set day
+cmd difficulty normal
+cmd ninkai level 20
+cmd attribute @s minecraft:generic.max_health base set 1000
+cmd effect give @s minecraft:instant_health 1 12
+cmd item replace entity @s armor.head with minecraft:iron_helmet[unbreakable={}]
+cmd item replace entity @s armor.chest with minecraft:iron_chestplate[unbreakable={}]
+cmd item replace entity @s armor.legs with minecraft:iron_leggings[unbreakable={}]
+cmd item replace entity @s armor.feet with minecraft:iron_boots[unbreakable={}]
+cmd tp @s 0.5 -60 0.5 0 0
+ready 400
+cmd tick rate 50
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 12
+wait 10
+call dev.kiso.ninkai.dev.entity.NpcDebug#log 100
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_shitappa 9 0 20 me
+wait 405
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 12
+wait 10
+call dev.kiso.ninkai.dev.entity.NpcDebug#log 100
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_jutsushi 9 0 20 me
+wait 405
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 12
+wait 10
+call dev.kiso.ninkai.dev.entity.NpcDebug#log 100
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_kage 9 0 20 me
+wait 405
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 12
+wait 10
+call dev.kiso.ninkai.dev.entity.NpcDebug#log 100
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_gouriki 9 0 20 me
+wait 405
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 12
+wait 10
+call dev.kiso.ninkai.dev.entity.NpcDebug#log 100
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kokujou_kumigashira 9 0 20 me
+wait 405
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 12
+wait 10
+call dev.kiso.ninkai.dev.entity.NpcDebug#log 100
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_yatou 9 0 20 me
+wait 405
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 12
+wait 10
+call dev.kiso.ninkai.dev.entity.NpcDebug#log 100
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_kanabou 9 0 20 me
+wait 405
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 12
+wait 10
+call dev.kiso.ninkai.dev.entity.NpcDebug#log 100
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_yumi 9 0 20 me
+wait 405
+cmd kill @e[type=!player]
+cmd tp @s 0.5 -60 0.5 0 0
+cmd effect give @s minecraft:instant_health 1 12
+wait 10
+call dev.kiso.ninkai.dev.entity.NpcDebug#log 100
+call dev.kiso.ninkai.dev.entity.NpcDebug#spawn kikoku_taishou 9 0 20 me
+wait 405
+quit

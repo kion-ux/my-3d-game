@@ -77,28 +77,6 @@ public final class DaiButai extends Butai {
         super(who);
     }
 
-    // ---- 奥義の絵（同じ組の KomaganeFx など）が使う道具
-
-    @Override
-    protected Vec3 at(double right, double up, double fwd) {
-        return super.at(right, up, fwd);
-    }
-
-    @Override
-    protected boolean mine() {
-        return super.mine();
-    }
-
-    @Override
-    protected FxContext fx(Vec3 at, Vec3 dir) {
-        return super.fx(at, dir);
-    }
-
-    @Override
-    protected void sound(String id, float volume, float pitch) {
-        super.sound(id, volume, pitch);
-    }
-
     @Override
     protected Sakuga.Iro iro() {
         return IRO;
@@ -110,10 +88,6 @@ public final class DaiButai extends Butai {
         super.kick(c, at, 1.6F * k);
         Ishidatami.beat(at, 1.6F * k);
         FxScreen.shake(0.3F * k, 5, at, 14);
-    }
-
-    int now() {
-        return move;
     }
 
     static float koma() {

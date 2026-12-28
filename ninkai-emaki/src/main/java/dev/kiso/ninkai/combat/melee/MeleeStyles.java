@@ -67,6 +67,25 @@ public final class MeleeStyles {
         .launcher(MeleeMove.launcher("sword_age").power(1.4).reach(3.6).arc(65).step(0.34).track(5).crowd(0.7))
         .sprint(MeleeMove.sprint("sword_dash", S).power(2).reach(3.8).arc(120).step(1.05).track(8).crowd(1).knockback(0.5).launch(0.2).through(2.2))
         .charged(MeleeMove.charged("sword_tame", S).power(2.8).reach(4.6).arc(100).step(1.15).track(8).crowd(1).knockback(1.2).launch(0.24).whoosh("sword.draw"))
+        .form(Kamae.CHUUDAN, MeleeStyle.Form.of(MeleeMove.charged("ken_c_tame", S).power(2.7).reach(5.6).arc(24).step(1.25).track(8).crowd(1).knockback(1.6).launch(0.12).whoosh("sword.swing_heavy"),
+            MeleeMove.strike("ken_c_kaeshi", S).power(1.8).reach(4.0).arc(60).step(0.5).track(5.5).crowd(0.4).knockback(0.4).timing(4, 0, 0), 14, null))
+        .form(Kamae.JOUDAN, MeleeStyle.Form.of(MeleeMove.charged("ken_j_tame", S).power(3.7).reach(4.5).arc(55).step(1.25).track(7).crowd(1).knockback(1.2).launch(0.22).stamina(10).quake(3.6).whoosh("sword.swing_heavy"),
+            MeleeMove.strike("ken_j_kaeshi", S).power(2.3).reach(3.9).arc(55).step(0.45).track(5.5).crowd(0.6).knockback(0.5).stamina(4.5).timing(4, 0, 0).whoosh("sword.swing_heavy"), 14, new MeleeStyle.Timing(7, 12, 15, 22),
+            MeleeMove.strike("ken_j1", S).power(1.95).reach(4.0).arc(50).step(0.50).track(6).crowd(0.7).knockback(0.16).stamina(4.5).whoosh("sword.swing_heavy"),
+            MeleeMove.strike("ken_j2", S).power(2.0).reach(4.0).arc(90).step(0.42).track(6).crowd(1).knockback(0.20).stamina(4.5).whoosh("sword.swing_heavy"),
+            MeleeMove.finish("ken_j3", S).power(3.3).reach(4.2).arc(60).step(0.85).track(7).crowd(1).knockback(1.2).launch(0.26).stamina(8).quake(2.6).whoosh("sword.swing_heavy")))
+        .form(Kamae.WAKI, MeleeStyle.Form.of(MeleeMove.charged("ken_w_tame", S).power(2.8).reach(4.8).arc(60).step(1.1).track(7.5).crowd(1).knockback(0.35).launch(0.92).whoosh("sword.swing_heavy"),
+            MeleeMove.strike("ken_w_kaeshi", S).power(2.2).reach(4.0).arc(130).step(0.7).track(6).crowd(1).knockback(0.2).timing(4, 0, 0).through(1.8), 24, null,
+            MeleeMove.strike("ken_w1", S).power(1.4).reach(3.9).arc(75).step(0.36).track(6).crowd(0.8).knockback(0.10).launch(0.10),
+            MeleeMove.strike("ken_w2", S).power(1.4).reach(3.8).arc(85).step(0.36).track(6).crowd(0.8).knockback(0.12),
+            MeleeMove.finish("ken_w3", S).power(2.5).reach(4.1).arc(170).step(0.55).track(6.5).crowd(1).knockback(1.1).launch(0.18).whoosh("sword.swing_heavy")))
+        .form(Kamae.IAI, MeleeStyle.Form.of(MeleeMove.charged("sword_tame", S).power(3.0).reach(6.4).arc(85).step(0.55).track(6.5).crowd(1).knockback(0.9).launch(0.2).whoosh("sword.draw"),
+            MeleeMove.strike("ken_i_kaeshi", S).power(1.15).reach(3.9).arc(70).step(0.45).track(5.5).crowd(0.6).knockback(0.2).timing(3, 0, 0).again(4).whoosh("taijutsu.whoosh_light"), 16, new MeleeStyle.Timing(5, 9, 13, 18),
+            MeleeMove.strike("sword_iai", S).power(1.9).reach(4.1).arc(95).step(0.62).track(6.5).crowd(1).knockback(0.30).stamina(4).timing(5, 0, 0).whoosh("sword.draw"),
+            MeleeMove.strike("ken_i2", S).power(1.5).reach(3.9).arc(60).step(0.42).track(6).crowd(0.6).knockback(0.12),
+            MeleeMove.finish("ken_i3", S).power(2.4).reach(4.0).arc(90).step(0.50).track(6.5).crowd(1).knockback(1.1).launch(0.2).whoosh("sword.swing_heavy"))
+            .with(MeleeMove.charged("ken_iai_nuke", S).power(3.0).reach(4.2).arc(130).step(1.5).track(10.5).crowd(1).knockback(0.03).launch(0.06).through(3.6).whoosh("sword.draw"),
+                MeleeMove.charged("ken_iai_nobori", S).power(2.9).reach(5.2).arc(70).step(0.6).track(6).crowd(1).knockback(0.25).launch(0.86).whoosh("sword.draw")))
         .build());
 
     /** 逆手: 短刀とクナイ。低い足で懐へ入り、二太刀を続け、独楽のように回って締める。締めは血を流させる */

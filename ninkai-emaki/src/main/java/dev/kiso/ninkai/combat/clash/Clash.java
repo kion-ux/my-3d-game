@@ -148,11 +148,20 @@ public final class Clash {
 
     /** 受けた（ダメージは一部だけ通る） */
     static void block(ServerLevel level, LivingEntity who, @Nullable LivingEntity foe, Vec3 spot, Vec3 toFoe, float amount, float weight) {
-        stance(who, Act.BLOCK, Quarter.RIGHT_UP, 1F);
+        Quarter q = Nagashi.blade(who) ? incoming(who, foe) : Quarter.RIGHT_UP;
+        String own = who instanceof ExchangeBrain.Body ? null : Nagashi.catchClip(who, q);
+        if (own != null) {
+            // 刀: 来た側へ刃を合わせ、噛み合った所から火花が出る
+            NkAnim.play(who, own);
+            double tall = who.getBbHeight() / 1.8;
+            spot = who.position().add(toFoe.scale(0.72)).add(Vec3Util.right(toFoe).scale(q.side * 0.24 * tall)).add(0, (q.height > 0 ? 1.5 : 1.0) * tall, 0);
+        } else {
+            stance(who, Act.BLOCK, Quarter.RIGHT_UP, 1F);
+        }
         Fx.at(level, "clash/block", spot).dir(toFoe).entity(who).params(amount, matter(who).ordinal()).send();
         NkSounds.play(level, spot, matter(who) == Matter.STEEL ? "hajiki.uke_hagane" : "taijutsu.guard", 0.9F, 1F, 0.05F);
         HitStop.apply(level, 1, who);
-        nudge(who, toFoe.scale(-0.16));
+        nudge(who, toFoe.scale(own != null ? -0.24 : -0.16)); // 足が地を滑る
         if (foe != null) Midare.add(foe, 2F, who);
         Midare.add(who, 14F * weight, foe);
     }

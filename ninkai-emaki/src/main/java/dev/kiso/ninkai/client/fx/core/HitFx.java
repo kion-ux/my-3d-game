@@ -147,6 +147,9 @@ final class HitFx {
         Vec3 right = new Vec3(-fwd.z, 0, fwd.x), up = new Vec3(0, 1, 0);
         double turn = cut != null && MeleeArcs.leftward(cut) ? -1 : 1;
         Vec3 way = right.scale(Math.cos(roll) * turn).add(up.scale(Math.sin(roll) * turn));
+        // 斬られた体は、刃の抜ける方へねじれる
+        if (cut != null && c.targetEntity() instanceof net.minecraft.world.entity.LivingEntity hurt)
+            dev.kiso.ninkai.client.anim.body.BodyState.hit(hurt, way.scale(0.9).add(fwd.scale(0.45)), way.y < -0.5 ? 0.9F : 0.72F, Mth.clamp(0.45F + 0.25F * c.param(0, 0.5F), 0.4F, 0.85F));
         // 一人称では目の高さ寄りに。画面の下を横切らせない
         Vec3 at = own ? c.pos.add(0, 0.30, 0) : c.pos, skin = at.subtract(fwd.scale(0.06));
         float big = own ? 0.8F * s : s;

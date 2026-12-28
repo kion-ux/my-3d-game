@@ -33,6 +33,20 @@ public final class InputController {
     private static boolean modePrimaryHeld;
     private static boolean guarding, specialHeld, charging;
     private static double scroll;
+    /** 構えのキーを押している tick と、その間にホイールで選んだか */
+    private static int kamaeHeld;
+    private static boolean kamaeTurned;
+
+    /** 直前の術のキーが、そのまま押して効く時か（刀を手にしている間、同じキーは構えになる） */
+    public static boolean prevKeyFree() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        return p == null || !NinjaKeys.PREV.getKey().equals(NinjaKeys.KAMAE.getKey()) || !CombatControl.blade(p);
+    }
+
+    /** 構えを選んでいる最中か（HUD が並びを開く） */
+    public static boolean choosingKamae() {
+        return kamaeHeld > 4 || kamaeHeld > 0 && kamaeTurned;
+    }
     private static final Map<ResourceLocation, JutsuMode> MODES = new HashMap<>();
 
     private InputController() {}
@@ -109,7 +123,21 @@ public final class InputController {
         boolean wire = false;
         while (NinjaKeys.WIRE.takePress()) wire = true;
         WireEngine.key(p, wire, NinjaKeys.WIRE.isDown());
-        while (NinjaKeys.PREV.takePress()) JutsuSelection.swapPrevious();
+        // ---- 刀の構え。直前の術と同じキーなら、刀を手にしている間は構えが先（しゃがめば直前の術）
+        boolean blade = CombatControl.blade(p) && !inMode(p), shared = NinjaKeys.PREV.getKey().equals(NinjaKeys.KAMAE.getKey());
+        boolean stance = blade && !(shared && p.isShiftKeyDown());
+        while (NinjaKeys.PREV.takePress()) if (!shared || !stance) JutsuSelection.swapPrevious();
+        while (NinjaKeys.KAMAE.takePress()) {
+            if (stance) kamaeHeld = 1;
+        }
+        if (kamaeHeld > 0) {
+            // 軽く押せば次の構え。押したままホイールで選ぶ
+            if (!NinjaKeys.KAMAE.isDown() || !blade) {
+                if (!kamaeTurned && blade) CombatControl.kamae(p, 1);
+                kamaeHeld = 0;
+                kamaeTurned = false;
+            } else kamaeHeld++;
+        }
         while (NinjaKeys.CANCEL.takePress()) CastControl.cancel();
         while (NinjaKeys.VIEW.takePress()) ShoulderCamera.cycle();
         while (NinjaKeys.LOCK.takePress()) LockOn.toggle();
@@ -222,6 +250,16 @@ public final class InputController {
 
     static void onScroll(InputEvent.MouseScrollingEvent e) {
         LocalPlayer p = Minecraft.getInstance().player;
+        if (p != null && kamaeHeld > 0 && NinjaKeyContext.NINJA.isActive()) {
+            e.setCanceled(true);
+            scroll += e.getScrollDeltaY();
+            int turn = (int) scroll;
+            if (turn == 0) return;
+            scroll -= turn;
+            kamaeTurned = true;
+            CombatControl.kamae(p, turn > 0 ? -1 : 1);
+            return;
+        }
         if (p == null || !NinjaKeyContext.NINJA.isActive() || !inMode(p)) {
             scroll = 0;
             return;
@@ -261,6 +299,8 @@ public final class InputController {
     private static void releaseAll() {
         ManualWeave.end(false);
         endUse();
+        kamaeHeld = 0;
+        kamaeTurned = false;
         if (modePrimaryHeld) CastControl.modePrimary(false);
         modePrimaryHeld = false;
         endGuard();

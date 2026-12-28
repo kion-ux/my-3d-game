@@ -34,6 +34,7 @@ public final class CombatState {
             buf.writeByte(s.chill);
             buf.writeBoolean(s.guarding);
             buf.writeByte(s.chi);
+            buf.writeByte(s.kamae);
         }
 
         @Override
@@ -43,6 +44,7 @@ public final class CombatState {
             s.chill = buf.readByte();
             s.guarding = buf.readBoolean();
             s.chi = buf.readByte();
+            s.kamae = buf.readByte();
             return s;
         }
     };
@@ -58,6 +60,8 @@ public final class CombatState {
     boolean guarding;
     /** 拳に灯る気。0=なし 1=無系統 2+=School の番号+2 */
     byte chi;
+    /** 刀の構え（{@link dev.kiso.ninkai.combat.melee.Kamae} の番号） */
+    byte kamae;
 
     // ---- 両サイド（クライアントは演出用パケットで受け取る）
     /** この時刻まで動きが止まる（ヒットストップ） */
@@ -84,7 +88,13 @@ public final class CombatState {
     int guardWindow;
     /** 動作が終わりしだい構える */
     boolean guardWish;
+    /** 押したまま斬ったので、また構え直す所 */
+    boolean guardAgain;
+    /** いま流している受けの姿 */
+    String guardClip = "guard";
     long lastHitFx;
+    /** この時刻までに打てば、受けた直後の返しになる */
+    public long riposteUntil;
     /** 何の術で拘束されているか（木遁の蔓は火で燃え落ちる） */
     @Nullable dev.kiso.ninkai.jutsu.School boundBy;
     /** 恐慌・幻惑の相手（ID） */
@@ -130,6 +140,20 @@ public final class CombatState {
         CombatState s = chi == 0 ? get(e) : of(e);
         if (s == null || s.chi == chi) return;
         s.chi = (byte) chi;
+        sync(e);
+    }
+
+    /** 刀の構え（両サイド）。選んだことが無ければ中段 */
+    public static dev.kiso.ninkai.combat.melee.Kamae kamae(Entity e) {
+        CombatState s = get(e);
+        return dev.kiso.ninkai.combat.melee.Kamae.of(s == null ? 0 : s.kamae);
+    }
+
+    /** 構えの記録だけを替える。動きや音まで含めるなら {@code Kamae.set} */
+    public static void setKamae(Entity e, dev.kiso.ninkai.combat.melee.Kamae k) {
+        CombatState s = of(e);
+        if (s.kamae == k.ordinal()) return;
+        s.kamae = (byte) k.ordinal();
         sync(e);
     }
 

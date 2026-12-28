@@ -31,10 +31,18 @@ public final class DashStage {
                 if (QUEUE.isEmpty() || Minecraft.getInstance().isPaused()) return;
                 for (Press p : List.copyOf(QUEUE)) {
                     if (p.at > tick) continue;
-                    MoveDebug.k(new String[] {p.key, p.how});
+                    if (p.key.matches("m[0-2]")) continue; // マウスは tick の終わりに。同じ tick の中で押すと、忍の操作より先にバニラが受け取ってしまう
+                    press(p);
                     QUEUE.remove(p);
                 }
                 tick++;
+            });
+            NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
+                for (Press p : List.copyOf(QUEUE)) {
+                    if (p.at >= tick || !p.key.matches("m[0-2]")) continue;
+                    press(p);
+                    QUEUE.remove(p);
+                }
             });
         }
         tick = 0;
@@ -51,6 +59,36 @@ public final class DashStage {
                 QUEUE.add(new Press(at + (bang + 1 < r.length() ? Integer.parseInt(r.substring(bang + 1)) : 1), key, "up"));
             }
         }
+    }
+
+    /** 刀の構えを決めておく。{@code #kamae 0..3} */
+    public static void kamae(String[] a) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.execute(() -> server.getPlayerList().getPlayers().forEach(p -> dev.kiso.ninkai.combat.melee.Kamae.set(p, dev.kiso.ninkai.combat.melee.Kamae.of(Integer.parseInt(a[0])))));
+    }
+
+    /** いちばん近い相手に打たせる。{@code #blow 10 30 50} 今から数えた tick に、傷 5 の一打 */
+    public static void blow(String[] a) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        for (String at : a) {
+            server.execute(() -> dev.kiso.ninkai.jutsu.JutsuTasks.schedule(server.overworld(), null, Integer.parseInt(at), 1, 1, i -> server.getPlayerList().getPlayers().forEach(p -> {
+                var foe = p.level().getNearestEntity(net.minecraft.world.entity.Mob.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat(), p, p.getX(), p.getY(), p.getZ(), p.getBoundingBox().inflate(6));
+                if (foe == null) return;
+                foe.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                p.hurt(p.damageSources().mobAttack(foe), 5F);
+            })));
+        }
+    }
+
+    /** 鍵。{@code m0} {@code m1} はマウスの左右 */
+    private static void press(Press p) {
+        if (p.key.length() == 2 && p.key.charAt(0) == 'm') {
+            try {
+                MoveDebug.m(new String[] {p.key.substring(1), p.how});
+            } catch (ReflectiveOperationException ex) {
+                throw new IllegalStateException(ex);
+            }
+        } else MoveDebug.k(new String[] {p.key, p.how});
     }
 
     public static void field(String[] a) {

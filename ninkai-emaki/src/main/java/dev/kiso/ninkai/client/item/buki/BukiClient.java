@@ -54,9 +54,9 @@ public final class BukiClient {
             String id = i.getId().getPath();
             NkItemRenderer.register(i, "item/" + id, (stack, holder, ctx, m) -> look(id, holder, ctx, m));
         }
-        wield(BukiItems.NINJATOU, "sword", 4.4F);
+        wield(BukiItems.NINJATOU, "sword", 4.4F).swell(1.12F).overhead();
         wield(BukiItems.KODACHI, "tanto", 0F);
-        wield(BukiItems.KATANA, "sword", 4.4F).rest("sword_osame", "sword_run_osame");
+        wield(BukiItems.KATANA, "sword", 4.4F).swell(1.12F).overhead().rest("sword_osame", "sword_run_osame");
         wield(BukiItems.OODACHI, "oomono", 6F);
         wield(BukiItems.KANASAIBOU, "oomono", 5F);
         wield(BukiItems.NAGINATA, "yari", 8F);

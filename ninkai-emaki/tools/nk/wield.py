@@ -27,6 +27,19 @@ def arc_rot(a, b):
     return np.eye(3) + K + K @ K / (1 + c)
 
 
+def roll_to(R, d, edge, w=1.0):
+    """得物の向き R（先=-Z、刃=-Y）を、先の向き d のまわりに回して、刃を edge の側へ向ける。w=どこまで回すか"""
+    d = norm(np.asarray(d, float))
+    e = np.asarray(edge, float)
+    e = e - d * (e @ d)
+    if np.linalg.norm(e) < 1e-3 or w <= 1e-3:
+        return R
+    e, c = norm(e), R @ np.array([0, -1.0, 0])
+    a = np.arctan2(float(np.cross(c, e) @ d), float(c @ e)) * w
+    K = np.array([[0, -d[2], d[1]], [d[2], 0, -d[0]], [-d[1], d[0], 0]])
+    return (np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K) @ R
+
+
 def item_matrix(pose):
     """得物の座標（握り=原点） → モデル座標"""
     M = skeleton(BONES, pose)
@@ -68,6 +81,8 @@ class WieldClip(Clip):
             F = np.stack([norm(skeleton(BONES, pose)['forearm_r'][:3, i]) for i in range(3)], 1)
             b = F.T @ norm(v['tip'])
             R = arc_rot((0, 0, -1), b)
+            if 'edge' in v:      # 刃筋: 刃を、得物の走る向きへ立てる
+                R = roll_to(R, b, F.T @ np.asarray(v['edge'], float), float(np.clip(v.get('edgew', [1])[0], 0, 1)))
             pose['hand_r'] = {'rot': to_euler(R, (near or {}).get('hand_r', np.zeros(3)))}
         o = float(np.clip(v.get('off', [1])[0], 0, 1))
         pose['item_l'] = {'scl': np.array([o, 1, 1])}
@@ -105,6 +120,8 @@ class WieldClip(Clip):
             z = norm(z) if np.linalg.norm(z) > .12 else norm(np.cross([1, 0, 0], y))
             R = np.stack([np.cross(y, z), y, z], 1)
             I = arc_rot((0, 0, -1), R.T @ d)
+            if len(k) > 5 and k[5] is not None:
+                I = roll_to(I, R.T @ d, R.T @ np.asarray(k[5][0], float), k[5][1])
             r = to_euler(R, nr if nr is not None else (100, 0, 0))
             i = to_euler(I, ni if ni is not None else (0, 0, 0))
             nr, ni = r, i
@@ -127,13 +144,15 @@ def eye_parts(js, t, sample, track, grip=GRIP):
     A[:3, :3], A[:3, 3] = R @ I, p + R @ [0, -1.8, 0]
     s = js['bones'].get('item_l', {}).get('scl')
     w = float(sample(track(s), t, lp)[0]) if s else 1.0
-    if 'l' in js['fp'] or w < .05:
+    if 'l' in js['fp'] and grip != 4.4 or w < .5:
         return A, None, w
     T = (A @ [0, 0, grip, 1])[:3]
-    if grip != GRIP and T[1] > 2:
+    if grip not in (GRIP, 4.4) and T[1] > 2:
         return A, None, w
     # 拳が右上にある時、左腕は画面の真ん中を通さず下から添える（Java の Wield.tuck）
-    d = norm(np.array([-12.5 + (0 if grip == GRIP else 1.25 * max(0.0, T[0] - 1)), -17, -4.5]) - T)
+    high = min(1, max(0, (T[1] - .8) / 2.0)) if grip == 4.4 else 0     # 刀は頭の上でも両手（Wield.overhead）
+    high = high * high * (3 - 2 * high)
+    d = norm(np.array([-12.5 + (0 if grip == GRIP else 1.25 * max(0.0, T[0] - 1)), -17 + 26 * high, -4.5 - 5.5 * high]) - T)
     z = norm(np.cross([1, 0, 0], d))
     L = np.eye(4)
     L[:3, :3], L[:3, 3] = np.stack([np.cross(d, z), d, z], 1), T + d * 1.9

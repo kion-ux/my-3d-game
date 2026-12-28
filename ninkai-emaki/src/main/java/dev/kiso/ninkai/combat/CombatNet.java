@@ -37,7 +37,7 @@ final class CombatNet {
                 if (NinjaStatus.of(p).ninjaMode) Melee.press(p, action == CombatInputPayload.ATTACK_SNEAK, MeleeDir.of(code >> CombatInputPayload.DIR_SHIFT & 3));
             }
             case CombatInputPayload.HOLD_ON -> Melee.hold(p, NinjaStatus.of(p).ninjaMode);
-            case CombatInputPayload.HOLD_OFF -> Melee.hold(p, false);
+            case CombatInputPayload.HOLD_OFF -> Melee.letGo(p, MeleeDir.of(code >> CombatInputPayload.DIR_SHIFT & 3));
             case CombatInputPayload.GUARD_ON -> {
                 if (!NinjaStatus.of(p).ninjaMode) return;
                 if (Melee.busy(p)) Guard.wish(p);
@@ -47,6 +47,7 @@ final class CombatNet {
                 Guard.unwish(p);
                 Guard.set(p, false);
             }
+            case CombatInputPayload.KAMAE -> dev.kiso.ninkai.combat.melee.Kamae.set(p, dev.kiso.ninkai.combat.melee.Kamae.of(code >> CombatInputPayload.DIR_SHIFT & 3));
             case CombatInputPayload.STRUGGLE -> {
                 // 連打の自動化で一瞬で抜けられないよう、2tickに1回まで
                 if (!CombatState.rehit(p, "struggle", 2)) return;

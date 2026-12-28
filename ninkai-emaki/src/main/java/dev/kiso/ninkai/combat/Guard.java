@@ -4,6 +4,7 @@ import dev.kiso.ninkai.anim.NkAnim;
 import dev.kiso.ninkai.combat.clash.Defend;
 import dev.kiso.ninkai.combat.clash.ExchangeBrain;
 import dev.kiso.ninkai.combat.clash.Midare;
+import dev.kiso.ninkai.combat.clash.Nagashi;
 import dev.kiso.ninkai.combat.melee.Melee;
 import dev.kiso.ninkai.combat.melee.MeleeStyles;
 import dev.kiso.ninkai.sound.NkSounds;
@@ -51,7 +52,7 @@ public final class Guard {
     public static void set(LivingEntity who, boolean on) {
         if (!(who.level() instanceof ServerLevel level)) return;
         CombatState s = CombatState.of(who);
-        s.guardWish = false;
+        s.guardWish = s.guardAgain = false;
         if (on == s.guarding) return;
         int now = who.tickCount;
         boolean blade = MeleeStyles.of(who).armed;
@@ -61,17 +62,24 @@ public final class Guard {
             s.guardSince = now;
             s.guardWindow = Defend.press(who);
             if (who instanceof Player p) p.setSprinting(false);
-            NkAnim.play(who, blade ? "guard_yaiba" : "guard");
+            s.guardClip = clip(who, blade);
+            NkAnim.play(who, s.guardClip);
             NkSounds.play(who, blade ? "hajiki.kamae" : "taijutsu.guard_raise", 0.4F, 1F);
             List<LivingEntity> list = ACTIVE.computeIfAbsent(level, k -> new ArrayList<>());
             if (!list.contains(who)) list.add(who);
         } else {
             s.guarding = false;
             s.guardReleased = now;
-            NkAnim.stop(who, "guard");
-            NkAnim.stop(who, "guard_yaiba");
+            NkAnim.stop(who, s.guardClip);
         }
         CombatState.sync(who);
+    }
+
+    /** 受けの姿。刀は構えごと */
+    private static String clip(LivingEntity who, boolean blade) {
+        dev.kiso.ninkai.combat.melee.MeleeStyle style = MeleeStyles.of(who);
+        dev.kiso.ninkai.combat.melee.Kamae k = dev.kiso.ninkai.combat.melee.Kamae.now(who, style);
+        return k.fits(style) ? k.guard : blade ? "guard_yaiba" : "guard";
     }
 
     /** 動作の途中で押された。終わりしだい構える（離せば取り消し） */
@@ -91,7 +99,14 @@ public final class Guard {
     public static void lower(LivingEntity who) {
         CombatState s = CombatState.get(who);
         if (s == null) return;
-        if (s.guarding) set(who, false);
+        if (s.guarding) {
+            set(who, false);
+            // 押したままなら、斬り終えてまた構える（弾きの受付は開かない）
+            if (who instanceof Player && who.level() instanceof ServerLevel) {
+                wish(who);
+                s.guardAgain = true;
+            }
+        }
         s.guardWindow = 0;
     }
 
@@ -112,7 +127,9 @@ public final class Guard {
             } else if (!who.isAlive() || CombatState.incapacitated(who)) {
                 if (s.guarding) set(who, false);
             } else if (s.guardWish && !Melee.busy(who)) {
+                boolean again = s.guardAgain;
                 set(who, true);
+                if (again) s.guardWindow = 0;
             }
         }
     }
@@ -129,7 +146,13 @@ public final class Guard {
         to = to.lengthSqr() > 0.01 ? to.normalize() : look;
         if (to.dot(look) < FRONT) return Result.NONE;
         Vec3 spot = who.position().add(0, who.getBbHeight() * 0.65, 0).add(to.scale(who.getBbWidth() * 0.5 + 0.35));
+        if (holding && !pressed && Nagashi.turn((ServerLevel) who.level(), who, source, to, Defend.strong(nk))) {
+            Nagashi.ready(who, 4);
+            if (nk != null) nk.guard = Result.PARRIED;
+            return Result.PARRIED;
+        }
         Result r = Defend.judge(who, source, amount, pressed, s == null ? 99 : who.tickCount - s.guardSince, holding, nk == null ? 1F : nk.guardDamage, Defend.strong(nk), to, spot);
+        if (r.stops() && who instanceof Player) Nagashi.ready(who, r == Result.PARRIED ? 4 : 0);
         if (nk != null) nk.guard = r;
         return r;
     }

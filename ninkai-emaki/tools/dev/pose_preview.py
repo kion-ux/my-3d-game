@@ -135,6 +135,7 @@ class Held:
     """手に持った品（nk.wield の得物）。tools/items/hiden_models の関数名で選ぶ"""
 
     def __init__(self, name='oofude', show='4'):
+        self.name = name
         sys.path.insert(0, os.path.join(ROOT, 'tools/items'))
         import hiden_models
         import buki_models
@@ -173,7 +174,7 @@ def first_person(js, t, size, guide=True, hold=None):
     items = []
     if hold and 'r' in fp:
         from nk.wield import eye_parts
-        hold.m, L, _ = eye_parts(js, t, sample, _track)
+        hold.m, L, _ = eye_parts(js, t, sample, _track, *([4.4] if hold.name in ('katana', 'ninjatou') else []))
         items.append(hold)
         if L is not None:
             a = ViewArm.__new__(ViewArm)

@@ -45,7 +45,7 @@ public final class BukiStyles {
     private static final int FIRST = 20;
 
     /** 影抜き: 地を這って相手を抜け、抜ける間は斬られない */
-    public static final MeleeStyle NINJATOU = MeleeStyles.register(MeleeStyle.of("ninjatou").priority(FIRST).item(BukiItems.NINJATOU).like(MeleeStyles.SWORD).bareBlade()
+    public static final MeleeStyle NINJATOU = MeleeStyles.register(MeleeStyle.of("ninjatou").priority(FIRST).item(BukiItems.NINJATOU).like(MeleeStyles.SWORD).bareBlade().form(dev.kiso.ninkai.combat.melee.Kamae.CHUUDAN, MeleeStyles.SWORD.form(dev.kiso.ninkai.combat.melee.Kamae.CHUUDAN).charged(null))
         .timing(new MeleeStyle.Timing(4, 8, 11, 16)).edge("item_r:4,13").whoosh("buki.swing_ninjatou").color(0xDCE6F2)
         .ground(MeleeMove.strike("sword_1", SLASH).power(1.1).reach(3.4).arc(75).step(0.32).track(6).crowd(0.7).knockback(0.10),
             MeleeMove.strike("sword_2", SLASH).power(1.1).reach(3.4).arc(85).step(0.32).track(6).crowd(0.7).knockback(0.10),
@@ -55,7 +55,7 @@ public final class BukiStyles {
         .hooks(new MeleeHooks() {
             @Override
             public void onStart(MeleeSwing s) {
-                if (s.move.kind != MeleeMove.Kind.CHARGED) return;
+                if (!s.move.anim.equals("ninja_tame")) return;
                 Defense.add(s.who, "kagenuki", 10, (who, source, amount) -> source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? amount : Defense.BLOCK);
                 Fx.at(s.level, "buki/kage", s.who.position()).dir(s.who.getLookAngle()).entity(s.who).send();
                 NkSounds.play(s.who, "buki.kagenuki", 0.8F, 1F);
@@ -87,11 +87,11 @@ public final class BukiStyles {
 
     /** 居合一閃: 鯉口を切って溜め、一足で斬り抜ける */
     public static final MeleeStyle KATANA = MeleeStyles.register(MeleeStyle.of("katana_wazamono").priority(FIRST).item(BukiItems.KATANA).like(MeleeStyles.SWORD).edge("item_r:3,18").whoosh("buki.swing_katana").color(0xF2F6FF)
-        .charged(MeleeMove.charged("sword_tame", SLASH).power(3.0).reach(4.8).arc(100).step(1.35).track(9).crowd(1).knockback(0.9).launch(0.24).whoosh("sword.draw"))
+        .form(dev.kiso.ninkai.combat.melee.Kamae.IAI, MeleeStyles.SWORD.form(dev.kiso.ninkai.combat.melee.Kamae.IAI).charged(MeleeMove.charged("sword_tame", SLASH).power(3.3).reach(6.8).arc(100).step(0.6).track(7).crowd(1).knockback(0.9).launch(0.24).whoosh("sword.draw")))
         .hooks(new MeleeHooks() {
             @Override
             public void afterStrike(MeleeSwing s, List<LivingEntity> struck) {
-                if (s.move.kind == MeleeMove.Kind.CHARGED && s.charge > 0.6F) {
+                if (s.move.anim.equals("sword_tame") && s.charge > 0.6F) {
                     Fx.on(s.who, "buki/issen").pos(s.point(0.6)).dir(s.aim).scale(3.2F + s.charge * 1.4F).range(64).send();
                     mow(s, 4.2, 100);
                 }

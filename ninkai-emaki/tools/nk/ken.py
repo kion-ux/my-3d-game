@@ -103,6 +103,7 @@ class Ken(WieldClip):
         k.setdefault('step', .5 if loop == 'loop' else .25)
         super().__init__('player/' + name, L, loop, **k)
         self.blade, self.look3, self.turns, self.dense, self.osc = [], [], {}, (0, 0), None
+        self.hasuji = None      # 刃筋: (当たり, 振りの始まり, 振りの終わり, 始めの刃の向き(三人称, 一人称), 決め打ちの向き)
 
     def body(self, t, d, e='smooth'):
         self.set(t, e, **{k: v for k, v in d.items()})
@@ -112,6 +113,10 @@ class Ken(WieldClip):
         tp = [(t, s[0], s[1], e) for t, s, e in self.blade]
         self.ch['hand'] = lambda t: path(tp, t, P0)[0] + self._shake(t)[0]
         self.ch['tip'] = lambda t: norm(path(tp, t, P0)[1] + self._shake(t)[1])
+        ew = None
+        if self.hasuji:
+            e3 = self._edges(lambda t: path(tp, t, P0), P0, 0)
+            self.ch['edge'], self.ch['edgew'] = (lambda t: e3(t)[0]), (lambda t: A(e3(t)[1]))
         if self.turns:
             self.add(self._turn)
         fp = [(t, s[2], s[3], e) for t, s, e in self.look3 or self.blade]
@@ -122,14 +127,64 @@ class Ken(WieldClip):
             t = min(self.length, t + (.34 if a - .1 < t < b else 1.0))
             ts.append(round(t, 3))
         ks = []
+        if self.hasuji:
+            ew = self._edges(lambda t: path(fp, t, E0), E0, 1)
         for t in ts:
             h, d = path(fp, t, E0)
             q = self._shake(t)
-            ks.append((t, h + q[0] * .5, norm(d + q[1] * .4), 'linear', self._elbow(el, t)))
+            ks.append((t, h + q[0] * .5, norm(d + q[1] * .4), 'linear', self._elbow(el, t), ew(t) if ew else None))
         self.eye(ks)
         if eye_l:
             self.view('l', eye_l)
         return self
+
+    def _edges(self, at, centre, fp):
+        """刃の向き。振る間は刃先の走る向き、前後はそこへ手首を返し、終いは下へ戻す。返り値 t → (向き, 効かせる強さ)"""
+        h, a, b, start, fixed, w0, wl = self.hasuji
+        L = self.length
+
+        def tip(t):
+            p, d = at(t)
+            q = p + d * 11
+            if self.turns and not fp:
+                sp = float(sample(self.turns['spin'], t)[0]) if 'spin' in self.turns else 0.0
+                fl = float(sample(self.turns['flip'], t)[0]) if 'flip' in self.turns else 0.0
+                R = euler((0, sp, 0)) @ euler((-fl, 0, 0))
+                return R, q
+            return np.eye(3), q
+
+        def way(t):
+            if fixed is not None:
+                return A(*fixed[fp if len(fixed) == 2 else 0])
+            (Ra, pa), (Rb, pb) = tip(t - .12), tip(t + .12)
+            c = A(0, 13, 0) if not fp else A(0, 0, 0)
+            v = Rb @ (pb - c) - Ra @ (pa - c)
+            v = tip(t)[0].T @ v
+            d = at(t)[1]
+            return norm(v - d * (v @ d))
+        run = [a + (h - a) * .55, a + (h - a) * .8, h, h + (b - h) * .45]
+        ks = [(0.0, A(*start[fp]) if start is not None else A(0, -1, 0), w0)]
+        w1 = way(run[0])
+        ks += [(max(.3, a), w1, 1.0)] + [(t, way(t), 1.0) for t in run]
+        ks += [(min(L - 3, b + 3), ks[-1][1], 1.0), (L - .4 if L - .4 > b + 3.4 else L, A(0, -1, 0), wl)]
+        self.last_edge = getattr(self, 'last_edge', [None, None])
+        self.last_edge[fp] = tuple(ks[-2][1])
+
+        def f(t):
+            if t <= ks[0][0]:
+                return ks[0][1], ks[0][2]
+            for p, q in zip(ks, ks[1:]):
+                if t <= q[0]:
+                    x = (t - p[0]) / max(1e-6, q[0] - p[0])
+                    x = x * x * (3 - 2 * x)
+                    d = at(t)[1]
+                    u, v = p[1] - d * (p[1] @ d), q[1] - d * (q[1] @ d)
+                    if np.linalg.norm(u) < 1e-3 or np.linalg.norm(v) < 1e-3:
+                        return q[1], p[2] + (q[2] - p[2]) * x
+                    # 刃は棟の側を回らず、刀身のまわりを近い方へ返す
+                    return _slerp(norm(u), norm(v), x), p[2] + (q[2] - p[2]) * x
+            return ks[-1][1], ks[-1][2]
+        return f
 
     @staticmethod
     def _elbow(keys, t):
@@ -165,6 +220,8 @@ class Ken(WieldClip):
             if k in v:
                 v[k] = c + R @ (np.asarray(v[k], float) - c)
         v['tip'] = R @ v['tip']
+        if 'edge' in v:
+            v['edge'] = R @ v['edge']
         for q, m in (('r', -1), ('l', 1)):
             if 'aim_' + q in v:
                 v['aim_' + q] = R @ v['aim_' + q]
@@ -203,7 +260,7 @@ FREE_L = dict(arm_l=(-18, 0, -52), forearm_l=(34, 0, 0))
 
 
 def cut(name, h, L, W, H, F, E, feet=('R', 'R2'), prev=None, s0=None, mid=(), run=2.2, follow=1.7, over=.10, osc=1.0, settle=3.4, off=None, air=False, legs=None, turns=None, cam=(-2, 0, 0), sink=0, push=-1.4,
-        fade=(3, 4), free=None, hold=0, ev=(), look=(-1, 0, 0), grip=4.4, eyes=None, end=None, ring=1.0, eye_l=None, cls=None, keep=None, mask='full', rate=1.0, after=(), body0=None):
+        fade=(3, 4), free=None, hold=0, ev=(), look=(-1, 0, 0), grip=4.4, eyes=None, end=None, ring=1.0, eye_l=None, cls=None, keep=None, mask='full', rate=1.0, after=(), body0=None, edge=None, edge0=None, w0=None, wl=1.0):
     """W/H/F/E = (置き場, B)。mid=[(t, 置き場[, B])] 途中の通り道。prev=前の手の名前（足と刃をそこから始める）
     after=[(t, 置き場, B[, 補間])] 一太刀の後に続ける二の太刀（時刻は動き出しから）。最後の置き場が終いの姿になる
     s0/body0=溜めの構えから放つ手で、0 tick の刃と体の姿（体は省けば W の姿。沈めた腰のまま放つ）
@@ -292,8 +349,11 @@ def cut(name, h, L, W, H, F, E, feet=('R', 'R2'), prev=None, s0=None, mid=(), ru
     x, y, z = cam
     c.cam(rot=[[0, 0, 0, 0], [tw, -x * .5, -y * .6, -z * .5, 'inout_sine'], [h, x, y, z, 'in_quad'], [h + 1.8, x * .6, y * .5, z * .5, 'out_sine'], [h + 7, 0, 0, 0, 'inout_sine'], [L, 0, 0, 0]],
           pos=[[0, 0, 0, 0], [tw, 0, sink * .25, -push * .5, 'inout_sine'], [h, 0, -sink, push, 'in_quad'], [h + 4 + hold * .6, 0, -sink * .75, push * .4, 'out_sine'], [L, 0, 0, 0, 'inout_sine']])
+    if edge is not None:
+        last = after[-1][0] if after else h + follow
+        c.hasuji = (h, tw, last, edge0 or (p or {}).get('edge'), None if edge == 'way' else edge, w0 if w0 is not None else 0.0 if s0 is not None else 1.0, wl)
     c.wire(eye_l)
-    _END[name] = dict(blade=sf, body={k: np.asarray(v, float) for k, v in {**w[1], **hh[1], **f[1]}.items()}, feet=ft(feet[-1]) if legs is None else FEET['R'])
+    _END[name] = dict(edge=getattr(c, 'last_edge', None), blade=sf, body={k: np.asarray(v, float) for k, v in {**w[1], **hh[1], **f[1]}.items()}, feet=ft(feet[-1]) if legs is None else FEET['R'])
     return c
 
 
@@ -309,7 +369,7 @@ def _over(a, b, k):
     return (*out, b[4])
 
 
-def pose_loop(name, L, keys, feet='R', off=1, free=None, look=(-1, 0, 0), fade=(4, 5), sway=1.0, legs=None, grip=4.4, eye_l=None, **k):
+def pose_loop(name, L, keys, feet='R', off=1, free=None, look=(-1, 0, 0), fade=(4, 5), sway=1.0, legs=None, grip=4.4, eye_l=None, edge=None, **k):
     """構えの輪。keys=(置き場, B)。息と重心の移りは自動"""
     c = Ken(name, L, 'loop', fade=fade, **k)
     c.grip = grip
@@ -321,6 +381,8 @@ def pose_loop(name, L, keys, feet='R', off=1, free=None, look=(-1, 0, 0), fade=(
         c.blade.append((t, n, 'smooth' if False else 'inout_sine'))
         c.set(t, **{q: np.asarray(v, float) + {'hips_pos': A(.55 * a, -.25 + .25 * z, 0), 'chest': A(2.2 * a, 1.2 * z - 1.2, .6 * a), 'torso': A(.8 * a, 0, 0)}.get(q, A(0, 0, 0)) * sway for q, v in b.items()})
     fe = ft(feet)
+    if edge is not None:
+        c.hasuji = (L / 2, 0, L, (edge, edge), (edge, edge), 1.0, 1.0)
     c.set(0, **fe, **KNEES, look=look, off=(off,), **{**({} if 'aim_l' in (free or {}) else FREE_L), **(free or {})})
     c.dense = (0, 0)
     c.wire(eye_l)

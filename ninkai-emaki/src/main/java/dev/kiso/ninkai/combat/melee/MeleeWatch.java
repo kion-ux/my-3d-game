@@ -34,8 +34,21 @@ final class MeleeWatch {
 
     /** 得物が鞘にあるか（納める型だけ） */
     static boolean sheathed(LivingEntity who, MeleeStyle style) {
+        if (style.sheath == null) return false;
+        Kamae k = CombatState.kamae(who);
+        if (k == Kamae.JOUDAN || k == Kamae.WAKI) return false; // 構えたままでいる
         Drawn d = DRAWN.get(who);
-        return style.sheath != null && (d == null || d.style != style || who.level().getGameTime() - d.at >= SHEATHED);
+        return d == null || d.style != style || who.level().getGameTime() - d.at >= SHEATHED - early(k);
+    }
+
+    /** 居合腰では、斬った後すぐに血を振って納める */
+    static int early(Kamae k) {
+        return k == Kamae.IAI ? 14 : 0;
+    }
+
+    /** いま納め始めた */
+    static void sheathe(LivingEntity who, MeleeStyle style) {
+        DRAWN.put(who, new Drawn(style, who.level().getGameTime() - SHEATHE + early(Kamae.IAI) - 1));
     }
 
     @Nullable private ItemStack held;
@@ -77,7 +90,7 @@ final class MeleeWatch {
             if (s.sheath != null && d != null && d.style == s) {
                 long age = p.level().getGameTime() - d.at;
                 if (CombatState.guarding(p) && age < SHEATHED) DRAWN.put(p, new Drawn(s, p.level().getGameTime()));
-                else if (age == SHEATHE && !Melee.busy(p) && !CombatState.incapacitated(p) && p.onGround() && !p.isSprinting() && NinjaStatus.of(p).move == dev.kiso.ninkai.ninja.MoveState.NONE
+                else if (age == SHEATHE - early(CombatState.kamae(p)) && CombatState.kamae(p) != Kamae.JOUDAN && CombatState.kamae(p) != Kamae.WAKI && !Melee.busy(p) && !CombatState.incapacitated(p) && p.onGround() && !p.isSprinting() && NinjaStatus.of(p).move == dev.kiso.ninkai.ninja.MoveState.NONE
                     && !p.isUsingItem()) NkAnim.play(p, s.sheath);
             }
         }

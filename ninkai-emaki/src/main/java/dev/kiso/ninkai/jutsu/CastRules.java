@@ -44,7 +44,7 @@ public final class CastRules {
     public static CastFail checkBody(LivingEntity who, @Nullable Jutsu j) {
         if (who.getActiveEffectsMap().isEmpty()) return null;
         // 封術でも体術は使える（気の流れでなく体そのものの技だから）
-        if ((j == null || j.school() != School.TAIJUTSU) && has(who, SEALED)) return CastFail.of(CastFail.Reason.SEALED, j);
+        if ((j == null || j.school() != School.TAIJUTSU && !j.school().blade()) && has(who, SEALED)) return CastFail.of(CastFail.Reason.SEALED, j);
         return stunned(who) ? CastFail.of(CastFail.Reason.STUNNED, j) : null;
     }
 

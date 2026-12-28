@@ -77,7 +77,7 @@ def glyph(ch):
 
 SIGNS = dict(ne="子", ushi="丑", tora="寅", u="卯", tatsu="辰", mi="巳", uma="午", hitsuji="未", saru="申", tori="酉", inu="戌", i="亥", gassho="合")
 SCHOOLS = dict(katon="火", futon="風", raiton="雷", doton="土", suiton="水", kuchiyose="口", mokuton="木", taijutsu="体",
-               eiton="影", hyoton="氷", saton="砂", fuuin="封", yoton="熔", ninpo="忍", doujutsu="瞳")
+               eiton="影", hyoton="氷", saton="砂", fuuin="封", yoton="熔", ninpo="忍", doujutsu="瞳", kenjutsu="剣")
 WORDS = dict(tome="止", mu="無", baku="爆", shibari="縛", iyashi="癒", ten="天", shou="召", san="散", gen="幻", sou="葬")
 for _g, _d in (("印の字", SIGNS), ("系統の字", SCHOOLS), ("術の字", WORDS)):
     for _k, _c in _d.items():

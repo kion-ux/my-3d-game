@@ -352,6 +352,11 @@ def frame(kind):
         out = R + 3 + 25 * np.clip(1 - np.abs(q - .5) * 4.2, 0, 1) ** 1.25
     elif kind == 'doujutsu':                             # 瞼
         out = R + 2 + 26 * np.abs(np.cos(th)) ** 7 + 2
+    elif kind == 'kenjutsu':                             # 木瓜形の鍔。四つの膨らみと、切り羽の小さな欠け
+        out = R + 5 + 15 * np.abs(np.sin(2 * th)) ** .55
+        q = u(4, 45)
+        d = np.hypot((q - .5) * 2 * np.pi * (R + 10) / 4, r - (R + 11))
+        out = np.where((d < 4.6) & (r > R + 3), -999, out)
     elif kind == 'hiden':                                # 組紐。左右に撚れ、下で結んで房を垂らす
         q = u(20)
         out = R + 7.5 + 3.6 * np.abs(np.sin(np.pi * q)) ** .6

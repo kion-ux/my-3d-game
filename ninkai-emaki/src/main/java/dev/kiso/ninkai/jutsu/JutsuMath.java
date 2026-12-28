@@ -19,10 +19,10 @@ public final class JutsuMath {
 
     private JutsuMath() {}
 
-    /** 威力に効く能力値: 体術=体、瞳術=幻、その他=忍 */
+    /** 威力に効く能力値: 体術・剣術=体、瞳術=幻、その他=忍 */
     public static NinjaStat powerStat(School school) {
         return switch (school) {
-            case TAIJUTSU -> NinjaStat.TAI;
+            case TAIJUTSU, KENJUTSU -> NinjaStat.TAI;
             case DOUJUTSU -> NinjaStat.GEN;
             default -> NinjaStat.NIN;
         };

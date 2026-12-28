@@ -81,7 +81,7 @@ final class NamePaper {
         }
         for (int k = 0; k < 3; k++) {
             Ring r = new Ring();
-            List<School> of = new ArrayList<>(School.OPEN.subList(Math.min(k * 5, School.OPEN.size()), Math.min(k * 5 + 5, School.OPEN.size())));
+            List<School> of = new ArrayList<>(School.OPEN.subList(Math.min(k * 5, School.OPEN.size()), k == 2 ? School.OPEN.size() : Math.min(k * 5 + 5, School.OPEN.size())));
             if (k == 2) of.add(School.HIDEN);
             List<List<Jutsu>> parts = new ArrayList<>();
             for (School s : of) parts.add(NkJutsu.bySchool(s));

@@ -342,6 +342,36 @@ def _(c):
     c.drops(80, (0, 280, W, H), 3, (0x5C, 0x3A, 0x2C), .5, .8, 4)
 
 
+@scene('kenjutsu')
+def _(c):
+    steel = (0x5E, 0x72, 0x8A)
+    d = np.hypot(c.x - 836, c.y - 104)
+    n = noise(H, W, 30, 4, 9)
+    c.lay(ss(210, 70, d + (n - .5) * 70) * .20, steel)
+    c.lay(ss(62, 59, d) * .60, (0xF2, 0xEA, 0xD2))
+    r = rng(17)
+    cut = lambda x: 250 - (x - 512) * .19                       # 一太刀の筋。竹はそこから上だけが、ずれて落ちる
+    for i in range(17):
+        q = r.random() ** 1.25 * .37
+        x = q * W if i % 2 else W - q * W
+        w, a = 9 + 13 * r.random(), .20 + .30 * r.random()
+        y1, gone = cut(x), 26 + 34 * r.random()
+        lean = (r.random() - .5) * 26
+        c.brush([(x, H + 6), (x + lean * .2, y1 + 4)], w, SUMI if i % 3 else steel, a, i, .5)
+        c.brush([(x + gone * .55, y1 - 6 + gone * .20), (x + gone * .55 + lean + 16, -8)], w * .94, SUMI if i % 3 else steel, a * .80, i + 30, .6)
+        for k in range(5):                                      # 節
+            y = H - 20 - 62 * k - 20 * r.random()
+            s = 0 if y > y1 else gone * .55 + (y1 - y) * .05
+            c.brush([(x + s - w * .8, y), (x + s + w * .8, y - 1)], 3.4, SUMI, a * 1.2, i + k, .3)
+    c.brush([(40, cut(40)), (512, cut(512)), (990, cut(990))], 5, (0xF6, 0xF8, 0xFA), .95, 3, .10, swell)
+    c.brush([(20, cut(20) + 5), (512, cut(512) + 5), (1004, cut(1004) + 5)], 3, SUMI, .55, 4, .4, swell)
+    for i in range(26):                                         # 舞う笹
+        x, y = W * r.random(), 70 + 270 * r.random()
+        t = r.random() * 3.14
+        c.brush(curve((x, y), (x + 9 * np.cos(t), y + 9 * np.sin(t)), (x + 22 * np.cos(t + .3), y + 22 * np.sin(t + .3))), 5, steel if i % 2 else SUMI, .34, i, .2, swell)
+    c.ridge(368, 10, 80, 21, (0x3C, 0x46, 0x54), .5, 24)
+
+
 # ------------------------------------------------------------------ 陰と派生
 
 @scene('eiton')

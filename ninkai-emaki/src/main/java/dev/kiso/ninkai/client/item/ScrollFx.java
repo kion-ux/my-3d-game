@@ -256,7 +256,7 @@ final class ScrollFx {
 
     private static FxStyle tile(School s, FxRamp fire) {
         FxStyle st = switch (s) {
-            case FUTON, TAIJUTSU, NINPO -> FxStyle.tile("wind", "noise").uvA(1.6F, 1).scrollA(-0.05F, 0);
+            case FUTON, TAIJUTSU, KENJUTSU, NINPO -> FxStyle.tile("wind", "noise").uvA(1.6F, 1).scrollA(-0.05F, 0);
             case SUITON -> FxStyle.tile("water", "foam").uvA(2.2F, 1).scrollA(-0.05F, 0).uvB(3, 1).scrollB(-0.07F, 0);
             case HYOTON -> FxStyle.tile("noise", "crack").uvA(1.6F, 1).scrollA(-0.02F, 0).uvB(2, 1);
             case DOTON, SATON, KUCHIYOSE -> FxStyle.tile("smoke", "noise").uvA(1.8F, 1).scrollA(-0.04F, 0);
@@ -452,7 +452,7 @@ final class ScrollFx {
                 c.emit("sand_grain").ramp(fire).matte().at(foot.add(0, 0.3, 0)).ring(0.9F, 0.4F).outward().speed(v * 0.5F, v).lift(0.12F).gravity(0.014F).life(20, 34).size(0.02F, 0.045F).burst(n * 2);
             }
             case FUUIN -> c.emit("talisman").ramp(FxRamp.GREY).matte().at(mid).ring(0.7F, 0.2F).outward().speed(0.10F, 0.20F).lift(0.05F).drag(0.88F).orbit(5).tumble().life(34, 52).size(0.13F, 0.17F).erode(Curve.of(0, 0, 0.7F, 0, 1, 1)).burst(6 + Math.round(6 * grand));
-            case TAIJUTSU -> {
+            case TAIJUTSU, KENJUTSU -> {
                 FxStyle wave = FxStyle.tile("wind", "noise").uvA(3, 1).scrollA(0.02F, 0.05F).ramp(fire).glow(0.15F).bloom(0.3F).edge(0, 0.3F).calm(0.5F);
                 c.draw(12, (d, t, age) -> d.at(foot.add(0, 0.05, 0)).wave(wave.erode(t), 0.6F + (2.2F + grand) * CoreCurve.out(t), 0.5F, 0.8F * (1 - t)));
                 ItemBrush.sparks(c, fire).at(mid).outward().speed(0.14F, 0.34F).burst(n);

@@ -34,7 +34,7 @@ def models(names):
             k = f'{r}_{s}'
             write(f'{ASSETS}/models/item/makimono/{k}.json', {'parent': 'item/generated', 'textures': {'layer0': f'ninkai:item/makimono/{k}'}})
             # 番号 = 等級×系統の数+系統+1。client.item.MakimonoLook と揃える
-            over.append({'predicate': {'ninkai:makimono': (ri * len(SCHOOLS) + si + 1) / 100}, 'model': f'ninkai:item/makimono/{k}'})
+            over.append({'predicate': {'ninkai:makimono': (ri * len(SCHOOLS) + si + 1) / 200}, 'model': f'ninkai:item/makimono/{k}'})
     write(f'{ASSETS}/models/item/jutsu_makimono.json', {'parent': 'item/generated', 'textures': {'layer0': 'ninkai:item/hakushi_makimono'}, 'overrides': over})
 
 
@@ -217,6 +217,7 @@ def loot():
         ('chest_kuchiyose', ['woodland_mansion'], 'kuchiyose', 'c', 'a', .6),
         ('chest_mokuton', ['jungle_temple'], 'mokuton', 'e', 'b', .9),
         ('chest_taijutsu', ['trial_chambers/reward', 'village/village_weaponsmith'], 'taijutsu', 'e', 'b', .4),
+        ('chest_kenjutsu', ['village/village_weaponsmith', 'village/village_armorer', 'pillager_outpost', 'woodland_mansion'], 'kenjutsu', 'e', 'a', .4),
         ('chest_eiton', ['ancient_city'], 'eiton doton', 'c', 's', .6),
         ('chest_hyoton', ['igloo_chest', 'ancient_city_ice_box'], 'hyoton', 'e', 'b', .9),
         ('chest_fuuin', ['stronghold_library', 'stronghold_corridor'], 'fuuin', 'd', 'a', .7),

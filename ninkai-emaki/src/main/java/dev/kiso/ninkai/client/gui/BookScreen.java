@@ -373,7 +373,7 @@ final class BookScreen extends NkScreen {
             ink.text(InkFont.MIDASHI, sum, x + 1F, y + 8F, ink.fit(InkFont.MIDASHI, sum, 9F, w - 2F), Kit.alpha(INK, a));
             KitDraw.divider(ink, x + w / 2F, y + 17F, w, Kit.alpha(0xFF8A6A3C, 0.9F * a), a);
         }
-        float row = Math.min(36F, (h - 24F) / 8F), yy = y + 22F;
+        float row = Math.min(36F, (h - 24F) / Math.max(8, to - from)), yy = y + 22F;
         for (int i = from; i < to; i++) {
             School s = all[i];
             List<Jutsu> l = NkJutsu.bySchool(s);

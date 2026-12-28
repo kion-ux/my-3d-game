@@ -53,7 +53,7 @@ final class Lang {
     }
 
     static String key(School s) {
-        return "key.ninkai.school_" + (s.ordinal() + 1);
+        return "key.ninkai.school_" + s.number();
     }
 
     /** 漢字・仮名だけの文字列か（縦書きにできるか） */

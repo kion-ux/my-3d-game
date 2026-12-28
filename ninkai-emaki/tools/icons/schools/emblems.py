@@ -1,4 +1,4 @@
-"""15系統の紋。HUD の左上に小さく並ぶので、筆の円環+太い単純な形だけで見せる。術の絵とは円環で見分ける。"""
+"""16系統の紋。HUD の左上に小さく並ぶので、筆の円環+太い単純な形だけで見せる。術の絵とは円環で見分ける。"""
 from nkicon import *
 
 D = P.SCHOOL
@@ -151,6 +151,23 @@ def taijutsu():
         q = Ribbon([(32 + math.cos(r) * 20, 31 + math.sin(r) * 20), (32 + math.cos(r) * 27, 31 + math.sin(r) * 27)], [3, .5])
         ic.fill(q.mask, '#ffc496 #fff0dc', .9, thr=.42)
     return ic
+
+
+@icon('school/kenjutsu')
+def kenjutsu():
+    # 斜めに抜いた一振り。円環を刃先が突き抜ける
+    ic = base('kenjutsu', 41, a0=-20)
+    l = Layer()
+    B = ramp('#24344a #4a6482 #86a2be #c6d8e8 #ffffff')
+    q = Ribbon([(23, 42), (34, 33.4), (45, 23.4), (55.6, 9)], [5.4, 5.2, 4.6, .8])
+    l.fill(q.mask, B, np.clip(.36 + .60 * (q.v < 0) + .08 * (noise(5, 3, 2) - .5), 0, .99), line=1.0)
+    l.fill(Ribbon([(24.4, 43), (35.4, 34.8), (46.6, 24.4), (55.4, 9.6)], [.9, 1.0, .9, .4]).mask, '#ffffff #ffffff', .9, inside=True)
+    l.fill(Ribbon([(9, 55.4), (21, 43.8)], [6.2, 5.6]).mask, '#160e1a #2c1c30 #4a3048 #6c4a62', .5, line=1.0)
+    for i in range(3):
+        x, y = 11.6 + 3.7 * i, 52.8 - 3.6 * i
+        l.fill(blob([(x - 1.7, y, 1), (x, y - 1.7, 1), (x + 1.7, y, 1), (x, y + 1.7, 1)]), '#c8b488 #f4e8c0', .8)
+    l.fill(Ribbon([(17.6, 38.4), (22.2, 42.8), (26.6, 47.4)], [2.6, 4.6, 2.6]).mask, '#5a3a14 #a87826 #ecc458 #fff0b0', .66, line=1.0)
+    return seal_in(ic, l, 'kenjutsu', '#8fb4d8', 9, .7, '#ffffff', .4)
 
 
 @icon('school/eiton')

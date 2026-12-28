@@ -14,7 +14,7 @@ public final class NinjaKeys {
 
     public static final NinjaKey MODE = key("mode", GLFW.GLFW_KEY_R, true);
     public static final NinjaKey BOOK = key("book", GLFW.GLFW_KEY_H, true);
-    /** 15系統。添字は {@link School} の順 */
+    /** 16系統と秘伝。添字は {@link School} の順 */
     public static final List<NinjaKey> SCHOOLS = schools();
     public static final NinjaKey WEAVE = key("weave", GLFW.GLFW_KEY_G, false);
     public static final NinjaKey DASH = key("dash", GLFW.GLFW_KEY_Q, false);
@@ -35,7 +35,7 @@ public final class NinjaKeys {
 
     private static List<NinjaKey> schools() {
         List<NinjaKey> list = new ArrayList<>();
-        for (School s : School.values()) list.add(key("school_" + (s.ordinal() + 1), s.defaultKey, false));
+        for (School s : School.values()) list.add(key("school_" + s.number(), s.defaultKey, false));
         return List.copyOf(list);
     }
 

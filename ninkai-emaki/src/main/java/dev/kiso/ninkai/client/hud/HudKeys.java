@@ -12,7 +12,7 @@ final class HudKeys {
 
     static {
         for (School s : School.values()) {
-            SCHOOL[s.ordinal()] = "key.ninkai.school_" + (s.ordinal() + 1);
+            SCHOOL[s.ordinal()] = "key.ninkai.school_" + s.number();
             FALLBACK[s.ordinal()] = String.valueOf(s.defaultKey);
         }
     }

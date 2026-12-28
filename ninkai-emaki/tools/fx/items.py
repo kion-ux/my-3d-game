@@ -1,5 +1,5 @@
 """忍具と巻物の効果の絵。R=熱 G=加算 B=侵食順 A=濃さ
-item_mon   : 15系統の紋（School の並び）。HUD の紋と同じ絵を、光と墨で描ける濃淡に直した物
+item_mon   : 16系統の紋（School の並び）。HUD の紋と同じ絵を、光と墨で描ける濃淡に直した物
 item_scrap : 焼けて舞う紙片。縁が焦げ、くるくる回る 4種×8コマ
 item_log   : 身代わりの丸太の木口
 """
@@ -39,7 +39,7 @@ def noise(h, w, cell, rng, wrap=True):
 def mon():
     n, rng = 64, np.random.default_rng(5)
     sheet = np.zeros((n * 4, n * 4, 4))
-    for i, s in enumerate(SCHOOLS):
+    for i, s in enumerate(x for x in SCHOOLS if x != 'hiden'):
         im = np.asarray(Image.open(ROOT / f'src/main/resources/assets/ninkai/textures/jutsu/school/{s}.png').convert('RGBA').resize((n, n), Image.LANCZOS)).astype(float) / 255
         rgb, a = im[..., :3], im[..., 3]
         v = rgb.max(-1) * .65 + rgb.mean(-1) * .35
@@ -50,7 +50,7 @@ def mon():
         heat = np.clip((v - lo) / (hi - lo), 0, 1) * .75 + .22
         order = np.clip(.12 + .55 * noise(n, n, 9, rng) + .35 * (1 - r), .02, 1)
         sheet[i // 4 * n:i // 4 * n + n, i % 4 * n:i % 4 * n + n] = np.stack([heat, .3 + .7 * smooth(.6, .95, heat), order, m], -1)
-    save('item_mon', sheet, 4, 4, 15, 1, True)
+    save('item_mon', sheet, 4, 4, 16, 1, True)
 
 
 def scrap():

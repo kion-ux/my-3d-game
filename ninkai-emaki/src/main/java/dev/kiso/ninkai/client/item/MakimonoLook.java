@@ -32,7 +32,7 @@ final class MakimonoLook {
     /** tools/items/data.py の models() と同じ番号付け */
     private static float value(ItemStack stack) {
         Jutsu j = JutsuScrolls.jutsu(stack);
-        return j == null ? 0F : (float) ((j.rank().ordinal() * School.values().length + j.school().ordinal() + 1) / 100.0);
+        return j == null ? 0F : (float) ((j.rank().ordinal() * School.values().length + j.school().ordinal() + 1) / 200.0);
     }
 
     static void wrap(ModelEvent.ModifyBakingResult e) {

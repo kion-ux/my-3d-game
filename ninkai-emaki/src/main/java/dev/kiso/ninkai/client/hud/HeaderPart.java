@@ -21,7 +21,7 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** 左上: 15系統（秘伝を知る者には16）の列と、選択中の術。術装モード中は {@link ModePart} に席を譲る。 */
+/** 左上: 16系統（秘伝を知る者には17）の列と、選択中の術。術装モード中は {@link ModePart} に席を譲る。 */
 final class HeaderPart {
     private static final int N = School.values().length;
     private static final School[] SCHOOLS = School.values();

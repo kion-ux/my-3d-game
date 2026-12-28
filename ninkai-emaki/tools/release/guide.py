@@ -18,7 +18,7 @@ DATA = RES / 'data/ninkai'
 SCHOOLS = [('katon', '火遁', '1', '#d9471f'), ('futon', '風遁', '2', '#2f9c86'), ('raiton', '雷遁', '3', '#6d63d8'), ('doton', '土遁', '4', '#a8762c'),
            ('suiton', '水遁', '5', '#2a7fc4'), ('kuchiyose', '口寄せ', 'P', '#9a7b52'), ('mokuton', '木遁', 'B', '#4d8a35'), ('taijutsu', '体術', 'N', '#c8553d'),
            ('eiton', '影遁', 'J', '#5b4a86'), ('hyoton', '氷遁', 'K', '#4aa3c7'), ('saton', '砂遁', 'L', '#b8904a'), ('fuuin', '封印・医療', 'Y', '#a8324a'),
-           ('yoton', '熔遁', 'U', '#cf5a1b'), ('ninpo', '忍法', 'I', '#5c6470'), ('doujutsu', '瞳術', 'O', '#b04a8f')]
+           ('yoton', '熔遁', 'U', '#cf5a1b'), ('ninpo', '忍法', 'I', '#5c6470'), ('doujutsu', '瞳術', 'O', '#b04a8f'), ('kenjutsu', '剣術', '0', '#6f8296')]
 SIGNS = dict(NE='子', USHI='丑', TORA='寅', U='卯', TATSU='辰', MI='巳', UMA='午', HITSUJI='未', SARU='申', TORI='酉', INU='戌', I='亥', GASSHO='合掌')
 ROUND = {**SIGNS, 'GASSHO': '合'}  # 丸の中には一字で書く
 KIND = dict(INSTANT='', CHARGE='右クリックを押し続けて溜め、離して放つ', CHANNEL='右クリックを押している間つづく', TOGGLE='もう一度使うと解ける', MODE='術を身にまとい、左クリックが専用の攻撃に変わる（X で解除）')

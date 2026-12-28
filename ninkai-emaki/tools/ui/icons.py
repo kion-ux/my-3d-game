@@ -302,8 +302,24 @@ def i_hiden():
     return m
 
 
+def i_kenjutsu():
+    """抜き身の一振り。反りのある刀身、丸い鍔、菱に巻いた柄"""
+    m = blank()
+    layer(m, "M36 62 C52 48 72 30 96 3 C95 24 78 46 44 71 Z", .62, rough=.18)
+    layer(m, "M37 64 C54 52 74 34 96 3 C86 30 70 48 41 68 Z", .90, rough=.08)
+    layer(m, "M24 60 C22 52 28 46 35 50 L52 68 C56 75 50 82 42 79 Z", .36, rough=.25)
+    layer(m, "M30 58 C30 55 32 54 35 56 L47 69 C48 72 46 74 43 73 Z", .80, rough=.1)
+    layer(m, "M30 66 L39 75 L15 98 L5 88 Z", .44, rough=.25)
+    for q in range(3):
+        x, y = 28 - q * 7.6, 72 + q * 7.4
+        layer(m, f"M{x} {y - 3.6} L{x + 4.4} {y + .6} L{x} {y + 4.6} L{x - 4.2} {y + .4} Z", .84, rough=.1)
+    line(m, [(12, 22), (30, 17), (52, 20)], 2.6, 4, .50, .3)
+    line(m, [(62, 92), (78, 84), (92, 70)], 2.6, 5, .50, .3)
+    return m
+
+
 SCHOOLS = {k: globals()['i_' + k] for k in
-           'katon futon raiton doton suiton kuchiyose mokuton taijutsu eiton hyoton saton fuuin yoton ninpo doujutsu hiden'.split()}
+           'katon futon raiton doton suiton kuchiyose mokuton taijutsu eiton hyoton saton fuuin yoton ninpo doujutsu kenjutsu hiden'.split()}
 
 # ------------------------------------------------------------------ 里の紋（192px）
 

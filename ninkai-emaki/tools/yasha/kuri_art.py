@@ -5,6 +5,7 @@
   (0,96) 96x128 = 定式幕（横に繰り返す） / (96,96) から 48x64 が六つ = 傀儡の影 / (96,160) 32x64 = 燭台の紙灯り / (128,160) 64x64 = 桜と紙吹雪（16x16 が 16）
   (384,96) 16x16 = 白 / (400,96) 16x64 = 下から立つ光 / (416,96) 64x64 = 灯りの暈
   (0,224) (0,320) (0,416) 384x96 = 書割: 老松・夜の町・糸の北斗
+  (384,224) (448,224) 64x64 = 格天井の一間が二つ / (384,288) 64x64 = 指が突き抜いた床の穴 / (448,288) から 16x16 が 16 = 木っ端と金箔
 """
 import math
 import os
@@ -357,6 +358,73 @@ for i in range(16):
         m = (np.abs(u) < 5.0) & (np.abs(v) < 3.6) if i % 2 else (v > -4) & (v < 4.6 - 1.7 * np.abs(u))
         c = ramp('#a8a0a8 #dcd6d4 #f8f4ea #ffffff', .6 + .05 * u)
     put(128 + 16 * (i % 4), 160 + 16 * (i // 4), c, np.where(m, 255, 0))
+
+
+
+# ---------------------------------------------------------------- 格天井と、突き抜かれた床
+def goutenjou(kind):
+    y, x = np.mgrid[0:64, 0:64] - 31.5
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    n = noise(64, 64, 9, 9) * .5 + noise(64, 64, 21, 21) * .5
+    c = ramp('#1a0c06 #3a1c0c #6a3412 #a8641e #d8a04a #f6dc98', .58 + .22 * (n - .5) - .10 * (r / 45))          # 金地
+    if kind == 0:                                                            # 丸に五弁の花
+        k = 13 + 7.5 * np.abs(np.cos(a * 2.5))
+        c[(r < k + 1.5)] = (28, 10, 14)
+        p = ramp('#4a0a14 #8e1a26 #cc3a3a #f08a72', .35 + .5 * r / 21 + .2 * (n - .5))
+        c[r < k] = p[r < k]
+        c[(np.abs(np.sin(a * 2.5)) < .10) & (r < k - 2) & (r > 5)] = (70, 10, 18)
+        c[r < 5] = (232, 184, 84)
+        c[(r < 5) & (n > .55)] = (120, 74, 20)
+    else:                                                                    # 雲と、七つの点
+        q = np.sin(x * .17 + 3 * noise(64, 64, 4, 4)) + np.sin(y * .23 + x * .05)
+        p = ramp('#0a1626 #16324a #2c5e78 #70a8b0', .45 + .3 * q / 2 + .3 * (n - .5))
+        m = (np.abs(q) < .9) & (r < 25)
+        c[m] = p[m]
+        for sx, sy in ((-15, 5), (-9, 0), (-3, 2), (3, 6), (5, 13), (14, 15), (17, 7)):
+            c[np.hypot(x - sx, y + 8 - sy) < 2.3] = (246, 214, 130)
+    m = (np.abs(r - 26.5) < 1.1)
+    c[m] = (92, 44, 14)
+    e = np.maximum(np.abs(x), np.abs(y))                                     # 黒漆の格縁と、辻の金具
+    w = ramp(KURO, .42 + .25 * ((np.abs(x) > np.abs(y)) * np.sign(x) * .4 - (np.abs(x) <= np.abs(y)) * np.sign(y) * .4) + .10 * (n - .5))
+    c[e > 27] = w[e > 27]
+    c[(e > 26) & (e < 27.5)] = (12, 8, 12)
+    c[(e > 29.5) & (e < 30.5)] = (150, 108, 40)
+    g = (np.abs(x) > 24) & (np.abs(y) > 24)
+    q = ramp(KIN, .62 + .3 * (n - .5) - .02 * (r - 40))
+    c[g] = q[g]
+    return c
+
+
+put(384, 224, goutenjou(0))
+put(448, 224, goutenjou(1))
+y, x = np.mgrid[0:64, 0:64] - 31.5
+r, a = np.hypot(x, y), np.arctan2(y, x)
+sp = np.array([R.random() for _ in range(18)])
+i = ((a / (2 * math.pi) + .5) * 18).astype(int) % 18
+fr = ((a / (2 * math.pi) + .5) * 18) % 1
+edge = 15 + 11 * sp[i] * (1 - np.abs(fr - .5) * 1.5) + 2 * np.abs(np.sin(y * 1.1))
+d = r - edge
+c = np.zeros((64, 64, 3))
+al = np.where(d < 0, 255, 0)
+c[:] = (8, 4, 4)
+m = (d > -4.5) & (d < 0)
+q = ramp(HINOKI, .25 + .6 * (d + 4.5) / 4.5 + .2 * (noise(64, 64, 20, 20) - .5))   # 折れた板の、白い木口
+c[m] = q[m]
+crack = (np.abs(fr - .5) < .055 * np.clip(2.2 - d / 11, 0, 1)) & (d >= 0) & (sp[i] > .35) & (d < 16 * sp[i])
+al = np.where(crack, 210, al)
+c[crack] = (26, 12, 8)
+put(384, 288, c, al)
+for k in range(16):
+    yy, xx = np.mgrid[0:16, 0:16] - 7.5
+    g = k * 1.1 + .3
+    u, v = xx * math.cos(g) + yy * math.sin(g), -xx * math.sin(g) + yy * math.cos(g)
+    if k < 10:                                                               # 木っ端: 尖った板きれ
+        m = (np.abs(u) < 7) & (np.abs(v) < (2.6 - .8 * (k % 3) * .5) * (1 - np.clip((np.abs(u) - 3) / 4.5, 0, 1)) + .3)
+        c = ramp(HINOKI, .62 + .18 * np.sin(v * 2.2 + k) - .02 * u)
+    else:                                                                    # 金箔
+        m = (np.hypot(u, v * 1.3) < 5.5 + 1.6 * np.sin(np.arctan2(v, u) * 3 + k))
+        c = ramp(KIN, .70 + .05 * u + .05 * v)
+    put(448 + 16 * (k % 4), 288 + 16 * (k // 4), c, np.where(m, 255, 0))
 
 Image.fromarray(np.clip(A, 0, 255).astype(np.uint8), 'RGBA').save(OUT, optimize=True)
 print('[yasha] butai.png', os.path.getsize(OUT) // 1024, 'KB')

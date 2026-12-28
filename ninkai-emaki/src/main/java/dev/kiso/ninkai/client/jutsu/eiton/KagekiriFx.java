@@ -171,7 +171,12 @@ final class KagekiriFx {
         FxModel m = new FxModel("jutsu/kagekiri_hasami").wind(0);
         FxStyle s = m.plain().lit(0.85F).glow(0.04F).solid(true).fresnel(0.25F, 0.35F);
         FxStyle ike = FxStyle.sprite("ink_blot").ramp(Kage.SUMI).glow(0).lit(0);
-        int hr = m.body.bone("ha_r"), hl = m.body.bone("ha_l");
+        // 口の開き（度）。骨の角度は毎フレーム作り直されるので、差し込み口から決める
+        float[] kuchi = {0};
+        m.body.animator.add((b, motion, time, dt) -> {
+            b.setRotation(b.bone("ha_r"), 0, 0, -kuchi[0], 1);
+            b.setRotation(b.bone("ha_l"), 0, 0, kuchi[0], 1);
+        });
         Vec3 deru = at.subtract(g.scale(naga * 0.72 + Math.min(4.5, Math.max(1.2, dist * 0.55)))), tomaru = at.subtract(g.scale(naga * 0.80));
         NkSounds.play(c.level, deru, "eiton.kagekiri.hiraku", 1.5F, 1F);
         c.after(KIRU - 1, () -> NkSounds.play(c.level, at.add(0, 0.3, 0), "eiton.kagekiri.shakin", 2.2F, 1F));
@@ -190,8 +195,7 @@ final class KagekiriFx {
             if (age < 7) d.decal(ike, new Vec3(p.x, y, p.z), 0.95F * se * in * (1 - go), 0, 0.9F);
             float furue = age > KIRU ? 2.4F * Mth.sin(age * 4.4F) * (float) Math.exp(-(age - KIRU) * 0.6) : 0;
             d.at(o).face(g).rotX((float) (90 + 9.5 / Math.sqrt(se) + 26 * (1 - in) - 5.5 * agaru)).rotY(furue);
-            m.body.setRotation(hr, 0, 0, -hiraki, 1);
-            m.body.setRotation(hl, 0, 0, hiraki, 1);
+            kuchi[0] = hiraki;
             m.draw(d, (float) (naga / 66 * 16), s.erode(Math.max(out, 1 - CoreCurve.clamp(age / 2.2F))));
         });
         // 走った跡に、地の埃が二筋

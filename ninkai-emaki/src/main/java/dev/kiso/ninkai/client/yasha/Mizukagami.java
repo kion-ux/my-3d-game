@@ -116,6 +116,11 @@ public final class Mizukagami {
         to = 0;
     }
 
+    /** 映った姿を描いている間か */
+    public static boolean mirroring() {
+        return drawing;
+    }
+
     /** 水面を走る輪 */
     public static void ripple(Vec3 at, float power) {
         wave = at;

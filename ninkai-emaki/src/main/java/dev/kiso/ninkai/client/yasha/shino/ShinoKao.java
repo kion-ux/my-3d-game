@@ -86,6 +86,7 @@ public final class ShinoKao extends Kao {
             d = t < v ? t / v : 1 - (t - v) / v;
         } else if (y.scene() == Scene.FAREWELL) d = (y.sceneAge() + partial - 146) / 34F;
         else if (y.scene() == Scene.LEAVE) d = (y.sceneAge() + partial - 30) / 34F;
+        d = Math.max(d, ShinoOugi.hidden(y, partial));
         m.dissolve = Math.min(1, Math.max(0, d));
         m.dissolveSweep = -0.4F;
     }

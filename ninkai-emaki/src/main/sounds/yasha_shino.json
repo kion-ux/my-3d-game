@@ -220,5 +220,95 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "yasha.shino.hashiri": {
+    "subtitle": "subtitles.ninkai.yasha.shino.hashiri",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/hashiri_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:yasha/shino/hashiri_2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "yasha.shino.tsubame": {
+    "subtitle": "subtitles.ninkai.yasha.shino.tsubame",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/tsubame_1",
+        "volume": 0.9,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:yasha/shino/tsubame_2",
+        "volume": 0.9,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:yasha/shino/tsubame_3",
+        "volume": 0.9,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "yasha.shino.oto": {
+    "subtitle": "subtitles.ninkai.yasha.shino.oto",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/oto_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/shino/oto_2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.shino.gin": {
+    "subtitle": "subtitles.ninkai.yasha.shino.gin",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/gin_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/shino/gin_2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.shino.gin_furu": {
+    "subtitle": "subtitles.ninkai.yasha.shino.gin_furu",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/gin_furu_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:yasha/shino/gin_furu_2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.shino.kumokiri": {
+    "subtitle": "subtitles.ninkai.yasha.shino.kumokiri",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/kumokiri",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "yasha.shino.kumoochi": {
+    "subtitle": "subtitles.ninkai.yasha.shino.kumoochi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/kumoochi",
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

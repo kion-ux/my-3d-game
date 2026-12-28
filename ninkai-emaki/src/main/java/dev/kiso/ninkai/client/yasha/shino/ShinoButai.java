@@ -25,6 +25,7 @@ import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.entity.yasha.Yasha.Scene;
 import dev.kiso.ninkai.entity.yasha.shino.Ito;
 import dev.kiso.ninkai.entity.yasha.shino.ShinoShibai;
+import dev.kiso.ninkai.entity.yasha.shino.ShinoWaza;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -37,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
 public final class ShinoButai extends Butai {
     /** 雨の色: 濡れた墨 → 藍鼠 → 月白 */
     static final FxRamp MIZU = FxRamp.stops(0F, 0x0B1420, 0.30F, 0x1E3850, 0.55F, 0x4C7F98, 0.80F, 0xA8D4E2, 1F, 0xF4FCFF), HAI = FxRamp.stops(0F, 0x0A0A0C, 0.4F, 0x2A2A2E, 0.75F, 0x6A6460, 1F, 0xB8B0A4);
-    private static final FxStyle SEN = FxStyle.strip().ramp(MIZU).glow(0.75F).bloom(0.6F).soft(0), HADA = FxStyle.tile("slash", "water").ramp(MIZU).glow(0.12F).bloom(0.2F).uvA(2.4F, 1).uvB(3, 1).scrollB(0.02F, 0).soft(0),
+    static final FxStyle SEN = FxStyle.strip().ramp(MIZU).glow(0.75F).bloom(0.6F).soft(0), HADA = FxStyle.tile("slash", "water").ramp(MIZU).glow(0.12F).bloom(0.2F).uvA(2.4F, 1).uvB(3, 1).scrollB(0.02F, 0).soft(0),
         WA = FxStyle.tile("fude", "noise").ramp(MIZU).glow(0.25F).bloom(0.3F).uvA(5, 1).uvB(7, 1).edge(0, 0.3F).soft(0), NAMI = FxStyle.tile("nami", "noise").ramp(MIZU).glow(0.2F).bloom(0.2F).uvA(6, 1).uvB(5, 1).edge(0, 0.4F).soft(0);
     private static final FxStyle MAKU = FxStyle.tile("flow", "noise").ramp(MIZU).glow(0.55F).bloom(0.25F).uvA(6, 0.5F).uvB(5, 1).scrollA(0.004F, 0).edge(0.10F, 0.34F).soft(0);
     private static final SkyTone YORU = SkyTone.of(0x0A1220, 0x1B2C42, 0x4C6A82).cloud(0.9F, 0x0D1522, 0x6C8CA2).streak(0x4A6A80, 0.08F).glow(0xA8C8DC, 0.42F).land(0xA6C8E0, 0.46F, 0.86F).haze(0.40F);
@@ -62,6 +63,7 @@ public final class ShinoButai extends Butai {
 
     static void register() {
         AmayamiFx.register();
+        ShinoOugi.register();
         FxRegistry.register("yasha/shino/ito", c -> {
             int n = Math.round(c.param(1, 3)), life = Math.round(c.param(2, 68));
             for (Ito i : Ito.draw(c.pos, Math.round(c.param(0, 0)), n)) {
@@ -439,6 +441,10 @@ public final class ShinoButai extends Butai {
                 c.after(Math.max(1, ShinoShibai.CUT + 18 - late), () -> Ame.rate(normal, 8));
             }
             default -> {
+                if (m >= ShinoWaza.SODESURI && m <= ShinoWaza.KUMOI) {
+                    ShinoOugi.move(this, m, late, normal);
+                    return;
+                }
                 if (scene == Scene.FIGHT) Mizukagami.still(false);
                 if (scene != Scene.FAREWELL && scene != Scene.SHIFT) Ame.rate(normal, 10);
             }

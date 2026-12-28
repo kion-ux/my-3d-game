@@ -12,6 +12,7 @@ import dev.kiso.ninkai.entity.yasha.Shibai;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.fx.Fx;
 import dev.kiso.ninkai.jutsu.Jutsu;
+import dev.kiso.ninkai.jutsu.JutsuRank;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,6 +37,8 @@ import net.minecraft.world.phys.Vec3;
 public final class ShinoShibai extends Shibai {
     /** 芸の番号。見せる側と揃える */
     public static final int IAI = 1, KIRU = 2, HIRAKU = 3, AMAASHI = 4, AMADOME = 5, NOUTOU = 6, SAKASA = 7, OWARI = 8;
+    /** 芸ではなく、順番の中だけの印: 柳の構え・十二打 */
+    private static final int YANAGI = 100, JUUNI = 101;
     /** 間合いの広さ */
     public static final double RING = 6.2;
     /** 鯉口の音から刃が届くまで */
@@ -66,8 +69,16 @@ public final class ShinoShibai extends Shibai {
         TENKYUU = Pattern.of("tenkyuu", Beat.of("shino_tsuki", 26, Quarter.RIGHT_UP, 1.3, Beat.Kind.THRUST), Beat.of("shino_tsuki", 24, Quarter.RIGHT_UP, 1.4, Beat.Kind.THRUST)),
         SHINO = Pattern.of("shinotsuku_ame", Beat.of("shino_kesa", 18, Quarter.LEFT_UP, 0.7), Beat.of("shino_gyaku", 8, Quarter.LEFT_DOWN, 0.6), Beat.of("shino_kesa", 8, Quarter.LEFT_UP, 0.6), Beat.of("shino_ura", 8, Quarter.LEFT_DOWN, 0.6), Beat.of("shino_nagi", 14, Quarter.RIGHT_DOWN, 0.9),
             Beat.of("shino_ura", 9, Quarter.LEFT_DOWN, 0.6), Beat.of("shino_kesa", 8, Quarter.LEFT_UP, 0.6), Beat.of("shino_gyaku", 8, Quarter.LEFT_DOWN, 0.6), Beat.of("shino_kesa", 8, Quarter.LEFT_UP, 0.6), Beat.of("shino_gyaku", 8, Quarter.LEFT_DOWN, 0.6), Beat.of("shino_nagi", 13, Quarter.RIGHT_DOWN, 0.9), Beat.of("shino_tame", 26, Quarter.RIGHT_UP, 1.6));
-    private static final Rank ONE = Rank.BOSS.with(AMADARE, MURASAME, NAMIDA, KITSUNE), TWO = Rank.BOSS.with(AMADARE, MURASAME, SHIGURE, KIRISAME, YUUDACHI, KITSUNE, YARAZU, NAMIDA).pace(0.95F),
-        THREE = Rank.BOSS.with(SHIGURE, KIRISAME, YUUDACHI, YARAZU, NAMIDA, TENKYUU, SHINO).pace(0.88F);
+    /** 段を追って増える四つ。霞=目の高さの突き、逆手=脛から掬う、風車=一回りして落とす、二段=止まり際の返し */
+    private static final Pattern KASUMI = Pattern.of("kasumi", Beat.of("shino_kasumi", 20, Quarter.RIGHT_UP, 1.1), Beat.of("shino_nidan", 9, Quarter.LEFT_UP, 0.8), Beat.of("shino_nagi", 18, Quarter.RIGHT_DOWN, 1.1)),
+        SAMIDARE = Pattern.of("samidare", Beat.of("shino_gyakute", 18, Quarter.RIGHT_DOWN, 1.0), Beat.of("shino_nidan", 9, Quarter.LEFT_UP, 0.7), Beat.of("shino_gyakute", 11, Quarter.RIGHT_DOWN, 0.8), Beat.of("shino_kaza", 23, Quarter.RIGHT_UP, 1.5)),
+        KAZAGURUMA = Pattern.of("kazaguruma", Beat.of("shino_nagi", 18, Quarter.RIGHT_DOWN, 1.0), Beat.of("shino_kaza", 15, Quarter.RIGHT_UP, 1.2), Beat.of("shino_ashi", 25, Quarter.RIGHT_DOWN, 1.4, Beat.Kind.SWEEP)),
+        NIWAKA = Pattern.of("niwakaame", Beat.of("shino_tsuki", 24, Quarter.RIGHT_UP, 1.2, Beat.Kind.THRUST), Beat.of("shino_gyakute", 13, Quarter.RIGHT_DOWN, 0.9), Beat.of("shino_nidan", 8, Quarter.LEFT_UP, 0.7), Beat.of("shino_tame", 27, Quarter.RIGHT_UP, 1.6));
+    private static final Rank ONE = Rank.BOSS.with(AMADARE, MURASAME, NAMIDA, KITSUNE, KASUMI), TWO = Rank.BOSS.with(AMADARE, MURASAME, SHIGURE, KIRISAME, YUUDACHI, KITSUNE, YARAZU, NAMIDA, KASUMI, SAMIDARE, KAZAGURUMA).pace(0.95F),
+        THREE = Rank.BOSS.with(SHIGURE, KIRISAME, YUUDACHI, YARAZU, NAMIDA, TENKYUU, SAMIDARE, KAZAGURUMA, NIWAKA, SHINO).pace(0.88F);
+    /** 段ごとの大技の順。同じ答えが二つ続かない。段の初めは必ず S級 */
+    private static final int[][] JUN = {{IAI, ShinoWaza.TSUBAME, YANAGI, IAI, ShinoWaza.YAE, AMADOME}, {ShinoWaza.GINCHIKU, IAI, ShinoWaza.OTO, YANAGI, AMADOME, ShinoWaza.TSUBAME, IAI, ShinoWaza.YAE, SAKASA},
+        {ShinoWaza.KUMOI, JUUNI, SAKASA, ShinoWaza.OTO, YANAGI, IAI, ShinoWaza.YAE, JUUNI, AMADOME, ShinoWaza.TSUBAME, ShinoWaza.GINCHIKU}};
 
     private final Map<Integer, Vec3> last = new HashMap<>();
     /** 次の大技まで / 居合の鯉口を切る時 / 囮の木鳴り / 斬り筋の種 */
@@ -76,9 +87,14 @@ public final class ShinoShibai extends Shibai {
     private final List<Mizu> waki = new ArrayList<>();
     private Vec3 center = Vec3.ZERO;
     private boolean drawn, broken, landed, still, twelve, twice;
+    private final ShinoWaza waza;
+    /** 柳の構えの残り。構えを解いて誘い、打ち込ませて返す */
+    private int yanagi, seen;
+    private boolean swaying, away;
 
     public ShinoShibai(Yasha self) {
         super(self);
+        waza = new ShinoWaza(this);
     }
 
     @Override
@@ -109,7 +125,18 @@ public final class ShinoShibai extends Shibai {
     /** 崩れて目を開いた間と、居合の後の納刀は、打ち込んでよい */
     @Override
     public boolean open() {
-        return self.move() == HIRAKU || self.move() == KIRU && age > CLICK + 4 && age < CLICK + 48;
+        return self.move() == HIRAKU || self.move() == KIRU && age > CLICK + 4 && age < CLICK + 48 || self.move() == AMADOME && age > CUT + 4 || waza.open();
+    }
+
+    @Override
+    protected boolean kaeshi(ServerPlayer foe, Migaru.How how) {
+        return waza.kaeshi(foe, how);
+    }
+
+    @Override
+    protected boolean ranged(ServerPlayer foe) {
+        waza.begin(chance(0.5) ? ShinoWaza.HASHIRI : ShinoWaza.TSUBAME, foe);
+        return true;
     }
 
     // ------------------------------------------------------------ 出会い
@@ -163,6 +190,10 @@ public final class ShinoShibai extends Shibai {
     @Override
     public void tick(ServerPlayer foe) {
         if (foe == null) return;
+        if (ShinoWaza.is(self.move())) {
+            waza.tick(foe);
+            return;
+        }
         switch (self.move()) {
             case IAI -> iai(foe);
             case KIRU -> kiru(foe);
@@ -190,23 +221,25 @@ public final class ShinoShibai extends Shibai {
     }
 
     private void free(ServerPlayer foe) {
+        if (age < seen) swaying = false;
+        seen = age;
         if (stunned() || still) return;
         double d = self.distanceTo(foe);
         if (rest > 0) rest--;
         boolean busy = brain().awake() && brain().hitIn() >= 0;
+        if (yanagi > 0) {
+            willow(foe, d);
+            return;
+        }
         if (!busy && rest <= 0) {
-            if (self.phase() >= 3) climax(foe, d);
-            else if (d > 8.5) veil();
-            else if (self.serious() && self.phase() == 2 && order % 5 == 4) {
-                order++;
-                reverse(foe);
-            } else if ((self.phase() >= 2 || self.serious()) && order++ % 2 == 0) stopRain(foe, random.nextInt(9000));
-            else listen();
+            next(foe, d);
             return;
         }
         if (!busy && d > 9) {
-            // 走らない。雨に紛れて、近くに立っている
-            veil();
+            // 走らない。水を走らせるか、雨に紛れて近くに立っている
+            away = !away;
+            if (away) ranged(foe);
+            else veil();
             return;
         }
         if (!exchange(foe, 6.5)) {
@@ -221,40 +254,130 @@ public final class ShinoShibai extends Shibai {
         return self.serious() && b.gap() >= 9 ? new Beat(b.anim(), b.gap() - 1, b.at(), b.kind(), b.power()) : b;
     }
 
-    /** 三の段の順: 十二打 → 逆さ雨 → 歩く間合い → 雨止め。動く答えと、動かない答えが代わる代わる来る */
-    private void climax(ServerPlayer foe, double d) {
-        switch (order % 4) {
-            case 0 -> {
-                if (d > 4.4 && !twelve) {
-                    near = 3.4;
-                    twelve = true;
-                    veil();
-                    return;
-                }
-                twelve = false;
-                order++;
+    /** 次の大技。遠ければ、まず雨に紛れて寄る */
+    private void next(ServerPlayer foe, double d) {
+        int[] l = JUN[Mth.clamp(self.phase(), 1, 3) - 1];
+        int m = l[order % l.length];
+        if (d > (m == JUUNI ? 4.4 : 9.5) && !twelve) {
+            near = m == JUUNI ? 3.4 : 5.2;
+            twelve = true;
+            veil();
+            return;
+        }
+        twelve = false;
+        order++;
+        perform(m, foe);
+    }
+
+    private void perform(int m, ServerPlayer foe) {
+        switch (m) {
+            case IAI -> listen();
+            case AMADOME -> stopRain(foe, random.nextInt(9000));
+            case SAKASA -> reverse(foe);
+            case YANAGI -> {
+                yanagi = between(80, 120);
+                swaying = false;
+                leaveExchange();
+                say("yanagi", 900);
+            }
+            case JUUNI -> {
                 rest = 90;
                 speak("shino");
                 brain().tick(foe);
                 brain().begin(SHINO, 0);
             }
-            case 1 -> {
-                order++;
-                reverse(foe);
-            }
-            case 2 -> {
-                order++;
-                listen();
-            }
-            default -> {
-                if (d > 8.5) {
-                    veil();
-                    return;
-                }
-                order++;
-                stopRain(foe, random.nextInt(9000));
-            }
+            default -> waza.begin(m, foe, true);
         }
+    }
+
+    /** 柳の構え。頭は眠らせ、打ち込みはすべて身のこなしで受け流す。待っても何も起きなければ、こちらから袖を擦る */
+    private void willow(ServerPlayer foe, double d) {
+        leaveExchange();
+        self.getNavigation().stop();
+        face(foe.position(), 6);
+        if (!swaying) {
+            clip("shino_yanagi");
+            drawn = true;
+        }
+        swaying = true;
+        if (d > 3.2 && age % 2 == 0) stride(0.05);
+        if (--yanagi > 0) return;
+        after(50);
+        waza.begin(d < 5 ? ShinoWaza.SODESURI : ShinoWaza.OTOSHI, foe);
+    }
+
+    // ---- ShinoWaza が使うもの
+
+    Yasha body() {
+        return self;
+    }
+
+    int time() {
+        return age;
+    }
+
+    void play(int move, float arg) {
+        act(move, arg);
+        drawn = move != ShinoWaza.SENARI;
+    }
+
+    void clip2(String name) {
+        clip(name);
+    }
+
+    void play2(String sound, float volume, float pitch) {
+        sound(sound, volume, pitch);
+    }
+
+    void look(Vec3 at, float turn) {
+        face(at, turn);
+    }
+
+    void walk(double step) {
+        stride(step);
+    }
+
+    double front(Vec3 to) {
+        return facing(to);
+    }
+
+    Vec3 floor(Vec3 p) {
+        Vec3 g = ground(p);
+        // 屋根や木の上へは乗らない
+        return Math.abs(g.y - self.getY()) < 5 ? g : new Vec3(p.x, self.getY(), p.z);
+    }
+
+    List<ServerPlayer> all() {
+        return foes();
+    }
+
+    Hit hit2(double power) {
+        return hit(power);
+    }
+
+    void waza(String key, JutsuRank rank, int ticks) {
+        ougi(key, rank, ticks);
+        say("say." + key, 400);
+    }
+
+    void after(String key, JutsuRank rank, int ticks) {
+        ato(key, rank, ticks);
+    }
+
+    void rest(int wait) {
+        // 返しの後は、大技までの間を縮めない
+        int was = rest;
+        after(wait);
+        if (rest < 50000) rest = Math.max(was, rest);
+    }
+
+    /** 見破られた・弾き切られた。膝をつく本物の隙 */
+    void stagger() {
+        self.setNoGravity(false);
+        act(HIRAKU);
+        clip("shino_hiraku");
+        drawn = true;
+        say("hiraku", 300);
     }
 
     // ---- 雨脚
@@ -515,7 +638,11 @@ public final class ShinoShibai extends Shibai {
 
     @Override
     public float hurt(DamageSource source, float amount) {
-        return self.move() == OWARI ? 0 : self.move() == HIRAKU ? amount * 1.5F : self.move() == IAI ? amount * 0.5F : amount;
+        waza.struck();
+        int m = self.move();
+        // 大きな技の最中は、水を斬っているようなもの。隙になれば、そのまま通る
+        if (m >= ShinoWaza.HASHIRI && ShinoWaza.is(m) && m != ShinoWaza.YAE && !waza.open()) return amount * 0.4F;
+        return m == OWARI ? 0 : m == HIRAKU ? amount * 1.5F : m == IAI ? amount * 0.5F : amount;
     }
 
     @Override
@@ -551,6 +678,7 @@ public final class ShinoShibai extends Shibai {
 
     @Override
     public void phase(int n) {
+        yanagi = 0;
         rest = 0;
         order = 0;
     }
@@ -600,7 +728,15 @@ public final class ShinoShibai extends Shibai {
         speak("felled");
     }
 
-    /** 0=ただ立って待つ 1=居合 2=雨を止める 3=雨脚 4=逆さ雨 5=十二打 6=最後の一太刀 10〜=その段の n-10 番目の型 */
+    @Override
+    public void finished(LivingEntity by) {
+        // 決め手の後は、雨に紛れて間を取る
+        yanagi = 0;
+        rest = Math.max(rest, 30);
+        if (self.move() == 0) veil();
+    }
+
+    /** 0=ただ立って待つ 1=居合 2=雨を止める 3=雨脚 4=逆さ雨 5=十二打 6=最後の一太刀 7=柳 10〜=その段の n-10 番目の型 30〜33=返し 34=水走り 35=雨燕 36=八重時雨 37=音置き 38=銀竹林 39=雲居断ち 45=三羽の雨燕 */
     @Override
     public void cue(int n) {
         LivingEntity foe = self.getTarget();
@@ -615,10 +751,12 @@ public final class ShinoShibai extends Shibai {
         else if (n == 3) veil();
         else if (n == 4 && foe instanceof ServerPlayer p) reverse(p);
         else if (n == 5 && foe instanceof ServerPlayer p) {
-            order = 0;
-            climax(p, 0);
+            perform(JUUNI, p);
             rest = 100000;
-        } else if (n == 6) {
+        } else if (n == 7 && foe instanceof ServerPlayer p) perform(YANAGI, p);
+        else if (n >= 30 && n < 40 && foe instanceof ServerPlayer p) waza.begin(n - 20, p, true);
+        else if (n == 45 && foe instanceof ServerPlayer p) waza.begin(ShinoWaza.TSUBAME, p, false);
+        else if (n == 6) {
             tries = 0;
             yields(foe);
             click = SHIZUKA + 40;

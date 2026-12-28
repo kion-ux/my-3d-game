@@ -96,7 +96,23 @@ def migaru(star='donrou'):
     return L
 
 
-STORY = dict(migaru=(migaru, 15700), shinotsuki=(shinotsuki, 15700), daishoubou=(daishoubou, 13200))
+def waza():
+    """篠突のA級の技・返し・遠間の手。1 雨燕 2 八重時雨 3 音置き 4 水走り 5 三羽 6〜9 返し"""
+    L = ['cmd ninkai yasha come donrou quick', 'fast 130', 'cmd ninkai yasha cue 0', 'fast 10']
+    # 群れの雨燕。カットの後、三羽目までは後ろから、終いの一羽は横から
+    L += ['cam off', *face(8, 7), 'fast 8', 'FILM', 'cmd ninkai yasha cue 35', 'wait 96', 'cam look 3.4 -58.3 6.4 4.6 -58.0 0.2', 'wait 66', 'CUT', 'fast 60', 'cmd ninkai yasha cue 0']
+    # 八重時雨。波紋の本物を待ち、刃まで
+    L += ['cam off', *face(8, 5), 'fast 30', *face(8, 5), 'fast 4', 'FILM', 'cmd ninkai yasha cue 36', 'wait 86', 'cam look 1.0 -55.2 7.4 3.0 -59.4 0.5', 'wait 100', 'CUT', 'cam off', 'fast 60', 'cmd ninkai yasha cue 0']
+    # 音置き。一人称で、高いか低いかを見る
+    L += ['cam off', *face(8, 5), 'fast 30', *face(8, 5), 'fast 4', 'FILM', 'cmd ninkai yasha cue 37', 'wait 42', 'cam look -1.0 -58.2 6.6 2.6 -58.9 0.5', 'wait 52', 'view first', 'cam off', 'hud hand', 'wait 60', 'CUT', 'view back', 'hud off', 'fast 60', 'cmd ninkai yasha cue 0']
+    L += ['cam off', *face(9, 9), 'fast 20', *face(9, 9), 'cam look 1.6 -58.6 5.4 4.8 -58.9 0.3', 'fast 3', 'FILM', 'cmd ninkai yasha cue 34', 'wait 50', 'CUT', 'fast 20', 'cmd ninkai yasha cue 0']
+    L += ['cam off', *face(9, 9), 'fast 20', *face(9, 9), 'cam look 2.4 -58.8 6.4 4.4 -58.2 0.3', 'fast 3', 'FILM', 'cmd ninkai yasha cue 45', 'wait 64', 'CUT', 'fast 20', 'cmd ninkai yasha cue 0']
+    for n, gap, wait in ((30, 2.8, 34), (31, 2.6, 36), (32, 2.6, 40), (33, 4.4, 46)):
+        L += ['cam off', *face(8, gap), 'fast 20', *face(8, gap), 'fast 3', 'cam look 5.0 -58.9 5.6 6.4 -58.6 0.5', 'FILM', 'wait 3', f'cmd ninkai yasha cue {n}', f'wait {wait}', 'CUT', 'fast 16', 'cmd ninkai yasha cue 0']
+    return L
+
+
+STORY = dict(waza=(waza, 15700), migaru=(migaru, 15700), shinotsuki=(shinotsuki, 15700), daishoubou=(daishoubou, 13200))
 
 
 def run(*a):

@@ -117,6 +117,10 @@ STORY['dai.kodama'] = (dai(32, 1, 8, ('cam off', 92), (['view first', 'hud hand'
 STORY['dai.jidai'] = (dai(33, 2, 8, ('cam off', 74), ([DAI + 'noru'], 60), (['view first', 'hud hand'], 34), (['view back', 'hud off'], 110)), 13200)
 
 
+STORY['dai.nanae'] = (dai(34, 2, 9, ('cam off', 78), (['view first', 'hud hand', DAI + 'on'], 60), (['view back', 'hud off'], 262)), 13200)
+STORY['dai.nanae_naru'] = (dai(34, 2, 9, ('cam off', 74), (['hud hand', DAI + 'narasu'], 250)), 13200)
+
+
 def gaeshi():
     """返し三つと、受け。横から"""
     L = ['fast 2', 'cmd ninkai yasha come komon', 'fast 200', 'cmd ninkai yasha phase 1', 'cmd ninkai yasha cue 0', 'fast 110']

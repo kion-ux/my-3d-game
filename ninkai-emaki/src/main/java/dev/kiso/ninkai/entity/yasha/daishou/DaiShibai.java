@@ -96,7 +96,7 @@ public final class DaiShibai extends Shibai {
 
     public DaiShibai(Yasha self) {
         super(self);
-        for (DaiWaza w : new DaiWaza[] {new Komagane(this), new Kodamanomi(this), new Jidaiko(this)}) waza.put(w.move, w);
+        for (DaiWaza w : new DaiWaza[] {new Komagane(this), new Kodamanomi(this), new Jidaiko(this), new Nanae(this)}) waza.put(w.move, w);
     }
 
     private static Beat b(String anim, int gap, Quarter at, double power) {
@@ -465,6 +465,7 @@ public final class DaiShibai extends Shibai {
                 }
             }
             case 2 -> {
+                // 七重塔(NANAE)は、まだ実機で確かめていない。確かめたら、ここの頭に置く
                 switch (o % 7) {
                     case 0 -> waza.get(JIDAI).start(foe);
                     case 1 -> toss(foe);

@@ -310,3 +310,87 @@ def dai_jidai_don():
 
 
 ALL += [dai_jidai_haru, dai_jidai_fumu, dai_jidai_hane, dai_jidai_don]
+
+
+# ---------------------------------------------------------------- 北斗七重塔
+
+SOBIE = dict(arm_r=(172, 0, -16), forearm_r=(4, 0, 0), arm_l=(172, 0, 16), forearm_l=(4, 0, 0))    # 塔の根を、頭の上で支える腕
+
+
+def dai_nanae_yobu():
+    """掌を合わせて拝み、右の掌が天へ。胸が開き、かかとが浮く。見得を切って、星が灯るのを待つ"""
+    c = Clip('player/dai_nanae_yobu', 90, loop='hold', fade=(3, 4))
+    c.set(0, look=(0, 0, 0), **MARU, **ASHI, **KN, **TSUCHI, leg_r=(0, 0, 0), leg_l=(0, 0, 0), shin_r=(0, 0, 0), shin_l=(0, 0, 0), **B(0, -4, 0, 4.0, 0))
+    c.set(5, 'inout_sine', look=(-26, 0, 0), arm_r=(66, 0, -24), forearm_r=(58, 0, -20), arm_l=(66, 0, 24), forearm_l=(58, 0, 20), **SHIKO, **B(0, -22, 0, 9.4, -.6))
+    c.set(10, 'inout_sine', look=(-30, 0, 0), **B(0, -26, 0, 10.2, -.4))
+    # 天へ
+    c.set(15, 'out_expo', look=(36, 14, 0), arm_r=(176, 0, 4), forearm_r=(2, 0, 0), arm_l=(24, 0, -96), forearm_l=(30, 0, 0), foot_r=(9.0, 0, -3.4, 0, 46), foot_l=(-7.4, 0, 3.0, 0, 30), **B(-18, 18, -5, 5.4, .8))
+    c.set(20, 'inout_sine', look=(34, 12, 0), arm_r=(174, 0, 6), **B(-16, 15, -4, 6.2, .8))
+    for i in range(3):
+        c.set(32 + 20 * i, 'inout_sine', look=(33 + 2 * (i % 2), 10, 0), arm_r=(173 + 3 * (i % 2), 0, 5), **B(-15, 14 + 2 * (i % 2), -4, 5.8 + .7 * (i % 2), .8))
+    c.set(90, 'inout_sine', **B(-15, 14, -4, 6.0, .8))
+    c.ev([5, 'sound:yasha.dai.kashiwa'], [15, 'fx:core/step_dust@root'])
+    return c
+
+
+def dai_nanae_otosu():
+    """掲げた掌で、星を握って引き落とす。五 tick で地へ、すぐまた天へ"""
+    c = Clip('player/dai_nanae_otosu', 24, loop='hold', fade=(1, 3))
+    c.set(0, look=(30, 8, 0), arm_r=(178, 0, 8), forearm_r=(2, 0, 0), arm_l=(20, 0, -90), forearm_l=(30, 0, 0), foot_r=(9.0, 0, -3.4, 0, 46), foot_l=(-7.4, 0, 3.0, 0, 30), **KN, **TSUCHI, **B(-16, 18, -5, 4.8, .8))
+    c.set(1.6, 'out_quad', look=(28, 6, 0), arm_r=(186, 0, 12), **B(-22, 20, -6, 4.4, .6))
+    c.set(5, 'in_quad', look=(-22, -6, 0), arm_r=(40, 0, 6), forearm_r=(12, 0, 0), arm_l=(-10, 0, -70), forearm_l=(70, 0, 0), **B(20, -34, 6, 10.2, 1.4))
+    c.set(8, 'out_back', look=(-20, -4, 0), arm_r=(52, 0, 10), **B(14, -28, 4, 9.0, 1.2))
+    c.set(16, 'inout_sine', look=(20, 6, 0), arm_r=(150, 0, 18), forearm_r=(24, 0, 0), arm_l=(20, 0, -84), forearm_l=(36, 0, 0), **B(-10, 6, -3, 6.4, .8))
+    c.set(24, 'inout_sine', look=(30, 8, 0), arm_r=(174, 0, 8), forearm_r=(2, 0, 0), arm_l=(20, 0, -90), forearm_l=(30, 0, 0), **B(-16, 15, -4, 5.8, .8))
+    c.ev([5, 'dai:tsuchi'])
+    return c
+
+
+def dai_nanae_katsugu():
+    """右から鎖を投げ、両手で手繰って七つを引き寄せ、積み上がった塔の根を掴んで、腿から頭上へ差し上げる（50）"""
+    c = Clip('player/dai_nanae_katsugu', 120, loop='hold', fade=(3, 3))
+    c.set(0, look=(20, 6, 0), arm_r=(150, 0, 20), forearm_r=(20, 0, 0), arm_l=(20, 0, -80), forearm_l=(40, 0, 0), **ASHI, **KN, **TSUCHI, **B(-10, 6, 0, 6.0, 0))
+    c.set(3, 'in_expo', look=(-6, -10, 0), arm_r=(92, 0, -16), forearm_r=(4, 0, 0), arm_l=(30, 0, -60), forearm_l=(40, 0, 0), foot_r=(6.4, 0, -6.4, 0, 14), foot_l=(-6.4, 0, 5.2, 0, 40), **B(44, -30, -6, 8.0, 4.4))
+    # 手繰る: 左右を替えて四度、腰ごと後ろへ
+    for i, t in enumerate((7, 12, 17, 22)):
+        s = 1 if i % 2 == 0 else -1
+        r, l = ((-20, 0, 44), (96, 0, 4)) if s > 0 else ((96, 0, -4), (-20, 0, -44))
+        fr, fl = ((112, 0, 0), (6, 0, 0)) if s > 0 else ((6, 0, 0), (112, 0, 0))
+        c.set(t, 'inout_sine', look=(8, 16 * s, 0), arm_r=r, forearm_r=fr, arm_l=l, forearm_l=fl, foot_r=(8.4, 0, 1.0, 0, 34), foot_l=(-8.4, 0, 1.0, 0, 34), **B(-36 * s, 12 + 3 * i, 5 * s, 9.2, -2.2 - .4 * i))
+    # 根を掴む
+    c.set(31, 'inout_sine', look=(-20, 0, 0), arm_r=(20, 0, 20), forearm_r=(30, 0, 0), arm_l=(20, 0, -20), forearm_l=(30, 0, 0), **SHIKO, **B(0, -36, 0, 13.0, -1.0))
+    c.set(38, 'inout_sine', look=(-26, 0, 0), arm_r=(26, 0, 16), arm_l=(26, 0, -16), **B(0, -30, 0, 13.6, -1.2))
+    # 差し上げる。胸で一度受けて、頭の上へ
+    c.set(44, 'inout_sine', look=(16, 0, 0), arm_r=(112, 0, 12), forearm_r=(96, 0, 0), arm_l=(112, 0, -12), forearm_l=(96, 0, 0), **B(0, 12, 0, 10.6, -1.6))
+    c.set(50, 'out_back', look=(20, 0, 0), **SOBIE, foot_r=(8.4, 0, 1.0, 0, 38), foot_l=(-8.4, 0, 1.0, 0, 38), knee_r=(20,), knee_l=(20,), **B(0, 8, 0, 4.2, -.6))
+    for i in range(6):                                                      # 重みに、腕も膝も震える
+        s = 1 if i % 2 else -1
+        c.set(60 + 10 * i, 'inout_sine', look=(18, 4 * s, 0), arm_r=(171 + 2 * s, 0, -16), arm_l=(171 - 2 * s, 0, 16), **B(2 * s, 8, 2.4 * s, 5.0 + .5 * s, -.6))
+    c.set(120, 'inout_sine', **B(0, 8, 0, 5.0, -.6))
+    c.ev([3, 'sound:yasha.dai.kusari'], [12, 'sound:yasha.dai.kusari'], [22, 'sound:yasha.dai.kusari'], [31, 'dai:tsuchi'], [50, 'fx:core/land_dust@root'], [50, 'sound:yasha.dai.warau'])
+    return c
+
+
+def dai_nanae_furu():
+    """塔を後ろへ倒して溜め、26 で地へ叩き伏せる。めり込んだ塔に引かれて膝をつき、肩で息をして、やっと立つ"""
+    c = Clip('player/dai_nanae_furu', 104, fade=(3, 8))
+    c.set(0, look=(18, 0, 0), **SOBIE, foot_r=(8.4, 0, 1.0, 0, 38), foot_l=(-8.4, 0, 1.0, 0, 38), knee_r=(20,), knee_l=(20,), **TSUCHI, **B(0, 8, 0, 5.0, -.6))
+    c.set(8, 'inout_sine', look=(-4, 0, 0), arm_r=(194, 0, -12), forearm_r=(20, 0, 0), arm_l=(194, 0, 12), forearm_l=(20, 0, 0), foot_r=(7.0, 0, 5.4, 0, 26), foot_l=(-7.0, 0, -5.2, 0, 10), **B(-10, 26, 0, 8.4, -3.4))
+    c.set(15, 'inout_sine', look=(-10, 0, 0), arm_r=(198, 0, -10), arm_l=(198, 0, 10), **B(-12, 30, 0, 9.4, -4.0))
+    # 一歩踏み込みながら、腰が先、腕が後
+    c.set(20, 'in_quad', look=(-10, 0, 0), arm_r=(196, 0, -10), arm_l=(196, 0, 10), foot_r=(7.4, 0, -6.6, 0, 12), **B(10, 2, 0, 6.8, 1.4))
+    c.set(26, 'in_expo', look=(-34, 0, 0), arm_r=(74, 0, -12), forearm_r=(4, 0, 0), arm_l=(74, 0, 12), forearm_l=(4, 0, 0), **B(4, -58, 0, 12.6, 4.2))
+    c.set(29, 'out_quad', look=(-30, 0, 0), **B(2, -64, 0, 13.4, 4.4))
+    c.set(33, 'out_back', **B(0, -56, 0, 12.8, 4.0))
+    # 膝をつく
+    c.set(44, 'inout_sine', look=(-38, 0, 0), arm_r=(62, 0, 4), forearm_r=(20, 0, 0), arm_l=(62, 0, -4), forearm_l=(20, 0, 0), foot_r=(7.0, 0, -5.4, 0, 16), **B(0, -50, 0, 14.0, 3.0))
+    for i in range(4):
+        s = 1 if i % 2 else -1
+        c.set(53 + 9 * i, 'inout_sine', look=(-40 + 5 * s, 6 * s, 0), arm_r=(50 + 5 * s, 0, 8), forearm_r=(26, 0, 0), arm_l=(50 + 5 * s, 0, -8), forearm_l=(26, 0, 0), **B(0, -45 + 5 * s, 2 * s, 13.6 - .5 * s, 2.6))
+    c.set(92, 'inout_sine', look=(-6, 0, 0), arm_r=(20, 0, 20), forearm_r=(40, 0, 0), arm_l=(20, 0, -20), forearm_l=(40, 0, 0), **ASHI, **B(0, -14, 0, 8.4, .8))
+    c.set(104, 'inout_sine', look=(0, 0, 0), **MARU, **KN, **B(0, -6, 0, 4.4, 0))
+    c.ev([20, 'dai:tsuchi'], [26, 'dai:tsuchi'], [44, 'fx:core/step_dust@root'], [50, 'sound:yasha.dai.kodama_iki'])
+    return c
+
+
+ALL += [dai_nanae_yobu, dai_nanae_otosu, dai_nanae_katsugu, dai_nanae_furu]

@@ -433,5 +433,51 @@
         "attenuation_distance": 28
       }
     ]
+  },
+  "yasha.dai.nanae_hoshi": {
+    "subtitle": "subtitles.ninkai.yasha.dai.nanae_hoshi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/nanae_hoshi",
+        "volume": 0.9,
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "yasha.dai.nanae_ochi": {
+    "subtitle": "subtitles.ninkai.yasha.dai.nanae_ochi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/nanae_ochi",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "yasha.dai.nanae_tsumu": {
+    "subtitle": "subtitles.ninkai.yasha.dai.nanae_tsumu",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/nanae_tsumu",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "yasha.dai.nanae_furu": {
+    "subtitle": "subtitles.ninkai.yasha.dai.nanae_furu",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/nanae_furu",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "yasha.dai.nanae_taore": {
+    "subtitle": "subtitles.ninkai.yasha.dai.nanae_taore",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/dai/nanae_taore",
+        "attenuation_distance": 128
+      }
+    ]
   }
 }

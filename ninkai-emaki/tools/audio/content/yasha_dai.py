@@ -413,3 +413,50 @@ def _(k):
     r = np.random.default_rng(8150 + k)
     x = mix(s, *[(bp(noise(.05, 8160 + 40 * k + i, .3), 260 + 60 * i, 900 + 160 * i) * hit(.05, .001, .012), .02 + .034 * i + float(r.uniform(0, .01)), .5 + .05 * i) for i in range(12)])
     return fade(reverb(x * 1.6, .4, .1, 80)[:n(s)], .001, .1)
+
+
+# ---------------------------------------------------------------- 北斗七重塔
+
+@sound('yasha.dai.nanae_hoshi', ja='星が、ひとつ鳴る', en='A star rings out', vol=.9, dist=72)
+def _(k):
+    # 主題の高さは鳴らす側が決める。元は D5
+    s = 1.9
+    x = tsurigane(s, 587.3, 8200, .34) * .9 + sine(587.3 * 2.0, s) * hit(s, .002, .30) * .22 + sine(587.3 * 3.01, s) * hit(s, .001, .12) * .12
+    return fade(reverb(x + bp(noise(s, 8201, .1), 5000, 11000) * hit(s, .001, .02) * .3, 1.6, .28, 220)[:n(s)], .0004, .5)
+
+
+@sound('yasha.dai.nanae_ochi', ja='星の鐘が、落ちる！', en='A star-bell crashes down!', vol=1, dist=80)
+def _(k):
+    s = 2.0
+    x = thump(s, 170, 42, .04, .26, 2.4) * 1.5 + quake(s, 8210, .28) + toll(s, 146.8, 8211, .55, .9) * .9 + bp(noise(s, 8212, .3), 300, 3200) * hit(s, .001, .05)
+    return fade(reverb(drive(x, 1.4), 1.3, .2, 42, 5600)[:n(s)], .0004, .5)
+
+
+@sound('yasha.dai.nanae_tsumu', ja='鐘が、積み上がる', en='Bell stacks upon bell', vol=1, dist=72)
+def _(k):
+    s = .9
+    return fade(reverb(metal(s, 320, 8220, .16, 1.0, 9) * .9 + thump(s, 190, 84, .02, .08) * 1.1 + wood(s, 230, 8221, .05) * .5, .9, .2, 60)[:n(s)], .0004, .2)
+
+
+@sound('yasha.dai.nanae_furu', ja='塔が、傾ぐ', en='The tower leans', vol=1, dist=96)
+def _(k):
+    # きしみが低くうなり、風が起き、15 tick で塔が落ちてくる
+    s = 1.1
+    r = np.random.default_rng(8230)
+    t, out = .02, np.zeros(n(s))
+    while t < .55:
+        out = mix(s, (out, 0, 1), (bp(noise(.06, int(8231 + 999 * t), .3), 160, 900) * hit(.06, .001, .016), t, .9))
+        t += .034 * r.uniform(.6, 1.4)
+    wind = tvf(noise(s, 8232, .6), lo=glide(s, 70, 240, .6), hi=glide(s, 420, 2600, .6)) * swell(s, .74) * 1.8
+    return fade(reverb(out * 1.1 + wind + sine(glide(s, 74, 40, .7)) * swell(s, .7) * .7, .8, .16, 34)[:n(s)], .002, .15)
+
+
+@sound('yasha.dai.nanae_taore', ja='七重の塔が、倒れる！！', en='The seven-bell tower comes down!!', vol=1, dist=128)
+def _(k):
+    # 地響きの上を、七つの鐘が根元から先へ、主題のまま鳴り抜ける
+    s = 3.4
+    ne = (1, 1.498, 1.587, 1.335, 1.498, 1.0595, 2)
+    bells = mix(s, *[(tsurigane(1.9, 146.8 * q, 8240 + i, .5) * .8 + thump(1.9, 150, 60, .02, .10) * .6, .03 + .075 * i, .95 - .05 * i) for i, q in enumerate(ne)])
+    boom = thump(s, 130, 26, .07, .55, 2.6) * 1.9 + quake(s, 8250, .7) * 1.2
+    crash = bp(noise(s, 8251, .3), 240, 3600) * hit(s, .002, .16) * 1.1 + grains(s, 170, 8252, 300, 3400, (.003, .014), (.08, 1.5)) * hit(s, .1, .7) * .9
+    return fade(reverb(drive(boom + crash + bells * 1.1, 1.7), 2.0, .24, 28, 5600)[:n(s)], .0004, .9)

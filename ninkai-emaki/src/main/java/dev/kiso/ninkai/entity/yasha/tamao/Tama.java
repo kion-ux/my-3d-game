@@ -27,6 +27,8 @@ public final class Tama extends Oodougu {
     private static final EntityDataAccessor<Byte> SHU = SynchedEntityData.defineId(Tama.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> TANE = SynchedEntityData.defineId(Tama.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> TAKAI = SynchedEntityData.defineId(Tama.class, EntityDataSerializers.FLOAT);
+    /** 見えている玉（見せる側だけが使う） */
+    private static final java.util.Set<Tama> MIERU = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     /** 打ち合いの何度目か（尺玉）。鼠の走る向き */
     int count;
     Vec3 run = Vec3.ZERO;
@@ -46,6 +48,19 @@ public final class Tama extends Oodougu {
         t.setPos(at);
         t.refreshDimensions();
         return t;
+    }
+
+    /** その夜叉の、いま見えている玉（見せる側） */
+    public static java.util.List<Tama> of(Yasha y) {
+        java.util.List<Tama> l = new java.util.ArrayList<>();
+        for (Tama t : MIERU) if (!t.isRemoved() && t.owner() == y) l.add(t);
+        return l;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) MIERU.add(this);
     }
 
     /** high=弧の高さ */

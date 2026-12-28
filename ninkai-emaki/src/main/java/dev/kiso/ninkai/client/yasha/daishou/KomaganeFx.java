@@ -13,6 +13,7 @@ import dev.kiso.ninkai.client.fx.stage.BrushTrail;
 import dev.kiso.ninkai.client.fx.stage.Sakuga;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.client.sound.LoopSound;
+import dev.kiso.ninkai.client.yasha.YashaOugi;
 import dev.kiso.ninkai.entity.yasha.daishou.Hyoushi;
 import dev.kiso.ninkai.entity.yasha.daishou.Komagane;
 import dev.kiso.ninkai.entity.yasha.daishou.Tsurigane;
@@ -37,7 +38,8 @@ final class KomaganeFx {
         FxRegistry.register("yasha/dai/koma_sen", KomaganeFx::sen);
         FxRegistry.register("yasha/dai/koma_hajiku", KomaganeFx::hajiku);
         FxRegistry.register("yasha/dai/koma_taore", KomaganeFx::taore);
-        DaiOugi.register("koma", (b, l, ticks) -> {
+        YashaOugi.register("daishoubou.koma", (butai, l, ticks) -> {
+            DaiButai b = (DaiButai) butai;
             Vec3 h = b.who.position(), f = b.toward(), r = new Vec3(-f.z, 0, f.x);
             l.gaze(1, 8, () -> b.at(0, 2.0, 0.8), 0.9F, 0, 0.1F).gaze(26, 6, CutList.at(h.add(f.scale(3.4)).add(0, 1.4, 0)), 0.9F, -4, 0).gaze(39, 9, CutList.at(h.add(f.scale(3.4)).add(0, 4.6, 0)), 0.9F, 0, 0.25F).gaze(ticks - 8, 8, null, 0);
             // 石畳すれすれ。鐘の胴へ、鎖が巻かれていく

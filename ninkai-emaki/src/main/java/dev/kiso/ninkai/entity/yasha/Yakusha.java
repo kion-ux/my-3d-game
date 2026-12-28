@@ -53,7 +53,7 @@ public abstract class Yakusha {
 
     /** 礼の長さ。この間に打たれなければ、向こうから始める */
     public int bowTicks() {
-        return 200;
+        return 40;
     }
 
     /** 挑む者からどれだけ離れて現れるか */

@@ -33,7 +33,7 @@ public final class Komagane extends DaiWaza {
         runs = s.self.phase() >= 2 ? 5 : 4;
         dash = off = false;
         s.begin(this, first - s.now());
-        s.mie(this, JutsuRank.A, MIE, false);
+        s.mie(this, JutsuRank.A, MIE);
         s.play("dai_koma_maku", 1);
         s.kane().go(Tsurigane.NOMU, 9, Vec3.ZERO, Vec3.ZERO);
     }
@@ -110,6 +110,12 @@ public final class Komagane extends DaiWaza {
             Fx.on(s.self, "yasha/dai/utsu").pos(at).dir(d.normalize()).params(0, 0).target(p).range(72).send();
             s.tell("nibui", 260);
         }
+    }
+
+    /** 体ごと落ちた後の、息をつく間 */
+    @Override
+    boolean open() {
+        return s.now() - first > (long) runs * s.period() + s.period() + 6;
     }
 
     private void repel(ServerPlayer p) {

@@ -57,6 +57,8 @@ public final class DaiButai extends Butai {
     /** 独楽鐘: 夕焼けが渦を巻く */
     private static final SkyTone TSUMUJI = SkyTone.of(0x241A34, 0x9A4A34, 0xF2A850).cloud(0.85F, 0x3A1E2A, 0xFFB068).swirl(0.95F).streak(0xFFD08A, 0.30F).glow(0xFFDC9A, 0.70F).land(0xF0B888, 0.40F, 0.90F).haze(0.34F);
     static final Vec3 UE = UP;
+    /** 大鐘坊の色: 朽葉・燭・煤 */
+    static final Sakuga.Iro IRO = new Sakuga.Iro(0xB8782A, 0xFFE8B8, 0x1C1008);
 
     @Nullable private Sky sky;
     @Nullable private Glow rim, face, kaneGlow;
@@ -91,6 +93,19 @@ public final class DaiButai extends Butai {
         super.sound(id, volume, pitch);
     }
 
+    @Override
+    protected Sakuga.Iro iro() {
+        return IRO;
+    }
+
+    /** 山が踏み切る。石畳が跳ねる */
+    @Override
+    protected void kick(FxContext c, Vec3 at, float k) {
+        super.kick(c, at, 1.6F * k);
+        Ishidatami.beat(at, 1.6F * k);
+        FxScreen.shake(0.3F * k, 5, at, 14);
+    }
+
     int now() {
         return move;
     }
@@ -113,12 +128,7 @@ public final class DaiButai extends Butai {
 
     static void register() {
         KomaganeFx.register();
-        FxRegistry.register("yasha/dai/mie", c -> {
-            DaiButai b = of(c);
-            if (b == null) return;
-            boolean s = c.param(2, 0) > 0.5F;
-            DaiOugi.show(b, DaiShibai.WAZA[Math.round(c.param(0, 0)) - DaiShibai.KOMA] + (c.param(3, 0) > 0.5F ? ".ato" : ""), s ? JutsuRank.S : JutsuRank.A, Math.round(c.param(1, 60)));
-        });
+        FxRegistry.register("yasha/dai/gaeshi", DaiButai::gaeshi);
         FxRegistry.register("yasha/dai/wa", c -> {
             boolean high = c.param(0, 0) > 0.5F;
             float reach = c.param(1, 17), power = c.param(2, 1);
@@ -405,7 +415,7 @@ public final class DaiButai extends Butai {
         c.after(name, () -> {
             sound("yasha.dai.tsuku", 1, 1);
             Ishidatami.wave(who.position(), false, 0.6F, 17);
-            if (mine()) Daiji.show(who.role().title().getString(), I18n.get("yasha.ninkai." + who.role().id + ".yomi"), new Sakuga.Iro(0xB8782A, 0xFFE8B8, 0x1C1008), null);
+            if (mine()) Daiji.show(who.role().title().getString(), I18n.get("yasha.ninkai." + who.role().id + ".yomi"), IRO, null);
         });
         LocalPlayer p = Minecraft.getInstance().player;
         if (!mine() || p == null) return;
@@ -574,6 +584,51 @@ public final class DaiButai extends Butai {
         c.draw(life, (d, t, a) -> {
             float r = Mth.lerp(CoreCurve.out(t), from, to);
             d.at(at).faceCamera().rotX(90).ring(s.erode(0.1F + 0.9F * t * t).alpha(1 - t * t), r * 0.86F, r);
+        });
+    }
+
+    /** 返しの前触れ。石頭は額が光り、鐘ばたきは頭の高さに月白の輪、腹鼓は足元に橙の輪が、六 tick かけてすぼむ */
+    private static void gaeshi(FxContext c) {
+        DaiButai b = of(c);
+        if (b == null) return;
+        int n = Math.round(c.param(0, DaiShibai.ISHI));
+        NkSounds.play(c.level, c.pos.add(0, 2, 0), "yasha.dai.fuchi", 1, n == DaiShibai.HATAKU ? 1.5F : n == DaiShibai.HARA ? 0.8F : 1.15F);
+        if (n == DaiShibai.ISHI) {
+            dev.kiso.ninkai.client.fx.FxAnchor head = dev.kiso.ninkai.client.fx.FxAnchor.bone(b.who, "head");
+            dev.kiso.ninkai.client.fx.FxPose o = new dev.kiso.ninkai.client.fx.FxPose();
+            FxStyle star = FxStyle.flare().ramp(HIKU).glow(1).bloom(0.9F).soft(0);
+            c.draw(3, 11, (d, t, a) -> {
+                if (!head.resolve(d.partial(), o)) return;
+                d.billboard(star.alpha(1 - t * t), o.pos().add(0, 0.45, 0).add(b.forward().scale(0.35)), 0.55F + 0.9F * Mth.sin(t * Mth.PI), 20 + a * 7);
+            });
+            c.after(11, () -> {
+                Vec3 at = b.at(0, 1.2, 1.7);
+                NkSounds.play(c.level, at, "yasha.dai.nibui", 1.2F, 0.8F);
+                hoop(c, at, HIKU, 0.3F, 2.8F, 9);
+                c.emit("smoke_billow").ramp(TSUCHI).matte().at(b.at(0, 0.15, 1.7)).ring(0.5F, 0.3F).outward().speed(0.10F, 0.26F).drag(0.88F).life(12, 24).size(0.22F, 0.55F).burst(14);
+                FxScreen.shake(0.4F, 6, at, 12);
+            });
+            return;
+        }
+        boolean high = n == DaiShibai.HATAKU;
+        FxGround g = c.ground(5);
+        c.draw(11, (d, t, a) -> {
+            Vec3 at = b.feet();
+            float r = Mth.lerp(t * t, 4.6F, high ? 3.7F : 1.4F), in = Math.min(1, a / 2F);
+            if (high) {
+                d.at(at.add(0, 1.62, 0));
+                band(d, OBI.erode(0.12F).alpha(0.9F * in), r, 0.05F, 0.22F);
+            } else d.groundRing(FUCHI.erode(0.06F).alpha(in), at, r, r + 0.22F, 0.10F, g);
+        });
+        if (!high) {
+            for (int k : new int[] {10, 19}) c.after(k, () -> hoop(c, b.at(0, 1.6, 0.8), HIKU, 0.4F, 2.2F, 8));
+            return;
+        }
+        // 背の鐘が描く、太い輪
+        FxStyle s = FxStyle.tile("fude", "noise").ramp(DOU).glow(0.25F).bloom(0.2F).uvA(2, 1).uvB(5, 1).edge(0.10F, 0.25F).soft(0);
+        c.draw(10, 14, (d, t, a) -> {
+            float yaw = -b.who.yBodyRot, turn = 400 * CoreCurve.out(Math.min(1, a / 9F));
+            d.at(b.feet().add(0, 1.95, 0)).rotY(yaw + 180).slash(s.erode(0.10F + 0.9F * CoreCurve.clamp((a - 6) / 8F)), 1.5F, 3.8F, turn - 250, turn);
         });
     }
 

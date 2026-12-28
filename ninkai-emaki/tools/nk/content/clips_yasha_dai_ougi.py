@@ -92,3 +92,66 @@ ALL = [dai_koma_maku, dai_koma_noru, dai_koma_oriru]
 
 def clips():
     return {f.__name__: f() for f in ALL}
+
+
+# ---------------------------------------------------------------- 返し
+
+def dai_ishiatama():
+    """石頭。両腕を開いてのけぞり、額から落ちる。11 tick で当たる"""
+    c = Clip('player/dai_ishiatama', 38, fade=(2, 7))
+    c.set(0, look=(6, 0, 0), **MARU, **ASHI, **KN, **B(0, 4, 0, 4.0, -.6))
+    c.set(6, 'out_quad', look=(40, 0, 0), arm_r=(-20, 0, 74), forearm_r=(40, 0, 0), arm_l=(-20, 0, -74), forearm_l=(40, 0, 0), **B(0, 32, 0, 5.0, -3.4))
+    c.set(8.6, 'linear', look=(43, 0, 0), **B(0, 35, 0, 5.4, -3.8))
+    c.set(11, 'in_expo', look=(-40, 0, 0), arm_r=(-60, 0, 34), forearm_r=(30, 0, 0), arm_l=(-60, 0, -34), forearm_l=(30, 0, 0), foot_r=(5.4, 0, -8.2, 0, 14), **B(0, -62, 0, 9.4, 6.2))
+    c.set(13, 'out_quad', **B(0, -66, 0, 9.8, 6.6))
+    c.set(20, 'inout_sine', look=(-34, 0, 0), **B(0, -60, 0, 9.4, 6.0))
+    c.set(38, 'inout_sine', look=(0, 0, 0), **MARU, **ASHI, **B(-8, -8, 0, 4.4, .4))
+    lift(c)
+    c.ev([1, 'dai:kara'], [10.5, 'fx:core/step_dust@root'], [11, 'hit'], [36, 'dai:tsuchi'])
+    return c
+
+
+def dai_hataku():
+    """鐘ばたき。右へ深くひねって溜め、前へ折れたまま一回り。背の鐘が、頭の高さを走る。11〜17 tick"""
+    c = Clip('player/dai_hataku', 44, fade=(2, 8))
+    c.set(0, look=(0, 0, 0), **MARU, **HIRA, **B(0, -4, 0, 4.0, 0))
+    c.set(7, 'out_quad', look=(10, 34, 0), arm_r=(20, 0, 70), forearm_r=(20, 0, 0), arm_l=(60, 0, 40), forearm_l=(50, 0, 0), **B(-52, -16, 0, 8.4, 0))
+    c.set(9.6, 'linear', **B(-58, -20, 0, 9.0, 0))
+
+    def turn(t, e, y, p, s):
+        c.set(t, e, hips=A(p * .3, y, 0), torso=A(p * .3, 0, 0), chest=A(p * .4, 0, 0), hips_pos=A(0, -s, 0))
+    turn(9.6, 'linear', -44, -20, 9.0)
+    for t, y in ((11, -10), (12, 50), (13, 116), (14, 180), (15, 240), (16, 292), (17, 330), (19, 358)):
+        turn(t, 'linear' if t > 11 else 'in_quad', y, -46, 7.0)
+    c.set(11, 'in_quad', arm_r=(10, 0, 92), forearm_r=(8, 0, 0), arm_l=(10, 0, -92), forearm_l=(8, 0, 0), look=(0, 0, 0), foot_r=(5.6, 0, 0, 0, 24), foot_l=(-5.6, 0, 0, 0, 24), footw_r=(1,), footw_l=(1,), leg_r=(6, 0, 14), leg_l=(6, 0, -14), shin_r=(-34, 0, 0), shin_l=(-34, 0, 0))
+    c.set(12, 'linear', footw_r=(0,), footw_l=(0,), lookw=(0,))
+    c.set(17, 'linear', footw_r=(0,), footw_l=(0,), lookw=(0,))
+    c.set(20, 'out_quad', footw_r=(1,), footw_l=(1,), lookw=(1,), foot_r=(6.4, 0, 0, 0, 34), foot_l=(-6.4, 0, 0, 0, 34))
+    turn(24, 'out_quad', 372, -26, 9.0)
+    c.set(30, 'inout_sine', look=(-6, 14, 6), arm_r=(24, 0, 50), forearm_r=(20, 0, 0), arm_l=(24, 0, -50), forearm_l=(20, 0, 0))
+    turn(30, 'inout_sine', 364, -20, 8.4)
+    c.set(44, 'inout_sine', look=(0, 0, 0), **MARU, **ASHI)
+    turn(44, 'inout_sine', 360, -8, 4.4)
+    c.ev([1, 'dai:kara'], [11, 'hit'], [19.5, 'fx:core/land_dust@root'], [42, 'dai:tsuchi'])
+    return c
+
+
+def dai_haratsuzumi():
+    """腹鼓。腹を突き出し、両の掌で二つ打つ。10 と 19 tick。打つたびに腹が波打って、顔が笑う"""
+    c = Clip('player/dai_haratsuzumi', 42, fade=(2, 8))
+    c.set(0, look=(0, 0, 0), **MARU, **HIRA, **B(0, -4, 0, 3.0, 0))
+    hiraki = dict(arm_r=(6, 0, 78), forearm_r=(46, 0, 0), arm_l=(6, 0, -78), forearm_l=(46, 0, 0))
+    utsu = dict(arm_r=(30, 0, 10), forearm_r=(84, 0, 34), arm_l=(30, 0, -10), forearm_l=(84, 0, -34))
+    c.set(6, 'out_quad', look=(18, 0, 6), **hiraki, **B(0, 18, 0, 3.0, 2.4))
+    c.set(8, 'linear', **B(0, 20, 0, 3.2, 2.8))
+    c.set(10, 'in_expo', look=(-4, 0, 0), **utsu, **B(0, -10, 0, 7.4, -1.6))
+    c.set(15, 'out_quad', look=(20, 0, -6), **hiraki, **B(0, 20, 0, 3.4, 2.8))
+    c.set(17, 'linear', **B(0, 21, 0, 3.4, 3.0))
+    c.set(19, 'in_expo', look=(-6, 0, 0), **utsu, **B(0, -14, 0, 8.4, -2.0))
+    c.set(27, 'out_back', look=(16, 0, 0), arm_r=(34, 0, 40), forearm_r=(50, 0, 0), arm_l=(34, 0, -40), forearm_l=(50, 0, 0), **B(0, 10, 0, 4.0, .6))
+    c.set(42, 'inout_sine', look=(0, 0, 0), **MARU, **ASHI, **B(-8, -8, 0, 4.4, .4))
+    c.ev([1, 'dai:kara'], [9.8, 'sound:yasha.dai.kashiwa'], [18.8, 'sound:yasha.dai.kashiwa'], [40, 'dai:tsuchi'])
+    return c
+
+
+ALL += [dai_ishiatama, dai_hataku, dai_haratsuzumi]

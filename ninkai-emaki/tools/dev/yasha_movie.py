@@ -97,8 +97,19 @@ def dai(cue, phase, gap, *shots):
 
 
 DAI = 'call dev.kiso.ninkai.dev.yasha.DaiDebug#play '
-STORY = dict(shinotsuki=(shinotsuki, 15700), daishoubou=(daishoubou, 13200))
-# 奥義ひとつずつ（確かめ用）
+
+def migaru(star='donrou'):
+    """七人に共通の身のこなし（Migaru 100〜111）を、番号の順に横から"""
+    L = [f'cmd ninkai yasha come {star} quick', 'fast 130', 'cmd ninkai yasha cue 0', 'fast 10']
+    for n, gap, wait in ((60, 3, 20), (61, 3, 18), (62, 3, 22), (63, 4, 24), (64, 4, 24), (65, 3, 28), (66, 3, 30), (67, 6, 26), (68, 7, 30)):
+        L += ['cam off', *face(8, gap), 'fast 6', 'cam look 5.6 -58.7 7.2 6.2 -58.7 0.5' if n != 67 else 'cam look 3.6 -58.7 7.2 4.6 -58.7 0.5', 'FILM', 'wait 3', f'cmd ninkai yasha cue {n}', f'wait {wait}', 'CUT', 'fast 12']
+    # 空中戦。挑む者は高く跳んでいる
+    L += ['cam off', *face(8, 4), 'fast 6', 'cam look 5.8 -58.9 8.6 6.0 -56.8 0.5', CLASH + 'auto deflect', 'FILM', 'cmd effect give @p minecraft:levitation 1 12 true', 'wait 9', 'cmd ninkai yasha cue 69', 'wait 80', 'CUT', CLASH + 'auto off', 'cam off']
+    return L
+
+
+STORY = dict(migaru=(migaru, 15700), shinotsuki=(shinotsuki, 15700), daishoubou=(daishoubou, 13200))
+# 大鐘坊の奥義ひとつずつ（確かめ用）
 STORY['dai.koma'] = (dai(31, 1, 7, ('cam off', 78), ('cam look 9.5 -58.6 9.5 6.0 -58.0 0.5', 70), (['view first', 'cam off', 'hud hand', DAI + 'koma'], 60), (['view back', 'hud off', 'cam look 9.5 -58.4 10.5 6.0 -58.0 0.5'], 90)), 13200)
 
 

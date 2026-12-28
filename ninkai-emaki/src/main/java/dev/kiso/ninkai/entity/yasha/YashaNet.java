@@ -22,6 +22,17 @@ public final class YashaNet {
         }
     }
 
+    /** A級・S級の技の名乗り（サーバー → クライアント） */
+    public record Ougi(int who, String key, int rank, int ticks) implements CustomPacketPayload {
+        public static final Type<Ougi> TYPE = new Type<>(NkId.of("yasha_ougi"));
+        static final StreamCodec<ByteBuf, Ougi> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Ougi::who, ByteBufCodecs.stringUtf8(64), Ougi::key, ByteBufCodecs.VAR_INT, Ougi::rank, ByteBufCodecs.VAR_INT, Ougi::ticks, Ougi::new);
+
+        @Override
+        public Type<Ougi> type() {
+            return TYPE;
+        }
+    }
+
     /** 登場を飛ばす（クライアント → サーバー） */
     public record Skip() implements CustomPacketPayload {
         public static final Type<Skip> TYPE = new Type<>(NkId.of("yasha_skip"));
@@ -59,11 +70,16 @@ public final class YashaNet {
     public static Consumer<Stars> lit = m -> {};
     public static Consumer<Won> victory = m -> {};
     public static Consumer<Say> heard = m -> {};
+    public static Consumer<Ougi> named = m -> {};
 
     private YashaNet() {}
 
     static void say(ServerPlayer to, Yasha who, String key) {
         PacketDistributor.sendToPlayer(to, new Say(who.getId(), key));
+    }
+
+    static void ougi(ServerPlayer to, Yasha who, String key, dev.kiso.ninkai.jutsu.JutsuRank rank, int ticks) {
+        PacketDistributor.sendToPlayer(to, new Ougi(who.getId(), key, rank.ordinal(), ticks));
     }
 
     static void won(ServerPlayer to, Hoshi h, boolean first) {
@@ -77,6 +93,7 @@ public final class YashaNet {
     static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("1");
         r.playToClient(Say.TYPE, Say.CODEC, (m, c) -> heard.accept(m));
+        r.playToClient(Ougi.TYPE, Ougi.CODEC, (m, c) -> named.accept(m));
         r.playToClient(Won.TYPE, Won.CODEC, (m, c) -> victory.accept(m));
         r.playToClient(Stars.TYPE, Stars.CODEC, (m, c) -> lit.accept(m));
         r.playToServer(Skip.TYPE, Skip.CODEC, (m, c) -> {

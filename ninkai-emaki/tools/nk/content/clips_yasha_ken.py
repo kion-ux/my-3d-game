@@ -279,8 +279,14 @@ def ken_sansui():
         t = 6 + 14 * i
         K += [(t, P((5.0 + 2.4 * x, 11.6, -8.6), (.34 * x, -.64, -.68)), B(-24 * x, -30, -4 * x, 7.6, 1.4)), (t + 7, P((4.6 + 1.6 * x, 27.4, -7.0), (.20 * x, .80, -.56)), B(-10 * x, 14, 0, -.6, -.4), 'in_quad'), (t + 10, P((5.4 + 2.8 * x, 20.0, -8.6), (.36 * x, .10, -.92)), B(-18 * x, -6, 0, 2.4, .6))]
         ev += [[t + 4, 'sound:yasha.ken.kaku'], [t + 7, 'ken:yama']]
-    K += [(58, RR, B(-80, -6, -4, 5.0, -.4)), (66, RR, B(-86, -4, -5, 5.2, -.8)), (70, CC, B(4, -18, 2, 5.6, 2.8), 'in_quad'), (73, LL, B(74, -10, 6, 4.4, 2.4), 'out_cubic'), (90, ORO, SB)]
-    return fude('ken_sansui', 90, K, feet=[(0, ASHI), (6, HIROI), (56, HIROI), (70, MAE_R), (80, MAE_R), (90, ASHI)], look=[(13, (20, 0, 0)), (20, (-10, 0, 0)), (27, (20, 0, 0)), (34, (-10, 0, 0)), (41, (24, 0, 0)), (58, (0, 0, 0))], ev=ev + [[58, 'sound:yasha.ken.kasugu'], [68, 'sound:yasha.ken.furu_omo']])
+    K += [(52, P((8.6, 14.0, -5.0), (.80, -.44, -.40)), B(-46, -20, -6, 5.4, 1.4)), (66, RR, B(-72, -4, -4, 3.4, -.4)), (86, RR, B(-76, -4, -4, 3.8, -.6))]
+    return fude('ken_sansui', 86, K, loop='hold', feet=[(0, ASHI), (6, HIROI), (56, HIROI), (66, MAE_L)], look=[(13, (20, 0, 0)), (20, (-10, 0, 0)), (27, (20, 0, 0)), (34, (-10, 0, 0)), (41, (24, 0, 0)), (58, (0, 0, 0))], ev=ev)
+
+
+def ken_sansui_harai():
+    """山水の結び。腰を割って筆を深く引き、横一文字に払う。40 tick で当たり"""
+    return fude('ken_sansui_harai', 66, [(0, RR, B(-76, -4, -4, 3.8, -.6)), (14, RR, B(-84, -8, -5, 6.4, -.6)), (34, RR, B(-92, -10, -6, 7.4, -1.0)), (40, CC, B(4, -18, 2, 6.4, 3.0), 'in_quad'), (43, LL, B(78, -10, 6, 5.0, 2.6), 'out_cubic'), (50, LL, B(80, -8, 6, 4.4, 2.4)), (66, ORO, SB)],
+                feet=[(0, MAE_L), (16, HIROI), (36, HIROI), (40, MAE_R), (54, MAE_R), (66, ASHI)], base=MAE_L, look=[(0, (0, 0, 0)), (40, (-4, 0, 0)), (66, (4, 0, 0))], ev=[[16, 'sound:yasha.ken.kasugu'], [38, 'sound:yasha.ken.furu_omo'], [40, 'ken:harai']])
 
 
 def ken_nagashi():
@@ -434,7 +440,7 @@ def ken_wakare():
                 free=[(0, TARE), (30, HIGE), (60, HIGE), (92, dict(arm_l=(76, 0, -10), forearm_l=(24, 0, 0), hand_l=(-30, 0, 0)))], look=[(0, (4, 0, 0)), (30, (-26, 14, 0)), (50, (-26, -10, 0)), (64, (-8, 0, 0)), (70, (-16, 0, 0)), (76, (-6, 0, 0)), (100, (4, 0, 0)), (150, (4, 0, 0)), (170, (-30, 0, 0))])
 
 
-ALL = [ken_tatsu, ken_kamae, ken_aruku, ken_rei, ken_tsukeru, ken_warau, ken_yoko, ken_kaesu, ken_tate, ken_ten, ken_tsuki, ken_ashi, ken_hane, ken_mawari, ken_sumihane, ken_rusu, ken_shuire, ken_hashiri, ken_tsubute, ken_kaku, ken_sora, ken_yoji, ken_sansui, ken_nagashi,
+ALL = [ken_tatsu, ken_kamae, ken_aruku, ken_rei, ken_tsukeru, ken_warau, ken_yoko, ken_kaesu, ken_tate, ken_ten, ken_tsuki, ken_ashi, ken_hane, ken_mawari, ken_sumihane, ken_rusu, ken_shuire, ken_hashiri, ken_tsubute, ken_kaku, ken_sora, ken_yoji, ken_sansui, ken_sansui_harai, ken_nagashi,
        ken_ten_e, ken_uketoru, ken_kondei, ken_suberu, ken_nemuru, ken_uku, ken_moeru, ken_tsubureru, ken_kuzure, ken_mekuru, ken_somaru, ken_saigo, ken_todome, ken_wakare]
 
 

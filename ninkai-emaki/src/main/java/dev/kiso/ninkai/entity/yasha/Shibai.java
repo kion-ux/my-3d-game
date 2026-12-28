@@ -134,6 +134,11 @@ public abstract class Shibai {
         return false;
     }
 
+    /** その者には今、誰の刃も届かないか（「無」と書かれた場の中など） */
+    public boolean hides(ServerPlayer p) {
+        return false;
+    }
+
     /** 身のこなしが割り込んでよい時か（芸の合間だけ呼ばれる） */
     protected boolean free() {
         return true;

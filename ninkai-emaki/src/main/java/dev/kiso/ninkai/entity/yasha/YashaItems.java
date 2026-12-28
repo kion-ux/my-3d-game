@@ -35,6 +35,8 @@ public final class YashaItems {
 
     /** 繰音の糸の手甲「十指」 */
     public static final DeferredItem<Buki> JUSSHI = weapon("jusshi", 5.5, 2.2, 0.75, Buki.Place.WAIST, Buki.Draw.CLAW, () -> YashaItems.JUSSHI_STYLE);
+    /** 硯海の身の丈の大筆「硯海」 */
+    public static final DeferredItem<Buki> KENKAI = weapon("kenkai", 12, 1.05, 0.75, Buki.Place.BACK, Buki.Draw.HEAVY, () -> YashaItems.KENKAI_STYLE);
     /** 七星の果たし状 */
     public static final DeferredItem<HatashijouItem> HATASHIJOU = letter();
 
@@ -48,8 +50,22 @@ public final class YashaItems {
     static final MeleeStyle JUSSHI_STYLE = MeleeStyles.register(MeleeStyle.of("jusshi").priority(20).item(JUSSHI).like(BukiStyles.TEKKOUKAGI).edge("hand_r").whoosh("yasha.kuri.furu").sound("buki.hit_kagi").color(0xF0A89A)
         .charged(MeleeMove.charged("jusshi_tame", Hit.Style.SLASH).power(1.2).reach(4.6).arc(120).step(0).track(8).crowd(1).knockback(0.05).launch(0.1).stamina(10).whoosh("yasha.kuri.hajiku"))
         .hooks(new dev.kiso.ninkai.entity.yasha.kurine.Jusshi()).build());
+    static final MeleeStyle KENKAI_STYLE = MeleeStyles.register(MeleeStyle.of("kenkai").priority(20).item(KENKAI).timing(MeleeStyle.Timing.HEAVY)
+        .ground(fude("fude_yoko", 0.9, 8).arc(130).step(0.26).knockback(0.10), fude("fude_hane", 1.0, 7).arc(100).step(0.22).knockback(0.05).launch(0.24), fude("fude_tate", 1.15, 8).arc(70).step(0.28).knockback(0.10).quake(2),
+            MeleeMove.finish("fude_harai", Hit.Style.HEAVY).power(1.8).reach(4.6).arc(140).step(0.40).track(5.5).crowd(1).knockback(0.9).launch(0.22).stamina(7).timing(11, 0, 0))
+        .air(MeleeMove.air("fude_air_1", Hit.Style.SLASH).power(0.95).reach(4.1).arc(100).track(6).crowd(0.8).launch(0.18).timing(4, 0, 0), MeleeMove.air("fude_air_2", Hit.Style.SLASH).power(1.1).reach(4.1).arc(90).track(6).crowd(0.8).timing(8, 0, 0))
+        .slam(MeleeMove.slam("fude_air_3").power(1.9).reach(4.2).arc(80).track(6).crowd(0.9).timing(6, 0, 0))
+        .launcher(MeleeMove.launcher("kick_launch").power(1.2).reach(3.2).arc(65).step(0.30).track(4.5).crowd(0.6))
+        .sprint(MeleeMove.sprint("fude_dash", Hit.Style.SLASH).power(1.4).reach(4.6).arc(110).step(1.2).track(8).crowd(1).knockback(0.8).launch(0.15))
+        .charged(MeleeMove.charged("fude_tame", Hit.Style.HEAVY).power(1.6).reach(4.6).arc(120).step(0.5).track(6).crowd(1).knockback(0.4).launch(0.1).stamina(10))
+        .edge("item_r:16,30").color(0x26242C).dust(0x3A3742).whoosh("yasha.ken.furu").sound("hiden.oofude.hit").flourish("fude_draw", "fude_rest")
+        .hooks(new dev.kiso.ninkai.entity.yasha.kenkai.Kotodama()).build());
 
     private YashaItems() {}
+
+    private static MeleeMove fude(String anim, double power, int hit) {
+        return MeleeMove.strike(anim, Hit.Style.SLASH).power(power).reach(4.4).crowd(1).stamina(3).timing(hit, 0, 0);
+    }
 
     private static DeferredItem<Buki> weapon(String id, double damage, double speed, double reach, Buki.Place place, Buki.Draw draw, Supplier<MeleeStyle> style) {
         ItemAttributeModifiers.Builder a = ItemAttributeModifiers.builder()

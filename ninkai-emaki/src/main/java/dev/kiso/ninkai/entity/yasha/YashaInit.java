@@ -67,7 +67,7 @@ public final class YashaInit {
             if (!(e.getEntity() instanceof ServerPlayer p) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
             Kurai k = Kurai.of(p);
             if (k == null) return;
-            if (k.guards(p)) e.setCanceled(true);
+            if (k.guards(p) || k.who.shibai() != null && k.who.shibai().hides(p)) e.setCanceled(true);
             else if (k.who.sparring() && e.getSource().getEntity() != null && Allies.root(e.getSource().getEntity()) == k.who) e.setAmount(Math.min(e.getAmount(), Math.max(0, p.getHealth() - 1)));
         });
         // 星の記録。戻ってきた者には、決着の付いていない果たし状を返す

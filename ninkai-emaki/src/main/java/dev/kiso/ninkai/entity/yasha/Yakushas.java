@@ -17,6 +17,7 @@ public final class Yakushas {
         add(new dev.kiso.ninkai.entity.yasha.shino.Shinotsuki());
         add(new dev.kiso.ninkai.entity.yasha.daishou.Daishoubou());
         add(new dev.kiso.ninkai.entity.yasha.kurine.Kurine());
+        add(new dev.kiso.ninkai.entity.yasha.kenkai.Kenkai());
     }
 
     private Yakushas() {}

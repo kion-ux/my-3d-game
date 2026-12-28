@@ -1,0 +1,9 @@
+{
+ "length": 40,
+ "loop": "loop",
+ "mask": "full",
+ "fade": [4,4],
+ "bones": {
+  "ue": {"rot":[[0,0.0,0.0,0.0,"smooth"],[30,0.0,0.0,-24.0,"in_quad"],[40,0.0,0.0,0.0,"inout_sine"]]}
+ }
+}

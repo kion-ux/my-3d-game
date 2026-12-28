@@ -2,6 +2,8 @@
 from data import ASSETS, C, DATA, inject, it, pool, scroll, shaped, write
 from yasha_art import HOSHI
 
+# 役者のそろった星と、名を書く時に包む品（その夜叉にゆかりの物）。entity/yasha/Yakushas に一人足したら、ここにも足す
+KITA = {'donrou': 'minecraft:bamboo', 'komon': 'minecraft:copper_block'}
 DEEP = ('stronghold_corridor', 'stronghold_library', 'ancient_city', 'bastion_treasure', 'end_city_treasure', 'woodland_mansion', 'trial_chambers/reward_ominous_rare')
 
 
@@ -12,12 +14,13 @@ def models():
 
 
 def recipes():
-    # 和紙に朱墨で名を書き、妖の証を二つ包む。どの星へ届くかは、手にした者で決まる
-    shaped('hatashijou', 1, ['AWA', 'WSW', ' W '], 'youkai_no_akashi', A='youkai_no_akashi', W='washi', S='shuniku')
+    # 一人に一通。和紙に朱墨で名を書き、妖の証を二つと、その夜叉にゆかりの品を包む
+    for h, x in KITA.items():
+        shaped('hatashijou', 1, ['AXA', 'WSW', ' W '], 'youkai_no_akashi', name='hatashijou_' + h, components={'ninkai:hoshi': h}, A='youkai_no_akashi', X=x, W='washi', S='shuniku')
 
 
 def loot():
-    inject('hatashijou_deep', [C + t for t in DEEP], [pool(.10, it('hatashijou'))])
+    inject('hatashijou_deep', [C + t for t in DEEP], [pool(.12, *[{**it('hatashijou'), 'functions': [{'function': 'minecraft:set_components', 'components': {'ninkai:hoshi': h}}]} for h in KITA])])
     # 二度目からの勝ち。人ごとに引く
     for y, schools in (('shinotsuki', 'suiton'), ('daishoubou', 'doton')):
         write(f'{DATA}/ninkai/loot_table/entities/yasha_{y}.json', {'type': 'minecraft:entity', 'pools': [

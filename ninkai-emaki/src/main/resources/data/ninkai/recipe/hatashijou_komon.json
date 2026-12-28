@@ -2,13 +2,16 @@
  "type": "minecraft:crafting_shaped",
  "category": "misc",
  "pattern": [
-  "AWA",
+  "AXA",
   "WSW",
   " W "
  ],
  "key": {
   "A": {
    "item": "ninkai:youkai_no_akashi"
+  },
+  "X": {
+   "item": "minecraft:copper_block"
   },
   "W": {
    "item": "ninkai:washi"
@@ -19,6 +22,9 @@
  },
  "result": {
   "id": "ninkai:hatashijou",
-  "count": 1
+  "count": 1,
+  "components": {
+   "ninkai:hoshi": "komon"
+  }
  }
 }

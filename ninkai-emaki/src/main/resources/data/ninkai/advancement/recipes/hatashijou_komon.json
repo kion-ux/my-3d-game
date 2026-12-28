@@ -14,7 +14,7 @@
   "made": {
    "trigger": "minecraft:recipe_unlocked",
    "conditions": {
-    "recipe": "ninkai:hatashijou"
+    "recipe": "ninkai:hatashijou_komon"
    }
   }
  },
@@ -26,7 +26,7 @@
  ],
  "rewards": {
   "recipes": [
-   "ninkai:hatashijou"
+   "ninkai:hatashijou_komon"
   ]
  }
 }

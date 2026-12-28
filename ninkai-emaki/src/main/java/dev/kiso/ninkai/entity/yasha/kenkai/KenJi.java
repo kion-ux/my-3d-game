@@ -6,6 +6,7 @@ import dev.kiso.ninkai.combat.effect.NkEffects;
 import dev.kiso.ninkai.entity.yasha.Enmoku;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.fx.Fx;
+import dev.kiso.ninkai.mixin.input.ServerFlyingAccess;
 import dev.kiso.ninkai.ninja.MoveState;
 import dev.kiso.ninkai.ninja.NinjaStatus;
 import dev.kiso.ninkai.sound.NkSounds;
@@ -24,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
  * 足の運び（重・滑・止・逆）は本人の側（{@code client.yasha.kenkai.KenButai}）が同じ {@link Jiba} を見て効かせ、ここでは傷と眠りだけを見る。
  */
 final class KenJi {
-    /** 立ち止まって眠りに落ちるまで・眠っている長さ・逆さに吊られている長さ */
+    /** 立ち止まって眠りに落ちるまで（歩いていれば倍）・眠っている長さ・逆さに吊られている長さ */
     static final int NEMUKE = 44, NEMURI = 46;
     /** 擦り消すのに要る、滑りながらの tick */
     private static final int KOSURU = 3;
@@ -35,6 +36,8 @@ final class KenJi {
     private final List<Jiba> list = new ArrayList<>();
     private final Map<Integer, Integer> rubbed = new HashMap<>();
     private final Map<UUID, Integer> nemuke = new HashMap<>();
+    /** 一つ前の足の置き場 */
+    private final Map<UUID, Vec3> tachi = new HashMap<>();
     /** 自分の字に掛かった後、しばらくは掛からない */
     private int naori;
     /** 逆さの字から降りてくる者。着くまで落ちた傷を負わせない */
@@ -142,7 +145,7 @@ final class KenJi {
         });
         nemuke.entrySet().removeIf(e -> {
             for (ServerPlayer p : foes) if (p.getUUID().equals(e.getKey()) && at(p.position()) == Moji.NEMURU) return false;
-            e.setValue(e.getValue() - 2);
+            e.setValue(e.getValue() - 4);
             return e.getValue() <= 0;
         });
     }
@@ -156,14 +159,19 @@ final class KenJi {
 
     private void kiku(Jiba j, ServerPlayer p) {
         switch (j.moji()) {
-            case SAKASA -> ochiru.put(p.getUUID(), 44);
+            case SAKASA -> {
+                ochiru.put(p.getUUID(), 44);
+                ((ServerFlyingAccess) p.connection).ninkai$aboveGroundTicks(0); // 宙に吊られていても、飛んでいるとは見なさない
+            }
             case OMOI -> p.fallDistance = 0;
             case NEMURU -> {
                 if (CombatState.incapacitated(p)) return;
                 boolean moves = NinjaStatus.of(p).move != MoveState.NONE;
-                int n = nemuke.merge(p.getUUID(), moves ? 0 : 1, Integer::sum);
-                if (n == 1 || n == NEMUKE / 2) Fx.on(self, "yasha/ken/nemuke").target(p).params((float) n / NEMUKE).range(48).send();
-                if (n < NEMUKE) return;
+                // 立ち止まれば早く、歩いていてもゆっくり落ちる
+                Vec3 was = tachi.put(p.getUUID(), p.position());
+                int k = moves ? 0 : was != null && was.distanceToSqr(p.position()) < 0.002 ? 2 : 1, n = nemuke.merge(p.getUUID(), k, Integer::sum);
+                if (k > 0 && (n <= k || n >= NEMUKE && n < NEMUKE + k)) Fx.on(self, "yasha/ken/nemuke").target(p).params((float) n / (NEMUKE * 2)).range(48).send();
+                if (n < NEMUKE * 2) return;
                 nemuke.remove(p.getUUID());
                 p.addEffect(new net.minecraft.world.effect.MobEffectInstance(NkEffects.SLUMBER, NEMURI, 0, false, false, true), self);
                 erase(j, 4);

@@ -120,6 +120,61 @@ def yoihanabi():
     return s.edge()
 
 
+@item
+def nanatsudougu():
+    # 笈の背に、七つの得物が扇のように開く。木札は七枚、持ち主の色
+    s = Sprite()
+    KI, NAWA, HA, KANE, YUMI = ramp('#1c0f0a #4e2e1c #8a5a36 #cf9c66'), ramp('#6a4c22 #b89050 #e0c088 #f8e8c0'), ramp('#34424e #8aa2b0 #d4e4ec #ffffff'), ramp('#0c0c12 #34343e #6c6c7c #b8b8c8'), ramp('#0c1a14 #1e4a38 #4c8c68 #a8dcb4')
+    e = lambda c: ramp(c)
+    c0 = (16.0, 22.0)
+    # 弓（左の下へ）
+    y = Axis(c0, 164)
+    s.fill(K.Ribbon([y.p(-1, 1.0), y.p(6, 3.2), y.p(10.6, 2.2), y.p(14.6, -1.4)], [.95, 1.0, .95, .6]).mask, YUMI, .74, line=.5)
+    s.fill(K.Ribbon([y.p(-1, 1.0), y.p(14.4, -1.6)], [.42, .42]).mask, ramp('#c8c0ae #f4ecd8'), .8, thr=.3)
+    # 金砕棒
+    a = Axis(c0, 138)
+    s.fill(a.rib(0, 9, 2.2).mask, e('#4a1c0c #a8481e #e08848 #ffcc98'), cyl(-a.V / 1.1, .45) * .8, line=.45)
+    s.fill(a.poly((7.0, -1.8), (18.0, -2.9), (19.0, 0), (18.0, 2.9), (7.0, 1.8)), KANE, cyl(-a.V / 2.9, .42) * .86, line=.5)
+    s.dots([tuple(int(q) for q in a.p(u, v)) for u, v in ((9.6, -.8), (12, 1.2), (14.2, -1.2), (16.4, 1.2))], '#dfe2ee')
+    # 刺股
+    a = Axis(c0, 32)
+    s.fill(a.rib(0, 11.4, 1.7).mask, e('#24123c #5c3a8c #9a76cc #dcc8f8'), cyl(-a.V, .45) * .85, line=.45)
+    s.fill(K.Ribbon([a.p(16.4, -4.0), a.p(13.6, -4.4), a.p(11.4, -2.2), a.p(11.0, 0), a.p(11.4, 2.2), a.p(13.6, 4.4), a.p(16.4, 4.0)], [.45, .95, 1.1, 1.1, 1.1, .95, .45]).mask, KANE, .82, line=.5)
+    # 薙刀
+    a = Axis(c0, 113)
+    s.fill(a.rib(0, 11.4, 1.8).mask, R.SHU, cyl(-a.V, .45) * .85, line=.45)
+    s.fill(a.rib(10.6, 11.8, 3.4).mask, e('#5a3a10 #b08430 #ecc864 #fff6c8'), .75, line=.3)
+    s.fill(a.poly((11.8, -1.2), (17.4, -1.9), (22.6, -4.6), (21.0, -.6), (17.6, 1.5), (11.8, 1.2)), HA, .70 - a.V * .13, line=.5)
+    # 鉞
+    a = Axis(c0, 66)
+    s.fill(a.rib(0, 19.4, 1.9).mask, e('#3c2408 #8c5e22 #cf9e50 #f8dc9c'), cyl(-a.V, .45) * .85, line=.45)
+    s.fill(a.poly((12.2, .6), (10.4, 5.0), (12.6, 6.6), (16.4, 6.6), (19.6, 4.6), (17.4, .6)), HA, .40 + a.V * .09, line=.5)
+    s.fill(a.poly((12.6, -.9), (12.4, -3.4), (16.8, -3.4), (17.0, -.9)), KANE, .6, line=.4)
+    # 十文字槍。真ん中に、いちばん高く
+    a = Axis(c0, 90)
+    s.fill(a.rib(0, 13.4, 1.7).mask, e('#4a1430 #a83a70 #e080ac #ffd0e4'), cyl(-a.V, .45) * .85, line=.45)
+    s.fill(a.poly((12.6, -.9), (20.4, -1.0), (22.6, 0, 1), (20.4, 1.0), (12.6, .9)), HA, .72 - a.V * .18, line=.5)
+    s.fill(K.Ribbon([a.p(17.4, -4.6), a.p(14.6, -2.6), a.p(13.8, 0), a.p(14.6, 2.6), a.p(17.4, 4.6)], [.25, .8, .95, .8, .25]).mask, HA, .84, line=.45)
+    # 鎖と分銅が、箱の脇に垂れる
+    for i, (x, yy) in enumerate(((24.0, 21.0), (25.0, 22.8), (25.6, 24.8), (25.8, 26.8))):
+        s.fill((np.hypot(XX - x, YY - yy) < 1.05).astype(np.float32), KANE, .95 if i % 2 else .7, line=.2)
+    s.fill((np.hypot(XX - 25.8, YY - 29.0) < 1.8).astype(np.float32), KANE, .72 - (XX - 25.8 + YY - 29) * .12, line=.5)
+    # 笈
+    for x in (9.4, 22.6):
+        s.fill(K.poly([(x - 1.0, 14.6), (x + 1.0, 14.6), (x + 1.0, 31.4), (x - 1.0, 31.4)]), KI, .66 - (XX - x) * .2, line=.5)
+    s.fill(K.poly([(8.6, 15.6), (23.4, 15.6), (23.4, 17.4), (8.6, 17.4)]), KI, .78 - (YY - 16.5) * .2, line=.5)
+    box = K.poly([(9.8, 19.4), (22.2, 19.4), (22.2, 30.0), (9.8, 30.0)])
+    s.fill(box, KI, .60 - (YY - 19.4) * .028 + .06 * (np.floor(YY / 3) % 2), line=.6, grain=.08)
+    s.fill(K.poly([(8.8, 18.4), (23.2, 18.4), (22.4, 20.6), (9.6, 20.6)]), KI, .84 - (YY - 18.4) * .1, line=.5)
+    for x in (9.4, 22.6):
+        s.fill((np.hypot(XX - x, YY - 16.6) < 1.7).astype(np.float32), NAWA, .72 - (XX - x + YY - 16.6) * .1, line=.35)
+    for i, col in enumerate(('#4a86d8', '#e0b038', '#d8568c', '#4cb478', '#9468d0', '#e07a34', '#e8eef8')):
+        x = 10.9 + 1.72 * i
+        s.fill(K.poly([(x, 21.8), (x + 1.25, 21.8), (x + 1.25, 26.6), (x, 26.6)]), ramp('#8a6a3c #d8b478 #f4dcac'), .62 - (YY - 21.8) * .04, line=.0, inside=True, thr=.4)
+        s.dots([(int(x + .6), 22), (int(x + .6), 23)], col)
+    return s.edge()
+
+
 # ------------------------------------------------------------ 七星の果たし状
 # 星の色（暗, 主, 明）。client/yasha/Hokuto の TINT と同じ並び
 HOSHI = {

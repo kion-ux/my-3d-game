@@ -358,7 +358,7 @@ public final class TetsuButai extends Butai {
             if (mine()) Kyoku.once("yasha.tetsu.kyoku.wakare", 0.46F);
         });
         // 笈は、座った膝の横に
-        c.after(Math.max(1, 85 - late), () -> kazari.orosu(at(1.35, 0, 0.15), who.yBodyRot + 180));
+        c.after(Math.max(1, 85 - late), () -> kazari.orosu(who.position().add(gawa(w).scale(1.35)).add(w.scale(0.15)), who.yBodyRot + 180));
         // 七人が先に、鉄心がその後を
         c.after(Math.max(1, 84 - late), () -> kazari.wataru(w));
         int end = who.role().farewellTicks();
@@ -370,10 +370,16 @@ public final class TetsuButai extends Butai {
         if (late < 4) c.after(24, () -> wakare(w));
     }
 
+    /** 渡った者のいる側（橋の幅の向き）。笈はそちらへ、目は反対から */
+    private Vec3 gawa(Vec3 w) {
+        Vec3 y = new Vec3(-w.z, 0, w.x);
+        return who.foe() != null && who.foe().position().subtract(who.home()).dot(y) < 0 ? y.scale(-1) : y;
+    }
+
     private void wakare(Vec3 w) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (!alive() || !mine() || p == null) return;
-        Vec3 h = who.home(), y = new Vec3(-w.z, 0, w.x), r = p.position().subtract(h).dot(y) > 0 ? y : y.scale(-1);
+        Vec3 h = who.home(), r = gawa(w);
         CutList l = CutList.of(p, JutsuRank.A);
         l.gaze(2, 14, () -> at(0, 1.7, 0), 0.7F).gaze(who.role().farewellTicks() - 60, 14, null, 0);
         // 笑ったところを、誰も見たことがない

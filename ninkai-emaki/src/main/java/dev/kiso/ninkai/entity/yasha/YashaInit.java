@@ -50,6 +50,7 @@ public final class YashaInit {
 
     public static void init(IEventBus modBus, ModContainer container) {
         dev.kiso.ninkai.entity.yasha.daishou.Tsurigane.init();
+        dev.kiso.ninkai.entity.yasha.kurine.Kugutsu.init();
         TYPES.register(modBus);
         YashaRecord.TYPES.register(modBus);
         HatashijouItem.TYPES.register(modBus);

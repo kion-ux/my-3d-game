@@ -1,0 +1,112 @@
+{
+ "name": "十指の繰音（垂れを上げた顔）",
+ "build": [
+  "slim"
+ ],
+ "height": [
+  1.0,
+  1.0
+ ],
+ "colors": {
+  "skin": [
+   "E4CDBB"
+  ],
+  "hair": [
+   "1C181E"
+  ],
+  "eye": [
+   "8A6AB8"
+  ],
+  "cloth": [
+   "1D1B21"
+  ],
+  "cloth2": [
+   "17161B"
+  ],
+  "trim": [
+   "8E7AB0"
+  ],
+  "obi": [
+   "2A262E"
+  ],
+  "inner": [
+   "CFC6BE"
+  ],
+  "cord": [
+   "9A2E2A"
+  ],
+  "accent": [
+   "A3312A"
+  ],
+  "lacquer": [
+   "131216"
+  ],
+  "fitting": [
+   "C39A48"
+  ],
+  "wood": [
+   "8A6238"
+  ],
+  "leather": [
+   "2A2428"
+  ],
+  "wrap": [
+   "3A3640"
+  ],
+  "sole": [
+   "1E1A1E"
+  ],
+  "straw": [
+   "B79C66"
+  ]
+ },
+ "parts": [
+  [
+   "under/cloth"
+  ],
+  [
+   "top/kosode"
+  ],
+  [
+   "bottom/kukuri"
+  ],
+  [
+   "obi/kaku"
+  ],
+  [
+   "arm/yasha_jusshi"
+  ],
+  [
+   "leg/kyahan"
+  ],
+  [
+   "feet/tabi"
+  ],
+  [
+   "outer/yasha_makuura"
+  ],
+  [
+   "gear/yasha_itomaki"
+  ],
+  [
+   "head/yasha_kurogo_age"
+  ]
+ ],
+ "face": {
+  "eye": [
+   "kuri_aku"
+  ],
+  "brow": [
+   "kuri"
+  ],
+  "mouth": [
+   "kuri"
+  ],
+  "marks": [
+   [
+    "kuri_beni"
+   ]
+  ]
+ },
+ "who": "woman"
+}

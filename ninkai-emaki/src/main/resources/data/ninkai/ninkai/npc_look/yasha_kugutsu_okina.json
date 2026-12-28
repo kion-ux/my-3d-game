@@ -1,0 +1,112 @@
+{
+ "name": "繰音の傀儡 翁",
+ "build": [
+  "normal"
+ ],
+ "height": [
+  1.0,
+  1.0
+ ],
+ "stoop": [
+  0.35,
+  0.35
+ ],
+ "colors": {
+  "skin": [
+   "E9DCC6",
+   "E4D6BE"
+  ],
+  "hair": [
+   "D8D2C6"
+  ],
+  "beard": [
+   "ECE6DA"
+  ],
+  "cloth": [
+   "8A6A2C"
+  ],
+  "cloth2": [
+   "4A3A5C"
+  ],
+  "trim": [
+   "F0E2BC"
+  ],
+  "obi": [
+   "B23A2C"
+  ],
+  "inner": [
+   "F4F0E6"
+  ],
+  "cord": [
+   "B23A2C"
+  ],
+  "accent": [
+   "B23A2C"
+  ],
+  "lacquer": [
+   "1E1A20"
+  ],
+  "fitting": [
+   "D8AE4C"
+  ],
+  "wood": [
+   "B98A50"
+  ],
+  "sole": [
+   "2A2220"
+  ]
+ },
+ "patterns": {
+  "cloth": [
+   "kikko:D8B45A"
+  ],
+  "cloth2": [
+   "shippo:7A6A98"
+  ]
+ },
+ "parts": [
+  [
+   "under/juban"
+  ],
+  [
+   "top/robe"
+  ],
+  [
+   "bottom/hakama"
+  ],
+  [
+   "obi/kaku"
+  ],
+  [
+   "head/eboshi"
+  ],
+  [
+   "mask/yasha_okina"
+  ],
+  [
+   "feet/shiro"
+  ],
+  [
+   "te/yasha_kagurasuzu"
+  ],
+  [
+   "gear/kugutsu_tsugite+gear/kugutsu_kubi"
+  ]
+ ],
+ "face": {
+  "eye": [
+   "karakuri"
+  ],
+  "brow": [
+   "flat"
+  ],
+  "mouth": [
+   "ningyo"
+  ],
+  "marks": [
+   [
+    "ningyo"
+   ]
+  ]
+ }
+}

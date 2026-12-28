@@ -1,0 +1,105 @@
+{
+ "name": "繰音の傀儡 赤鬼",
+ "build": [
+  "giant"
+ ],
+ "height": [
+  1.26,
+  1.26
+ ],
+ "colors": {
+  "skin": [
+   "A83A28"
+  ],
+  "hair": [
+   "2A1A14"
+  ],
+  "cloth": [
+   "3A2C22"
+  ],
+  "cloth2": [
+   "C79A3C"
+  ],
+  "trim": [
+   "E8DCC0"
+  ],
+  "obi": [
+   "C79A3C"
+  ],
+  "inner": [
+   "E8DCC0"
+  ],
+  "cord": [
+   "E0B040"
+  ],
+  "accent": [
+   "8E1E16"
+  ],
+  "plate": [
+   "4A4650"
+  ],
+  "lacquer": [
+   "2A1614"
+  ],
+  "fitting": [
+   "C79A3C"
+  ],
+  "wood": [
+   "B98A50"
+  ],
+  "fur": [
+   "C98A3C"
+  ],
+  "leather": [
+   "4A2E20"
+  ],
+  "sole": [
+   "2A2220"
+  ]
+ },
+ "parts": [
+  [
+   "top/hadanugi"
+  ],
+  [
+   "bottom/half"
+  ],
+  [
+   "obi/rope"
+  ],
+  [
+   "hair/wild"
+  ],
+  [
+   "mask/oni"
+  ],
+  [
+   "arm/ring"
+  ],
+  [
+   "leg/fur"
+  ],
+  [
+   "neck/fur"
+  ],
+  [
+   "gear/kugutsu_tsugite+gear/kugutsu_kubi"
+  ]
+ ],
+ "face": {
+  "eye": [
+   "karakuri"
+  ],
+  "brow": [
+   "thick"
+  ],
+  "mouth": [
+   "ningyo_araburu"
+  ],
+  "marks": [
+   [
+    "ningyo"
+   ]
+  ]
+ }
+}

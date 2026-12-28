@@ -1,0 +1,104 @@
+{
+ "name": "繰音の傀儡 花笠",
+ "build": [
+  "slim"
+ ],
+ "height": [
+  1.0,
+  1.0
+ ],
+ "colors": {
+  "skin": [
+   "F2E8DA"
+  ],
+  "hair": [
+   "1E161C"
+  ],
+  "cloth": [
+   "C6536E"
+  ],
+  "cloth2": [
+   "8A2E4E"
+  ],
+  "trim": [
+   "F2E6D0"
+  ],
+  "obi": [
+   "E0B048"
+  ],
+  "inner": [
+   "F6E4E4"
+  ],
+  "cord": [
+   "E8C24A"
+  ],
+  "accent": [
+   "C2384A"
+  ],
+  "lacquer": [
+   "26161C"
+  ],
+  "fitting": [
+   "D8AE4C"
+  ],
+  "wood": [
+   "B98A50"
+  ],
+  "straw": [
+   "C9A65E"
+  ],
+  "sole": [
+   "2A2220"
+  ]
+ },
+ "patterns": {
+  "cloth": [
+   "sakura:F6D2DA"
+  ],
+  "obi": [
+   "uroko:B2742C"
+  ]
+ },
+ "parts": [
+  [
+   "under/juban"
+  ],
+  [
+   "top/kimono"
+  ],
+  [
+   "bottom/skirt"
+  ],
+  [
+   "obi/bunko"
+  ],
+  [
+   "hair/shimada"
+  ],
+  [
+   "feet/geta"
+  ],
+  [
+   "te/yasha_hanagasa"
+  ],
+  [
+   "gear/kugutsu_tsugite+gear/kugutsu_kubi"
+  ]
+ ],
+ "face": {
+  "eye": [
+   "karakuri"
+  ],
+  "brow": [
+   "thin"
+  ],
+  "mouth": [
+   "ningyo"
+  ],
+  "marks": [
+   [
+    "ningyo+kuri_beni"
+   ]
+  ]
+ }
+}

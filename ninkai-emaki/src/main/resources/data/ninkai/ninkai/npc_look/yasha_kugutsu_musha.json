@@ -1,0 +1,115 @@
+{
+ "name": "繰音の傀儡 荒武者",
+ "build": [
+  "burly"
+ ],
+ "height": [
+  1.16,
+  1.16
+ ],
+ "colors": {
+  "skin": [
+   "E9DCC6",
+   "E4D6BE"
+  ],
+  "hair": [
+   "1C1418"
+  ],
+  "cloth": [
+   "7A1F1C"
+  ],
+  "cloth2": [
+   "1E1A22"
+  ],
+  "trim": [
+   "D8B45A"
+  ],
+  "obi": [
+   "D8B45A"
+  ],
+  "inner": [
+   "E8DEC8"
+  ],
+  "cord": [
+   "D8B45A"
+  ],
+  "accent": [
+   "B23224"
+  ],
+  "plate": [
+   "3A2A2A"
+  ],
+  "lacquer": [
+   "4A1614"
+  ],
+  "fitting": [
+   "C79A3C"
+  ],
+  "paint": [
+   "B02A22"
+  ],
+  "wood": [
+   "A9793F"
+  ],
+  "leather": [
+   "4A2E20"
+  ],
+  "sole": [
+   "2A2220"
+  ]
+ },
+ "parts": [
+  [
+   "under/juban"
+  ],
+  [
+   "top/kosode"
+  ],
+  [
+   "bottom/hakama"
+  ],
+  [
+   "obi/kaku"
+  ],
+  [
+   "armor/dou"
+  ],
+  [
+   "armor/oosode"
+  ],
+  [
+   "head/kabuto"
+  ],
+  [
+   "arm/kote"
+  ],
+  [
+   "leg/suneate"
+  ],
+  [
+   "feet/waraji"
+  ],
+  [
+   "hair/wild"
+  ],
+  [
+   "gear/kugutsu_tsugite+gear/kugutsu_kubi"
+  ]
+ ],
+ "face": {
+  "eye": [
+   "karakuri"
+  ],
+  "brow": [
+   "thick"
+  ],
+  "mouth": [
+   "ningyo_araburu"
+  ],
+  "marks": [
+   [
+    "ningyo+kuri_kuma"
+   ]
+  ]
+ }
+}

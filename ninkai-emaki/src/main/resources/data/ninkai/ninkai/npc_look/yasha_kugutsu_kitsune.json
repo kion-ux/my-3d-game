@@ -1,0 +1,115 @@
+{
+ "name": "繰音の傀儡 白狐",
+ "build": [
+  "slim"
+ ],
+ "height": [
+  1.02,
+  1.02
+ ],
+ "colors": {
+  "skin": [
+   "E9DCC6",
+   "E4D6BE"
+  ],
+  "hair": [
+   "E8E4DC"
+  ],
+  "cloth": [
+   "E6E0D4"
+  ],
+  "cloth2": [
+   "B8AFA2"
+  ],
+  "trim": [
+   "B23A2C"
+  ],
+  "obi": [
+   "B23A2C"
+  ],
+  "inner": [
+   "F4F0E6"
+  ],
+  "cord": [
+   "B23A2C"
+  ],
+  "accent": [
+   "B8321F"
+  ],
+  "plate": [
+   "8A8078"
+  ],
+  "lacquer": [
+   "2A2024"
+  ],
+  "fitting": [
+   "C79A3C"
+  ],
+  "wood": [
+   "B98A50"
+  ],
+  "blade": [
+   "B8C2CC"
+  ],
+  "fur": [
+   "EFEAE0"
+  ],
+  "sole": [
+   "2A2220"
+  ]
+ },
+ "parts": [
+  [
+   "under/cloth"
+  ],
+  [
+   "top/sleeveless"
+  ],
+  [
+   "bottom/kukuri"
+  ],
+  [
+   "obi/rope"
+  ],
+  [
+   "hair/ponytail"
+  ],
+  [
+   "mask/kitsune"
+  ],
+  [
+   "neck/fur"
+  ],
+  [
+   "arm/wrap"
+  ],
+  [
+   "leg/kyahan"
+  ],
+  [
+   "feet/tabi"
+  ],
+  [
+   "te/yasha_kiba"
+  ],
+  [
+   "gear/kugutsu_tsugite+gear/kugutsu_kubi"
+  ]
+ ],
+ "face": {
+  "eye": [
+   "karakuri"
+  ],
+  "brow": [
+   "thin"
+  ],
+  "mouth": [
+   "ningyo"
+  ],
+  "marks": [
+   [
+    "ningyo"
+   ]
+  ]
+ }
+}

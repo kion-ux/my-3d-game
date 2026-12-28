@@ -116,7 +116,7 @@ def daigi():
     """篠突のS級の技。1 銀竹林 2 雲居断ち"""
     BOT = 'call dev.kiso.ninkai.dev.yasha.YashaBot#play '
     L = ['cmd ninkai yasha come donrou quick', 'fast 130', 'cmd ninkai yasha cue 0', 'cmd ninkai yasha phase 2', 'fast 90', 'cmd ninkai yasha cue 0', 'fast 10']
-    L += ['cam off', *face(8, 6), 'fast 30', *face(8, 6), 'fast 4', BOT + 'dance', 'FILM', 'cmd ninkai yasha cue 38', 'wait 116', 'cam look -1.4 -55.6 8.6 4.6 -58.6 0.5', 'wait 32', 'view first', 'cam off', 'hud hand', 'wait 60', 'view back', 'hud off', 'wait 110', 'CUT', BOT + 'off', 'fast 60', 'cmd ninkai yasha cue 0']
+    L += ['cam off', *face(8, 6), 'fast 30', *face(8, 6), 'fast 4', BOT + 'dance', 'FILM', 'cmd ninkai yasha cue 38', 'wait 116', 'cam look -1.4 -55.6 8.6 4.6 -58.6 0.5', 'wait 32', 'view first', 'cam off', 'hud hand', 'wait 84', 'view back', 'hud off', 'wait 94', 'CUT', BOT + 'off', 'fast 60', 'cmd ninkai yasha cue 0']
     L += ['cmd ninkai yasha phase 3', 'fast 120', 'cmd ninkai yasha cue 0', 'fast 10', 'cam off', *face(8, 6), 'fast 30', *face(8, 6), 'fast 4', BOT + 'dance', 'FILM', 'cmd ninkai yasha cue 39', 'wait 122', 'view first', 'hud hand', 'wait 46', 'view back', 'hud off', 'wait 180', 'CUT', BOT + 'off', 'fast 30']
     return L
 

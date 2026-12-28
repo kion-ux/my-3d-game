@@ -40,8 +40,8 @@ public final class ShinoWaza {
     /** 高い筋（しゃがめば過ぎる）と低い筋（跳べば過ぎる）の、足元からの高さ */
     public static final double TAKAI = 1.65, HIKUI = 0.42;
     /** 銀竹林: カット・刃が落ちる三度・見せてから落ちるまで・締めの鯉口・一刀・余韻・終い */
-    public static final int GIN_CUT = 98, GIN_MIE = 32, GIN_KOI = 236, GIN_HA = GIN_KOI + 14, GIN_ATO = GIN_HA + 8, GIN_OWARI = GIN_ATO + 58;
-    public static final int[] GIN_CHIN = {138, 172, 204};
+    public static final int GIN_CUT = 98, GIN_MIE = 32, GIN_KOI = 246, GIN_HA = GIN_KOI + 14, GIN_ATO = GIN_HA + 8, GIN_OWARI = GIN_ATO + 50;
+    public static final int[] GIN_CHIN = {138, 178, 216};
     /** 竹の降らない、乾いた円の広さ */
     public static final double KAWAKI = 1.7;
     /** 雲居断ち: カット・雲が落ちる・霧の中の鯉口・余韻・終い */

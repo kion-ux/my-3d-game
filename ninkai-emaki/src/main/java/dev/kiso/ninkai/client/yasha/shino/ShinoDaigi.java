@@ -29,9 +29,14 @@ import net.minecraft.world.phys.Vec3;
 final class ShinoDaigi {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** 雲: 腹は墨、縁は月に焼けて白い */
-    private static final FxRamp KUMOIRO = FxRamp.stops(0F, 0x090E18, 0.30F, 0x1C2A3E, 0.55F, 0x445E78, 0.78F, 0x9DB8CC, 1F, 0xF6FBFF);
-    private static final FxStyle KUMO = FxStyle.tile("smoke", "noise").ramp(KUMOIRO).glow(0.03F).bloom(0.05F).uvA(9, 5).uvB(7, 4).scrollA(0.0006F, 0.0010F).scrollB(-0.0008F, 0.0006F).calm(0.30F).edge(0.02F, 0).edgeSoft(0.5F).soft(1.4F);
-    private static final FxStyle KIRI = FxStyle.tile("smoke", "noise").ramp(FxRamp.stops(0F, 0x3A4C60, 0.5F, 0x7E96AA, 1F, 0xD4E2EC)).glow(0.02F).bloom(0).uvA(5, 1.1F).uvB(4, 1).edge(0, 0.42F).edgeSoft(0.9F).soft(1.2F);
+    private static final FxRamp KUMOIRO = FxRamp.stops(0F, 0x1A2636, 0.28F, 0x364A62, 0.52F, 0x68849C, 0.76F, 0xB6CCDA, 1F, 0xFCFEFF);
+    private static final FxStyle KUMO = FxStyle.tile("smoke", "noise").ramp(KUMOIRO).glow(0.03F).bloom(0.05F).uvA(7, 3.6F).uvB(5, 3).scrollA(0.0006F, 0.0010F).scrollB(-0.0008F, 0.0006F).calm(0.52F).edge(0.02F, 0).edgeSoft(0.5F).soft(1.4F);
+    /** 雲の外側にまとわる、ちぎれた薄い層 */
+    private static final FxStyle USUGUMO = FxStyle.tile("smoke", "flow").ramp(KUMOIRO).glow(0.03F).bloom(0.05F).uvA(9, 4).uvB(6, 2).scrollA(0.0012F, 0.0016F).scrollB(-0.0010F, 0.0004F).edge(0.02F, 0.10F).edgeSoft(0.9F).soft(1.6F);
+    /** 霧のひと塊。縁は無く、いつもこちらを向く */
+    private static final FxStyle KIRI = FxStyle.tile("smoke", "noise").ramp(FxRamp.stops(0F, 0x4A5E72, 0.5F, 0x8CA4B6, 1F, 0xDCE8F0)).glow(0.02F).bloom(0).uvA(0.55F, 0.45F).uvB(0.7F, 0.6F).scrollA(0.0012F, 0.0004F).calm(0.45F).edge(0.5F, 0.5F).edgeSoft(0.22F).soft(1.2F);
+    /** 霧の地。四角の端を見せない、ただのやわらかな濃さ */
+    private static final FxStyle MOYA = FxStyle.glow().ramp(FxRamp.stops(0F, 0x6E8598, 0.5F, 0x94AABB, 1F, 0xC6D6E0)).glow(0).bloom(0).soft(1.4F);
     /** 銀竹林の空: 雲の切れ間の月。青竹の鈍い緑が差す */
     private static final SkyTone GEKKA = SkyTone.of(0x070F18, 0x18323C, 0x7FA8A8).cloud(0.42F, 0x0A141C, 0xB4D4D4).stars(0.45F).glow(0xF0FBF6, 0.95F).land(0xB0D8D0, 0.52F, 0.90F).haze(0.24F);
     /** 雲の落ちた後。地平まで霧、天だけが晴れている */
@@ -142,7 +147,8 @@ final class ShinoDaigi {
             c.draw(wait + 14, (d, t, a) -> {
                 float in = CoreCurve.back(a / 7F), gone = CoreCurve.smooth((a - wait - 2) / 12F), beat = 0.85F + 0.15F * Mth.sin(a * 0.45F);
                 d.groundRing(fuchi.erode(0.06F + 0.94F * gone).alpha(beat), at, r * in - 0.16F, r * in + 0.10F, 0.04F, g);
-                d.at(at).cylinder(akari.alpha(0.26F * (1 - gone) * CoreCurve.clamp(a / 8F)), r * in, r * in * 0.92F, 5.5F);
+                // 中に立っている者の目はふさがない
+                if (Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(at).horizontalDistance() > r + 1.2F) d.at(at).cylinder(akari.alpha(0.24F * (1 - gone) * CoreCurve.clamp(a / 8F)), r * in, r * in * 0.94F, 3.2F);
             });
         }
         c.after(Math.max(1, wait - 5), () -> NkSounds.play(c.level, c.pos, "yasha.shino.gin_furu", 1.2F, 1 + 0.05F * wave));
@@ -161,6 +167,14 @@ final class ShinoDaigi {
         Ginchiku.I.sever(new Vec3(-f.z, 0, f.x), 1.35F);
         Mizukagami.ripple(y.position(), 1.4F);
         Ame.flash(1);
+        // 切り口の高さに、場をひと回りする一本の線
+        FxContext q = c.with(c.pos, f, 1);
+        Vec3 home = y.home().add(0, 1.35, 0);
+        q.draw(16, (d, t, a) -> {
+            float run = CoreCurve.clamp((a + 0.6F) / 3F), gone = CoreCurve.smooth((a - 6) / 10F);
+            d.at(home).face(f).slash(ShinoButai.SEN.alpha(1 - gone).erode(gone * 0.7F), 10.0F, 10.16F, -180, -180 + 360 * run);
+            d.at(home).face(f).slash(ShinoButai.HADA.alpha(0.30F * (1 - gone)).erode(0.4F + 0.6F * gone), 8.2F, 10.0F, -180, -180 + 360 * run);
+        });
     }
 
     private static void ginCuts(Butai b, CutList l, int n) {
@@ -221,9 +235,9 @@ final class ShinoDaigi {
             kiri(b, c, m);
         });
         at(b, c, m, ShinoWaza.KUMO_ATO, late, () -> {
-            b.sora(ShinoButai.HARE, 24);
+            b.sora(ShinoButai.SEIJAKU, 22);
             Mizukagami.still(true);
-            Mizukagami.sky(0x4A6A8C, 0x0A1430, 1);
+            Mizukagami.sky(0x33506E, 0x070C1E, 1);
         });
         at(b, c, m, ShinoWaza.KUMO_OWARI - 14, late, () -> {
             Ame.rain(1);
@@ -278,15 +292,17 @@ final class ShinoDaigi {
             float u = CoreCurve.clamp(a / (fall - start)), gone = CoreCurve.smooth((a - fall + start) / 22F);
             // はじめはゆるやかに、近づくほど重く
             float h = 44 * (1 - 0.30F * u - 0.70F * u * u * u) - 1.2F * gone, gap = suki + 0.24F * h * CoreCurve.out(a / 16F);
-            for (int k = -1; k <= 1; k += 2) {
+            for (int k = -1; k <= 1; k += 2) for (int lay = 0; lay < 2; lay++) {
                 int side = k;
-                d.at(at).face(f).cloth(KUMO.alpha(0.98F * (1 - gone) * CoreCurve.clamp(a / 6F + 0.3F)).erode(gone * 0.9F), 44, 18, (x, v, q) -> {
+                // 二枚目は、同じ形のすぐ内側に浮く、ちぎれた薄い層
+                float in = lay == 0 ? 0 : 0.35F + 0.45F * Math.min(1, h / 12), show = (1 - gone) * CoreCurve.clamp(a / 6F + 0.3F);
+                d.at(at).face(f).cloth(lay == 0 ? KUMO.alpha(0.98F * show).erode(gone * 0.9F) : USUGUMO.alpha(0.55F * show).erode(0.36F + 0.6F * gone), 44, 18, (x, v, q) -> {
                     float z = (x - 0.5F) * 150, out = 62 * (float) Math.pow(v, 1.7), far = gap + out;
                     float bump = Mth.sin(z * 0.16F + seed + side) * 0.5F + Mth.sin(z * 0.37F + far * 0.23F + seed * 2) * 0.32F + Mth.sin(far * 0.31F - z * 0.09F) * 0.4F;
                     float cliff = Math.max(0, 1 - v * 4.2F);
-                    q.set(side * (far + 0.9F * bump * (1 - 0.6F * cliff) * Math.min(1, h / 6 + 0.25F)), h + 1.9F * bump * Math.min(1, h / 8 + 0.30F) * (1 - cliff) + (5.5F + 0.05F * h) * cliff * cliff, z);
+                    q.set(side * (far - in * Math.min(1, cliff * 2) + 0.9F * bump * (1 - 0.6F * cliff) * Math.min(1, h / 6 + 0.25F)), h - in + 1.9F * bump * Math.min(1, h / 8 + 0.30F) * (1 - cliff) + (5.5F + 0.05F * h) * cliff * cliff, z);
                     // 縁は白く、腹は暗い
-                    q.heat = 0.30F + 0.26F * bump + 1.0F * cliff * cliff;
+                    q.heat = 0.42F + 0.24F * bump + 0.85F * cliff * cliff + (in > 0 ? 0.16F : 0);
                 });
             }
         });
@@ -303,22 +319,30 @@ final class ShinoDaigi {
         });
         c.emit(FxStyle.flare().ramp(ShinoButai.MIZU)).glow(1).bloom(0.6F).at(at.add(f.scale(-13)).add(0, 0.3, 0)).line(at.add(f.scale(13)).add(0, 0.3, 0), 1.4F).speed(0, 0.01F).lift(0.012F).life(20, 40).size(0.04F, 0.12F).sizeCurve(Curve.SHRINK).after(start + 40).rate(2.2F, fall - start - 44);
         c.after(fall, () -> {
-            for (int k = -1; k <= 1; k += 2) c.emit("smoke_poof_b").ramp(KUMOIRO).matte().at(at.add(s.scale(k * (suki + 4)))).box(4, 0.8F, 12).dir(s.scale(k), 60).speed(0.05F, 0.30F).drag(0.92F).lift(0.02F).life(26, 50).size(1.0F, 2.2F).alpha(0.75F, Curve.HOLD_FADE).rotation(0, 360).burst(34);
             c.emit(FxStyle.spark().ramp(ShinoButai.MIZU)).glow(0.35F).bloom(0.2F).at(c.pos).ring(9, 12).upward(30).speed(0.1F, 0.42F).gravity(0.026F).drag(0.95F).life(14, 26).size(0.025F, 0.06F).streak(1.5F).burst(160);
         });
     }
 
-    /** 霧の中。まわりを、ゆっくり巡る帳がいくつも塞ぐ */
+    /** 霧の中。塊がいくつも、ゆっくり巡って塞ぐ */
     private static void kiri(ShinoButai b, FxContext c, int m) {
         Vec3 home = b.who.home();
-        int life = ShinoWaza.KUMO_ATO - ShinoWaza.KUMO_OCHI + 22;
+        int life = ShinoWaza.KUMO_ATO - ShinoWaza.KUMO_OCHI + 26, n = 46;
+        float[] r = new float[n], p = new float[n], y = new float[n], s = new float[n];
+        for (int i = 0; i < n; i++) {
+            r[i] = 1.5F + 12.5F * Mth.sqrt((i + 0.5F) / n);
+            p[i] = i * 2.4F + c.random.nextFloat() * 0.6F;
+            y[i] = 0.7F + 2.4F * c.random.nextFloat() * c.random.nextFloat();
+            s[i] = 2.4F + 2.0F * c.random.nextFloat();
+        }
         c.draw(life, (d, t, a) -> {
-            float in = CoreCurve.clamp(a / 5F), gone = b.now() == m ? CoreCurve.smooth((a - life + 24) / 24F) : 1;
+            float gone = b.now() == m ? CoreCurve.smooth((a - life + 26) / 26F) : 1;
             if (gone >= 1) return;
-            for (int i = 0; i < 4; i++) {
-                float r = 4.4F + 3.4F * i;
-                d.at(home).rotY(a * (0.30F - 0.05F * i) * (i % 2 == 0 ? 1 : -1) + i * 70);
-                d.cylinder(KIRI.alpha((0.34F + 0.07F * i) * in * (1 - gone)).erode(0.30F - 0.05F * i + 0.5F * gone), r, r + 1.8F, 3.4F + 0.9F * i);
+            Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            for (int i = 0; i < n; i++) {
+                float in = CoreCurve.smooth((a - r[i] * 0.4F) / 7F), q = p[i] + a * 0.010F * (i % 2 == 0 ? 1 : -1), big = s[i] * (0.7F + 0.3F * in + 0.5F * gone);
+                Vec3 at = home.add(Mth.cos(q) * r[i], y[i] + 1.5 * gone, Mth.sin(q) * r[i]);
+                float near = CoreCurve.clamp(((float) at.distanceTo(cam) - 1.6F) / 2.4F), al = 0.50F * in * near * (1 - gone);
+                if (al > 0.01F) d.at(at).faceCamera().rotZ(i * 37 + a * 0.12F).quad(i % 3 == 0 ? KIRI.alpha(al * 0.7F).erode(0.10F + 0.6F * gone) : MOYA.alpha(Math.min(1, al * 1.7F)), i % 3 == 0 ? big : big * 1.5F, i % 3 == 0 ? big * 0.72F : big * 1.05F);
             }
         });
     }
@@ -327,8 +351,12 @@ final class ShinoDaigi {
         if (!(c.entity() instanceof Yasha y) || !(YashaClient.stage(y) instanceof ShinoButai b)) return;
         b.glint();
         // 音のした所から、霧がひと息に退く
-        FxGround g = c.ground(6);
-        c.draw(14, (d, t, a) -> d.groundRing(KIRI.alpha(0.8F * (1 - t)), c.pos, 0.6F + 3.6F * CoreCurve.out(t), 1.6F + 4.4F * CoreCurve.out(t), 0.7F * (1 - t), g));
+        c.draw(16, (d, t, a) -> {
+            for (int i = 0; i < 9; i++) {
+                float p = i * 0.7F, r = 0.8F + 3.2F * CoreCurve.out(t);
+                d.at(c.pos.add(Mth.cos(p) * r, 0.8, Mth.sin(p) * r)).faceCamera().rotZ(i * 40).quad(MOYA.alpha(0.8F * (1 - t)), 1.9F + t, 1.3F + 0.6F * t);
+            }
+        });
     }
 
     /** 霧ごと斬る。斬った道だけ、向こうが見える */
@@ -340,7 +368,7 @@ final class ShinoDaigi {
             float run = CoreCurve.clamp((a + 0.8F) / 3F), gone = CoreCurve.smooth((a - 5) / 17F);
             for (int k = -1; k <= 1; k += 2) {
                 int side = k;
-                d.at(o).face(f).cloth(KIRI.alpha(0.85F * (1 - gone)), 16, 6, (u, v, q) -> {
+                d.at(o).face(f).cloth(USUGUMO.alpha(0.80F * (1 - gone)).erode(0.12F + 0.8F * gone), 16, 6, (u, v, q) -> {
                     float w = Mth.sin(Mth.PI * Mth.clamp(u * 0.9F + 0.05F, 0, 1));
                     q.set(side * (0.12F + (0.5F + 2.6F * gone) * w * (0.4F + 0.6F * v)), v * 2.9F * w, u * len * run);
                     q.heat = 0.5F + 0.6F * v;
@@ -370,10 +398,11 @@ final class ShinoDaigi {
     }
 
     private static void kumoAto(Butai b, CutList l, int n) {
-        Vec3 home = b.who.home(), f = b.forward(), r = new Vec3(-f.z, 0, f.x);
+        Vec3 f = b.forward(), r = new Vec3(-f.z, 0, f.x);
         l.cut(18).from(() -> b.at(-1.2, 1.0, 2.0)).to(() -> b.at(-1.0, 1.1, 1.8)).look(() -> b.at(0, 1.3, 0)).fov(-0.08F, -0.14F).roll(-3, 0).free();
         // 霧が引き、星の海の上に二人だけ
-        l.cut(n - 18).from(CutList.at(home.add(r.scale(-8)).add(f.scale(6)).add(0, 0.9, 0))).to(CutList.at(home.add(r.scale(-9.5)).add(f.scale(7)).add(0, 2.4, 0))).look(CutList.at(home.add(0, 1.6, 0))).lookTo(CutList.at(home.add(0, 3.4, 0))).fov(0.14F, 0.20F).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 9).free();
+        Vec3 mid = b.feet();
+        l.cut(n - 18).from(CutList.at(mid.add(r.scale(-5.2)).add(f.scale(3.6)).add(0, 0.35, 0))).to(CutList.at(mid.add(r.scale(-6.4)).add(f.scale(4.6)).add(0, 1.0, 0))).look(CutList.at(mid.add(f.scale(-0.8)).add(0, 1.2, 0))).lookTo(CutList.at(mid.add(f.scale(-0.8)).add(0, 3.6, 0))).fov(0.08F, 0.22F).ease(CutList::inOut).wipe(Sakuga.Wipe.SUMI, 9).free();
         l.gaze(1, 8, () -> b.at(0, 1.4, 0), 0.6F).gaze(n - 8, 8, null, 0).out(9);
     }
 }

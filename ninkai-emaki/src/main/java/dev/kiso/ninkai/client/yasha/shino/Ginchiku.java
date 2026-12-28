@@ -124,8 +124,16 @@ final class Ginchiku implements Mizukagami.Tatsu {
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        if (!flipped) for (Nami n : waves) shadows(b, n, cam, now() - n.at + pt);
+        BufferBuilder b;
+        if (!flipped && !waves.isEmpty()) {
+            RenderSystem.depthMask(false);
+            b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (Nami n : waves) shadows(b, n, cam, now() - n.at + pt);
+            MeshData d = b.build();
+            if (d != null) BufferUploader.drawWithShader(d);
+            RenderSystem.depthMask(true);
+        }
+        b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         for (Take k : grove) grove(b, k, cam, t, cut < 0 ? -1 : now() - cut + pt, flipped);
         for (Nami n : waves) falling(b, n, cam, now() - n.at + pt, flipped);
         MeshData d = b.build();
@@ -206,7 +214,7 @@ final class Ginchiku implements Mizukagami.Tatsu {
                 a = in;
             } else {
                 // 水に立って、震え、ほどけて水へ戻る
-                float s = t - land, melt = Mth.clamp((s - 9) / 11F, 0, 1);
+                float s = t - land, melt = Mth.clamp((s - 5) / 8F, 0, 1);
                 y = -0.35F;
                 len = k.tall * (1 - melt * melt);
                 a = 1 - 0.55F * melt;

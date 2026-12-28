@@ -153,6 +153,7 @@ public final class YashaBot {
         if (y == null || !p.isAlive() || y.scene() != Yasha.Scene.FIGHT) return;
         if (mode.equals("good") || mode.equals("dance")) {
             boolean busy = dodge(mc, p, y);
+            if (!busy) face(p, y);
             // 弾きの手（ClashDebug）の歩きは残す
             if (!busy && mode.equals("good") && p.distanceTo(y) > 3) mc.options.keyUp.setDown(true);
             return;

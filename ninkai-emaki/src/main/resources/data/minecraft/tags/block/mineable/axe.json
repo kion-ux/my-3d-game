@@ -107,6 +107,26 @@
   "ninkai:buki_dana",
   "ninkai:dougu_dana",
   "ninkai:yorozu_dana",
-  "ninkai:kusuri_dana"
+  "ninkai:kusuri_dana",
+  "ninkai:usu",
+  "ninkai:seoi_kago",
+  "ninkai:ume_zaru",
+  "ninkai:nougu",
+  "ninkai:oke",
+  "ninkai:mizu_oke",
+  "ninkai:suisha",
+  "ninkai:kui",
+  "ninkai:kui_saki",
+  "ninkai:kui_nawa",
+  "ninkai:mogari",
+  "ninkai:mogari_saki",
+  "ninkai:sakamogi",
+  "ninkai:tate_ita",
+  "ninkai:yari_kake",
+  "ninkai:ori",
+  "ninkai:shougi",
+  "ninkai:gusoku_bitsu",
+  "ninkai:ezu_dai",
+  "ninkai:nawabashigo"
  ]
 }

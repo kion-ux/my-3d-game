@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "  S",
+  "LSL",
+  " L "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "L": {
+   "tag": "minecraft:logs"
+  }
+ },
+ "result": {
+  "id": "ninkai:usu",
+  "count": 1
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "WWW",
+  " R "
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "W": {
+   "item": "minecraft:black_wool"
+  }
+ },
+ "result": {
+  "id": "ninkai:jinmaku",
+  "count": 4
+ }
+}

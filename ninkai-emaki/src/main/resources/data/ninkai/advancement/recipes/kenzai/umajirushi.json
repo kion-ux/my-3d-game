@@ -1,0 +1,76 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_0": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "minecraft:gold_nugget"
+     }
+    ]
+   }
+  },
+  "has_1": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "minecraft:black_wool"
+     }
+    ]
+   }
+  },
+  "has_2": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "minecraft:red_dye"
+     }
+    ]
+   }
+  },
+  "has_3": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "minecraft:lead"
+     }
+    ]
+   }
+  },
+  "has_4": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "#minecraft:logs"
+     }
+    ]
+   }
+  },
+  "made": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "ninkai:kenzai/umajirushi"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_0",
+   "has_1",
+   "has_2",
+   "has_3",
+   "has_4",
+   "made"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "ninkai:kenzai/umajirushi"
+  ]
+ }
+}

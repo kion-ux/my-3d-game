@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/mura/suisha"},"facing=east":{"model":"ninkai:block/mura/suisha","y":90},"facing=south":{"model":"ninkai:block/mura/suisha","y":180},"facing=west":{"model":"ninkai:block/mura/suisha","y":270}}}

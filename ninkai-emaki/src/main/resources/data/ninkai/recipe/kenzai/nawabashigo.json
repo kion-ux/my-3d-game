@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "SBS",
+  "SBS",
+  "SBS"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:string"
+  },
+  "B": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "ninkai:nawabashigo",
+  "count": 3
+ }
+}

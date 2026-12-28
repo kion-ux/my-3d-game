@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/mura/mino_kasa"},"facing=east":{"model":"ninkai:block/mura/mino_kasa","y":90},"facing=south":{"model":"ninkai:block/mura/mino_kasa","y":180},"facing=west":{"model":"ninkai:block/mura/mino_kasa","y":270}}}

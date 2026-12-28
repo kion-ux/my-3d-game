@@ -1,0 +1,427 @@
+{
+ "blocks": {
+  "kui": {
+   "kind": "shaped",
+   "boxes": [
+    [
+     0,
+     0,
+     0,
+     16,
+     16,
+     16
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2.0,
+   "map": "podzol",
+   "open": true,
+   "fire": [
+    5,
+    15
+   ]
+  },
+  "kui_saki": {
+   "kind": "shaped",
+   "boxes": [
+    [
+     0,
+     0,
+     0,
+     16,
+     11,
+     16
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2.0,
+   "map": "podzol",
+   "open": true,
+   "fire": [
+    5,
+    15
+   ]
+  },
+  "kui_nawa": {
+   "kind": "shaped",
+   "boxes": [
+    [
+     0,
+     0,
+     0,
+     16,
+     16,
+     16
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2.0,
+   "map": "podzol",
+   "open": true,
+   "fire": [
+    5,
+    15
+   ]
+  },
+  "mogari": {
+   "kind": "facing",
+   "boxes": [
+    [
+     0,
+     0,
+     5.5,
+     16,
+     16,
+     10.5
+    ]
+   ],
+   "sound": "bamboo",
+   "hardness": 1.0,
+   "map": "yellow",
+   "open": true,
+   "fire": [
+    10,
+    30
+   ]
+  },
+  "mogari_saki": {
+   "kind": "facing",
+   "boxes": [
+    [
+     0,
+     0,
+     5.5,
+     16,
+     16,
+     10.5
+    ]
+   ],
+   "sound": "bamboo",
+   "hardness": 1.0,
+   "map": "yellow",
+   "open": true,
+   "fire": [
+    10,
+    30
+   ]
+  },
+  "sakamogi": {
+   "kind": "span",
+   "boxes": [
+    [
+     0,
+     0,
+     2,
+     16,
+     13,
+     15
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2.0,
+   "map": "podzol",
+   "open": true,
+   "fire": [
+    5,
+    15
+   ]
+  },
+  "jinmaku": {
+   "kind": "span",
+   "body": "jinmaku",
+   "boxes": [
+    [
+     0,
+     0,
+     6,
+     16,
+     16,
+     10
+    ]
+   ],
+   "no_collision": true,
+   "sound": "cloth",
+   "hardness": 0.6,
+   "map": "black",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "jinmaku_ue": {
+   "kind": "span",
+   "body": "jinmaku_ue",
+   "boxes": [
+    [
+     0,
+     0,
+     6,
+     16,
+     16,
+     10
+    ]
+   ],
+   "no_collision": true,
+   "sound": "cloth",
+   "hardness": 0.6,
+   "map": "black",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "jinmaku_mon": {
+   "kind": "span",
+   "body": "jinmaku_ue",
+   "boxes": [
+    [
+     0,
+     0,
+     6,
+     16,
+     16,
+     10
+    ]
+   ],
+   "no_collision": true,
+   "sound": "cloth",
+   "hardness": 0.6,
+   "map": "black",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "nobori_kokujou": {
+   "kind": "tall",
+   "height": 3,
+   "boxes": [
+    [
+     1,
+     0,
+     6,
+     14,
+     16,
+     10
+    ]
+   ],
+   "no_collision": true,
+   "sound": "cloth",
+   "hardness": 0.6,
+   "map": "black",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "umajirushi": {
+   "kind": "tall",
+   "height": 3,
+   "boxes": [
+    [
+     6,
+     0,
+     6,
+     10,
+     16,
+     10
+    ]
+   ],
+   "no_collision": true,
+   "sound": "cloth",
+   "hardness": 0.6,
+   "map": "black",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "tate_ita": {
+   "kind": "facing",
+   "boxes": [
+    [
+     1,
+     0,
+     5,
+     15,
+     19,
+     14
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2.0,
+   "map": "podzol",
+   "open": true,
+   "fire": [
+    5,
+    15
+   ]
+  },
+  "yari_kake": {
+   "kind": "tall",
+   "height": 2,
+   "boxes": [
+    [
+     0,
+     0,
+     5,
+     16,
+     16,
+     14
+    ]
+   ],
+   "boxes_1": [
+    [
+     1,
+     0,
+     7,
+     15,
+     10,
+     11
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 2.0,
+   "map": "podzol",
+   "open": true,
+   "fire": [
+    5,
+    15
+   ]
+  },
+  "kuronawa": {
+   "kind": "span",
+   "sound": "straw",
+   "hardness": 0.4,
+   "map": "black",
+   "open": true,
+   "no_collision": true,
+   "string": true,
+   "fire": [
+    30,
+    60
+   ],
+   "boxes": [
+    [
+     0,
+     4,
+     6.4,
+     16,
+     15,
+     9.6
+    ]
+   ]
+  },
+  "ori": {
+   "kind": "facing",
+   "boxes": [
+    [
+     0,
+     0,
+     6,
+     16,
+     16,
+     10
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 3,
+   "map": "podzol",
+   "open": true,
+   "fire": [
+    5,
+    15
+   ]
+  },
+  "shougi": {
+   "kind": "facing",
+   "boxes": [
+    [
+     2,
+     0,
+     3,
+     14,
+     8,
+     13
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 0.8,
+   "map": "podzol",
+   "open": true,
+   "fire": [
+    5,
+    15
+   ]
+  },
+  "gusoku_bitsu": {
+   "kind": "facing",
+   "boxes": [
+    [
+     1.5,
+     0,
+     2,
+     14.5,
+     15,
+     14
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.5,
+   "map": "podzol",
+   "open": true,
+   "fire": [
+    5,
+    15
+   ]
+  },
+  "ezu_dai": {
+   "kind": "facing",
+   "boxes": [
+    [
+     0,
+     0,
+     0.8,
+     16,
+     8,
+     15.2
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "podzol",
+   "open": true,
+   "fire": [
+    5,
+    15
+   ]
+  },
+  "nawabashigo": {
+   "kind": "facing",
+   "boxes": [
+    [
+     2,
+     0,
+     13,
+     14,
+     16,
+     16
+    ]
+   ],
+   "no_collision": true,
+   "sound": "straw",
+   "hardness": 0.4,
+   "map": "black",
+   "open": true,
+   "fire": [
+    20,
+    40
+   ]
+  }
+ }
+}

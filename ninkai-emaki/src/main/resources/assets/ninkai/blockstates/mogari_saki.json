@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/jin/mogari_saki"},"facing=east":{"model":"ninkai:block/jin/mogari_saki","y":90},"facing=south":{"model":"ninkai:block/jin/mogari_saki","y":180},"facing=west":{"model":"ninkai:block/jin/mogari_saki","y":270}}}

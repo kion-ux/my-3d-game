@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  {
+   "item": "minecraft:wheat_seeds"
+  },
+  {
+   "item": "minecraft:wheat_seeds"
+  },
+  {
+   "item": "minecraft:bone_meal"
+  }
+ ],
+ "result": {
+  "id": "ninkai:nae",
+  "count": 4
+ }
+}

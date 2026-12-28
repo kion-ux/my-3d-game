@@ -130,6 +130,9 @@ class Table:
             parts = st.parts
             if nm in ('water', 'lava') and st.id.startswith('minecraft'):
                 parts = [[(1, _fluid(pk, nm))]]
+            wet = st.props.get('waterlogged') == 'true'                         # 水に浸かった物: 同じマスの水も描く
+            if wet:
+                parts = parts + [[(1, _fluid(pk, 'water'))]]
             for part in parts:
                 for w, q in part:
                     if id(q) not in cache:
@@ -158,12 +161,12 @@ class Table:
             self.op[i] = 15 if self.solid[i] else 1 if leaves or nm == 'water' or (info and info.shade) else 0
             self.emit[i] = _emission(st)
             for d in range(6):
-                k = info.skip(st.props, d) if info else st.id if ('glass' in nm or nm in ('water', 'lava')) else None
+                k = 'minecraft:water' if wet else info.skip(st.props, d) if info else st.id if ('glass' in nm or nm in ('water', 'lava')) else None
                 if k is not None:
                     self.skip[i, d] = skips.setdefault(k, len(skips))
             if st.id.startswith('minecraft') and nm in TINT:
                 self.tint[i] = TINT[nm]
-            elif nm == 'water':
+            elif nm == 'water' or wet:
                 self.tint[i] = WATER
         self.pvar, self.vw = np.array(pvar), np.array(vw + [0])
         self.vq = np.array(vq + [(0, 0)]).reshape(-1, 2)

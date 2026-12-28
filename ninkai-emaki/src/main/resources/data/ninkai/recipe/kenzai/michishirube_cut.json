@@ -1,0 +1,10 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": {
+  "item": "minecraft:stone"
+ },
+ "result": {
+  "id": "ninkai:michishirube",
+  "count": 1
+ }
+}

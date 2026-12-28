@@ -30,6 +30,7 @@ KINDS = {  # 種類: 性質の既定値
     'tall_lamp': {'facing': 'north', 'lit': 'true', 'part': '0', **WET}, 'tall': {'facing': 'north', 'part': '0', **WET},
     'span': {'facing': 'north', 'left': '0', 'right': '0', 'post': 'false', **WET}, 'offering': {'facing': 'north', 'left': '0', 'right': '0', 'post': 'false', **WET},
     'torii_post': {'base': 'true', **LINK, **WET}, 'strike': {'facing': 'north', 'part': '0', 'powered': 'false', **WET},
+    'wheel': {'facing': 'north', **WET},
     'crest': {'facing': 'north', 'u': '3', 'v': '3'},
     'blind': {'facing': 'north', 'open': 'false', 'up': 'false', 'down': 'false', **WET},
 }

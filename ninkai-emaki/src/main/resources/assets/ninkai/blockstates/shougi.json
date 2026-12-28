@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/jin/shougi"},"facing=east":{"model":"ninkai:block/jin/shougi","y":90},"facing=south":{"model":"ninkai:block/jin/shougi","y":180},"facing=west":{"model":"ninkai:block/jin/shougi","y":270}}}

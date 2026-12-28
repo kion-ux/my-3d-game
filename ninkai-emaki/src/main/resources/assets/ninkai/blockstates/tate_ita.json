@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/jin/tate_ita"},"facing=east":{"model":"ninkai:block/jin/tate_ita","y":90},"facing=south":{"model":"ninkai:block/jin/tate_ita","y":180},"facing=west":{"model":"ninkai:block/jin/tate_ita","y":270}}}

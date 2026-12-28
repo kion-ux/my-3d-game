@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/mura/usu"},"facing=east":{"model":"ninkai:block/mura/usu","y":90},"facing=south":{"model":"ninkai:block/mura/usu","y":180},"facing=west":{"model":"ninkai:block/mura/usu","y":270}}}

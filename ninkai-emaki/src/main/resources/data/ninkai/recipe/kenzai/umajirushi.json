@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "GWG",
+  "RSR",
+  " L "
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:gold_nugget"
+  },
+  "W": {
+   "item": "minecraft:black_wool"
+  },
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "S": {
+   "item": "minecraft:lead"
+  },
+  "L": {
+   "tag": "minecraft:logs"
+  }
+ },
+ "result": {
+  "id": "ninkai:umajirushi",
+  "count": 1
+ }
+}

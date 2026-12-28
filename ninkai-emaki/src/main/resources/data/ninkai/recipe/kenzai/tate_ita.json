@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "PPP",
+  "PRP",
+  "S S"
+ ],
+ "key": {
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "ninkai:tate_ita",
+  "count": 1
+ }
+}

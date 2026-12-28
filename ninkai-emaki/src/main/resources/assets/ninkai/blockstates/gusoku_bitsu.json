@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/jin/gusoku_bitsu"},"facing=east":{"model":"ninkai:block/jin/gusoku_bitsu","y":90},"facing=south":{"model":"ninkai:block/jin/gusoku_bitsu","y":180},"facing=west":{"model":"ninkai:block/jin/gusoku_bitsu","y":270}}}

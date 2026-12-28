@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "VVV",
+  "BBB",
+  "B B"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:bamboo"
+  },
+  "V": {
+   "item": "minecraft:sweet_berries"
+  }
+ },
+ "result": {
+  "id": "ninkai:ume_zaru",
+  "count": 1
+ }
+}

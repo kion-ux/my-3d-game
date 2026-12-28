@@ -312,6 +312,8 @@ class Pack:
         if s.info and s.info.spec.get('moving') and int(props.get('part', 0)) == s.info.spec.get('height', 1) - 1:
             r = rid.split(':')[-1]                     # 実機では SwingRenderer が描く揺れる部分を、止まった形で足す
             s.parts.append([(1, self.bake_low(f'ninkai:block/yashiro/{r}/body', s.info.spec.get('height', 1) - 1, dict(north=0, east=90, south=180, west=270)[props['facing']]))])
+        if s.info and s.info.kind == 'wheel':           # 水車の輪（実機では WheelRenderer が回す）
+            s.parts.append([(1, self.bake(f'ninkai:block/mura/{rid.split(":")[-1]}/body', 0, dict(north=0, east=90, south=180, west=270)[props['facing']]))])
         return s
 
     def bake_low(self, rid, dy, ry):

@@ -12,9 +12,9 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from art.gen import Out  # noqa: E402
 from art.pack import ROOT  # noqa: E402
-from blocks import akari, kabe, kumiki, mise, tategu, yane, yashiro, yuka  # noqa: E402
+from blocks import akari, jin, kabe, kumiki, mise, mura, tategu, yane, yashiro, yuka  # noqa: E402
 
-FAMILIES = [('kabe', '壁', kabe), ('yane', '屋根', yane), ('tategu', '建具', tategu), ('yuka', '床と地面', yuka), ('kumiki', '組物と看板', kumiki), ('akari', '灯り', akari), ('yashiro', '社と鳴り物', yashiro), ('mise', '店', mise)]
+FAMILIES = [('kabe', '壁', kabe), ('yane', '屋根', yane), ('tategu', '建具', tategu), ('yuka', '床と地面', yuka), ('kumiki', '組物と看板', kumiki), ('akari', '灯り', akari), ('yashiro', '社と鳴り物', yashiro), ('mise', '店', mise), ('mura', '村の道具', mura), ('jin', '陣の道具', jin)]
 
 
 def main():

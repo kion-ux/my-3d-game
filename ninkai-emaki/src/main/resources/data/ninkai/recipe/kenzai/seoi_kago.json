@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "BVB",
+  "BSB",
+  "BBB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:bamboo"
+  },
+  "S": {
+   "item": "minecraft:string"
+  },
+  "V": {
+   "item": "minecraft:carrot"
+  }
+ },
+ "result": {
+  "id": "ninkai:seoi_kago",
+  "count": 1
+ }
+}

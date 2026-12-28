@@ -1,0 +1,422 @@
+{
+ "blocks": {
+  "jizou": {
+   "kind": "facing",
+   "boxes": [
+    [
+     3,
+     0,
+     3,
+     13,
+     15.5,
+     13
+    ]
+   ],
+   "sound": "stone",
+   "hardness": 1.6,
+   "map": "stone",
+   "open": true
+  },
+  "dousojin": {
+   "kind": "facing",
+   "boxes": [
+    [
+     2,
+     0,
+     4,
+     14,
+     15,
+     14
+    ]
+   ],
+   "sound": "stone",
+   "hardness": 1.6,
+   "map": "stone",
+   "open": true
+  },
+  "michishirube": {
+   "kind": "facing",
+   "boxes": [
+    [
+     5,
+     0,
+     5,
+     11,
+     19,
+     11
+    ]
+   ],
+   "sound": "stone",
+   "hardness": 1.6,
+   "map": "stone",
+   "open": true
+  },
+  "hoshi_daikon": {
+   "kind": "facing",
+   "map": "snow",
+   "sound": "straw",
+   "hardness": 0.2,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ],
+   "boxes": [
+    [
+     0,
+     2,
+     5,
+     16,
+     16,
+     11
+    ]
+   ]
+  },
+  "hoshi_gaki": {
+   "kind": "facing",
+   "map": "orange",
+   "sound": "straw",
+   "hardness": 0.2,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ],
+   "boxes": [
+    [
+     0,
+     2,
+     5,
+     16,
+     16,
+     11
+    ]
+   ]
+  },
+  "hoshi_kibi": {
+   "kind": "facing",
+   "map": "yellow",
+   "sound": "straw",
+   "hardness": 0.2,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ],
+   "boxes": [
+    [
+     0,
+     2,
+     5,
+     16,
+     16,
+     11
+    ]
+   ]
+  },
+  "hoshi_tougarashi": {
+   "kind": "facing",
+   "map": "red",
+   "sound": "straw",
+   "hardness": 0.2,
+   "open": true,
+   "no_collision": true,
+   "fire": [
+    30,
+    60
+   ],
+   "boxes": [
+    [
+     0,
+     2,
+     5,
+     16,
+     16,
+     11
+    ]
+   ]
+  },
+  "komedawara": {
+   "kind": "post",
+   "boxes": [
+    [
+     0.5,
+     0,
+     0.5,
+     15.5,
+     16,
+     15.5
+    ]
+   ],
+   "sound": "straw",
+   "hardness": 0.4,
+   "map": "yellow",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "usu": {
+   "kind": "facing",
+   "boxes": [
+    [
+     2,
+     0,
+     2,
+     14,
+     11,
+     14
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "mino_kasa": {
+   "kind": "facing",
+   "boxes": [
+    [
+     1,
+     0,
+     11,
+     15,
+     16,
+     16
+    ]
+   ],
+   "no_collision": true,
+   "sound": "straw",
+   "hardness": 0.4,
+   "map": "yellow",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "seoi_kago": {
+   "kind": "facing",
+   "boxes": [
+    [
+     3,
+     0,
+     3,
+     13,
+     12,
+     13
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "ume_zaru": {
+   "kind": "facing",
+   "boxes": [
+    [
+     1,
+     0,
+     1,
+     15,
+     9,
+     15
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "nougu": {
+   "kind": "facing",
+   "boxes": [
+    [
+     1,
+     0,
+     9,
+     15,
+     16,
+     16
+    ]
+   ],
+   "no_collision": true,
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "oke": {
+   "kind": "facing",
+   "boxes": [
+    [
+     2.4,
+     0,
+     2.4,
+     13.6,
+     10.6,
+     13.6
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "mizu_oke": {
+   "kind": "facing",
+   "boxes": [
+    [
+     2.4,
+     0,
+     2.4,
+     13.6,
+     10.6,
+     13.6
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "mizugame": {
+   "kind": "facing",
+   "boxes": [
+    [
+     1,
+     0,
+     1,
+     15,
+     14,
+     15
+    ]
+   ],
+   "sound": "tile",
+   "hardness": 0.9,
+   "map": "brown",
+   "open": true
+  },
+  "hasa": {
+   "kind": "span",
+   "boxes": [
+    [
+     0,
+     0,
+     4,
+     16,
+     22,
+     12
+    ]
+   ],
+   "sound": "straw",
+   "hardness": 0.4,
+   "map": "yellow",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "suisha": {
+   "kind": "wheel",
+   "boxes": [
+    [
+     3,
+     3,
+     0,
+     13,
+     13,
+     16
+    ]
+   ],
+   "radius": 2.4,
+   "turn": 1.1,
+   "sound": "wood",
+   "hardness": 2.5,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    5,
+    20
+   ]
+  },
+  "nae": {
+   "kind": "shaped",
+   "boxes": [
+    [
+     1,
+     0,
+     1,
+     15,
+     13,
+     15
+    ]
+   ],
+   "sound": "straw",
+   "hardness": 0,
+   "map": "green",
+   "open": true,
+   "no_collision": true,
+   "fragile": true,
+   "floor": true,
+   "fire": [
+    60,
+    100
+   ]
+  },
+  "inaho": {
+   "kind": "shaped",
+   "boxes": [
+    [
+     1,
+     0,
+     1,
+     15,
+     13,
+     15
+    ]
+   ],
+   "sound": "straw",
+   "hardness": 0,
+   "map": "green",
+   "open": true,
+   "no_collision": true,
+   "fragile": true,
+   "floor": true,
+   "fire": [
+    60,
+    100
+   ]
+  }
+ }
+}

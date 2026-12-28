@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "MD",
+  "PP",
+  "SS"
+ ],
+ "key": {
+  "M": {
+   "item": "minecraft:paper"
+  },
+  "D": {
+   "item": "minecraft:red_dye"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "ninkai:ezu_dai",
+  "count": 1
+ }
+}

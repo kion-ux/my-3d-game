@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/jin/nawabashigo"},"facing=east":{"model":"ninkai:block/jin/nawabashigo","y":90},"facing=south":{"model":"ninkai:block/jin/nawabashigo","y":180},"facing=west":{"model":"ninkai:block/jin/nawabashigo","y":270}}}

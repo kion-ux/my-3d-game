@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/mura/ume_zaru"},"facing=east":{"model":"ninkai:block/mura/ume_zaru","y":90},"facing=south":{"model":"ninkai:block/mura/ume_zaru","y":180},"facing=west":{"model":"ninkai:block/mura/ume_zaru","y":270}}}

@@ -33,6 +33,10 @@ public final class BlockInit {
     public static final Supplier<BlockEntityType<SwingBlockEntity>> SWING = ENTITIES.register("yure", () -> BlockEntityType.Builder.of(SwingBlockEntity::new,
         ALL.values().stream().map(DeferredBlock::get).filter(b -> b instanceof StrikeBlock s && s.moving).toArray(Block[]::new)).build(null));
 
+    /** 回る輪（水車） */
+    public static final Supplier<BlockEntityType<WheelBlockEntity>> WHEEL = ENTITIES.register("suisha", () -> BlockEntityType.Builder.of(WheelBlockEntity::new,
+        ALL.values().stream().map(DeferredBlock::get).filter(b -> b instanceof WheelBlock).toArray(Block[]::new)).build(null));
+
     private BlockInit() {}
 
     public static void init(IEventBus modBus, ModContainer container) {

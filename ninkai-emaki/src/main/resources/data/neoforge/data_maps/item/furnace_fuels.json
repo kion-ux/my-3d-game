@@ -314,6 +314,21 @@
   },
   "ninkai:kusuri_dana": {
    "burn_time": 300
+  },
+  "ninkai:komedawara": {
+   "burn_time": 100
+  },
+  "ninkai:usu": {
+   "burn_time": 300
+  },
+  "ninkai:kui": {
+   "burn_time": 300
+  },
+  "ninkai:kui_saki": {
+   "burn_time": 300
+  },
+  "ninkai:kui_nawa": {
+   "burn_time": 300
   }
  }
 }

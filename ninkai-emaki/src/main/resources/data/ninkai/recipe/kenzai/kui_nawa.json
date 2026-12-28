@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "KK",
+  "SR",
+  "KK"
+ ],
+ "key": {
+  "K": {
+   "item": "ninkai:kui"
+  },
+  "S": {
+   "item": "minecraft:string"
+  },
+  "R": {
+   "item": "minecraft:red_dye"
+  }
+ },
+ "result": {
+  "id": "ninkai:kui_nawa",
+  "count": 4
+ }
+}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/mura/dousojin"},"facing=east":{"model":"ninkai:block/mura/dousojin","y":90},"facing=south":{"model":"ninkai:block/mura/dousojin","y":180},"facing=west":{"model":"ninkai:block/mura/dousojin","y":270}}}

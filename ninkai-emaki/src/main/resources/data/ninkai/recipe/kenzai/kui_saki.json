@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "F",
+  "K",
+  "K"
+ ],
+ "key": {
+  "F": {
+   "item": "minecraft:flint"
+  },
+  "K": {
+   "item": "ninkai:kui"
+  }
+ },
+ "result": {
+  "id": "ninkai:kui_saki",
+  "count": 4
+ }
+}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/jin/ezu_dai"},"facing=east":{"model":"ninkai:block/jin/ezu_dai","y":90},"facing=south":{"model":"ninkai:block/jin/ezu_dai","y":180},"facing=west":{"model":"ninkai:block/jin/ezu_dai","y":270}}}

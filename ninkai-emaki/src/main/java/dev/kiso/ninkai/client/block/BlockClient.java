@@ -2,6 +2,7 @@ package dev.kiso.ninkai.client.block;
 
 import dev.kiso.ninkai.block.BlockInit;
 import dev.kiso.ninkai.block.StrikeBlock;
+import dev.kiso.ninkai.block.WheelBlock;
 import dev.kiso.ninkai.util.NkId;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -18,7 +19,11 @@ public final class BlockClient {
             if (b.get() instanceof StrikeBlock s && s.moving) {
                 e.register(SwingRenderer.model(s));
             }
+            if (b.get() instanceof WheelBlock w) {
+                e.register(WheelRenderer.model(w));
+            }
         }));
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerBlockEntityRenderer(BlockInit.SWING.get(), SwingRenderer::new));
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerBlockEntityRenderer(BlockInit.WHEEL.get(), WheelRenderer::new));
     }
 }

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"ninkai:block/jin/ori"},"facing=east":{"model":"ninkai:block/jin/ori","y":90},"facing=south":{"model":"ninkai:block/jin/ori","y":180},"facing=west":{"model":"ninkai:block/jin/ori","y":270}}}

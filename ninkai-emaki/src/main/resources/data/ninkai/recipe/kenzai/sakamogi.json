@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "S S",
+  "KKK",
+  "S S"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "K": {
+   "item": "ninkai:kui"
+  }
+ },
+ "result": {
+  "id": "ninkai:sakamogi",
+  "count": 2
+ }
+}

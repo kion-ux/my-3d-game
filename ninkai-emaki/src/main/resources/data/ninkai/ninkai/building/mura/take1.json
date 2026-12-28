@@ -1,0 +1,18 @@
+{
+ "template": "ninkai:mura/take1",
+ "size": [
+  5,
+  12,
+  4
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  0,
+  3,
+  2
+ ],
+ "door": 2,
+ "foundation": "none",
+ "soft": true
+}

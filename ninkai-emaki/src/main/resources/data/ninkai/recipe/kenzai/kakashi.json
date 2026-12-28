@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  " H ",
+  "BWB",
+  " B "
+ ],
+ "key": {
+  "H": {
+   "item": "minecraft:hay_block"
+  },
+  "B": {
+   "item": "minecraft:bamboo"
+  },
+  "W": {
+   "tag": "minecraft:wool"
+  }
+ },
+ "result": {
+  "id": "ninkai:kakashi",
+  "count": 1
+ }
+}

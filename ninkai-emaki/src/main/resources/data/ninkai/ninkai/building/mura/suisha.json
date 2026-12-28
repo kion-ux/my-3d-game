@@ -1,0 +1,41 @@
+{
+ "template": "ninkai:mura/suisha",
+ "size": [
+  17,
+  15,
+  15
+ ],
+ "ground": 3,
+ "lot": [
+  0,
+  1,
+  16,
+  14
+ ],
+ "door": 9,
+ "foundation": "pad",
+ "roles": [
+  "suisha"
+ ],
+ "points": {
+  "mizu": [
+   {
+    "at": [
+     5,
+     4,
+     11
+    ],
+    "face": "west"
+   }
+  ],
+  "asobu": [
+   {
+    "at": [
+     10,
+     3,
+     12
+    ]
+   }
+  ]
+ }
+}

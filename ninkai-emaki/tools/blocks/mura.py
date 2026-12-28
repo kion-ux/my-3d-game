@@ -590,6 +590,67 @@ def ine(tex, h, seed, k=4):
     return m
 
 
+def kakashi():
+    """案山子: 丈2。藍の絣の古着に藁を詰め、菅笠をかぶせた。顔は布袋に「へのへのもへじ」"""
+    m = mesh(TX['b'], 'bnrgqe', K=P + 'kasuri', F=P + 'kao', a=P + 'komo')
+    tube(m, [(8, 0, 8.6), (8, 27, 8.6)], .8, 'b', 7)
+    tube(m, [(-6.6, 20.2, 8.2), (22.6, 20.6, 8.2)], .7, 'b', 7)
+    lathe(m, [(1.6, 23.2, 0), (3.5, 21.8, 2), (4.0, 17.0, 7), (3.6, 14.2, 10)], 'K', 12, (8, 8.2), u=(0, 32), sx=1.12, sz=.82)      # 胴
+    lathe(m, [(3.8, 14.4, 0), (4.0, 13.6, 1.2), (3.8, 12.8, 2.4)], 'n', 12, (8, 8.2), sx=1.12, sz=.84)                                 # 縄の帯
+    lathe(m, [(3.7, 13.0, 10), (4.6, 8.4, 15), (5.2, 5.6, 18)], 'K', 12, (8, 8.2), u=(0, 32), sx=1.10, sz=.86)
+    lathe(m, [(5.0, 5.6), (3.5, 13.0)], 'K', 12, (8, 8.2), tone=.5, sx=1.08, sz=.84)
+    for i in range(12):                                                                                                               # 裾から出た藁
+        a = TAU * i / 12 + .2
+        e = np.array([np.sin(a) * 1.08, 0, np.cos(a) * .84])
+        tube(m, [np.array([8, 7.4, 8.2]) + e * 3.8, np.array([8, 3.2 + (i * 7 % 5) * .5, 8.2]) + e * (4.6 + (i % 3) * .4)], [.8, .3], 'r', 5)
+    for s in (-1, 1):                                                                                                                 # 袖と、袖口の藁
+        L = [(8 + s * 2.6, 20.6, 8.2), (8 + s * 7.0, 19.8, 8.2), (8 + s * 11.6, 19.2, 8.2)]
+        tube(m, L, [2.1, 2.5, 3.0], 'K', 8, True, squash=.72)
+        for k in range(5):
+            q = np.array([8 + s * 11.4, 19.2, 8.2])
+            tube(m, [q, q + [s * (3.0 + k % 2), (k - 2) * .8 - .6, np.sin(k * 2.2) * 1.4]], [.62, .22], 'r', 5)
+    for s in (-1, 1):                                                                                                                 # 襟
+        sheet(m, [[(8 + s * 2.6, 22.6, 11.0), (8 + s * 1.3, 22.6, 11.2)][::s], [(8 - s * .5, 16.4, 11.7), (8 - s * 1.7, 16.4, 11.7)][::s]], 'q', (0, 0, 4, 16))
+    blob(m, (8, 25.6, 8.4), (3.1, 3.3, 2.9), 'q', nu=12, nv=8)                                                                         # 布袋の頭
+    lathe(m, [(1.9, 23.6, 0), (2.1, 22.8, 1), (1.9, 22.2, 2)], 'n', 10, (8, 8.4))
+    G = []
+    for j in range(5):
+        y = 28.1 - j * 1.2
+        w = [2.0, 2.5, 2.7, 2.55, 2.0][j]
+        G.append([(8 + w * np.sin(a) * 1.02, y, 8.4 + 3.02 * np.cos(a) * [.80, .95, 1.0, .95, .80][j] + .06) for a in np.linspace(-.95, .95, 7)])
+    sheet(m, G, 'F', (0, 0, 16, 16))
+    H = Mesh({})
+    lathe(H, [(.05, 4.0, 0), (3.2, 2.3, 3), (7.2, 0, 8)], 'g', 16, (0, 0), u=(0, 32)); lathe(H, [(7.2, -.05, 8), (3.2, 2.1, 3), (.05, 3.8, 0)], 'g', 16, (0, 0), u=(0, 32), tone=.6)
+    tube(H, [(7.2 * np.sin(a), 0, 7.2 * np.cos(a)) for a in np.linspace(0, TAU, 17)], .24, 'n', 4, False)
+    m.add(place(H, rot(x=6, z=4), (8, 27.4, 8.2)))
+    return place(m.move(-8, 0, -8), rot(y=180), (8, 0, 8))                                                                            # 正面は北(facing の向き)
+
+
+def shibagaki(lf, rt, seed):
+    """柴垣: 細い枝を束ねて立て、割り竹で挟んで縄で結ぶ。端には丸太の柱"""
+    m = mesh(TX['b'], 'bne', E=P + 'shiba')
+    r = np.random.default_rng(500 + seed)
+    n = 10
+    for i in range(n):
+        x, z = (i + .5) * 16 / n + r.uniform(-.3, .3), 8 + (-1.1 if i % 2 else 1.1)
+        h, k = r.uniform(14.2, 17.4), r.uniform(-.9, .9)
+        tube(m, [(x, 0, z), (x + k * .4, 8, z * .6 + 3.2), (x + k, h, z)], [1.15, 1.0, .5], 'E', 5, True, uoff=i * 3.1)
+        for q in (h - 3, h - 5.4):
+            s = 1 if r.random() < .5 else -1
+            tube(m, [(x + k * .8, q - .6, z), (x + k + s * 1.7, q + 2.6, z + r.uniform(-.8, .8))], [.40, .14], 'E', 4)
+    for y in (4.4, 11.0):
+        for z in (5.7, 10.3):
+            tube(m, [(0 if rt else -.6, y, z), (16 if lf else 16.6, y, z)], .62, 'b', 6, True)
+        for x in (3.0, 11.0):
+            tube(m, [(x, y + 1.0, 8), (x, y, 11.2), (x, y - 1.0, 8), (x, y, 4.8), (x, y + 1.0, 8)], .30, 'n', 4, False)
+    for on, x in ((lf, 15.2), (rt, .8)):
+        if not on:
+            tube(m, [(x, 0, 8), (x, 18.6, 8)], [1.6, 1.45], 'e', 8)
+            for y in (4.4, 11.0):
+                lathe(m, [(1.75, y + .8), (1.85, y), (1.75, y - .8)], 'n', 8, (x, 8))
+    return m
+
+
 # ---- 登録 ------------------------------------------------------------------------
 def put(o, m, name):
     o.put(_path(P + name), m.json(), True)
@@ -627,6 +688,25 @@ def words():
     t = Tex(32, 32, (0x5E6428, 0xB4A650, 0xE6D488), seed=923, tone=.50, steps=14)
     t.tone += t.noise(18, 1.6, 1) * .17 + t.noise(6, 6, 2) * .05
     t.save(P + 'inaba')
+    # 案山子の絣と、布袋の顔
+    t = Tex(32, 32, (0x1B2A44, 0x31496E, 0x8FA6C4), seed=924, tone=.36, steps=14)
+    t.tone += t.noise(1.2, 1.2, 1) * .09 + t.noise(9, 9, 2) * .07
+    u, w_ = np.mod(t.X + 4 * (t.Y // 8 % 2), 8), np.mod(t.Y, 8)
+    t.fill('kinari', ((u == 3) & (w_ > 1) & (w_ < 6)) | ((w_ == 3) & (u > 1) & (u < 6)), .52)
+    t.fill((0x4A2A1C, 0x8A5236, 0xC08A60), (t.X >= 18) & (t.X < 27) & (t.Y >= 17) & (t.Y < 26) & (np.mod(t.X + t.Y, 5) != 0), .46)     # 継ぎ当て
+    t.save(P + 'kasuri')
+    t = Tex(64, 64, 'kinari', seed=925, tone=.5, wrap=False, steps=8)
+    m = np.zeros((64, 64), bool)
+    for ch, n, x, y in (('へ', 22, 18, 15), ('へ', 22, 46, 15), ('の', 21, 19, 27), ('の', 21, 45, 27), ('も', 22, 32, 37), ('へ', 26, 32, 53)):
+        stamp(m, moji(ch, n), x, y)
+    t.a[:] = 0
+    t.a[m] = 1
+    t.fill((0x0C0B0D, 0x1E1C1F, 0x3A3638), m, .4)
+    t.keep[:] = True
+    t.save(P + 'kao')
+    t = Tex(32, 32, (0x3A2A1C, 0x735A3E, 0xB09672), seed=926, tone=.50, steps=14)      # 柴の枝
+    t.tone += t.noise(2, 14, 1) * .16 + t.noise(7, 5, 2) * .08 - np.where(t.noise(2, 2, 3) > .62, .16, 0)
+    t.save(P + 'shiba')
 
 
 def build(o):
@@ -666,6 +746,26 @@ def build(o):
                         q[f'facing={f},left={a},right={b}'] = [v(n, y) for n in ns]
     o.variants('hasa', q)
     item(o, 'hasa', P + 'hasa/00_0', show(.70, -4, 20))
+    o.block('kakashi', '案山子', 'Scarecrow', 'tall', height=2, boxes=[[5, 0, 5, 11, 16, 11]], no_collision=True, use='田と畑の真ん中に。丈2', states='facing part waterlogged', **straw)
+    m = kakashi()
+    from blocks import yashiro
+    yp, yashiro.P = yashiro.P, P
+    yashiro.tall_block(o, 'kakashi', m, 2)
+    yashiro.P = yp
+    item(o, 'kakashi', put(o, m, 'kakashi/item'), show(.52, -7, 15))
+    o.shaped('kakashi', 1, [' H ', 'BWB', ' B '], H='minecraft:hay_block', B='minecraft:bamboo', W='#minecraft:wool')
+    o.block('shibagaki', '柴垣', 'Brushwood Fence', 'span', boxes=[[0, 0, 5, 16, 18, 11]], use='庭と畑の囲い。横へつながり、端に柱が立つ。角では向きの違う垣が並ぶ', states='facing left right waterlogged', **{**wood, 'fire': [30, 60]})
+    q = {}
+    for l in (0, 1):
+        for r in (0, 1):
+            ns = [put(o, shibagaki(l, r, i), f'shibagaki/{l}{r}_{i}') for i in range(3)]
+            for f, y in TURN.items():
+                for a in ((0,) if not l else (1, 2)):
+                    for b in ((0,) if not r else (1, 2)):
+                        q[f'facing={f},left={a},right={b}'] = [v(n, y) for n in ns]
+    o.variants('shibagaki', q)
+    item(o, 'shibagaki', P + 'shibagaki/00_0', show(.85, -1, 20))
+    o.shaped('shibagaki', 3, ['SSS', 'BTB', 'SSS'], S='minecraft:stick', B='minecraft:bamboo', T='minecraft:string')
     o.block('suisha', '水車', 'Water Wheel', 'wheel', boxes=[[3, 3, 0, 13, 13, 16]], radius=2.4, turn=1.1, use='壁を背にして掛ける。上下左右に2ブロック空け、下を水路に。いつも回り続ける', states='facing waterlogged', **{**wood, 'hardness': 2.5})
     n = put(o, suisha_fix(), 'suisha')
     put(o, suisha_body(), 'suisha/body')

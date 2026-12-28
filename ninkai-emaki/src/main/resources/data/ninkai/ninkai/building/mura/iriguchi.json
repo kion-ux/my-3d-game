@@ -1,0 +1,54 @@
+{
+ "template": "ninkai:mura/iriguchi",
+ "size": [
+  25,
+  22,
+  11
+ ],
+ "ground": 1,
+ "lot": [
+  2,
+  3,
+  22,
+  10
+ ],
+ "door": 22,
+ "foundation": "pad",
+ "roles": [
+  "gate"
+ ],
+ "ropes": [
+  [
+   8,
+   6,
+   7
+  ],
+  [
+   16,
+   6,
+   7
+  ]
+ ],
+ "points": {
+  "seat": [
+   {
+    "at": [
+     18,
+     2,
+     7
+    ],
+    "face": "south"
+   }
+  ],
+  "ogamu": [
+   {
+    "at": [
+     5,
+     1,
+     11
+    ],
+    "face": "north"
+   }
+  ]
+ }
+}

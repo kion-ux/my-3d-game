@@ -1,0 +1,97 @@
+{
+ "template": "ninkai:mura/hiroba",
+ "size": [
+  24,
+  17,
+  21
+ ],
+ "ground": 3,
+ "lot": [
+  3,
+  2,
+  23,
+  20
+ ],
+ "door": 13,
+ "foundation": "none",
+ "points": {
+  "seat": [
+   {
+    "at": [
+     7,
+     3,
+     10
+    ],
+    "face": "south"
+   },
+   {
+    "at": [
+     9,
+     3,
+     10
+    ],
+    "face": "south"
+   },
+   {
+    "at": [
+     16,
+     4,
+     15
+    ],
+    "face": "east"
+   },
+   {
+    "at": [
+     19,
+     4,
+     18
+    ],
+    "face": "north"
+   },
+   {
+    "at": [
+     22,
+     4,
+     14
+    ],
+    "face": "west"
+   }
+  ],
+  "ogamu": [
+   {
+    "at": [
+     8,
+     3,
+     11
+    ],
+    "face": "north"
+   }
+  ],
+  "mizu": [
+   {
+    "at": [
+     19,
+     3,
+     9
+    ],
+    "face": "north"
+   }
+  ],
+  "asobu": [
+   {
+    "at": [
+     13,
+     3,
+     13
+    ]
+   },
+   {
+    "at": [
+     11,
+     3,
+     16
+    ]
+   }
+  ]
+ }
+}

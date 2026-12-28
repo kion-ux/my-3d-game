@@ -1,0 +1,51 @@
+{
+ "template": "ninkai:mura/shouya",
+ "size": [
+  31,
+  19,
+  29
+ ],
+ "ground": 3,
+ "lot": [
+  1,
+  1,
+  29,
+  28
+ ],
+ "door": 14,
+ "foundation": "pad",
+ "roles": [
+  "satoosa"
+ ],
+ "points": {
+  "mizu": [
+   {
+    "at": [
+     5,
+     3,
+     18
+    ],
+    "face": "west"
+   }
+  ],
+  "seat": [
+   {
+    "at": [
+     19,
+     4,
+     14
+    ],
+    "face": "south"
+   }
+  ],
+  "asobu": [
+   {
+    "at": [
+     11,
+     3,
+     19
+    ]
+   }
+  ]
+ }
+}

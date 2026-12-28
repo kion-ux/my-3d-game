@@ -1,0 +1,20 @@
+{
+ "template": "ninkai:mura/hinomi",
+ "size": [
+  7,
+  20,
+  8
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  1,
+  5,
+  6
+ ],
+ "door": 3,
+ "foundation": "pad",
+ "roles": [
+  "yagura"
+ ]
+}

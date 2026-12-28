@@ -30,6 +30,11 @@ public enum Yaku {
         return Component.translatable("sato.yaku." + id);
     }
 
+    /** 札に出す役の名。山里の村の長は「庄屋」 */
+    public Component label(String village) {
+        return this == SATOOSA && village.equals("yamazato") ? Component.translatable("sato.yaku.shouya") : label();
+    }
+
     /** 刃を取って里を守る者 */
     public boolean guards() {
         return this == MONBAN || this == NINJA;

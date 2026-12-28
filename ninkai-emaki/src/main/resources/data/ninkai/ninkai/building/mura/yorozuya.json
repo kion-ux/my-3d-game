@@ -1,0 +1,51 @@
+{
+ "template": "ninkai:mura/yorozuya",
+ "size": [
+  16,
+  11,
+  16
+ ],
+ "ground": 1,
+ "lot": [
+  2,
+  2,
+  13,
+  15
+ ],
+ "door": 6,
+ "foundation": "pad",
+ "roles": [
+  "shop",
+  "yorozu"
+ ],
+ "points": {
+  "kaimono": [
+   {
+    "at": [
+     5,
+     1,
+     8
+    ],
+    "face": "north"
+   }
+  ],
+  "seat": [
+   {
+    "at": [
+     10,
+     2,
+     14
+    ],
+    "face": "south"
+   },
+   {
+    "at": [
+     9,
+     2,
+     14
+    ],
+    "face": "south"
+   }
+  ]
+ }
+}

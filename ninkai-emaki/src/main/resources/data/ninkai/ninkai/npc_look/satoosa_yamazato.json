@@ -1,0 +1,18 @@
+{
+  "name": "庄屋",
+  "variants": [
+    {"w": 2.4, "include": ["_oldman"], "under": true},
+    {"w": 1.4, "include": ["_oldwoman"], "under": true},
+    {"w": 1, "include": ["_man"], "under": true}
+  ],
+  "colors": {"cloth": ["$v_kimono"], "haori": ["$v_haori"], "accent": ["$v_accent"], "obi": ["$v_obi"], "inner": ["E4DCC8"], "trim": ["$v_trim"]},
+  "patterns": {"cloth": ["shima*2", "kasuri", "none"], "haori": ["none*2", "komakoushi"]},
+  "parts": [
+    ["top/robe", "top/kimono"],
+    ["bottom/hakama*2", "none"],
+    ["obi/cloth", "obi/front"],
+    ["outer/haori"],
+    ["gear/beads", "none*2"],
+    ["feet/geta", "feet/shiro"]
+  ]
+}

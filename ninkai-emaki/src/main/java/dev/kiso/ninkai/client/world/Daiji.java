@@ -25,7 +25,7 @@ final class Daiji {
         at = System.nanoTime();
         String sub = p.nameKey() + ".sub", kind = "settlement.kind." + p.kind();
         Component under = I18n.exists(sub) ? Component.translatable(sub) : I18n.exists(kind) ? Component.translatable(kind) : null;
-        NinkaiHud.areaTitle(Component.translatable(p.nameKey()), under, p.village().isEmpty() ? null : p.village(), color(p.village()));
+        NinkaiHud.areaTitle(Component.translatable(p.nameKey()), under, p.village().isEmpty() || p.village().equals("yamazato") ? null : p.village(), color(p.village()));
     }
 
     private static int color(String village) {
@@ -35,6 +35,7 @@ final class Daiji {
             case "hayate" -> 0xFF3F9A86;
             case "ikazuchi" -> 0xFF5A6BC0;
             case "iwao" -> 0xFF9A6A34;
+            case "yamazato" -> 0xFF5E7A3A;
             default -> 0xFF8A3A2A;
         };
     }

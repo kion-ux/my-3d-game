@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:mura/michi_akari2",
+ "size": [
+  1,
+  4,
+  1
+ ],
+ "ground": 0,
+ "lot": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "door": 0,
+ "foundation": "none"
+}

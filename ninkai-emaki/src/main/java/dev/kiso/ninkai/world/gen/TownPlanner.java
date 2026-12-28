@@ -138,9 +138,10 @@ public final class TownPlanner {
     /** 通りの外の端が川や池の中で終わらないよう、いちばん近い乾いた所まで伸び縮みさせる。見つからなければそのまま */
     private int dryEnd(int cx, int cz, Direction d, int before) {
         Direction right = d.getClockWise();
+        int least = Math.min(72, before * 4 / 5);
         for (int i = 0; i < 60; i++) {
             int b = before + (i % 2 == 0 ? i / 2 : -(i + 1) / 2);
-            if (b > R - 5 || b < 72) {
+            if (b > R - 5 || b < least) {
                 continue;
             }
             boolean dry = true;
@@ -335,6 +336,9 @@ public final class TownPlanner {
                 int s = Math.min(b.lot().depth() / 2 + 2, main.len() - 9);
                 if (def.perimeter().isPresent()) {
                     s = onWall(Math.min(s + 14, main.len() - 24));      // 門の外にも道を残し、里へ近づく道のりを作る
+                } else {
+                    s = Math.min(s + 8, main.len() - 9);                // 塀の無い村でも、村口の手前に道を少し残す
+                    p.gateLine = main.dir.getAxis() == Direction.Axis.X ? main.wx(s, 0) : main.wz(s, 0);
                 }
                 int y = main.level[s];
                 int x = main.wx(s, main.c[s]), z = main.wz(s, main.c[s]);

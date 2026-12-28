@@ -3,6 +3,7 @@
 誰: 役の名（Yaku の id）/ child / old / 里の名 / any。束の意味は sato/Kotoba.java。
 hanasu → kaesu → matome と ko_hanasu → ko_kaesu → ko_matome は、同じ番号どうしで一つの掛け合い。数を揃えること。
 まだ無い仕組み（任務・師匠の伝授・泊まり）を、有るようには言わせない。
+「any_yamazato」のように里の名を付けた束は、その里だけでの差し替え（元の束は使われない）。灯籠壁や道場の無い山里の村が、よその里の話をしないように。
 """
 
 ANY = {
@@ -96,6 +97,73 @@ HOMURA = {
     ],
 }
 
+YAMAZATO = {  # 山里の村々。村は幾つもあるので、村の名や庄屋の名は言わせない
+    'greet_morning': [('おはようさん。露で足が濡れるよ', "Morning. Mind the dew, it'll soak your feet."), ('早いね。もう一仕事終えたとこだ', 'Early, are you? I have a job done already.'), ('朝霧の晴れる頃が、いちばんいい', 'The best hour is when the mist lifts.')],
+    'greet_evening': [('お疲れさん。もう日が山に入るよ', "Long day? The sun's going behind the hill."), ('そろそろ風呂を焚く頃だ', 'About time to heat the bath.'), ('鍬を洗って、帰るとするか', "I'll rinse the hoe and head home.")],
+    'greet_night': [('こんばんは。暗いから足元にな', 'Evening. It is dark, so mind your step.'), ('夜は狸が出るよ。化かされなさんな', "Tanuki come out at night. Don't let them trick you.")],
+    'warm': [('おお、あんたか！ 上がって茶でも', "It's you! Come in, have some tea."), ('大根、持っていきな。ほら、二本', 'Take a radish. Here, two.'), ('うちの子が、あんたの真似ばかりしてるよ', 'My little one keeps pretending to be you.')],
+    'cold': [('……話すことはないよ', "...I've nothing to say to you."), ('小さい村だ。あんたのした事は、もう皆知ってる', "It's a small village. Everyone knows what you did."), ('子どもに近寄らないでおくれ', 'Stay away from the children.')],
+    'talk': [
+        ('何も無い村だが、水と米だけは自慢だよ', "There's nothing here, but our water and our rice are the best."),
+        ('水車の音が止むと、かえって目が覚めるんだ', 'When the water wheel stops, the quiet wakes me up.'),
+        ('入口の地蔵さんに、笠を掛けてやったのはうちの婆さまさ', 'It was my gran who put the hats on the jizo by the road.'),
+        ('屋根の茅は、村じゅう総出で葺き替えるんだ', 'When a roof needs thatching, the whole village turns out.'),
+        ('黒縄衆が山向こうに砦を構えたって話だ。朱い縄を見たら引き返しな', 'They say the Black Ropes built a fort past the hill. See a red rope, turn back.'),
+        ('半鐘が三つ続けて鳴ったら、火事か賊だ', 'Three strokes on the bell means fire, or bandits.'),
+        ('よろず屋には、だいたい何でもある。だいたいな', 'The general store has nearly everything. Nearly.'),
+        ('曲り家の馬は賢いよ。雨の来る日は外へ出たがらない', "The horse in the bent house is clever. Won't go out if rain is coming."),
+        ('隠れ里ってのは、街道をずっと行った先にあるんだろう？', 'The hidden villages are far down the road, are they not?'),
+        ('鎮守さまの杉は、村よりも年寄りだ', 'The cedars at the shrine are older than the village.'),
+    ],
+    'rain': [('いい降りだ。田が喜んでる', 'A good rain. The paddies like it.'), ('干し物を入れとくれ！ ……ああ、もう遅いか', 'Get the drying in! ...Ah, too late.'), ('雨の日は、縄をなって過ごすのさ', 'Rainy days are for twisting rope.')],
+    'scared': [('ひいっ！', 'Eek!'), ('だ、誰か！ 半鐘を鳴らせ！', 'S-somebody! Ring the bell!'), ('こっちへ来るな！', 'Stay away from me!')],
+    'hanasu': [
+        ('今年の苗は、背がそろってるね', 'The seedlings are nice and even this year.'),
+        ('大根、もう干したのかい', 'Got your radishes hung already?'),
+        ('ゆうべ、山の方で笛が鳴らなかったか', 'Did you hear a whistle from the hills last night?'),
+        ('庄屋さまの松、また枝が伸びたねえ', "The headman's pine has grown again."),
+        ('水車の軸が、きしむんだよ', 'The axle on the water wheel is creaking.'),
+        ('お地蔵さんの頭巾、新しくなってたね', 'The jizo has a new cap, I see.'),
+        ('腰が痛くてねえ', 'My back is killing me.'),
+        ('うちの馬が、また戸を開けたんだ', 'My horse opened the gate again.'),
+        ('柿をもいだら、上の方だけ猿に取られてた', 'I went to pick persimmons and the monkeys had the top ones.'),
+        ('街道を、黒い旗の一団が通ったそうだ', 'I hear a band with black banners passed on the road.'),
+    ],
+    'kaesu': [
+        ('お天道さまと、うちの爺さまの腰のおかげさ', "Thanks to the sun, and my grandfather's back."),
+        ('風が冷たくなったからね。いい味になるよ', "The wind's turned cold. They'll taste good."),
+        ('ありゃ鹿だよ。……鹿だといいがね', 'That was a deer. ...I hope it was a deer.'),
+        ('池に映るのがいいんだと。自分じゃ登らないくせに', 'He likes it over the pond. Never climbs it himself, mind.'),
+        ('油を差しとくよ。菜種の残りがある', "I'll oil it. I have some rapeseed left."),
+        ('うちの婆さまだ。夜なべして編んでた', 'That was my gran. She was up all night knitting.'),
+        ('田植えのあとは、誰でもそうさ', 'After planting, everyone is the same.'),
+        ('あんたより手先が器用なんじゃないか', "Maybe it's better with its hands than you are."),
+        ('猿にも年貢を払ってると思いな', 'Think of it as a tax to the monkeys.'),
+        ('朱い縄を掛けてたかい？ なら黒縄衆だ', 'Red rope over the shoulder? Then it was the Black Ropes.'),
+    ],
+    'matome': [
+        ('秋には新米で一杯やろう', "We'll drink to it with the new rice, come autumn."),
+        ('漬かったら、ひと切れ分けておくれ', 'Save me a slice when they are pickled.'),
+        ('しばらくは、薪拾いも二人で行こうか', "Let's go for firewood in pairs for a while."),
+        ('そのうち、うちの倅を登らせるよ', "I'll send my boy up it one of these days."),
+        ('助かるよ。米が搗けなきゃ、餅も食えない', "That'd help. No milling, no rice cakes."),
+        ('どうりで、あったかそうな顔をしてた', 'No wonder it looked so warm.'),
+        ('違いない。今夜は早く寝よう', "True enough. Early to bed tonight."),
+        ('……否定できないのが悔しいね', '...I hate that I cannot argue.'),
+        ('下の枝の方が甘いって、教えてやろうかね', 'Should I tell them the low branches are sweeter?'),
+        ('庄屋さまに知らせておこう。子どもらは家の近くで遊ばせな', "Let's tell the headman. Keep the children near the house."),
+    ],
+    'ko_hanasu': [
+        ('ねえ、大きくなったら何になる？', 'Hey, what will you be when you grow up?'), ('きのう、カブトムシつかまえた！', 'I caught a rhino beetle yesterday!'), ('案山子さん、きのうと向きがちがう！', 'The scarecrow is facing another way today!'),
+        ('印、むすべる？', 'Can you make hand signs?'), ('お地蔵さん、いくつある？', 'How many jizo are there?'), ('大けやき、のぼったことある？', 'Ever climbed the big zelkova?')],
+    'ko_kaesu': [
+        ('忍！ 屋根をぴょんぴょんするの', 'A shinobi! Hopping on roofs!'), ('みせて！ ……どこ？', 'Show me! ...Where is it?'), ('よ、夜にあるくんだって。じいちゃんが言ってた', 'G-grandpa says it walks at night.'),
+        ('こう？ ……指がつった', 'Like this? ...Ow, my finger.'), ('えっとね、かぞえるたびに、ふえるの', 'Um, there are more every time I count.'), ('ない。神さまの木だから、だめなんだよ', "No. It's the god's tree, so we mustn't.")],
+    'ko_matome': [
+        ('じゃあ、わたしは馬のせわするひと！', "Then I'll be the one who minds the horses!"), ('……逃げちゃった', '...It got away.'), ('きょう、いっしょに寝てくれる……？', 'Can I sleep next to you tonight...?'),
+        ('あはは、たこさんみたい！', 'Haha, you look like an octopus!'), ('じゃあ、いっしょに数えよ！', "Let's count together, then!"), ('じゃあ、下でお昼寝しよう', "Then let's nap under it.")],
+}
+
 OLD = {
     'greet': [('ほっほ、若い者は足が速いのう', 'Ho ho, the young are quick on their feet.'), ('おや、見ない顔じゃな', "Well now, I don't know that face.")],
     'talk': [
@@ -128,7 +196,34 @@ CHILD = {
 }
 
 SAY = {
-    'any': ANY, 'homura': HOMURA, 'old': OLD, 'child': CHILD,
+    'any': ANY, 'homura': HOMURA, 'old': OLD, 'child': CHILD, 'any_yamazato': YAMAZATO,
+    'old_yamazato': {'talk': [
+        ('この村はな、七人で木を伐るところから始まったんじゃ', 'This village began with seven people felling trees.'), ('棚田の石は、わしの爺さまの爺さまが積んだ', "My grandfather's grandfather stacked those terrace stones."),
+        ('チャクラを練る時は、息を吐く方が大事じゃよ', 'When you gather chakra, it is the breathing out that matters.'), ('昔、旅の忍が水車を直してくれての。以来、忍には茶を出すことにしとる', 'A traveling shinobi once mended our water wheel. We have served tea to shinobi ever since.'),
+        ('長生きのこつ？ 逃げ足じゃ', 'The secret to long life? Quick feet.')]},
+    'child_yamazato': {
+        'greet_night': [('ねむい……', "I'm sleepy..."), ('ほたる、みた？', 'Did you see the fireflies?')],
+        'talk': [('ねえ、水の上はしれる？ すごーい！', 'Can you run on water? Wow!'), ('水車、ずーっと見てると、目がまわるの', 'If you stare at the water wheel, you get dizzy.'), ('馬にね、にんじんあげたら、なめられた！', 'I gave the horse a carrot and it licked me!'),
+                 ('ひみつの抜け道、しってるけど、おしえない！', "I know a secret path, but I'm not telling!"), ('お地蔵さんのおだんご、食べたのぼくじゃないよ', "It wasn't me who ate the jizo's dumpling."), ('鬼ごっこする？ ……忍はだめ。はやすぎるもん', "Wanna play tag? ...No, shinobi are too fast.")]},
+    'souji_yamazato': {'talk': [('落ち葉はね、集めて芋を焼くのさ', 'We rake the leaves and bake potatoes in them.'), ('掃いても掃いても、けやきの葉だ', 'Sweep all you like, there is always another zelkova leaf.'), ('この箒は自分で編んだんだ。よく掃けるよ', 'I bound this broom myself. Sweeps well.')]},
+    'hyakushou_yamazato': {
+        'greet': [('おう、畦を踏み抜かんでくれよ', "Hey, don't put your foot through the paddy bank."), ('いい所に来た。腰を伸ばすところだ', 'Good timing. I was about to stretch my back.')],
+        'talk': [('田の水は、上から順に落とすんだ。上の者が欲張ると、下が泣く', 'Water goes down terrace by terrace. If the top is greedy, the bottom weeps.'), ('案山子の着物は、わしのお下がりだ', "That scarecrow is wearing my old clothes."), ('刈ったら、逆さに掛けて干す。甘みが実に下りる', 'Cut it, hang it upside down. The sweetness runs into the grain.'),
+                 ('土遁の先生が来てくれりゃ、石積みも一日なんだがなあ', 'If only an earth master came by, these walls would take a day.'), ('雷の多い年は、よく実る。不思議なもんだ', 'Years with much lightning give good harvests. Strange, that.')]},
+    'okami_yamazato': {
+        'greet': [('まあ、こんな山奥まで、よくおいでで', 'My, you came all this way into the hills.'), ('お疲れでしょう。土間でよければ休んでって', "You must be tired. Rest in the kitchen, if that'll do.")],
+        'greet_night': [('まあ、こんな夜更けに。火にあたってくださいな', 'At this hour! Come, warm yourself by the fire.')], 'warm': [('お帰りなさい。おにぎり、握りましょうね', "Welcome back. I'll make you some rice balls.")],
+        'talk': [('干し柿はね、三度揉むと甘くなるの', 'Knead dried persimmons three times and they turn sweet.'), ('囲炉裏の煙で、茅が丈夫になるんですよ', 'The hearth smoke keeps the thatch strong.'), ('味噌は去年のがいちばん。今年のは、まだ怒ってるの', "Last year's miso is best. This year's is still angry.")]},
+    'satoosa_yamazato': {
+        'greet': [('ようお越しなさった。この村を預かる者です', 'Welcome. I look after this village.'), ('まあ、茶でも。急ぎの用でなければな', 'Have some tea, unless you are in a hurry.')],
+        'greet_night': [('夜分にどうなさった。灯を増やしましょう', "What brings you so late? Let me light another lamp.")], 'warm': [('おお、あなたか。村の者がまた喜びます', 'Ah, it is you. The village will be glad.')], 'cold': [('……用が済んだら、日のあるうちに発ってくだされ', '...When you are done, please leave while there is light.')],
+        'talk': [('忍の里のような塀は無い。ここの守りは、隣同士の声ですよ', 'We have no walls like the shinobi villages. Our defense is neighbors who call out.'), ('蔵の米は、飢えた年のためのもの。良い年ほど、よく積んでおくのです', 'The rice in the storehouse is for lean years. The better the year, the more we stack.'),
+                 ('黒縄衆が、米を出せと言うてきました。断りましたとも。……膝は震えましたがな', 'The Black Ropes came demanding rice. I refused. ...My knees shook, mind you.'), ('争いは、田の水と同じ。早いうちに流してやれば、溢れはせん', 'Quarrels are like paddy water. Let them drain early and nothing floods.')],
+        'kawasu': [('わ、わ！ ……年寄りをからかいなさるな', "Whoa! ...Don't tease an old soul.")], 'back': [('ふう。まだ胸が鳴っております', 'Phew. My heart is still pounding.')]},
+    'monban_yamazato': {
+        'greet': [('止まれ……なんだ、旅の人か。通っていいよ', 'Halt... oh, a traveler. Go on through.'), ('ようこそ。畑の物は、勝手に取らんでくれよ', "Welcome. Just don't help yourself to the crops.")],
+        'greet_night': [('夜に山道を来たのか。肝が太いな', 'You came by the hill road at night? You have nerve.')], 'greet_rain': [('降られたな。地蔵さんの屋根を借りるといい', 'Caught in the rain? Share the roof with the jizo.')], 'warm': [('よう！ また来てくれたか', 'Hey! You came back.')], 'cold': [('……村の衆に手を出したら、次は通さんぞ', '...Touch our people again and you will not pass.')],
+        'talk': [('俺は本当は炭焼きなんだ。番は回り持ちでな', "I'm a charcoal burner, really. We take turns at the gate."), ('この縄は、悪いものが村へ入らんように張ってある。毎年、総出で綯うんだ', 'That rope keeps evil out of the village. We twist a new one together every year.'), ('槍の持ち方は、旅の忍に教わった。筋がいいとさ', 'A traveling shinobi taught me the spear. Said I had promise.'), ('山の稜線に黒い幟が見えたら、すぐ半鐘だ', 'If a black banner shows on the ridge, I ring the bell at once.')]},
     'souji': {
         'greet': [('おっと、砂がかかるよ', "Careful, you'll get dusty."), ('掃いたそばから花びらが落ちてくるんだ', 'I sweep, and down come more petals.')],
         'talk': [('掃除はね、端からやるんだ。真ん中は最後', 'Sweep from the edges in. The middle comes last.'), ('忍の足跡だけは掃けないんだよ。残ってないからね', "Can't sweep up a shinobi's footprints. They leave none."), ('この箒、もう七本目さ', 'This is my seventh broom.')],
@@ -213,8 +308,12 @@ NA = {
 OSA = {'homura': ('灯堂 朱鷺', 'Todo Toki'), 'hayate': ('風早 沙羅', 'Kazahaya Sara'), 'ikazuchi': ('雷門 玄', 'Raimon Gen'), 'iwao': ('岩峰 塊', 'Iwamine Kai'), 'mio': ('水無瀬 澄', 'Minase Sumi')}
 
 YAKU = {'satobito': ('里人', 'Villager'), 'souji': ('掃き手', 'Sweeper'), 'hyakushou': ('百姓', 'Farmer'), 'okami': ('女将', 'Innkeeper'), 'ninmu_uke': ('任務受付', 'Mission Clerk'), 'satoosa': ('里長', 'Village Head'),
-        'shishou': ('師匠', 'Master'), 'deshi': ('弟子', 'Apprentice'), 'monban': ('門番', 'Gate Guard'), 'sato_no_shinobi': ('里の忍', 'Village Shinobi')}
+        'shishou': ('師匠', 'Master'), 'deshi': ('弟子', 'Apprentice'), 'monban': ('門番', 'Gate Guard'), 'sato_no_shinobi': ('里の忍', 'Village Shinobi'), 'shouya': ('庄屋', 'Headman')}
 
 # 里や町に入った時の題字の下
-SUB = {'homura': ('千の灯籠が守る、火の里', 'Village of Fire, kept by a thousand lanterns')}
+SUB = {'homura': ('千の灯籠が守る、火の里', 'Village of Fire, kept by a thousand lanterns'),
+       'yamazato.1': ('水車のまわる谷', 'Where the water wheel turns'), 'yamazato.2': ('棚田に月の映る村', 'Where the moon sits in every paddy'), 'yamazato.3': ('大欅の下の村', 'Beneath the great zelkova'),
+       'yamazato.4': ('干し柿と榾火の村', 'Of dried persimmons and hearth smoke'), 'yamazato.5': ('杉木立の奥の村', 'Behind the cedar grove'), 'yamazato.6': ('霧の下りる峠の村', 'Where mist comes down the pass')}
+# 名の幾つもある集落。info.name に並べた順
+NAME = {'yamazato': ('山里', 'the Hill Villages'), 'yamazato.1': ('水音村', 'Mizuoto'), 'yamazato.2': ('月田村', 'Tsukida'), 'yamazato.3': ('欅野村', 'Keyakino'), 'yamazato.4': ('柿ノ木村', 'Kakinoki'), 'yamazato.5': ('杉沢村', 'Sugisawa'), 'yamazato.6': ('霧下村', 'Kirishita')}
 KIND = {'hidden_village': ('隠れ里', 'Hidden Village'), 'town': ('町', 'Town'), 'village': ('村', 'Village'), 'camp': ('陣', 'Camp'), 'fort': ('砦', 'Fort')}

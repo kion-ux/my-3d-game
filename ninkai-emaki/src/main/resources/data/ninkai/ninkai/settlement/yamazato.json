@@ -1,0 +1,432 @@
+{
+ "info": {
+  "kind": "village",
+  "name": [
+   "settlement.ninkai.yamazato.1",
+   "settlement.ninkai.yamazato.2",
+   "settlement.ninkai.yamazato.3",
+   "settlement.ninkai.yamazato.4",
+   "settlement.ninkai.yamazato.5",
+   "settlement.ninkai.yamazato.6"
+  ],
+  "village": "yamazato"
+ },
+ "terrain": {
+  "radius": 76,
+  "search": 16,
+  "max_relief": 26,
+  "max_water": 0.18,
+  "max_cut": 4,
+  "max_fill": 5,
+  "blend": 12
+ },
+ "layout": {
+  "type": "town",
+  "main": {
+   "width": 5,
+   "before": [
+    52,
+    60
+   ],
+   "after": [
+    26,
+    30
+   ],
+   "min_run": 5
+  },
+  "side": {
+   "width": 3,
+   "after": [
+    26,
+    40
+   ],
+   "min_run": 3
+  },
+  "block": [
+   30,
+   36
+  ],
+  "plaza": {
+   "width": 21,
+   "length": 19,
+   "center": [
+    "ninkai:mura/hiroba"
+   ]
+  }
+ },
+ "materials": {
+  "street": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 7
+   },
+   {
+    "block": "minecraft:coarse_dirt",
+    "weight": 1
+   }
+  ],
+  "side": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 5
+   },
+   {
+    "block": "minecraft:coarse_dirt",
+    "weight": 2
+   },
+   {
+    "block": "minecraft:grass_block",
+    "weight": 1
+   }
+  ],
+  "lane": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 4
+   },
+   {
+    "block": "minecraft:coarse_dirt",
+    "weight": 2
+   },
+   {
+    "block": "minecraft:grass_block",
+    "weight": 2
+   }
+  ],
+  "shoulder": [
+   {
+    "block": "minecraft:grass_block",
+    "weight": 4
+   },
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 2
+   },
+   {
+    "block": "minecraft:coarse_dirt",
+    "weight": 1
+   }
+  ],
+  "yard": [
+   {
+    "block": "minecraft:grass_block",
+    "weight": 4
+   },
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 3
+   },
+   {
+    "block": "minecraft:coarse_dirt",
+    "weight": 1
+   }
+  ],
+  "plaza": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 1
+   }
+  ],
+  "paving": [
+   {
+    "block": "ninkai:ishidatami_koke",
+    "weight": 1
+   }
+  ],
+  "wall": [
+   {
+    "block": "ninkai:ishigaki",
+    "weight": 5
+   },
+   {
+    "block": "minecraft:mossy_cobblestone",
+    "weight": 1
+   }
+  ],
+  "stair": [
+   {
+    "block": "ninkai:ishidatami_koke_stairs",
+    "weight": 1
+   }
+  ],
+  "rail": [
+   {
+    "block": "minecraft:spruce_fence",
+    "weight": 1
+   }
+  ],
+  "bridge_deck": [
+   {
+    "block": "minecraft:spruce_planks",
+    "weight": 1
+   }
+  ],
+  "bridge_slab": [
+   {
+    "block": "minecraft:spruce_slab",
+    "weight": 1
+   }
+  ],
+  "bridge_beam": [
+   {
+    "block": "ninkai:hashira",
+    "weight": 1
+   }
+  ],
+  "bridge_post": [
+   {
+    "block": "ninkai:futobashira",
+    "weight": 1
+   }
+  ],
+  "bridge_rail": [
+   {
+    "block": "minecraft:spruce_fence",
+    "weight": 1
+   }
+  ]
+ },
+ "lots": [
+  {
+   "building": "ninkai:mura/iriguchi",
+   "zone": [
+    "gate"
+   ],
+   "mirror": false
+  },
+  {
+   "building": "ninkai:mura/shouya",
+   "zone": [
+    "terminus"
+   ],
+   "mirror": false
+  },
+  {
+   "building": "ninkai:mura/chinju",
+   "zone": [
+    "end",
+    "side"
+   ],
+   "required": 1,
+   "max": 1,
+   "mirror": false
+  },
+  {
+   "building": "ninkai:mura/yorozuya",
+   "zone": [
+    "plaza",
+    "main"
+   ],
+   "required": 1,
+   "max": 1
+  },
+  {
+   "building": "ninkai:mura/suisha",
+   "zone": [
+    "end",
+    "side",
+    "main"
+   ],
+   "required": 1,
+   "max": 1
+  },
+  {
+   "building": "ninkai:mura/magariya",
+   "zone": [
+    "main",
+    "side",
+    "end"
+   ],
+   "required": 1,
+   "max": 2,
+   "weight": 2
+  },
+  {
+   "building": "ninkai:mura/hinomi",
+   "zone": [
+    "side",
+    "main",
+    "lane"
+   ],
+   "required": 1,
+   "max": 1
+  },
+  {
+   "building": "ninkai:mura/nouka",
+   "zone": [
+    "main",
+    "side",
+    "end"
+   ],
+   "required": 1,
+   "max": 5,
+   "weight": 4,
+   "swap": [
+    "kaya"
+   ]
+  },
+  {
+   "building": "ninkai:mura/itaya",
+   "zone": [
+    "main",
+    "side",
+    "lane"
+   ],
+   "required": 1,
+   "max": 5,
+   "weight": 4
+  },
+  {
+   "building": "ninkai:mura/naya",
+   "zone": [
+    "side",
+    "lane",
+    "end"
+   ],
+   "required": 1,
+   "max": 3,
+   "weight": 2
+  },
+  {
+   "building": "ninkai:mura/hatake",
+   "zone": [
+    "lane",
+    "side",
+    "outskirts"
+   ],
+   "required": 1,
+   "max": 3,
+   "weight": 1
+  },
+  {
+   "building": "ninkai:mura/tanada",
+   "zone": [
+    "outskirts"
+   ],
+   "required": 1,
+   "max": 2,
+   "weight": 1
+  },
+  {
+   "building": "ninkai:mura/inada",
+   "zone": [
+    "outskirts"
+   ],
+   "required": 1,
+   "max": 3,
+   "weight": 1
+  }
+ ],
+ "scatter": [
+  {
+   "buildings": [
+    "ninkai:mura/michi_akari",
+    "ninkai:mura/michi_akari2"
+   ],
+   "where": "street",
+   "every": 13
+  },
+  {
+   "buildings": [
+    "ninkai:mura/michi_jizou",
+    "ninkai:mura/michi_dousojin",
+    "ninkai:mura/michi_shirube",
+    "ninkai:mura/michi_koshikake"
+   ],
+   "where": "street",
+   "count": [
+    5,
+    8
+   ],
+   "space": 2
+  },
+  {
+   "buildings": [
+    "ninkai:mura/michi_hasa",
+    "ninkai:mura/michi_oke",
+    "ninkai:mura/michi_tawara",
+    "ninkai:mura/michi_ume",
+    "ninkai:mura/michi_maki",
+    "ninkai:mura/michi_usu"
+   ],
+   "where": "street",
+   "count": [
+    10,
+    16
+   ],
+   "space": 2
+  },
+  {
+   "buildings": [
+    "ninkai:mura/ki_ume1",
+    "ninkai:mura/ki_ume2",
+    "ninkai:mura/ki_keyaki1",
+    "ninkai:mura/ki_keyaki2",
+    "ninkai:mura/ki_sugi1",
+    "ninkai:mura/take1"
+   ],
+   "where": "green",
+   "count": [
+    20,
+    30
+   ],
+   "space": 1
+  },
+  {
+   "buildings": [
+    "ninkai:mura/ki_sugi1",
+    "ninkai:mura/ki_sugi2",
+    "ninkai:mura/ki_sugi2",
+    "ninkai:mura/ki_sugi3",
+    "ninkai:mura/ki_keyaki1",
+    "ninkai:mura/take1"
+   ],
+   "where": "belt",
+   "count": [
+    44,
+    64
+   ],
+   "space": 2
+  }
+ ],
+ "swaps": {
+  "kaya": [
+   {
+    "weight": 2
+   },
+   {
+    "weight": 1,
+    "map": {
+     "yane_wara": "yane_furukaya"
+    }
+   }
+  ]
+ },
+ "cover": [
+  {
+   "plant": "minecraft:short_grass",
+   "p": 0.34
+  },
+  {
+   "plant": [
+    "minecraft:oxeye_daisy",
+    "minecraft:dandelion"
+   ],
+   "p": 0.06,
+   "patch": 8
+  },
+  {
+   "plant": "minecraft:fern",
+   "p": 0.09,
+   "patch": 7
+  },
+  {
+   "plant": [
+    "minecraft:azure_bluet",
+    "minecraft:cornflower"
+   ],
+   "p": 0.04,
+   "patch": 6
+  }
+ ]
+}

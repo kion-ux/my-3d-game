@@ -58,13 +58,14 @@ public final class Satobito extends PathfinderMob implements Dressed, Allies.Mem
     private static final EntityDataAccessor<Integer> SHIGUSA = SynchedEntityData.defineId(Satobito.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> NA = SynchedEntityData.defineId(Satobito.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> AWAY = SynchedEntityData.defineId(Satobito.class, EntityDataSerializers.BOOLEAN);
+    /** どこの里の者か。名札と台詞が画面の側でも使う */
+    private static final EntityDataAccessor<String> SATO = SynchedEntityData.defineId(Satobito.class, EntityDataSerializers.STRING);
     /** 名の数（lang の {@code sato.na.<m|f|c>.<n>}） */
     static final int NAMES = 40;
     private static final int GREET_AGAIN = 20 * 90, AWAY_FOR = 20 * 120;
 
     final Rusu rusu = new Rusu(this, on -> entityData.set(AWAY, on));
     private long seed;
-    private String village = "";
     @Nullable private BlockPos home;
     private float homeYaw;
     private boolean settled;
@@ -113,6 +114,7 @@ public final class Satobito extends PathfinderMob implements Dressed, Allies.Mem
         b.define(SHIGUSA, 0);
         b.define(NA, 0);
         b.define(AWAY, false);
+        b.define(SATO, "");
     }
 
     // ------------------------------------------------------------ 誰か
@@ -129,7 +131,7 @@ public final class Satobito extends PathfinderMob implements Dressed, Allies.Mem
 
     @Override
     public String village() {
-        return village;
+        return entityData.get(SATO);
     }
 
     @Override
@@ -157,7 +159,7 @@ public final class Satobito extends PathfinderMob implements Dressed, Allies.Mem
     /** 役と人を決める。seed が同じなら、顔も名も同じ */
     public void dress(Yaku yaku, long seed, String village) {
         this.seed = seed;
-        this.village = village;
+        entityData.set(SATO, village);
         entityData.set(YAKU, yaku.ordinal());
         entityData.set(NA, (int) Math.floorMod(seed >>> 9, (long) NAMES));
         entityData.set(LOOK, NpcLooks.compose(yaku.look, village.isEmpty() ? null : village, seed));
@@ -182,7 +184,8 @@ public final class Satobito extends PathfinderMob implements Dressed, Allies.Mem
     /** 名。里長は里ごとに決まった人 */
     @Override
     protected Component getTypeName() {
-        if (yaku() == Yaku.SATOOSA) return Component.translatable("sato.osa." + (village.isEmpty() ? "homura" : village));
+        // 山里の庄屋は村ごとに別の人なので、ふつうの人と同じ名の引き方をする
+        if (yaku() == Yaku.SATOOSA && !village().equals("yamazato")) return Component.translatable("sato.osa." + (village().isEmpty() ? "homura" : village()));
         NpcLook.Who w = npcLook().who;
         return Component.translatable("sato.na." + (w.child() ? "c" : w.female() ? "f" : "m") + "." + entityData.get(NA));
     }
@@ -202,7 +205,7 @@ public final class Satobito extends PathfinderMob implements Dressed, Allies.Mem
     @Override
     @SuppressWarnings("deprecation")
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData data) {
-        if (npcLook().parts.isEmpty()) dress(yaku(), seed, village);
+        if (npcLook().parts.isEmpty()) dress(yaku(), seed, village());
         return super.finalizeSpawn(level, difficulty, reason, data);
     }
 
@@ -239,7 +242,7 @@ public final class Satobito extends PathfinderMob implements Dressed, Allies.Mem
         if (!settled) {
             settled = true;
             if (home == null) station(blockPosition(), getYRot());
-            if (npcLook().parts.isEmpty()) dress(yaku(), seed, village);
+            if (npcLook().parts.isEmpty()) dress(yaku(), seed, village());
         }
         if (quiet > 0) quiet--;
         if (fright > 0) fright--;
@@ -369,7 +372,7 @@ public final class Satobito extends PathfinderMob implements Dressed, Allies.Mem
                 discard();
                 return true;
             }
-            int n = Okite.strike(level, p, this, village);
+            int n = Okite.strike(level, p, this, village());
             if (yaku().master()) return vanish(p);
             if (n < 2) { // 一度目は叱るだけ
                 getLookControl().setLookAt(p, 30F, 30F);
@@ -450,7 +453,7 @@ public final class Satobito extends PathfinderMob implements Dressed, Allies.Mem
         super.addAdditionalSaveData(t);
         t.putString("Yaku", yaku().id);
         t.putLong("Seed", seed);
-        t.putString("Sato", village);
+        t.putString("Sato", village());
         NpcLook.CODEC.encodeStart(NbtOps.INSTANCE, npcLook()).ifSuccess(l -> t.put("Look", l));
         if (home != null) {
             t.putLong("Home", home.asLong());
@@ -463,12 +466,12 @@ public final class Satobito extends PathfinderMob implements Dressed, Allies.Mem
     public void readAdditionalSaveData(CompoundTag t) {
         super.readAdditionalSaveData(t);
         if (t.contains("Seed")) seed = t.getLong("Seed");
-        village = t.getString("Sato");
+        entityData.set(SATO, t.getString("Sato"));
         Yaku y = t.contains("Yaku") ? Yaku.of(t.getString("Yaku")) : null;
         entityData.set(YAKU, (y == null || y.guards() ? Yaku.SATOBITO : y).ordinal());
         entityData.set(NA, (int) Math.floorMod(seed >>> 9, (long) NAMES));
         if (t.contains("Look")) NpcLook.CODEC.parse(NbtOps.INSTANCE, t.get("Look")).ifSuccess(l -> entityData.set(LOOK, l));
-        if (npcLook().parts.isEmpty()) dress(yaku(), seed, village);
+        if (npcLook().parts.isEmpty()) dress(yaku(), seed, village());
         if (t.contains("Home")) station(BlockPos.of(t.getLong("Home")), t.getFloat("HomeYaw"));
         rusu.load(t);
     }

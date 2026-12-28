@@ -42,12 +42,11 @@ def niwatsuchi(c, x0, z0, x1, z1, y=-1, seed=0, keep=()):
             c.set(x, y, z, "ninkai:michi_tsuchi" if q > .25 else "coarse_dirt" if q > .12 else "grass_block")
 
 
-def shibagaki(c, cells, h=2):
-    """柴垣。細い柱と枝を編んだ低い垣"""
-    for i, (x, z) in enumerate(cells):
-        c.set(x, 0, z, "spruce_fence" if i % 4 else "ninkai:hashira[axis=y]")
-        if i % 4 == 0:
-            c.set(x, 1, z, "spruce_slab[type=bottom]")
+def shibagaki(c, side, a0, a1, at, y=0):
+    """柴垣。side=表の向き。a0..a1 の並び、at=もう一方の座標"""
+    for a in range(a0, a1 + 1):
+        x, z = (a, at) if side in ("north", "south") else (at, a)
+        c.set(x, y, z, f"ninkai:shibagaki[facing={side}]")
 
 
 def ishioki(c, r, x0, x1, faces=("north", "south"), every=2):
@@ -159,7 +158,7 @@ def magariya():
         c.set(x, 0, D, "spruce_fence")
     c.set(1, 1, D, "spruce_fence"); c.set(4, 1, D, "spruce_fence")
     c.set(1, 0, Z - 2, "ninkai:oke[facing=east]"); c.set(1, 0, Z - 3, "hay_block[axis=y]"); c.set(1, 0, D + 2, "ninkai:mizu_oke[facing=east]")
-    g.door(2, 0, 2, role="amado", open=(0, 1))
+    g.door(2, 0, 1); c.set(3, 0, Z, "spruce_fence"); c.set(3, 1, Z, "spruce_fence")      # 格子戸と馬栓棒。閉めてあるので馬は出ない
     c.set(3, 3, D + 3, P.furn("tsuri")[0]); c.npc(3, 0, D + 4, "uma", "south")
     # 土間と台所
     kamado(c, 6, 0, 1, "south", 2); c.set(8, 0, 1, P.furn("mizugame")[0]); c.set(9, 0, 1, P.furn("oke")[0])

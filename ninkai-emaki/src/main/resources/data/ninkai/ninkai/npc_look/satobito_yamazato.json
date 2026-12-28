@@ -1,0 +1,14 @@
+{
+  "name": "村の人",
+  "variants": [
+    {"w": 5, "include": ["_man", "wear_farmer"]},
+    {"w": 1.2, "include": ["_man", "wear_craft"]},
+    {"w": 3.4, "include": ["_woman", "wear_farmer"]},
+    {"w": 2, "include": ["_woman", "wear_town_w"]},
+    {"w": 1.8, "include": ["_oldman", "wear_farmer"]},
+    {"w": 1.4, "include": ["_oldwoman", "wear_farmer"]},
+    {"w": 0.8, "include": ["_oldwoman", "wear_town_w"]},
+    {"w": 2, "include": ["_boy", "wear_kid"]},
+    {"w": 2, "include": ["_girl", "wear_kid"]}
+  ]
+}

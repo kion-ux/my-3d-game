@@ -1,0 +1,18 @@
+{
+ "template": "ninkai:mura/ki_sugi3",
+ "size": [
+  8,
+  22,
+  8
+ ],
+ "ground": 0,
+ "lot": [
+  3,
+  3,
+  4,
+  4
+ ],
+ "door": 3,
+ "foundation": "none",
+ "soft": true
+}

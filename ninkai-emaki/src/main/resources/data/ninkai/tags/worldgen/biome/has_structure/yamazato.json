@@ -1,0 +1,14 @@
+{
+ "values": [
+  "minecraft:plains",
+  "minecraft:sunflower_plains",
+  "minecraft:forest",
+  "minecraft:birch_forest",
+  "minecraft:old_growth_birch_forest",
+  "minecraft:flower_forest",
+  "minecraft:meadow",
+  "minecraft:cherry_grove",
+  "minecraft:taiga",
+  "minecraft:windswept_forest"
+ ]
+}

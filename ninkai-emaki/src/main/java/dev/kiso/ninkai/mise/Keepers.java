@@ -23,8 +23,7 @@ final class Keepers {
         if (dan instanceof SlabBlock) world.setBlock(p, dan.defaultBlockState(), Block.UPDATE_CLIENTS);
         // 店ごとに決まった人。里が同じでも場所が違えば別人
         long seed = p.asLong() * 0x9E3779B97F4A7C15L ^ world.getLevel().getSeed();
-        String from = spot.settlement().getPath(), village = "";
-        for (String v : new String[] {"homura", "mio", "hayate", "ikazuchi", "iwao"}) if (from.contains(v) || spot.building().getPath().startsWith(v)) village = v;
+        String village = spot.village();
         return stand(world, p, spot.facing().toYRot(), Trade.of(shop), seed, village) != null;
     }
 

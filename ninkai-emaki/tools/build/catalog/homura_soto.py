@@ -249,9 +249,9 @@ def yashiro():
 
 
 # ---------------------------------------------------------------- 田と畑
-def kakashi(c, x, y, z):
-    c.set(x, y, z, "spruce_fence"); c.set(x, y + 1, z, "hay_block[axis=y]"); c.set(x, y + 2, z, "carved_pumpkin[facing=south]")
-    c.set(x - 1, y + 1, z, "spruce_fence"); c.set(x + 1, y + 1, z, "spruce_fence")
+def kakashi(c, x, y, z, d="south"):
+    for i in (0, 1):
+        c.set(x, y + i, z, f"ninkai:kakashi[facing={d},part={i}]")
 
 
 @blueprint("homura/tanbo", clear=True)

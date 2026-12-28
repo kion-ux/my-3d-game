@@ -1,0 +1,18 @@
+{
+ "template": "ninkai:mura/ki_keyaki2",
+ "size": [
+  13,
+  11,
+  12
+ ],
+ "ground": 0,
+ "lot": [
+  7,
+  5,
+  8,
+  6
+ ],
+ "door": 7,
+ "foundation": "none",
+ "soft": true
+}

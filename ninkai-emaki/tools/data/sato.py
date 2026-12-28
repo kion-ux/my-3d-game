@@ -134,16 +134,19 @@ def main():
         d['values'] = [v for v in d['values'] if v not in ids] + ids
         f.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n')
 
-    for p in ('', 'ko_'):
-        assert len({len(S.ANY[p + k]) for k in ('hanasu', 'kaesu', 'matome')}) == 1, p
+    for who in (S.ANY, S.YAMAZATO):
+        for p in ('', 'ko_'):
+            assert len({len(who[p + k]) for k in ('hanasu', 'kaesu', 'matome')}) == 1, p
     assert all(len(set(a.split())) == len(b.split()) == 40 for a, b in S.NA.values())
     for k, lang in enumerate(('ja_jp', 'en_us')):
         d = {'entity.ninkai.satobito': S.YAKU['satobito'][k], 'entity.ninkai.sato_monban': S.YAKU['monban'][k], 'entity.ninkai.sato_no_shinobi': S.YAKU['sato_no_shinobi'][k]}
         for i, n in S.YAKU.items():
-            d[f'item.ninkai.sato_{i.replace("sato_no_", "")}_spawn_egg'] = (n[0] + 'のスポーンエッグ', n[1] + ' Spawn Egg')[k]
             d[f'sato.yaku.{i}'] = n[k]
+            if i == 'shouya':
+                continue
+            d[f'item.ninkai.sato_{i.replace("sato_no_", "")}_spawn_egg'] = (n[0] + 'のスポーンエッグ', n[1] + ' Spawn Egg')[k]
         d |= {'sato.plate': '%s・%s' if k == 0 else '%2$s of %1$s', 'people.ninkai.plate.sato': ('里の守り', 'Village Watch')[k], 'people.ninkai.band.sato': ('里の守り・忍レベル %s', 'Village Watch - Shinobi Lv. %s')[k]}
-        d |= {f'settlement.ninkai.{v}.sub': t[k] for v, t in S.SUB.items()}
+        d |= {f'settlement.ninkai.{v}.sub': t[k] for v, t in S.SUB.items()} | {f'settlement.ninkai.{v}': t[k] for v, t in S.NAME.items()}
         d |= {f'settlement.kind.{v}': t[k] for v, t in S.KIND.items()}
         d |= {f'sato.osa.{v}': n[k] for v, n in S.OSA.items()}
         d |= {f'sato.na.{s}.{j}': n for s, ns in S.NA.items() for j, n in enumerate(ns[k].split())}

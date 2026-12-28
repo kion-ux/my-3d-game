@@ -1,0 +1,18 @@
+{
+ "template": "ninkai:mura/ki_ume1",
+ "size": [
+  6,
+  5,
+  7
+ ],
+ "ground": 0,
+ "lot": [
+  2,
+  2,
+  2,
+  2
+ ],
+ "door": 2,
+ "foundation": "none",
+ "soft": true
+}

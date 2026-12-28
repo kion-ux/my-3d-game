@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:mura/tanada",
+ "size": [
+  25,
+  7,
+  21
+ ],
+ "ground": 2,
+ "lot": [
+  0,
+  0,
+  24,
+  20
+ ],
+ "door": 12,
+ "foundation": "pad"
+}

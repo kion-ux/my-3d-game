@@ -40,10 +40,11 @@ import net.minecraft.world.level.Level;
  */
 public final class SatoShinobi extends Shinobi implements Jumin {
     private static final EntityDataAccessor<Boolean> AWAY = SynchedEntityData.defineId(SatoShinobi.class, EntityDataSerializers.BOOLEAN);
+    /** どこの里の者か。名札と台詞が画面の側でも使う */
+    private static final EntityDataAccessor<String> SATO = SynchedEntityData.defineId(SatoShinobi.class, EntityDataSerializers.STRING);
     private static final int AWAY_FOR = 20 * 100, GREET_AGAIN = 20 * 90;
 
     private final Rusu rusu = new Rusu(this, on -> entityData.set(AWAY, on));
-    private String village = "";
     private float homeYaw;
     private int turn, quiet;
     private final Map<UUID, Long> greeted = new HashMap<>();
@@ -70,6 +71,7 @@ public final class SatoShinobi extends Shinobi implements Jumin {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(AWAY, false);
+        b.define(SATO, "");
     }
 
     // ------------------------------------------------------------ 誰か
@@ -81,12 +83,12 @@ public final class SatoShinobi extends Shinobi implements Jumin {
 
     @Override
     public String village() {
-        return village;
+        return entityData.get(SATO);
     }
 
     /** {@link #finalizeSpawn} の前に決める。装いが里の色になる */
     void belong(String village) {
-        this.village = village;
+        entityData.set(SATO, village);
     }
 
     @Override
@@ -96,7 +98,7 @@ public final class SatoShinobi extends Shinobi implements Jumin {
 
     @Override
     protected NpcLook tailor() {
-        return NpcLooks.compose(yaku().look, village.isEmpty() ? null : village, seed());
+        return NpcLooks.compose(yaku().look, village().isEmpty() ? null : village(), seed());
     }
 
     @Override
@@ -124,7 +126,7 @@ public final class SatoShinobi extends Shinobi implements Jumin {
     @Override
     public boolean hostile(LivingEntity e) {
         if (away() || e == this || e instanceof Jumin) return false;
-        if (e instanceof Player p) return super.hostile(p) && Okite.wanted(p, village);
+        if (e instanceof Player p) return super.hostile(p) && Okite.wanted(p, village());
         if (e instanceof Shinobi) return true;
         if (e instanceof Creeper) return false; // 近寄ると町が壊れる。離れて射る
         if (e instanceof Enemy) return !(e instanceof NeutralMob n) || n.isAngry();
@@ -148,7 +150,7 @@ public final class SatoShinobi extends Shinobi implements Jumin {
                 discard();
                 return true;
             }
-            if (Okite.strike(level, p, this, village) < 3 && !p.isCreative()) { // 二度までは、受け止めて叱る
+            if (Okite.strike(level, p, this, village()) < 3 && !p.isCreative()) { // 二度までは、受け止めて叱る
                 hold(p, 60);
                 if (quiet == 0) say("itai");
                 NkAnim.play(this, "mise_kubifuri");
@@ -186,7 +188,7 @@ public final class SatoShinobi extends Shinobi implements Jumin {
         super.customServerAiStep();
         if (quiet > 0) quiet--;
         // 掟破りを取り押さえたら、それで済む
-        if (foe instanceof Player p && !p.isAlive()) Okite.settle(p, village);
+        if (foe instanceof Player p && !p.isAlive()) Okite.settle(p, village());
         if (getTarget() != null || mood() != Mood.CALM || acting()) return;
         if ((tickCount + getId()) % 24 == 0) creeper();
         if ((tickCount + getId()) % 10 == 0 && posture() != Posture.SLEEP) attend((ServerLevel) level());
@@ -223,7 +225,7 @@ public final class SatoShinobi extends Shinobi implements Jumin {
         if (yaku() == Yaku.NINJA && random.nextInt(3) != 0) return;
         hold(p, 50);
         say(Kotoba.greet(this, p));
-        NkAnim.play(this, Kotoba.fame(p, village) <= Kotoba.COLD ? "sato_udegumi" : "sato_rei");
+        NkAnim.play(this, Kotoba.fame(p, village()) <= Kotoba.COLD ? "sato_udegumi" : "sato_rei");
     }
 
     @Override
@@ -232,7 +234,7 @@ public final class SatoShinobi extends Shinobi implements Jumin {
         if (player instanceof ServerPlayer p && quiet == 0) {
             greeted.put(p.getUUID(), level().getGameTime());
             hold(p, 110);
-            say(Kotoba.fame(p, village) <= Kotoba.COLD ? "cold" : level().isRaining() && random.nextInt(4) == 0 ? "rain" : "talk");
+            say(Kotoba.fame(p, village()) <= Kotoba.COLD ? "cold" : level().isRaining() && random.nextInt(4) == 0 ? "rain" : "talk");
             NkAnim.play(this, random.nextInt(4) == 0 && yaku() == Yaku.MONBAN ? "sato_yubisasu" : random.nextInt(3) == 0 ? "sato_rei" : "sato_unazuku");
             quiet = 14;
         }
@@ -280,14 +282,14 @@ public final class SatoShinobi extends Shinobi implements Jumin {
     @Override
     public void addAdditionalSaveData(CompoundTag t) {
         super.addAdditionalSaveData(t);
-        t.putString("Sato", village);
+        t.putString("Sato", village());
         t.putFloat("HomeYaw", homeYaw);
         rusu.save(t);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag t) {
-        village = t.getString("Sato"); // 姿を組む前に
+        entityData.set(SATO, t.getString("Sato")); // 姿を組む前に
         super.readAdditionalSaveData(t);
         homeYaw = t.getFloat("HomeYaw");
         rusu.load(t);

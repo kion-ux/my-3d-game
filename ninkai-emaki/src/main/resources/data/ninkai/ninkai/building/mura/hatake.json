@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:mura/hatake",
+ "size": [
+  16,
+  7,
+  13
+ ],
+ "ground": 2,
+ "lot": [
+  0,
+  1,
+  14,
+  12
+ ],
+ "door": 7,
+ "foundation": "pad"
+}

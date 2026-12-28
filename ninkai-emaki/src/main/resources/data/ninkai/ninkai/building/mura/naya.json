@@ -1,0 +1,32 @@
+{
+ "template": "ninkai:mura/naya",
+ "size": [
+  16,
+  12,
+  13
+ ],
+ "ground": 1,
+ "lot": [
+  2,
+  2,
+  13,
+  10
+ ],
+ "door": 9,
+ "foundation": "pad",
+ "roles": [
+  "naya"
+ ],
+ "ropes": [
+  [
+   3,
+   7,
+   9
+  ],
+  [
+   12,
+   7,
+   9
+  ]
+ ]
+}

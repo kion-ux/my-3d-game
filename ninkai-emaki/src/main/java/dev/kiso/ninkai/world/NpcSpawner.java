@@ -24,7 +24,19 @@ public interface NpcSpawner {
      * @param building   建物のID
      * @param settlement 集落の定義のID
      */
-    record Spot(String role, BlockPos pos, Direction facing, Map<String, String> data, ResourceLocation building, ResourceLocation settlement) {}
+    record Spot(String role, BlockPos pos, Direction facing, Map<String, String> data, ResourceLocation building, ResourceLocation settlement) {
+        private static final String[] VILLAGES = {"homura", "mio", "hayate", "ikazuchi", "iwao", "yamazato"};
+
+        /** どこの里の者として立つか。五つの隠れ里と、山里の村々 {@code yamazato}（設計図は {@code mura/…}）。どこでもなければ空 */
+        public String village() {
+            for (String v : VILLAGES) {
+                if (settlement.getPath().contains(v) || building.getPath().startsWith(v + "/")) {
+                    return v;
+                }
+            }
+            return building.getPath().startsWith("mura/") ? "yamazato" : "";
+        }
+    }
 
     /** 担当する役なら立たせて true */
     boolean spawn(ServerLevelAccessor level, Spot spot);

@@ -32,7 +32,7 @@ public final class SitePlan {
     public final Map<String, BlockPos> points = new LinkedHashMap<>();
     /** 腰かける・拝むなど、人が何かをする場所 */
     public final List<Basho> basho = new ArrayList<>();
-    /** 門の通り芯(大通りの向きの座標)。塀はこの線で門につながり、これより手前には何も建てない。塀の無い集落では {@link #NO_GATE} */
+    /** 門の通り芯(大通りの向きの座標)。塀はこの線で門につながり、これより手前には何も建てない。門の無い集落では {@link #NO_GATE} */
     public int gateLine = NO_GATE;
     public static final int NO_GATE = Integer.MIN_VALUE;
     private final Registry<Building> buildings;

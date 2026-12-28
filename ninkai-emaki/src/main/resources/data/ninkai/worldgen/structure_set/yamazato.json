@@ -1,0 +1,32 @@
+{
+ "structures": [
+  {
+   "structure": "ninkai:yamazato",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "ninkai:apart",
+  "spacing": 26,
+  "separation": 12,
+  "salt": 190472331,
+  "apart": [
+   {
+    "set": "ninkai:sato",
+    "chunks": 14
+   },
+   {
+    "set": "minecraft:villages",
+    "chunks": 7
+   },
+   {
+    "set": "minecraft:pillager_outposts",
+    "chunks": 6
+   },
+   {
+    "set": "minecraft:woodland_mansions",
+    "chunks": 7
+   }
+  ]
+ }
+}

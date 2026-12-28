@@ -14,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 /**
  * 里の人の言葉を選んで、頭の横の札に出す。lang の {@code sato.say.<誰>.<束>.<番号>}。
  * 「誰」は役（{@code okami} …）、子ども {@code child}、年寄り {@code old}、里 {@code homura}、だれでも {@code any}。
+ * {@code any_yamazato} のように里の名を付けた束があれば、その里ではそちらだけを使う。
  */
 public final class SatoLines {
     private SatoLines() {}
@@ -34,21 +35,22 @@ public final class SatoLines {
         boolean fixed = key.equals("hanasu") || key.equals("kaesu") || key.equals("matome") || key.startsWith("ko_");
         if (!fixed) {
             Yaku y = j.yaku();
-            add(out, y.id, key);
-            if (child && out.isEmpty()) add(out, "child", key);
+            add(out, j, y.id, key);
+            if (child && out.isEmpty()) add(out, j, "child", key);
             if (key.equals("talk") && !child && !y.stays() && !y.master() && y != Yaku.NINJA) {
                 // 世間話は、役の話・年寄りの話・里の話・どこでもする話を混ぜる
-                if (old) add(out, "old", key);
-                if (!j.village().isEmpty()) add(out, j.village(), key);
-                if (!y.guards()) add(out, "any", key);
-            } else if (old && out.isEmpty()) add(out, "old", key);
+                if (old) add(out, j, "old", key);
+                if (!j.village().isEmpty()) add(out, j, j.village(), key);
+                if (!y.guards()) add(out, j, "any", key);
+            } else if (old && out.isEmpty()) add(out, j, "old", key);
             if (!out.isEmpty()) return out;
         }
-        add(out, "any", key);
+        add(out, j, "any", key);
         return out;
     }
 
-    private static void add(List<String> out, String who, String key) {
+    private static void add(List<String> out, Jumin j, String who, String key) {
+        if (!j.village().isEmpty() && I18n.exists("sato.say." + who + "_" + j.village() + "." + key + ".0")) who += "_" + j.village();
         String base = "sato.say." + who + "." + key + ".";
         for (int i = 0; i < 60 && I18n.exists(base + i); i++) out.add(base + i);
     }

@@ -365,6 +365,50 @@
     60
    ]
   },
+  "kakashi": {
+   "kind": "tall",
+   "height": 2,
+   "boxes": [
+    [
+     5,
+     0,
+     5,
+     11,
+     16,
+     11
+    ]
+   ],
+   "no_collision": true,
+   "sound": "straw",
+   "hardness": 0.4,
+   "map": "yellow",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
+  "shibagaki": {
+   "kind": "span",
+   "boxes": [
+    [
+     0,
+     0,
+     5,
+     16,
+     18,
+     11
+    ]
+   ],
+   "sound": "wood",
+   "hardness": 1.2,
+   "map": "wood",
+   "open": true,
+   "fire": [
+    30,
+    60
+   ]
+  },
   "suisha": {
    "kind": "wheel",
    "boxes": [

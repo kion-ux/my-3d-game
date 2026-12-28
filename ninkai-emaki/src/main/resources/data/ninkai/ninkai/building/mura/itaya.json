@@ -1,0 +1,32 @@
+{
+ "template": "ninkai:mura/itaya",
+ "size": [
+  13,
+  10,
+  13
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  2,
+  11,
+  12
+ ],
+ "door": 3,
+ "foundation": "pad",
+ "roles": [
+  "house"
+ ],
+ "points": {
+  "seat": [
+   {
+    "at": [
+     9,
+     2,
+     11
+    ],
+    "face": "south"
+   }
+  ]
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "type": "ninkai:settlement",
+ "settlement": "ninkai:yamazato",
+ "biomes": "#ninkai:has_structure/yamazato",
+ "step": "surface_structures",
+ "spawn_overrides": {
+  "monster": {
+   "bounding_box": "full",
+   "spawns": []
+  }
+ }
+}

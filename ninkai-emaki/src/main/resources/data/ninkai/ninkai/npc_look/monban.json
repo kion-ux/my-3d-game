@@ -1,0 +1,19 @@
+{
+ "name": "門番",
+ "include": ["_adult"],
+ "colors": {"plate": ["5A606C", "6A7280"], "haori": ["$v_haori"], "cord": ["@accent"]},
+ "patterns": {"haori": ["$v_pat_in"]},
+ "parts": [
+  ["top/kosode", "under/juban+top/kosode"],
+  ["bottom/kukuri*2", "bottom/hakama"],
+  ["obi/cloth", "obi/leather"],
+  ["armor/dou*3", "armor/dou+armor/sode*2", "armor/plate_half+outer/vest"],
+  ["head/jingasa*4", "$v_hitaiate*1.4"],
+  ["none*3", "neck/wrap", "neck/scarf*.6"],
+  ["arm/kote*2", "arm/tekkou"],
+  ["leg/suneate*3", "leg/kyahan"],
+  ["feet/waraji"],
+  ["gear/sword_waist*4", "gear/sword_pair"]
+ ],
+ "face": {"eye": ["keen*2", "cool", "tired", "stern"], "marks": [["none*4", "scar_cheek", "scar_brow"], ["none*2", "stubble"]]}
+}

@@ -1,0 +1,5 @@
+{
+ "name": "木太刀の弟子",
+ "include": ["deshi"],
+ "parts": [["te/kidachi"]]
+}

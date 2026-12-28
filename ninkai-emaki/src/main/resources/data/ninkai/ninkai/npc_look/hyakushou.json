@@ -1,0 +1,11 @@
+{
+ "name": "百姓",
+ "variants": [
+  {"w": 3, "include": ["_man", "wear_farmer"], "under": true},
+  {"w": 2, "include": ["_woman", "wear_farmer"], "under": true},
+  {"w": 1.6, "include": ["_oldman", "wear_farmer"], "under": true},
+  {"w": 0.8, "include": ["_oldwoman", "wear_farmer"], "under": true}
+ ],
+ "colors": {"skin": ["$skin_sun"], "cloth": ["34506E*2", "5A5A48", "4A5A3A", "6E5A44"], "cloth2": ["3A3A36", "46423A"]},
+ "parts": [["head/kasa*3", "head/hokkamuri*2"], ["te/kuwa"]]
+}

@@ -1,0 +1,21 @@
+{
+ "name": "弟子",
+ "variants": [
+  {"w": 3, "include": ["_boy"], "height": [0.74, 0.86], "under": true},
+  {"w": 2.4, "include": ["_girl"], "height": [0.74, 0.86], "under": true},
+  {"w": 2, "include": ["_man"], "build": ["slim"], "height": [0.9, 0.98], "under": true},
+  {"w": 1.6, "include": ["_woman"], "build": ["slim"], "height": [0.9, 0.97], "under": true}
+ ],
+ "colors": {"cloth": ["E8E0CE*3", "D8CDB4"], "cloth2": ["$v_cloth2"], "trim": ["$v_accent"], "obi": ["26222A*2", "$v_accent"]},
+ "patterns": {"cloth": ["none"]},
+ "parts": [
+  ["top/kosode*2", "top/noragi"],
+  ["bottom/momohiki*2", "bottom/kukuri"],
+  ["obi/cloth"],
+  ["head/hachimaki*3", "none*2", "head/nejiri*.4"],
+  ["none*3", "arm/wrap"],
+  ["none*2", "leg/bandage"],
+  ["feet/waraji*2", "feet/tabi"]
+ ],
+ "face": {"eye": ["brave*3", "round", "keen"], "brow": ["brave*2", "thick"], "marks": [["none*2", "blush_nose", "scar_nose*.4"], ["none*2", "mud"]]}
+}

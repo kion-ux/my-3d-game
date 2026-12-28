@@ -1,0 +1,10 @@
+{
+ "name": "掃き手",
+ "variants": [
+  {"w": 2, "include": ["_oldman", "wear_town_m"], "under": true},
+  {"w": 2, "include": ["_oldwoman", "wear_town_w"], "under": true},
+  {"w": 1.6, "include": ["_woman", "wear_town_w"], "under": true},
+  {"w": 1.2, "include": ["_man", "wear_town_m"], "under": true}
+ ],
+ "parts": [["head/anesan", "head/nejiri", "none*2"], ["outer/apron_waist*2", "outer/tasuki", "none"], ["te/houki"]]
+}

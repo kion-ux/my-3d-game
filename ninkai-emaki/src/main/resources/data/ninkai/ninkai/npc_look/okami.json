@@ -1,0 +1,15 @@
+{
+ "name": "女将",
+ "variants": [{"w": 3, "include": ["_woman"], "under": true}, {"w": 1, "include": ["_oldwoman"], "under": true}],
+ "build": ["normal", "slim"],
+ "colors": {"cloth": ["$v_kimono"], "obi": ["26222A", "E08A2A", "4A3A5A"], "accent": ["$v_accent"], "inner": ["EDE6D6"], "trim": ["EAD8B8"]},
+ "patterns": {"cloth": ["asanoha", "seigaiha", "hishi", "none"]},
+ "parts": [
+  ["hair/shimada*2", "hair/bun", "hair/lowbun"],
+  ["top/kimono"],
+  ["obi/bunko", "obi/wide"],
+  ["outer/apron_waist*2", "outer/tasuki"],
+  ["feet/shiro"]
+ ],
+ "face": {"eye": ["smile*2", "soft", "glam"], "mouth": ["smile*2", "small"], "marks": [["mole_eye", "mole_mouth", "none*2"]]}
+}

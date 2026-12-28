@@ -44,6 +44,7 @@ public final class YashaClient {
         FACES.put(Hoshi.DONROU, new ShinoKao());
         FACES.put(Hoshi.KOMON, new dev.kiso.ninkai.client.yasha.daishou.DaiKao(modBus));
         FACES.put(Hoshi.ROKUSON, new dev.kiso.ninkai.client.yasha.kurine.KuriKao(modBus));
+        FACES.put(Hoshi.MONGOKU, new dev.kiso.ninkai.client.yasha.kenkai.KenKao(modBus));
 
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(YashaInit.YASHA.get(), YashaRenderer::new));
         NkWearables.provide((e, out) -> {
@@ -51,6 +52,7 @@ public final class YashaClient {
         });
         NkClipEvents.register("shino", ShinoKao::event);
         NkClipEvents.register("dai", dev.kiso.ninkai.client.yasha.daishou.DaiKao::event);
+        NkClipEvents.register("ken", dev.kiso.ninkai.client.yasha.kenkai.KenKao::event);
         YashaNet.heard = m -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level != null && mc.level.getEntity(m.who()) instanceof Yasha y) Serifu.say(y, m.key());

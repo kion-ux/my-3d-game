@@ -44,6 +44,8 @@ public final class KenButai extends Butai {
     private static final SkyTone SUMI = SkyTone.of(0x050508, 0x0E0E15, 0x34343F).cloud(0.40F, 0x08080C, 0x4A4A56).swirl(0.5F).glow(0xE8E4D8, 0.24F).land(0xA8AAB8, 0.62F, 0.72F).haze(0.34F);
     /** 三の段: 紺紙 */
     private static final SkyTone KON = SkyTone.of(0x030823, 0x0A1546, 0x24367C).cloud(0.12F, 0x040A28, 0x3C4C92).stars(0.85F).streak(0xFFD890, 0.05F).glow(0xFFD070, 0.34F).land(0xA8B4E8, 0.54F, 0.80F).haze(0.30F);
+    /** 墨流しの水盤。曇りの白に、わずかに水の青 */
+    static final SkyTone SUIBAN = SkyTone.of(0x8C98A4, 0xB8C2C8, 0xE4E8E6).cloud(0.30F, 0x7A8690, 0xDCE2E2).glow(0xFFFFFF, 0.16F).land(0xC8D0D4, 0.62F, 0.92F).haze(0.46F);
     static final Sakuga.Iro IRO = new Sakuga.Iro(0x3A3844, 0xF8F2E4, 0x0C0B10);
 
     @Nullable private Sky sky;
@@ -61,6 +63,9 @@ public final class KenButai extends Butai {
         Kami.init();
         KenMoji.register();
         KenFx.register();
+        KenOugi.register();
+        KenDaigi.register();
+        KenGyou.register();
     }
 
     @Nullable
@@ -201,6 +206,8 @@ public final class KenButai extends Butai {
         if (chiri != null) chiri.kill();
         if (fude != null) fude.kill();
         KenFx.kara(who, false);
+        KenGyou.owaru();
+        KenDaigi.move(this, 0, 0);
     }
 
     // ------------------------------------------------------------ 音と、舞う物
@@ -313,7 +320,14 @@ public final class KenButai extends Butai {
             if (to == 2) {
                 dan(2, Kami.NIJIMU);
                 Vec3 at = at(0, 0, 1.1);
-                Sumi.uchi(c, at, 2.4F);
+                // 墨の池へ、輪が広がる
+                c.draw(40, (d, q, a) -> {
+                    for (int i = 0; i < 4; i++) {
+                        float k = CoreCurve.out(CoreCurve.clamp((a - 5 * i) / 26F));
+                        Ji.wa(d, at, 0.4F + 8F * k, 0.16F, 0, 360, FxStyle.strip().ramp(Ji.KAMI).glow(0.7F).edge(0, 0.4F).alpha(0.8F * (1 - k)).soft(0), 0.03F);
+                    }
+                    if (a < 18) Sumi.kan(d, Sumi.e("ink_drip", Ji.KOI).frameAt(0.2F), at.add(0, 0.06, 0), 2.6F, Mth.sin(Math.min(1, a / 9F) * Mth.HALF_PI), CoreCurve.clamp((a - 7) / 11F), 7);
+                });
                 sound("yasha.ken.shimiru", 1.3F, 1);
                 if (mine()) {
                     FxScreen.shake(0.6F, 12, at, 30);
@@ -365,12 +379,21 @@ public final class KenButai extends Butai {
             dan(dan(), Kami.NIJIMU);
         }
         if (m != KenWaza.TENCHI) KenFx.kara(who, false);
+        KenDaigi.move(this, m, late);
         if (m == KenShibai.ICHI) shizuka();
+        else KenGyou.owaru();
     }
 
     /** すべてが紙の白へ戻る。最後の一行の余白 */
     private void shizuka() {
         kari(HAKUSHI, 30, Kami.SHIRO, Kami.NIJIMU, who.position(), false);
+        Kami.tone(1, 1, 1);
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (mine() && p != null) {
+            CutList l = CutList.of(p, JutsuRank.A);
+            KenGyou.me(this, l);
+            l.play();
+        }
     }
 
     // ------------------------------------------------------------ 別れ
@@ -381,6 +404,7 @@ public final class KenButai extends Butai {
         c.after(Math.max(1, 6 - late), () -> {
             sora(HAKUSHI, 50);
             Kami.kami(Kami.SHIRO, who.position(), front, Kami.NIJIMU);
+            Kami.tone(1, 1, 1);
             Kami.kyou(false);
             Kami.kei(1, 60);
             Kami.ten(true);

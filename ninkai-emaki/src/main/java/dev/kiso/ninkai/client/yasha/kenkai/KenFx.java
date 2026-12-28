@@ -149,11 +149,11 @@ final class KenFx {
         int seed = c.random.nextInt(99);
         c.draw(15, (d, t, a) -> {
             float gone = CoreCurve.clamp((a - 4) / 11F);
-            for (int i = 0; i < 13; i++) {
-                float h = Mth.frac(Mth.sin(seed + i * 12.99F) * 437.5F), q = (i / 12F - 0.5F) * 118, run = CoreCurve.out(CoreCurve.clamp((a - 0.12F * Math.abs(i - 6)) / 5F));
-                float len = (1.5F + 2.0F * h) * run, r = 0.9F + 2.1F * run * (0.75F + 0.5F * h);
+            for (int i = 0; i < 23; i++) {
+                float h = Mth.frac(Mth.sin(seed + i * 12.99F) * 437.5F), q = (i / 22F - 0.5F) * 122, run = CoreCurve.out(CoreCurve.clamp((a - 0.07F * Math.abs(i - 11)) / 5F));
+                float len = (1.0F + 1.9F * h * h) * run, r = 0.9F + 2.3F * run * (0.7F + 0.5F * h);
                 Vec3 v = f.yRot(-q * Mth.DEG_TO_RAD);
-                d.at(at.add(v.scale(r)).add(0, 0.05, 0)).face(v).petal((i % 3 == 1 ? usu : ink).erode(gone), len, 0.42F + 0.25F * h, 52 - 20 * h - 30 * t, -58 - 26 * t, 0.42F, 0, gone);
+                d.at(at.add(v.scale(r)).add(0, 0.05, 0)).face(v).petal((i % 3 == 1 ? usu : ink).erode(gone), len, 0.55F + 0.35F * h, 58 - 22 * h - 34 * t, -44 - 22 * t, 0.55F, 0, gone);
             }
         });
         Sumi.tsubu(c, at.add(f.scale(1.2)).add(0, 0.4, 0), 0.3F, f.add(0, 0.55, 0), 52, 0.18F, 0.60F, 0.05F, 0.17F).burst(54);
@@ -305,7 +305,7 @@ final class KenFx {
                 double u = Math.max(0, t - 0.035 * i);
                 Vec3 q = a0.lerp(b0, u).add(0, 1.6 * 4 * u * (1 - u) * 0.5, 0);
                 float s = 0.34F * (1 - 0.14F * i);
-                d.at(q).face(v).rotZ(a * 30 + 50 * i).scale(1, 1 + 0.15F * Mth.sin(a * 2 + i), 1.35F).sphere(FxStyle.tile("fude", "noise").ramp(ink).heat(0.55F).glow(0.6F * teri).bloom(0.5F * teri).lit(0.4F * (1 - teri)).fresnel(0.8F, 2.5F).uvA(2, 1).edge(0, 0).soft(0), s);
+                d.at(q).face(v).rotZ(a * 30 + 50 * i).scale(1, 1 + 0.15F * Mth.sin(a * 2 + i), 1.35F).sphere(FxStyle.tile("fude", "noise").ramp(ink).heat(0.55F).glow(0.6F * teri).bloom(0.5F * teri).lit(0.4F * (1 - teri)).fresnel(0.18F, 3F).uvA(2, 1).edge(0, 0).soft(0), s);
             }
         });
         c.every(1, n -> {
@@ -337,7 +337,7 @@ final class KenFx {
             Vec3 b0 = e.getPosition(d.partial()).add(0, e.getBbHeight() * 0.86, 0);
             for (int i = 0; i < 5; i++) {
                 double u = Math.max(0, t - 0.06 * i);
-                d.at(a0.lerp(b0, u)).face(b0.subtract(a0)).scale(1, 1, 1.6F).sphere(FxStyle.tile("fude", "noise").ramp(Ji.ima()).heat(0.55F).glow(0.6F * teri).lit(0.4F).fresnel(0.8F, 2.5F).uvA(2, 1).edge(0, 0).soft(0), 0.28F * (1 - 0.15F * i));
+                d.at(a0.lerp(b0, u)).face(b0.subtract(a0)).scale(1, 1, 1.6F).sphere(FxStyle.tile("fude", "noise").ramp(Ji.ima()).heat(0.55F).glow(0.6F * teri).lit(0.4F).fresnel(0.18F, 3F).uvA(2, 1).edge(0, 0).soft(0), 0.28F * (1 - 0.15F * i));
             }
         });
         c.after(7, () -> {

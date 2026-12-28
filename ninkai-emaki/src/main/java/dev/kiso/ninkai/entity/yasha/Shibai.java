@@ -149,6 +149,11 @@ public abstract class Shibai {
         return true;
     }
 
+    /** 素の時に、地からどれだけ浮いているか（凧に乗る玉緒）。身のこなしの着く高さに足される */
+    protected double hover() {
+        return 0;
+    }
+
     /** 場の中心から、どこまで跳んでよいか */
     protected double arena() {
         return 24;

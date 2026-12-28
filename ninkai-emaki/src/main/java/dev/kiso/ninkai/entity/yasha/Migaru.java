@@ -210,7 +210,7 @@ public final class Migaru {
             if (at == null) continue;
             begin(SHUNPO, 1, How.HAIGO);
             from = self.position();
-            to = at;
+            to = at.add(0, s.hover(), 0);
             return true;
         }
         return false;
@@ -349,7 +349,7 @@ public final class Migaru {
     public void step(Vec3 at) {
         begin(SHUNPO, 0, null);
         from = self.position();
-        to = at;
+        to = at.add(0, s.hover(), 0);
     }
 
     /** 頭の上をひねって越え、背に降りる */
@@ -455,7 +455,7 @@ public final class Migaru {
         from = self.position();
         Vec3 way = foe.position().subtract(self.position()).multiply(1, 0, 1).normalize(), at = null;
         for (double k : new double[] {1.6, 0.4, 3}) if (at == null) at = drop(from.subtract(way.scale(k)));
-        to = at == null ? new Vec3(from.x, self.home().y, from.z) : at;
+        to = (at == null ? new Vec3(from.x, self.home().y, from.z) : at).add(0, s.hover(), 0);
         s.clip("migaru_kuu_ochiru");
     }
 
@@ -472,7 +472,7 @@ public final class Migaru {
 
     private void path(Vec3 at, double up, int ticks) {
         from = self.position();
-        to = at;
+        to = at.add(0, s.hover(), 0);
         high = up;
         fly = ticks;
         self.setNoGravity(true);
@@ -482,7 +482,7 @@ public final class Migaru {
     /** 宙の支度を解く */
     void land() {
         fly = 0;
-        if (floating) self.setNoGravity(false);
+        if (floating) self.setNoGravity(s.hover() > 0);
         floating = false;
     }
 

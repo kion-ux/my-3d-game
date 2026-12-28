@@ -62,8 +62,7 @@ public final class YashaItems {
 
     private static DeferredItem<HatashijouItem> letter() {
         DeferredItem<HatashijouItem> i = NkItems.ITEMS.registerItem("hatashijou", HatashijouItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.RARE).fireResistant());
-        NkTabs.TOOLS.add(() -> HatashijouItem.of(Hoshi.DONROU));
-        NkTabs.TOOLS.add(() -> HatashijouItem.of(Hoshi.KOMON));
+        for (Yakusha y : Yakushas.all()) NkTabs.TOOLS.add(() -> HatashijouItem.of(y.star));
         return i;
     }
 

@@ -189,6 +189,12 @@ public final class NkAnimator {
         if (h != null) h.sign(sign);
     }
 
+    /** 印を、一つあたり ticks の速さで結ばせる。モデルがまだ読めていない最初の一コマでは何もしない */
+    public void sign(HandSign sign, float ticks) {
+        NkHumanoidPose h = humanoid();
+        if (h != null) h.sign(sign, ticks);
+    }
+
     // ---------------------------------------------------------------- 毎フレーム
 
     private void rebind() {

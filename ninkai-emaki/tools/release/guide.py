@@ -23,7 +23,7 @@ SIGNS = dict(NE='子', USHI='丑', TORA='寅', U='卯', TATSU='辰', MI='巳', U
 ROUND = {**SIGNS, 'GASSHO': '合'}  # 丸の中には一字で書く
 KIND = dict(INSTANT='', CHARGE='右クリックを押し続けて溜め、離して放つ', CHANNEL='右クリックを押している間つづく', TOGGLE='もう一度使うと解ける', MODE='術を身にまとい、左クリックが専用の攻撃に変わる（X で解除）')
 
-VANILLA = {
+VANILLA = {'copper_block': '銅ブロック', 
     'iron_ingot': '鉄インゴット', 'iron_nugget': '鉄塊', 'iron_block': '鉄ブロック', 'gold_ingot': '金インゴット', 'gold_nugget': '金塊', 'string': '糸', 'stick': '棒', 'paper': '紙',
     'gunpowder': '火薬', 'glowstone_dust': 'グロウストーンダスト', 'charcoal': '木炭', 'clay_ball': '粘土玉', 'leather': '革', 'bamboo': '竹', 'sugar_cane': 'サトウキビ', 'wheat': '小麦',
     'wheat_seeds': '小麦の種', 'honey_bottle': 'ハチミツ入りの瓶', 'honeycomb': 'ハニカム', 'glow_berries': 'グロウベリー', 'sugar': '砂糖', 'brown_mushroom': '茶色のキノコ',
@@ -37,7 +37,8 @@ VANILLA = {
 }
 
 TOOLS = ['kunai', 'shuriken', 'senbon', 'oofuusha', 'bakufu', 'bakufu_kunai', 'kemuridama', 'hikaridama', 'makibishi', 'kousen', 'kaginawa', 'migawari_fuda']
-USE = {'hatashijou': '夜、空の見える広い所で開くと、書かれた名の夜叉がやって来る。負けても手元に戻る',
+FUMI = {'donrou': '鞘鳴りの篠突', 'komon': '鐘の大鐘坊'}  # 果たし状の届く夜叉
+USE = {**{f'hatashijou_{h}': f'夜、空の見える広い所で開くと「{n}」がやって来る。負けても手元に戻る' for h, n in FUMI.items()},
        'amayami': '篠突の長刀。篠突に初めて勝つともらえる。長押しの溜めの間に足を止めると輪が閉じ、鯉口が鳴ってから放つと10ブロック先まで一本の線が走る',
        'hyakuhachi': '大鐘坊の大槌。大鐘坊に初めて勝つともらえる。長押しで溜めている間、足もとで拍が鳴る。拍に合わせて放つと響きが二重になり、輪が五歩から八歩へ広がる',
        'oofude': '両手で振るう大筆。連撃のたびに墨を含み、左クリックの長押しで叩きつける。手に持っている間だけ、墨染流の術が使える',
@@ -46,7 +47,7 @@ USE = {'hatashijou': '夜、空の見える広い所で開くと、書かれた�
        'uchikomi_mokujin': '置いて、忍モードで叩くと打ち返してくる稽古の相手。右クリックで手ごわさが三段階に変わり、素手でしゃがみながら右クリックすると片づく'}
 # 文章だけの章。beta.json に同じ名の箇条書きがあれば出す（見出し、目次の短い名）
 CHAPTERS = (('yasha', '七忍夜叉'), ('chikei', '忍びの国'), ('keshin', '化身'), ('mise', '店と行商人'))
-YASHA = ['hatashijou', 'amayami', 'hyakuhachi']
+YASHA = ['hatashijou_donrou', 'hatashijou_komon', 'amayami', 'hyakuhachi']
 HIDEN = ['oofude', 'sumi_no_kubimaki', 'hiryuusou', 'uchikomi_mokujin']
 BUKI = ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'rokushaku', 'kusarigama', 'tekkoukagi', 'kanasaibou', 'tessen']
 MEI = ['okibi', 'wasurejio', 'nowaki', 'yukiokoshi', 'yamanemuri']
@@ -88,7 +89,7 @@ COMMANDS = [('/ninkai learn all', 'この版の術をすべて覚える（すぐ
             ('/ninkai chakra 9999', 'チャクラを満たす'), ('/ninkai cooldown reset', '待ち時間をなくす'), ('/ninkai info', '自分の状態を見る'),
             ('/ninkai mise street', '足もとから北へ、店の並ぶ通りを建てる（平らな所で使う。地面は均される）'), ('/ninkai mise keeper makimono', '目の前に店の主を立たせる。makimono 巻物屋、buki 武器屋、dougu 道具屋、yorozu よろず屋、kusuri 薬屋、chaya 茶屋、gofuku 装束屋、gyoushou 行商人'),
             ('/ninkai money 1000', '銭を1000文もらう'), ('/ninkai keshin learn', '化身を五つとも覚える'), ('/ninkai keshin full', '化身の気を満たす'),
-            ('/ninkai yasha come donrou', '果たし状なしで「鞘鳴りの篠突」を呼ぶ'), ('/ninkai yasha come komon', '果たし状なしで「鐘の大鐘坊」を呼ぶ'), ('/ninkai yasha clear', '来ている夜叉を帰らせる')]
+            ('/give @s ninkai:hatashijou[ninkai:hoshi=donrou]', '「鞘鳴りの篠突」への果たし状をもらう'), ('/give @s ninkai:hatashijou[ninkai:hoshi=komon]', '「鐘の大鐘坊」への果たし状をもらう'), ('/ninkai yasha clear', '来ている夜叉を帰らせる')]
 
 
 def load(p):
@@ -126,7 +127,9 @@ class Book:
             d = load(p)
             r = d.get('result')
             if isinstance(r, dict) and 'id' in r:
-                self.recipes[r['id'].split(':')[1]].append((p.stem, d))
+                self.recipes[p.stem if p.stem.startswith('hatashijou_') else r['id'].split(':')[1]].append((p.stem, d))
+        for h in FUMI:
+            self.t[f'item.ninkai.hatashijou_{h}'] = self.t['item.ninkai.hatashijou.na'].replace('%s', self.t[f'hoshi.ninkai.{h}'])
 
     def name(self, rid):
         if isinstance(rid, list):

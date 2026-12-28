@@ -4,6 +4,7 @@
     python3 tools/release/shrink.py 元.jar 先.jar
 
 png: 可逆のまま詰め直す。60KB より大きい絵は、その前に色を 6bit（差は最大 3/255、目では分からない）へ丸める。透明度には触らない。
+ogg: どれも同じ「頭」（符号帳 3.6KB）を外し、oto/ に一つだけ置く。遊ぶ時に client/sound/OtoPack が継ぎ直すので、音は1バイトも変わらない。
 json: 空白を抜く。ほか: いちばん強い圧縮で入れ直す。中身の数と名前が同じことを確かめてから書く。
 """
 import hashlib
@@ -56,6 +57,36 @@ def one(t):
     return name, b
 
 
+OTO = 'assets/ninkai/sounds/'
+
+
+def head(b):
+    """ogg の、最初の音より前の長さ"""
+    pos = 0
+    while True:
+        n = b[pos + 26]
+        if int.from_bytes(b[pos + 6:pos + 14], 'little', signed=True) > 0:
+            return pos
+        pos += 27 + n + sum(b[pos + 27:pos + 27 + n])
+
+
+def oto(done):
+    """ogg を頭と中身に分ける。返すのは jar に入れる物の並び"""
+    heads, out, names = [], [], []
+    for n, b in done:
+        if not (n.startswith(OTO) and n.endswith('.ogg')):
+            out.append((n, b))
+            continue
+        k = head(b)
+        if b[:k] not in heads:
+            heads.append(b[:k])
+        x = n[len(OTO):-4]
+        names.append(f'{heads.index(b[:k])} {x}')
+        out.append((f'oto/{x}.oto', b[k:]))
+    assert len(heads) <= 10, '頭の型が多すぎる（音の作り方がそろっていない）'
+    return out + [(f'oto/atama{i}', h) for i, h in enumerate(heads)] + ([('oto/mokuroku.txt', '\n'.join(names).encode())] if names else [])
+
+
 def main(src, dst):
     os.makedirs(CACHE, exist_ok=True)
     z = zipfile.ZipFile(src)
@@ -63,13 +94,19 @@ def main(src, dst):
     with Pool(max(1, (os.cpu_count() or 2) - 1)) as p:
         done = p.map(one, [(i.filename, z.read(i)) for i in names], chunksize=8)
     with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as o:
-        for i, (n, b) in zip(names, done):
+        for n, b in oto(done):
             k = zipfile.ZipInfo(n, date_time=(2020, 1, 1, 0, 0, 0))
             k.external_attr = 0o644 << 16
             k.compress_type = zipfile.ZIP_STORED if n.endswith('.jar') else zipfile.ZIP_DEFLATED
             o.writestr(k, b)
     y = zipfile.ZipFile(dst)
-    assert y.testzip() is None and [i.filename for i in names] == y.namelist()
+    assert y.testzip() is None
+    # 音を継ぎ直すと元のまま。ほかの物は名前も数も同じ
+    heads = {}
+    for line in y.read('oto/mokuroku.txt').decode().split('\n') if 'oto/mokuroku.txt' in y.namelist() else ():
+        h = heads.setdefault(line[0], y.read('oto/atama' + line[0]))
+        assert h + y.read(f'oto/{line[2:]}.oto') == z.read(f'{OTO}{line[2:]}.ogg'), line
+    assert [i.filename for i in names if not i.filename.endswith('.ogg')] == [n for n in y.namelist() if not n.startswith('oto/')]
     # 絵の大きさと透明度が変わっていないか
     for i in names:
         if i.filename.endswith('.png'):

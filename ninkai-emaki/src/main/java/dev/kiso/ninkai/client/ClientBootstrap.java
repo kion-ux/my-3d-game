@@ -9,6 +9,7 @@ import net.neoforged.fml.ModContainer;
  */
 enum ClientBootstrap {
     CORE((bus, c) -> dev.kiso.ninkai.client.core.CoreClient.init(bus, c)),
+    OTO((bus, c) -> bus.addListener(net.neoforged.neoforge.event.AddPackFindersEvent.class, e -> dev.kiso.ninkai.client.sound.OtoPack.add(e, c))),
     COMBAT((bus, c) -> dev.kiso.ninkai.client.combat.CombatClient.init(bus, c)),
     INPUT((bus, c) -> dev.kiso.ninkai.client.input.InputClient.init(bus, c)),
     CAMERA((bus, c) -> dev.kiso.ninkai.client.camera.CameraClient.init(bus, c)),

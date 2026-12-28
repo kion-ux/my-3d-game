@@ -70,6 +70,7 @@
  "item.ninkai.hyakuhachi.waza": "A Hundred and Eight Tolls",
  "entity.ninkai.yasha_tsurigane": "Daishoubou's Bell",
  "item.ninkai.hatashijou": "Challenge of the Seven Stars",
+ "item.ninkai.hatashijou.na": "Challenge Letter of %s",
  "item.ninkai.hatashijou.mumei": "No name has surfaced yet. It waits for the star of whoever holds it.",
  "item.ninkai.hatashijou.hoshi": "Star %1$s - %2$s",
  "item.ninkai.hatashijou.meyasu": "For ninja level %s or so",

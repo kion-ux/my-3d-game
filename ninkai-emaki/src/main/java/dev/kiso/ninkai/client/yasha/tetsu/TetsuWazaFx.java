@@ -309,17 +309,32 @@ final class TetsuWazaFx {
             Vec3 h = Emono.hone(e, "hand_l", p), a0 = h.lerp(o.add(f.scale(0.6)), 0.5);
             if (len < 0.4F) return;
             float al = CoreCurve.clamp((9 - a) / 6F);
-            FxPath k = hebi(a0, f, len, 0.55F * (1 - 0.5F * go) + 0.35F * back, a * 1.4F, 0.05F, 0.35F * back);
+            FxPath k = hebi(a0, f, len, 0.62F + 0.2F * back, a * 1.4F, 0.05F, 0.35F * back);
             d.chain(Akari.tetsu(), k, 0.13F * s);
             // 鎖に重なる、光の蛇
             for (int i = 0; i < k.size(); i++) {
                 float u = i / (float) (k.size() - 1);
-                k.weight(i, 0.34F * Mth.sin(Math.min(1, u * 1.6F) * Mth.HALF_PI) * (u > 0.93F ? (1 - u) / 0.07F * 0.7F + 0.5F : 1), 0.8F * al);
+                k.weight(i, 0.25F * Mth.sin(Math.min(1, u * 1.6F) * Mth.HALF_PI) * (u > 0.93F ? 0.75F : 1), 0.95F * al);
             }
             d.ribbon(FxStyle.tile("scales", "noise").ramp(r).heat(0.9F).glow(0.8F).bloom(0.4F).uvA(len * 0.8F, 1).uvB(2, 1).scrollA(-0.05F, 0).edge(0.04F, 0.22F).erode(0.16F + 0.4F * (1 - al)).soft(0), k);
             Vec3 m = k.point(k.size() - 1);
             d.at(m).face(f);
             Akari.FUNDOU.draw(d, 1.15F * s, Akari.FUNDOU.plain().lit(0.9F).glow(0.1F).solid(true));
+            // 開いた口: 上顎と下顎、牙
+            Vec3 yoko = new Vec3(-f.z, 0, f.x), ne = m.subtract(f.scale(0.75));
+            for (int q = -1; q <= 1; q += 2) {
+                float hiraku = 0.34F * go * (1 - back);
+                Vec3 naka = m.add(f.scale(0.05)).add(0, q * (0.16 + 0.3 * hiraku), 0), saki2 = m.add(f.scale(0.75)).add(0, q * (0.10 + hiraku), 0);
+                FxPath ago = new FxPath();
+                ago.add(ne.x, ne.y, ne.z, 0.20F, 0.9F * al).add(naka.x, naka.y, naka.z, 0.30F, al).add(saki2.x, saki2.y, saki2.z, 0.03F, al);
+                d.ribbon(FxStyle.tile("scales", "noise").ramp(r).heat(1.1F).glow(0.9F).bloom(0.5F).uvA(1.2F, 1).uvB(1, 1).edge(0.02F, 0.18F).soft(0), ago);
+                for (int z = -1; z <= 1; z += 2) {
+                    Vec3 g0 = saki2.subtract(f.scale(0.16)).add(yoko.scale(0.08 * z));
+                    FxPath kiba = new FxPath();
+                    kiba.add(g0.x, g0.y, g0.z, 0.035F, al).add(g0.x, g0.y - q * 0.22, g0.z, 0.002F, al);
+                    d.ribbon(Akari.obi(Akari.SHIRO, al), kiba);
+                }
+            }
             // 蛇の目
             for (int q = -1; q <= 1; q += 2) d.billboard(FxStyle.glow().ramp(r).heat(1.5F).glow(1).bloom(0.8F).alpha(al).soft(0), m.add(-f.z * 0.16 * q, 0.12, f.x * 0.16 * q), 0.12F, 0);
         });
@@ -354,19 +369,30 @@ final class TetsuWazaFx {
 
     // ------------------------------------------------------------ 関止め
 
-    /** 立ちはだかる関。胸から上を塞ぐ光の格子で、足元だけが空いている */
+    /** 立ちはだかる関。胸から上を塞ぐ光の竹矢来で、足元だけが空いている */
     private static void seki(FxDraw d, Vec3 o, Vec3 f, float haba, float on, float a, float shiro) {
         Vec3 r = Hashi.migi(f);
         FxRamp q = Akari.NANA[4];
-        double y0 = 1.02, y1 = 2.72;
-        FxStyle ko = FxStyle.strip().ramp(q).heat(1.1F).glow(1).bloom(0.6F).edge(0.02F, 0.40F).alpha(on).soft(0);
-        for (double y : new double[] {y0, 1.86, y1}) d.beam(ko, o.add(r.scale(-haba)).add(0, y, 0), o.add(r.scale(haba)).add(0, y, 0), y == y0 ? 0.13F : 0.09F);
-        int n = Math.round(haba * 1.15F);
-        for (int i = -n; i <= n; i++) {
-            Vec3 p = o.add(r.scale(haba * i / n));
-            d.beam(ko, p.add(0, y0 - 0.12, 0), p.add(0, y1 + 0.22, 0), 0.06F);
+        double y0 = 1.02, y1 = 2.55, saki = 0.42;
+        FxStyle ko = FxStyle.strip().ramp(q).heat(1.0F).glow(1).bloom(0.5F).edge(0.02F, 0.40F).alpha(on).soft(0);
+        // 斜めに組んだ竹。先は尖って、上へ抜ける
+        int n = Math.max(1, Math.round(haba * 0.92F));
+        double w = haba / (double) n, kata = w * 1.55;
+        for (int i = -n; i <= n; i++) for (int k = -1; k <= 1; k += 2) {
+            double x0 = w * i - k * kata / 2, x1 = w * i + k * kata / 2, dx = (x1 - x0) / (y1 - y0);
+            if (Math.max(Math.abs(x0), Math.abs(x1)) > haba + 0.35) continue;
+            Vec3 z = f.scale(0.05 * k);
+            FxPath p = new FxPath();
+            Vec3 p0 = o.add(r.scale(x0 - dx * 0.10)).add(z).add(0, y0 - 0.10, 0), p1 = o.add(r.scale(x1 + dx * saki * 0.7)).add(z).add(0, y1 + saki * 0.7, 0), p2 = o.add(r.scale(x1 + dx * saki)).add(z).add(0, y1 + saki, 0);
+            p.add(p0.x, p0.y, p0.z, 0.055F, 1).add(p1.x, p1.y, p1.z, 0.055F, 1).add(p2.x, p2.y, p2.z, 0.004F, 1);
+            d.ribbon(ko, p);
         }
-        d.at(o.add(0, (y0 + y1) / 2, 0)).face(f).quad(FxStyle.tile("noise").ramp(q).glow(0.7F).bloom(0.2F).uvA(haba * 0.6F, 1).uvB(3, 1).scrollB(0.02F, 0.05F).edge(0.02F, 0.12F).alpha(0.20F * on + 0.25F * shiro).soft(0), haba, (float) (y1 - y0) / 2);
+        // 横木二本と、結び目
+        for (double y : new double[] {y0 + 0.22, y1 - 0.18}) {
+            d.beam(ko, o.add(r.scale(-haba)).add(0, y, 0), o.add(r.scale(haba)).add(0, y, 0), 0.085F);
+            for (int i = -n; i < n; i++) d.billboard(FxStyle.glow().ramp(q).heat(1.4F).glow(1).bloom(0.4F).alpha(on).soft(0), o.add(r.scale(w * (i + 0.5))).add(0, y, 0), 0.14F, 0);
+        }
+        d.at(o.add(0, (y0 + y1) / 2, 0)).face(f).quad(FxStyle.tile("noise").ramp(q).glow(0.7F).bloom(0.2F).uvA(haba * 0.6F, 1).uvB(3, 1).scrollB(0.02F, 0.05F).edge(0.02F, 0.12F).alpha(0.16F * on + 0.22F * shiro).soft(0), haba, (float) (y1 - y0) / 2);
         // 床に落ちる、関の影。下は空いている
         kawa(d, o.add(r.scale(-haba)), o.add(r.scale(haba)), 0.10F, Akari.obi(Akari.TSUKI, 0.45F * on));
     }
@@ -494,7 +520,8 @@ final class TetsuWazaFx {
 
     /** 天から落ちる月明かりの筋。上は細く、下は輪の広さ */
     private static void suji(FxDraw d, Vec3 g, float r, FxRamp q, float al, float a) {
-        d.at(g).cylinder(FxStyle.tile("noise").ramp(q).glow(0.9F).bloom(0.25F).uvA(3, 1).uvB(5, 1).scrollB(0.004F, 0.01F).edge(0, 0.46F).alpha(0.34F * al).soft(0.4F), r, r * 0.55F, 15);
+        // 裾の薄れる所は、橋の下に隠す
+        d.at(g.add(0, -5, 0)).cylinder(FxStyle.tile("noise").ramp(q).glow(0.9F).bloom(0.25F).uvA(3, 1).uvB(5, 1).scrollB(0.004F, 0.01F).edge(0, 0.46F).alpha(0.34F * al).soft(0.4F), r * 1.1F, r * 0.55F, 20);
         d.beam(FxStyle.strip().ramp(q).glow(1).bloom(0.3F).edge(0.35F, 0.45F).alpha(0.40F * al).soft(0), g, g.add(0, 17, 0), r * 0.5F);
     }
 
@@ -585,25 +612,25 @@ final class TetsuWazaFx {
             }
             Tsuki.ware(1);
             b.sound("yasha.tetsu.tsuki_ware", 1.2F, 1);
-            Vec3 m = Tsuki.soko(96);
             double r = Tsuki.soko(1, 96);
             c.draw(14, (d, t, a) -> {
+                Vec3 m = Tsuki.soko(96);
                 d.billboard(FxStyle.spokes(13, 0.12F, 0.8F).ramp(Akari.TSUKI).heat(1.4F).glow(1).bloom(1).turn(0.3F).alpha(1 - t).soft(0), m, (float) r * (1.4F + 1.2F * CoreCurve.out(t)), 0);
                 d.billboard(FxStyle.ring(0.9F, 0.05F).ramp(Akari.TSUKI).glow(1).bloom(0.6F).alpha(1 - t).soft(0), m, (float) r * (1 + 2.0F * CoreCurve.out(t)), 0);
             });
         });
         // 欠けた光が、滝になって川へ
         c.after(ataru + 5, () -> {
-            Vec3 m = Tsuki.soko(96), f = Tsuki.hou(), x = new Vec3(-f.z, 0, f.x);
+            Vec3 f = Tsuki.hou(), x = new Vec3(-f.z, 0, f.x);
             double r = Tsuki.soko(1, 96);
             b.sound("yasha.tetsu.tsuki_ochiru", 1.1F, 1);
             for (int i = 0; i < 34; i++) {
                 double a = Akari.hash(i) * Math.PI * 2, q = Math.sqrt(Akari.hash(i + 40)) * r * 0.9;
-                Vec3 p = m.add(x.scale(Math.cos(a) * q)).add(0, Math.sin(a) * q, 0);
+                Vec3 p = x.scale(Math.cos(a) * q).add(0, Math.sin(a) * q, 0);
                 int de = Math.round(16 * Akari.hash(i + 80));
                 float sz = 0.5F + 1.5F * Akari.hash(i + 120), sp = Akari.hash(i + 160) * 60 - 30;
                 c.draw(de, 58, (d, t, u) -> {
-                    Vec3 o = p.add(0, -0.030 * u * u * 0.5, 0);
+                    Vec3 o = Tsuki.soko(96).add(p).add(0, -0.030 * u * u * 0.5, 0);
                     if (o.y < b.who.getY() - 8) return;
                     d.billboard(FxStyle.sprite("hari_kakera").ramp(Akari.TSUKI).heat(1.2F).glow(1).bloom(0.6F).frameAt(Akari.hash((int) sp)).alpha(CoreCurve.clamp((1 - t) * 3)).soft(0), o, sz, sp + u * sp * 0.2F);
                     d.beam(FxStyle.strip().ramp(Akari.TSUKI).glow(1).bloom(0.4F).edge(0.4F, 0.45F).alpha(0.6F * (1 - t)).soft(0), o, o.add(0, 1.5 + 0.10 * u, 0), 0.10F * sz);

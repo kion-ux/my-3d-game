@@ -186,7 +186,9 @@ final class Kazari {
             FxModel m = Akari.OI;
             m.body.springsEnabled = false;
             for (int i = 0; i < Dougu.KAZU; i++) m.body.visible("oi_" + i, false);
-            d.at(oi).rotY(-oiYaw).rotX(yure);
+            // 笈の足は、模型の中では背の高さにある
+            float k = OOKISA / 0.66F, oriru = q < 5 ? (1 - q / 5) * (1 - q / 5) * 1.1F : 0;
+            d.at(oi).rotY(-oiYaw).rotX(yure).move(0, oriru - 9.6F / 16 * k, -4 / 16F * k);
             m.draw(d, OOKISA / 0.66F, m.plain().lit(0.9F).glow(0.05F).solid(true));
         }
         hitobito(d, p);

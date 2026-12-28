@@ -274,14 +274,14 @@ public final class TetsuButai extends Butai {
             // 川の上。月の前で、木が一本ずつ寄ってくる
             l.cut(50).from(() -> Ohashi.at(-25, 2.2, 21)).to(() -> Ohashi.at(-22, 2.9, 19)).look(() -> Ohashi.at(2, 3.4, -3)).fov(-0.06F, -0.14F).ease(CutList::linear).free();
             // 橋板の上を、組み上がるそばから進む
-            l.cut(48).from(() -> Ohashi.at(2.4, 0.75, 17)).to(() -> Ohashi.at(1.2, 0.95, 8.0)).look(() -> Ohashi.at(0.4, 2.0, -4)).fov(0.10F, 0.02F).roll(-3, 0).ease(CutList::linear).free();
+            l.cut(48).from(() -> Ohashi.at(-4.2, 0.75, 17)).to(() -> Ohashi.at(-3.0, 0.95, 8.6)).look(() -> Ohashi.at(0.6, 2.2, -4)).fov(0.10F, 0.02F).roll(-3, 0).ease(CutList::linear).free();
             // 背の笈。七つの道具と、七枚の名札
             l.cut(34).from(() -> at(-1.9, 1.5, -2.9)).to(() -> at(1.2, 1.9, -2.7)).look(() -> at(0, 1.8, -0.4)).fov(-0.10F, -0.14F).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 7, 0x0A1230).free();
             // 伏せた顔
             l.cut(tatsu - 132).from(() -> at(0.9, 0.95, 2.6)).to(() -> at(0.6, 1.0, 2.1)).look(() -> at(0, 1.35, 0.2)).fov(-0.14F, -0.20F).ease(CutList::linear).free();
             // 立つ。月を背に、欄干よりも高く
-            l.cut(who.role().arrivalTicks(true) - tatsu - 12).from(() -> at(-1.9, 0.35, 4.4)).to(() -> at(-1.5, 0.30, 5.4)).look(() -> at(0.1, 1.5, 0)).lookTo(() -> at(0.4, 2.3, 0)).fov(0.10F, 0.18F).roll(3, 0).free();
-        } else l.cut(62).from(() -> at(-1.7, 0.4, 4.4)).to(() -> at(-1.4, 0.35, 5.3)).look(() -> at(0.1, 1.5, 0)).lookTo(() -> at(0.4, 2.3, 0)).fov(0.10F, 0.18F).free();
+            l.cut(who.role().arrivalTicks(true) - tatsu - 12).from(() -> at(-1.6, 0.30, 3.3)).to(() -> at(-1.3, 0.28, 4.1)).look(() -> at(0.1, 1.5, 0)).lookTo(() -> at(0.5, 2.75, 0)).fov(0.06F, 0.12F).roll(3, 0).free();
+        } else l.cut(62).from(() -> at(-1.6, 0.32, 3.4)).to(() -> at(-1.3, 0.28, 4.2)).look(() -> at(0.1, 1.5, 0)).lookTo(() -> at(0.5, 2.75, 0)).fov(0.06F, 0.12F).free();
         l.out(12).play();
     }
 
@@ -302,18 +302,18 @@ public final class TetsuButai extends Butai {
         l.gaze(2, 10, () -> at(0, 1.6, 0), 0.8F).gaze(who.role().shiftTicks(to) - 14, 10, null, 0);
         if (to == 2) {
             // 三つを橋に立てる手
-            l.cut(44).from(() -> at(2.6, 1.0, 2.7)).to(() -> at(2.1, 0.9, 2.3)).look(() -> at(0, 1.3, 0.5)).fov(-0.02F, -0.10F).roll(3, 0).free();
+            l.cut(44).from(() -> at(1.7, 0.75, 4.6)).to(() -> at(1.2, 0.7, 4.1)).look(() -> at(-0.1, 1.45, 0.4)).fov(0.0F, -0.08F).roll(3, 0).free();
             // 川上から、灯籠が来る
             l.cut(34).from(() -> Ohashi.at(-17, 3.6, 9)).to(() -> Ohashi.at(-20, 5.2, 11)).look(() -> Ohashi.at(0, 0.6, -1)).fov(0.10F, 0.18F).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 7, 0x0A1230).free();
             // 弓
-            l.cut(24).from(() -> at(-1.7, 1.2, 3.0)).to(() -> at(-1.4, 1.3, 2.6)).look(() -> at(0.1, 1.9, 0)).fov(-0.04F, -0.10F).roll(-3, 0).free();
+            l.cut(24).from(() -> at(-0.9, 1.0, 4.0)).to(() -> at(-0.6, 1.1, 3.4)).look(() -> at(0.1, 1.85, 0)).fov(-0.02F, -0.08F).roll(-3, 0).free();
         } else {
             // 肩の縄を解く
             l.cut(38).from(() -> at(1.5, 2.1, 2.2)).to(() -> at(1.2, 2.2, 1.9)).look(() -> at(0, 1.9, 0)).fov(-0.08F, -0.14F).roll(2, 0).free();
             // 笈が下りる。板が波打つ
             l.cut(28).from(() -> at(-3.4, 0.5, -3.6)).to(() -> at(-3.7, 0.7, -4.2)).look(() -> at(0, 1.0, -1.0)).fov(0.04F, 0.12F).roll(-3, 0).free();
             // 何も持たない大男と、空いっぱいの月
-            l.cut(who.role().shiftTicks(3) - 76).from(() -> at(-1.8, 0.5, 6.0)).to(() -> at(-1.2, 0.35, 8.2)).look(() -> at(0.3, 2.4, 0)).lookTo(() -> at(0.6, 3.6, 0)).fov(0.12F, 0.22F).free();
+            l.cut(who.role().shiftTicks(3) - 76).from(() -> at(-1.7, 0.45, 4.0)).to(() -> at(-1.9, 0.30, 5.6)).look(() -> at(0.2, 1.9, 0)).lookTo(() -> at(0.6, 3.2, 0)).fov(0.10F, 0.20F).free();
         }
         l.out(10).play();
     }
@@ -373,13 +373,13 @@ public final class TetsuButai extends Butai {
     private void wakare(Vec3 w) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (!alive() || !mine() || p == null) return;
-        Vec3 h = who.home(), r = new Vec3(-w.z, 0, w.x);
+        Vec3 h = who.home(), y = new Vec3(-w.z, 0, w.x), r = p.position().subtract(h).dot(y) > 0 ? y : y.scale(-1);
         CutList l = CutList.of(p, JutsuRank.A);
         l.gaze(2, 14, () -> at(0, 1.7, 0), 0.7F).gaze(who.role().farewellTicks() - 60, 14, null, 0);
         // 笑ったところを、誰も見たことがない
         l.cut(62).from(() -> at(0.9, 1.7, 2.7)).to(() -> at(0.7, 1.75, 2.3)).look(() -> at(0, 1.95, 0)).fov(-0.10F, -0.16F).free();
         // 橋の向こうから、七人
-        l.cut(86).from(() -> h.add(w.scale(7.5)).add(r.scale(-3.4)).add(0, 1.1, 0)).to(() -> h.add(w.scale(9.5)).add(r.scale(-3.0)).add(0, 1.3, 0)).look(() -> h.add(w.scale(-3)).add(0, 1.4, 0)).fov(0.02F, 0.08F).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 8, 0x44507E).free();
+        l.cut(86).from(() -> h.add(w.scale(7.0)).add(r.scale(-3.6)).add(0, 1.1, 0)).to(() -> h.add(w.scale(9.5)).add(r.scale(-3.0)).add(0, 1.3, 0)).look(() -> h.add(w.scale(-3)).add(0, 1.4, 0)).fov(0.02F, 0.08F).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 8, 0x44507E).free();
         // 後を追って歩き出す背と、有明の月
         l.cut(who.role().farewellTicks() - 24 - 62 - 86 - 20).from(() -> at(-1.3, 0.8, -5.0)).to(() -> h.add(w.scale(-3.5)).add(r.scale(-1.3)).add(0, 1.5, 0)).look(() -> at(0, 1.9, 4)).fov(0.04F, 0.14F).ease(CutList::linear).free();
         l.out(16).play();

@@ -58,6 +58,11 @@ public abstract class Butai {
         return new Sakuga.Iro(0x6A7488, 0xE4ECF4, 0x12141C);
     }
 
+    /** 身のこなしの踏み切りと着地。元は足元のブロックの色の土煙。水の上や雪の上の夜叉は、ここを替える */
+    protected void kick(FxContext c, Vec3 at, float k) {
+        MigaruFx.tsuchi(this, c, at, k);
+    }
+
     protected void tick() {}
 
     /** 消えた・遠ざかった */

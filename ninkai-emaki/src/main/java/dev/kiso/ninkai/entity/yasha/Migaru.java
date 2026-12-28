@@ -379,6 +379,7 @@ public final class Migaru {
         beaten = false;
         begin(KUUCHUU, gou, null);
         from = self.position();
+        to = foe.position();
         self.setNoGravity(true);
         floating = true;
     }

@@ -87,6 +87,13 @@ public final class ShinoButai extends Butai {
         return IRO;
     }
 
+    /** 足元は水。土は立たず、水が立つ */
+    @Override
+    protected void kick(FxContext c, Vec3 at, float k) {
+        fumi(c, at, 0.9F * k);
+        Mizukagami.ripple(at, 0.4F * k);
+    }
+
     // ------------------------------------------------------------ 場面
 
     @Override

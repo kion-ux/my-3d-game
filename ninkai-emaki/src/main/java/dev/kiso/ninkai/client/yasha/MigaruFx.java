@@ -120,7 +120,12 @@ final class MigaruFx {
     }
 
     /** 土を蹴る。本物のブロックの色 */
-    static void keru(Butai b, FxContext c, Vec3 at, float k) {
+    private static void keru(Butai b, FxContext c, Vec3 at, float k) {
+        b.kick(c, at, k);
+    }
+
+    /** {@link Butai#kick} の元の姿 */
+    static void tsuchi(Butai b, FxContext c, Vec3 at, float k) {
         if (b.who.level().getBlockState(net.minecraft.core.BlockPos.containing(at.x, at.y - 0.3, at.z)).isAir()) return;
         FxRamp dust = c.dustRamp(at);
         c.debris(at.add(0, 0.1, 0), new Vec3(0, 1, 0), 0.8F, 0.17F * k, (int) (7 * k), 0.075F);

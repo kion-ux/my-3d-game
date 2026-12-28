@@ -39,6 +39,8 @@ public final class YashaItems {
     public static final DeferredItem<Buki> KENKAI = weapon("kenkai", 12, 1.05, 0.75, Buki.Place.BACK, Buki.Draw.HEAVY, () -> YashaItems.KENKAI_STYLE);
     /** 宵花火の玉緒の手筒「宵花火」 */
     public static final DeferredItem<Buki> YOIHANABI = weapon("yoihanabi", 12, 1.0, 0.5, Buki.Place.BACK, Buki.Draw.HEAVY, () -> YashaItems.YOIHANABI_STYLE);
+    /** 笈の鉄心の七つの得物「七つ道具」 */
+    public static final DeferredItem<Buki> NANATSUDOUGU = weapon("nanatsudougu", 11, 1.15, 1.0, Buki.Place.BACK, Buki.Draw.HEAVY, () -> YashaItems.NANATSUDOUGU_STYLE);
     /** 七星の果たし状 */
     public static final DeferredItem<HatashijouItem> HATASHIJOU = letter();
 
@@ -65,6 +67,20 @@ public final class YashaItems {
     static final MeleeStyle YOIHANABI_STYLE = MeleeStyles.register(MeleeStyle.of("yoihanabi").priority(20).item(YOIHANABI).like(MeleeStyles.HEAVY).edge("item_r:16,28").whoosh("yasha.tama.furu").sound("buki.hit_kanabou").color(0xFFC46A)
         .charged(MeleeMove.charged("tedutsu_tame", Hit.Style.HEAVY).power(0.6).reach(3.0).arc(70).step(0).track(0).crowd(1).knockback(0.2).stamina(12).timing(5, 0, 0).whoosh("yasha.tama.tedu"))
         .hooks(new dev.kiso.ninkai.entity.yasha.tamao.Tedutsu()).build());
+    static final MeleeStyle NANATSUDOUGU_STYLE = MeleeStyles.register(MeleeStyle.of("nanatsudougu").priority(20).item(NANATSUDOUGU).like(MeleeStyles.SPEAR).edge("item_r:18,34").whoosh("yasha.tetsu.furu").color(0xDCE6F4)
+        .timing(new MeleeStyle.Timing(7, 11, 16, 24))
+        .ground(MeleeMove.strike("yari_2", Hit.Style.SLASH).power(1.0).reach(5.2).arc(120).step(0.28).track(6.5).crowd(1).knockback(0.10),
+            MeleeMove.strike("oomono_2", Hit.Style.HEAVY).power(1.3).reach(4.6).arc(110).step(0.34).track(6).crowd(1).knockback(0.20).stamina(4).edge("item_r:16,27").whoosh("yasha.tetsu.furu_omo"),
+            MeleeMove.strike("yari_1", Hit.Style.LIGHT).power(1.15).reach(5.6).arc(30).step(0.46).track(7.5).crowd(0.5).knockback(0.05).whoosh("yasha.tetsu.tsuki"),
+            MeleeMove.strike("kusari_3", Hit.Style.LIGHT).power(0.9).reach(6.6).arc(130).step(0.10).track(6).crowd(1).knockback(0).edge("hand_l").whoosh("yasha.tetsu.kusari_furu"),
+            MeleeMove.strike("yari_f1", Hit.Style.LIGHT).power(1.1).reach(5.2).arc(46).step(0.80).track(7.5).crowd(1).knockback(0.4).stamina(4).whoosh("yasha.tetsu.osu"),
+            MeleeMove.finish("oomono_3", Hit.Style.HEAVY).power(2.8).reach(4.8).arc(85).step(0.60).track(6.5).crowd(1).knockback(1.3).launch(0.42).stamina(7.5).quake(4).edge("item_r:14,32").whoosh("yasha.tetsu.furu_omo"))
+        .air(MeleeMove.air("kusari_air1", Hit.Style.SLASH).power(1.0).reach(3.8).arc(90).track(6).crowd(0.7).edge("item_r:4,14"), MeleeMove.air("yari_air2", Hit.Style.SLASH).power(1.2).reach(4.8).arc(180).track(6.5).crowd(1))
+        .slam(MeleeMove.slam("oomono_slam").power(2.3).reach(4.6).arc(85).track(6).crowd(0.9).quake(3.6).edge("item_r:16,27").whoosh("yasha.tetsu.furu_omo"))
+        .launcher(MeleeMove.launcher("yari_age").power(1.35).reach(4.6).arc(60).step(0.34).track(6).crowd(0.6).whoosh("yasha.tetsu.furu"))
+        .sprint(MeleeMove.sprint("yari_dash", Hit.Style.LIGHT).power(1.9).reach(5.0).arc(60).step(1.25).track(8.5).crowd(1).knockback(0.6).launch(0.2).through(2.4).whoosh("yasha.tetsu.tsuki"))
+        .charged(MeleeMove.charged("nanatsu_tame", Hit.Style.LIGHT).power(0.5).reach(2.2).arc(50).step(0).track(0).crowd(1).knockback(0.2).stamina(11).timing(4, 0, 0).whoosh("yasha.tetsu.hanatsu"))
+        .hooks(new dev.kiso.ninkai.entity.yasha.tetsu.Nanatsu()).build());
 
     private YashaItems() {}
 

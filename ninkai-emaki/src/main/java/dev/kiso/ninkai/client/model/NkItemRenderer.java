@@ -40,7 +40,14 @@ public final class NkItemRenderer extends BlockEntityWithoutLevelRenderer {
         void apply(ItemStack stack, @Nullable LivingEntity holder, ItemDisplayContext context, NkModelInstance m);
     }
 
-    private record Entry(Supplier<? extends Item> item, ResourceLocation model, @Nullable State state) {}
+    /** その時々で模型の変わる品（笈の七つ道具）。null を返せば、何も描かない */
+    @FunctionalInterface
+    public interface Sugata {
+        @Nullable
+        ResourceLocation pick(ItemStack stack, @Nullable LivingEntity holder, ItemDisplayContext context);
+    }
+
+    private record Entry(Supplier<? extends Item> item, ResourceLocation model, @Nullable State state, @Nullable Sugata sugata) {}
 
     private static final List<Entry> ENTRIES = new ArrayList<>();
     /** いま renderStatic に渡されている持ち主。{@code ItemRendererMixin} が書く */
@@ -62,7 +69,12 @@ public final class NkItemRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     public static void register(Supplier<? extends Item> item, String model, @Nullable State state) {
-        ENTRIES.add(new Entry(item, NkId.of(model), state));
+        ENTRIES.add(new Entry(item, NkId.of(model), state, null));
+    }
+
+    /** @param model 置いてある時の模型（アイコンの有無もこれで決まる） @param sugata 描くたびに、どの模型かを選ぶ */
+    public static void register(Supplier<? extends Item> item, String model, Sugata sugata, @Nullable State state) {
+        ENTRIES.add(new Entry(item, NkId.of(model), state, sugata));
     }
 
     /** 一人称の手の物を、三人称の置き方のまま描く間だけ true（{@code HeldView}）。揺れと worldPos が世界の位置で働く */
@@ -140,10 +152,11 @@ public final class NkItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        NkModel model = NkModelLibrary.get(entry.model);
+        ResourceLocation id = entry.sugata == null ? entry.model : entry.sugata.pick(stack, holder, ctx);
+        NkModel model = id == null ? null : NkModelLibrary.get(id);
         if (model == null) return;
-        NkItemDisplay display = NkModelLibrary.display(entry.model);
-        NkModelInstance m = instance(stack, model, display, ctx);
+        NkItemDisplay display = NkModelLibrary.display(id);
+        NkModelInstance m = instance(id, stack, model, display, ctx);
         if (entry.state != null) entry.state.apply(stack, holder, ctx, m);
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F); // ItemRenderer が引いた分を戻す
@@ -162,8 +175,8 @@ public final class NkItemRenderer extends BlockEntityWithoutLevelRenderer {
     /** 手に持っている物は、中身(データ)が書き換わって ItemStack が入れ替わっても同じ1体を使い続ける。揺れが途切れない */
     private final java.util.Map<LivingEntity, NkModelInstance[]> held = new java.util.WeakHashMap<>();
 
-    private NkModelInstance instance(ItemStack stack, NkModel model, NkItemDisplay display, ItemDisplayContext ctx) {
-        if (entry.state == null && model.simBones.length == 0 && display.clip.isEmpty()) {
+    private NkModelInstance instance(ResourceLocation id, ItemStack stack, NkModel model, NkItemDisplay display, ItemDisplayContext ctx) {
+        if (entry.sugata == null && entry.state == null && model.simBones.length == 0 && display.clip.isEmpty()) {
             if (shared == null) shared = new NkModelInstance(entry.model);
             return shared;
         }
@@ -171,9 +184,9 @@ public final class NkItemRenderer extends BlockEntityWithoutLevelRenderer {
             if (!display.clip.isEmpty()) m.animator.locomotion().idle(m.animator.resolve(display.clip).toString());
         };
         int hand = ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND ? 0 : ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND ? 1 : -1;
-        if (hand < 0 || holder == null || model.simBones.length == 0 || holder.isUsingItem()) return NkInstances.of(stack, entry.model, setup);
+        if (hand < 0 || holder == null || model.simBones.length == 0 || holder.isUsingItem()) return NkInstances.of(stack, id, setup);
         NkModelInstance[] h = held.computeIfAbsent(holder, k -> new NkModelInstance[2]);
-        if (h[hand] == null || !h[hand].id().equals(entry.model)) setup.accept(h[hand] = new NkModelInstance(entry.model));
+        if (h[hand] == null || !h[hand].id().equals(id)) setup.accept(h[hand] = new NkModelInstance(id));
         return h[hand];
     }
 

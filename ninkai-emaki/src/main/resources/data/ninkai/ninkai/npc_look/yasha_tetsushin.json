@@ -1,0 +1,14 @@
+{
+ "name": "笈の鉄心",
+ "build": ["giant"],
+ "height": [1.52, 1.52],
+ "stoop": [3, 3],
+ "who": "man",
+ "colors": {
+  "skin": ["A8764E"], "hair": ["7C7A78"], "beard": ["8E8C88"], "eye": ["C8B070"],
+  "cloth": ["2E2A2C"], "cloth2": ["3C3634"], "trim": ["6A5844"], "obi": ["4A3A2A"], "inner": ["5A4C3E"],
+  "cord": ["7A2A1C"], "accent": ["7A2A1C"], "lacquer": ["1C1A1E"], "fitting": ["9A7A40"], "wood": ["54402E"], "leather": ["4E3422"], "wrap": ["B4A88E"], "sole": ["26201C"], "straw": ["A08A5A"], "metal": ["4A4E58"]
+ },
+ "parts": [["under/cloth"], ["top/hadanugi"], ["bottom/kukuri"], ["leg/suneate"], ["feet/yasha_tetsugeta"], ["outer/yasha_yosegi"], ["arm/yasha_tekken"], ["beard/yasha_tetsu"], ["head/yasha_tetsu"], ["gear/yasha_oi"], ["gear/yasha_oi_a"], ["gear/yasha_oi_b"], ["gear/yasha_oi_c"]],
+ "face": {"eye": ["tetsu"], "brow": ["tetsu"], "mouth": ["tetsu"], "marks": [["tetsu_shiwa"], ["tetsu_kizu"]]}
+}

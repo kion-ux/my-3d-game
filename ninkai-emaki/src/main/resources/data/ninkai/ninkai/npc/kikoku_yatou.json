@@ -8,18 +8,18 @@
    25
   ],
   "health": [
-   22,
-   1.8
+   31,
+   2.52
   ],
   "damage": [
-   3.17,
-   0.162
+   3.96,
+   0.219
   ],
   "armor": [
-   1,
-   0.05
+   3,
+   0.09
   ],
-  "speed": 0.295
+  "speed": 0.315
  },
  "arms": {
   "rank": "genin",
@@ -27,7 +27,8 @@
   "patterns": [
    "ara",
    "ara_uchi",
-   "futatsu"
+   "futatsu",
+   "sandan"
   ],
   "weapons": [
    {
@@ -63,16 +64,16 @@
    }
   ],
   "throw_pause": [
-   180,
-   320
+   117,
+   208
   ]
  },
  "temper": {
   "courage": 0.6,
   "guard": 0.25,
-  "dodge": 0.15,
+  "dodge": 0.3,
   "smoke": 0.0,
-  "sight": 20
+  "sight": 28
  },
  "signature": "sunakake"
 }

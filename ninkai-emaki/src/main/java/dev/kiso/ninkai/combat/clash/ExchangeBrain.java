@@ -216,6 +216,11 @@ public final class ExchangeBrain {
         return previous = p;
     }
 
+    /** 息を計らず、いますぐ攻めに出る。打っている最中や、体が開いている時は何もしない */
+    public void rush(int quicker) {
+        if (phase == Phase.WATCH && !Midare.broken(self) && !CombatState.incapacitated(self)) begin(pick(), quicker);
+    }
+
     /** 決まった型で攻め始める（稽古・見せ場用） */
     public void begin(Pattern p, int quicker) {
         phase = Phase.ATTACK;

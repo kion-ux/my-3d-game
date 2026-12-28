@@ -8,18 +8,18 @@
    55
   ],
   "health": [
-   56,
-   3.6
+   92,
+   5.94
   ],
   "damage": [
-   4.05,
-   0.18
+   5.06,
+   0.243
   ],
   "armor": [
-   6,
-   0.1
+   8,
+   0.14
   ],
-  "speed": 0.315,
+  "speed": 0.335,
   "steady": 0.4
  },
  "arms": {
@@ -29,7 +29,9 @@
    "nawa_nai",
    "nawa_tsuki",
    "nawa_ashi",
-   "yuri"
+   "yuri",
+   "samidare",
+   "hayagane"
   ],
   "weapons": [
    {
@@ -70,8 +72,8 @@
    }
   ],
   "throw_pause": [
-   90,
-   160
+   58,
+   104
   ]
  },
  "arts": {
@@ -255,21 +257,21 @@
    }
   ],
   "sign": [
-   4,
-   8
+   3,
+   6
   ],
   "pause": [
-   110,
-   180
+   68,
+   112
   ]
  },
  "temper": {
   "courage": 1,
   "guard": 0.5,
-  "dodge": 0.45,
-  "substitute": 2,
-  "smoke": 0.3,
-  "sight": 30
+  "dodge": 0.7,
+  "substitute": 3,
+  "smoke": 0.21,
+  "sight": 38
  },
  "signature": "kuronawa"
 }

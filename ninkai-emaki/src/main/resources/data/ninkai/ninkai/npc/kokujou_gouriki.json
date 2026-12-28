@@ -8,18 +8,18 @@
    45
   ],
   "health": [
-   30,
-   2.6
+   42,
+   3.64
   ],
   "damage": [
-   3.7,
-   0.18
+   4.62,
+   0.243
   ],
   "armor": [
-   4,
-   0.08
+   6,
+   0.12
   ],
-  "speed": 0.275,
+  "speed": 0.295,
   "steady": 0.6
  },
  "arms": {
@@ -28,7 +28,8 @@
   "patterns": [
    "iwa",
    "iwa_gake",
-   "iwa_dume"
+   "iwa_dume",
+   "kari"
   ],
   "weapons": [
    {
@@ -79,20 +80,20 @@
    }
   ],
   "sign": [
-   7,
-   12
+   6,
+   10
   ],
   "pause": [
-   160,
-   260
+   99,
+   161
   ]
  },
  "temper": {
   "courage": 0.85,
   "guard": 0.3,
-  "dodge": 0.1,
-  "smoke": 0.05,
-  "sight": 22
+  "dodge": 0.15,
+  "smoke": 0.03,
+  "sight": 30
  },
  "signature": "jiwari"
 }

@@ -29,8 +29,9 @@ import net.minecraft.world.phys.Vec3;
 public final class FightGoal extends Goal {
     private final Shinobi me;
     private final RandomSource r;
-    private int castCd, throwCd, sigCd, leapCd, dashCd, perchCd, guard, bouts, drift = 1, turn, flee, stuck;
-    private boolean opened, wasCasting, attacking;
+    private int castCd, throwCd, sigCd, leapCd, dashCd, perchCd, slipCd, guard, bouts, drift = 1, turn, flee, stuck;
+    /** snap: かわした直後。次の一打を待たずに返す */
+    private boolean opened, wasCasting, attacking, swung, snap;
     private Vec3 stuckAt = Vec3.ZERO;
 
     public FightGoal(Shinobi me) {
@@ -52,11 +53,11 @@ public final class FightGoal extends Goal {
     @Override
     public void start() {
         if (!opened) {
-            castCd = 30 + r.nextInt(40);
-            throwCd = 10 + r.nextInt(40);
-            sigCd = 80 + r.nextInt(120);
+            castCd = r.nextInt(24);
+            throwCd = r.nextInt(12);
+            sigCd = 40 + r.nextInt(70);
             perchCd = 40 + r.nextInt(100);
-            leapCd = 20 + r.nextInt(50);
+            leapCd = r.nextInt(16);
         }
     }
 
@@ -86,6 +87,7 @@ public final class FightGoal extends Goal {
         leapCd--;
         dashCd--;
         perchCd--;
+        slipCd--;
         if (guard > 0 && --guard == 0) lowerGuard();
         if (me.acting()) {
             if (!me.act().open()) rest();
@@ -134,25 +136,57 @@ public final class FightGoal extends Goal {
 
     // ------------------------------------------------------------ 初手と退き際
 
-    /** 一対一なら、まず構えて息を計る。頭は名乗りを上げる */
+    /** 初手。にらみ合わず、見つけた瞬間から攻めに入る。頭の名乗りも、動きながら */
     private boolean open(LivingEntity foe, Ring ring, double d) {
-        boolean face = d > 4.2 && d < 12;
-        if (me.profile().role() == Role.CAPTAIN && me.introduce()) {
-            // 頭の名乗り。向かい合えていれば、短いカットの間は誰の刃も届かない
-            boolean cut = face && me.hasLineOfSight(foe) && foe instanceof net.minecraft.world.entity.player.Player;
-            Fx.on(me, "people/nanori").target(foe).params(cut ? 1 : 0).range(40).send();
+        Role role = me.profile().role();
+        if (role == Role.CAPTAIN && me.introduce()) {
+            Fx.on(me, "people/nanori").target(foe).params(0).range(40).send();
             me.voice("hm", 1F);
-            if (cut) dev.kiso.ninkai.mobility.Mobility.iframes(foe, 24);
-            if (face) {
-                me.act(Acts.stare(me, foe, 38));
+        }
+        if (me.provoked() && d < 4.4) {
+            // 斬られた: その場で打ち返す
+            ring.seize(me);
+            snap = true;
+            press(foe, ring, d);
+            return true;
+        }
+        if (role == Role.CASTER || role == Role.CAPTAIN && r.nextBoolean()) {
+            castCd = 0;
+            if (weave(foe, ring, d)) return true;
+        }
+        throwCd = Math.min(throwCd, 0);
+        if (d > 6 && throwing(foe, ring, d)) return true;
+        if (!Ring.front(me) || !me.onGround() || !ring.press(me)) return false;
+        if (d > 5 && d < 11 && Math.abs(foe.getY() - me.getY()) < 3 && role != Role.BRUTE && r.nextFloat() < 0.6F) {
+            Act a = Acts.dropStrike(me, foe);
+            if (a != null) {
+                leapCd = 60 + r.nextInt(50);
+                me.act(a);
                 return true;
             }
         }
-        if (face && ring.size() <= 2) {
-            me.act(Acts.stare(me, foe, 22 + r.nextInt(18)));
+        if (d > 3.6 && d < 9) {
+            dashCd = 24 + r.nextInt(24);
+            snap = true;
+            me.act(Acts.dash(me, Steps.to(me, foe), Math.min(5.5, d - 1.9), foe));
             return true;
         }
         return false;
+    }
+
+    /** 斬りかかられた瞬間に、体ごとかわして裏を取る。腕の立つ者ほど何度でも */
+    private boolean slip(LivingEntity foe, double d) {
+        boolean now = Melee.busy(foe), fresh = now && !swung;
+        swung = now;
+        if (!fresh || slipCd > 0 || d > 3.9 || !me.onGround() || r.nextFloat() > me.profile().temper().dodge() * (0.55F + 0.4F * me.skill())) return false;
+        slipCd = Math.round(100 - 45 * me.skill()) + r.nextInt(30);
+        lowerGuard();
+        rest();
+        snap = true;
+        dev.kiso.ninkai.mobility.Mobility.iframes(me, 7);
+        Act over = me.skill() > 0.25F && r.nextFloat() < 0.4F ? Acts.vault(me, foe) : null;
+        me.act(over != null ? over : r.nextFloat() < 0.25F ? Acts.backstep(me, foe) : Acts.dash(me, Steps.side(Steps.to(me, foe)).scale(r.nextBoolean() ? 1 : -1).add(Steps.to(me, foe).scale(0.75)), 2.9, foe));
+        return true;
     }
 
     private boolean morale(LivingEntity foe, Ring ring, double d) {
@@ -250,11 +284,16 @@ public final class FightGoal extends Goal {
     private void press(LivingEntity foe, Ring ring, double d) {
         ExchangeBrain b = ExchangeBrain.of(me, me.rank());
         boolean open = Midare.broken(foe);
+        if (b.phase() == ExchangeBrain.Phase.WATCH && slip(foe, d)) return;
         if (d < 3.6 || b.awake() && d < 5.4) {
             lowerGuard();
             me.getNavigation().stop();
-            if (b.phase() == ExchangeBrain.Phase.WATCH && ring.struckAt(me)) b.hold(5);
+            if (!snap && b.phase() == ExchangeBrain.Phase.WATCH && ring.struckAt(me)) b.hold(5);
             b.tick(foe);
+            if (snap) {
+                snap = false;
+                b.rush(3);
+            }
             me.getLookControl().setLookAt(foe, 30F, 30F);
             if (b.phase() == ExchangeBrain.Phase.ATTACK) attacking = true;
             if (b.phase() != ExchangeBrain.Phase.WATCH) {
@@ -277,7 +316,7 @@ public final class FightGoal extends Goal {
         rest();
         if (weave(foe, ring, d) || !open && signature(foe, ring) || climb(foe, d)) return;
         if (me.profile().role() != Role.CASTER && d > 5 && d < 10.5 && leapCd <= 0 && me.onGround() && Math.abs(foe.getY() - me.getY()) < 3 && !ring.struckAt(me) && !ring.down()) {
-            leapCd = 90 + r.nextInt(110);
+            leapCd = 50 + r.nextInt(60);
             if (r.nextFloat() < 0.65F) {
                 Act a = Acts.dropStrike(me, foe);
                 if (a != null) {
@@ -287,13 +326,13 @@ public final class FightGoal extends Goal {
             }
         }
         if (d > 4 && d < 8.5 && dashCd <= 0 && me.onGround() && me.hasLineOfSight(foe)) {
-            dashCd = 40 + r.nextInt(50);
+            dashCd = 22 + r.nextInt(30);
             // まっすぐではなく、相手の脇へ抜ける線で
             me.act(Acts.dash(me, Steps.to(me, foe).yRot((r.nextBoolean() ? 1 : -1) * 0.32F), Math.min(5, d - 2.2), foe));
             return;
         }
         if (d > 8 && throwing(foe, ring, d)) return;
-        if (me.tickCount % 6 == 0 || me.getNavigation().isDone()) me.getNavigation().moveTo(foe, d > 6 ? 1.38 : 1.12);
+        if (me.tickCount % 6 == 0 || me.getNavigation().isDone()) me.getNavigation().moveTo(foe, d > 6 ? 1.5 : 1.25);
         me.getLookControl().setLookAt(foe, 30F, 30F);
         crowdStuck(foe, d);
     }
@@ -301,16 +340,17 @@ public final class FightGoal extends Goal {
     /** ひとしきり打ったら、番を譲って息を継ぐ。いつまでも張り付かない */
     private boolean disengage(LivingEntity foe, Ring ring, ExchangeBrain b) {
         int most = switch (me.profile().role()) {
-            case CAPTAIN, BRUTE -> 3;
-            case GRUNT -> 2;
-            default -> 1;
+            case CAPTAIN -> 5;
+            case BRUTE -> 4;
+            case GRUNT -> 3;
+            default -> 2;
         };
         boolean relief = ring.relief(me);
         if (bouts < most && !(relief && ring.pressedFor(me) > 160)) return false;
         bouts = 0;
         if (!relief && r.nextFloat() < 0.4F) return false;
         b.leave();
-        ring.yield(me, relief ? 70 + r.nextInt(50) : 26 + r.nextInt(20));
+        ring.yield(me, relief ? 44 + r.nextInt(36) : 14 + r.nextInt(14));
         if (sigCd <= 40 && me.profile().signature().equals("makibishi") && r.nextFloat() < 0.6F) {
             Act a = Signatures.make(me, foe);
             if (a != null) {
@@ -391,6 +431,7 @@ public final class FightGoal extends Goal {
     private void crowded(LivingEntity foe, Ring ring, double d) {
         ShinobiProfile.Temper temper = me.profile().temper();
         ExchangeBrain b = ExchangeBrain.of(me, me.rank());
+        if (slip(foe, d)) return;
         boolean swung = Melee.busy(foe);
         if (guard <= 0 && dashCd <= 0 && (swung || d < 2.4) && r.nextFloat() < temper.dodge() * 0.5F) {
             dashCd = 40 + r.nextInt(30);
@@ -483,7 +524,7 @@ public final class FightGoal extends Goal {
         if (me.tickCount % 5 != 0 || r.nextInt(4) != 0) return false;
         Act a = Signatures.make(me, foe);
         if (a == null) return false;
-        sigCd = 220 + r.nextInt(180);
+        sigCd = 130 + r.nextInt(120);
         ring.signature();
         rest();
         me.act(a);

@@ -8,18 +8,18 @@
    45
   ],
   "health": [
-   38,
-   3.0
+   53,
+   4.2
   ],
   "damage": [
-   4.4,
-   0.216
+   5.5,
+   0.292
   ],
   "armor": [
-   6,
-   0.1
+   8,
+   0.14
   ],
-  "speed": 0.262,
+  "speed": 0.282,
   "steady": 0.8
  },
  "arms": {
@@ -27,7 +27,8 @@
   "pace": 1.2,
   "patterns": [
    "fune",
-   "fune_oroshi"
+   "fune_oroshi",
+   "iwa_gake"
   ],
   "weapons": [
    {
@@ -42,9 +43,9 @@
  "temper": {
   "courage": 0.95,
   "guard": 0.15,
-  "dodge": 0.0,
+  "dodge": 0.08,
   "smoke": 0.0,
-  "sight": 20
+  "sight": 28
  },
  "signature": "oomawashi"
 }

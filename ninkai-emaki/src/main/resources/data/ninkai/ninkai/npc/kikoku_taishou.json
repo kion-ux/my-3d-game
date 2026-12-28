@@ -8,18 +8,18 @@
    60
   ],
   "health": [
-   78,
-   4.6
+   129,
+   7.59
   ],
   "damage": [
-   4.58,
-   0.216
+   5.72,
+   0.292
   ],
   "armor": [
-   10,
-   0.1
+   12,
+   0.14
   ],
-  "speed": 0.29,
+  "speed": 0.31,
   "steady": 0.9
  },
  "arms": {
@@ -28,7 +28,9 @@
   "patterns": [
    "oodaiko",
    "oodaiko_harai",
-   "oodaiko_tsukami"
+   "oodaiko_tsukami",
+   "iwa_dume",
+   "yuri"
   ],
   "weapons": [
    {
@@ -51,9 +53,10 @@
  "temper": {
   "courage": 1,
   "guard": 0.35,
-  "dodge": 0.05,
+  "dodge": 0.25,
   "smoke": 0.0,
-  "sight": 28
+  "sight": 36,
+  "substitute": 1
  },
  "signature": "toki"
 }

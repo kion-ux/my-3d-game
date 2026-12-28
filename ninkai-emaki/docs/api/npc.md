@@ -1,6 +1,6 @@
 # 人型の敵（黒縄衆・鬼哭党）
 
-実体は `entity/Shinobi` の1クラス。職能の違いは `data/ninkai/ninkai/npc/<id>.json` だけで決まる。直す時は `tools/data/npc.py` を直して流し直す（落とし物・名前・卵の絵も同じ所）。
+実体は `entity/Shinobi` の1クラス。職能の違いは `data/ninkai/ninkai/npc/<id>.json` だけで決まる。強さ・型・術はこの JSON を直に直す。落とし物・名前・卵の絵は `tools/data/npc.py`。
 
 ## 野営・砦に立たせる
 設計図の目印: `c.npc(x, y, z, "camp_grunt", faction="kikoku", level="8", post="fire")`
@@ -20,7 +20,7 @@
 
 ## コードから
 - `EntityInit.byName("kokujou_shitappa")` 種類。`finalizeSpawn` の後で `setShinobiLevel(n)`、`station(場所, post)`、`follow(頭)`。
-- 気づき方: `notice` 0.1 で手を止めて耳を澄ます（研ぐ音も止まる）→ 0.3 で立って体ごと向く・確かめに来る → 1 で見つかる。どの段でも身を隠せば元へ戻る。
+- 気づき方: 視野（左右およそ70度、明るさとしゃがみで距離が縮む）に入った相手には、その場で `FIGHT`。後ろの足音だけは `notice` がたまり、0.3 で振り向いて確かめに来る。斬られた者は `provoked()` の間、にらみ合わずに打ち返す。仲間へは 1〜8 tick で伝わる。
 - `alarm(相手, 仲間へ伝えるか)` 気づかせる。`lose()` 見失わせる。`mood()` `posture()` `notice()` `seed()` は両サイドで読める。
 - 体の動きを足す時は `entity/ai/Act` を継いで `act(…)` に渡す（跳躍の計算は `Steps`）。見せ技は `Signatures`、攻めの拍は `entity/Patterns`。
 - 囲みの決まり（斬り込む人数・投げと術の間）は `Ring`。設定は `ninkai/npc-common.toml`。

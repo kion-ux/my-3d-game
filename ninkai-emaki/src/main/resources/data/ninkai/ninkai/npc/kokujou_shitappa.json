@@ -8,14 +8,18 @@
    18
   ],
   "health": [
-   18,
-   1.5
+   25,
+   2.1
   ],
   "damage": [
-   2.82,
-   0.144
+   3.52,
+   0.194
   ],
-  "speed": 0.3
+  "speed": 0.32,
+  "armor": [
+   2,
+   0.04
+  ]
  },
  "arms": {
   "rank": "genin",
@@ -23,7 +27,8 @@
   "patterns": [
    "ton_ton",
    "ton_machi",
-   "hitotsuki"
+   "hitotsuki",
+   "sandan"
   ],
   "weapons": [
    {
@@ -77,16 +82,16 @@
    }
   ],
   "throw_pause": [
-   80,
-   170
+   52,
+   110
   ]
  },
  "temper": {
   "courage": 0.45,
   "guard": 0.35,
-  "dodge": 0.35,
-  "smoke": 0.35,
-  "sight": 22
+  "dodge": 0.45,
+  "smoke": 0.24,
+  "sight": 30
  },
  "signature": "makibishi"
 }

@@ -8,14 +8,18 @@
    45
   ],
   "health": [
-   17,
-   1.3
+   24,
+   1.82
   ],
   "damage": [
-   3.17,
-   0.162
+   3.96,
+   0.219
   ],
-  "speed": 0.33
+  "speed": 0.35,
+  "armor": [
+   2,
+   0.04
+  ]
  },
  "arms": {
   "rank": "chuunin",
@@ -23,7 +27,8 @@
   "patterns": [
    "kasumi",
    "kasumi_tsuki",
-   "samidare"
+   "samidare",
+   "hayagane"
   ],
   "weapons": [
    {
@@ -71,8 +76,8 @@
    }
   ],
   "throw_pause": [
-   70,
-   140
+   46,
+   91
   ]
  },
  "arts": {
@@ -103,21 +108,21 @@
    }
   ],
   "sign": [
-   4,
-   8
+   3,
+   6
   ],
   "pause": [
-   120,
-   220
+   74,
+   136
   ]
  },
  "temper": {
   "courage": 0.6,
   "guard": 0.25,
-  "dodge": 0.6,
-  "substitute": 1,
-  "smoke": 0.6,
-  "sight": 28
+  "dodge": 0.8,
+  "substitute": 2,
+  "smoke": 0.42,
+  "sight": 36
  },
  "signature": "kagewatari"
 }

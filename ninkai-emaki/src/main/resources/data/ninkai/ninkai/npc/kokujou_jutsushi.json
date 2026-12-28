@@ -8,14 +8,18 @@
    35
   ],
   "health": [
-   16,
-   1.2
+   22,
+   1.68
   ],
   "damage": [
-   2.64,
-   0.135
+   3.3,
+   0.182
   ],
-  "speed": 0.29
+  "speed": 0.31,
+  "armor": [
+   2,
+   0.04
+  ]
  },
  "arms": {
   "rank": "genin",
@@ -52,8 +56,8 @@
    }
   ],
   "throw_pause": [
-   140,
-   240
+   91,
+   156
   ]
  },
  "arts": {
@@ -222,21 +226,21 @@
    }
   ],
   "sign": [
-   5,
-   11
+   4,
+   9
   ],
   "pause": [
-   90,
-   150
+   56,
+   93
   ]
  },
  "temper": {
   "courage": 0.4,
   "guard": 0.15,
-  "dodge": 0.55,
-  "substitute": 1,
-  "smoke": 0.45,
-  "sight": 26
+  "dodge": 0.7,
+  "substitute": 2,
+  "smoke": 0.32,
+  "sight": 34
  },
  "signature": "kasumi"
 }

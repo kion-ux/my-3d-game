@@ -233,6 +233,49 @@ public final class Acts {
         return to == null ? null : new DropStrike(me, foe, to);
     }
 
+    /** 頭の上を宙返りで越え、背中へ一太刀。着地してから振るので、振り向けば間に合う */
+    static final class Vault extends Leap {
+        private static final int WIND = 8;
+        private final LivingEntity foe;
+
+        Vault(Shinobi me, LivingEntity foe, Vec3 to) {
+            super(me, to, Math.max(1.9, foe.getBbHeight() + 1.0), foe, false);
+            this.foe = foe;
+        }
+
+        @Override
+        protected void flying(int left) {
+            if (t == 6) NkAnim.play(me, "air_jump");
+        }
+
+        @Override
+        protected void landed() {
+            Fx.on(me, "move/land").pos(me.position()).scale(0.7F).send();
+            Steps.face(me, foe.getEyePosition());
+            float natural = dev.kiso.ninkai.combat.melee.AnimTiming.hit("uchi_nagi", 5F);
+            NkAnim.play(me, "uchi_nagi", Mth.clamp(natural / WIND, 0.45F, 1.8F));
+            Fx.on(me, "clash/swing").dir(Steps.to(me, foe)).params(WIND, Quarter.LEFT_DOWN.ordinal(), Beat.Kind.NORMAL.ordinal(), 0, Clash.matter(me).ordinal()).target(foe).range(56).send();
+        }
+
+        @Override
+        protected boolean tick() {
+            boolean on = super.tick();
+            if (land >= 0 && t - land == WIND && foe.distanceToSqr(me) < 3.4 * 3.4 && Allies.canHarm(me, foe)) blow(me, 0.85F, 0.4).apply(foe);
+            return on;
+        }
+
+        @Override
+        protected int rest() {
+            return WIND + 4;
+        }
+    }
+
+    @Nullable
+    public static Act vault(Shinobi me, LivingEntity foe) {
+        Vec3 to = Steps.ground(me, foe.position().add(Steps.to(me, foe).scale(1.9)), 1.2, 2);
+        return to == null || !Steps.clear(me, me.position().add(0, 2.6, 0), to.add(0, 2.6, 0)) ? null : new Vault(me, foe, to);
+    }
+
     /** 得物でも素手でも、いまの手に合った一撃 */
     static Hit blow(Shinobi me, float power, double knock) {
         boolean armed = MeleeStyles.of(me).armed;

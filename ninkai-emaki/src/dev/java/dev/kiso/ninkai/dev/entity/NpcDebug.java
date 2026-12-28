@@ -156,6 +156,29 @@ public final class NpcDebug {
         });
     }
 
+    /** 気づくまでと、最初に動くまでを測る。{@code #hayasa see|hit} 目の前へ湧かせた・後ろから斬った瞬間からの tick を書く */
+    public static void hayasa(String[] a) {
+        run(p -> {
+            boolean hit = a[0].equals("hit");
+            if (hit) for (Shinobi s : all(p)) s.hurt(p.damageSources().playerAttack(p), 2F);
+            for (Shinobi s : all(p)) {
+                int[] at = {-1, -1, -1};
+                float before = p.getHealth();
+                net.minecraft.world.phys.Vec3 from = s.position();
+                for (int i = 0; i <= 60; i++) {
+                    int n = i;
+                    dev.kiso.ninkai.combat.Later.run(p.serverLevel(), i + 1, () -> {
+                        ExchangeBrain x = ExchangeBrain.get(s);
+                        if (at[0] < 0 && s.mood() == Shinobi.Mood.FIGHT) at[0] = n;
+                        if (at[1] < 0 && (s.acting() || CastState.of(s).active() || x != null && x.awake() && x.phase() == ExchangeBrain.Phase.ATTACK || s.position().distanceTo(from) > 1.2)) at[1] = n;
+                        if (at[2] < 0 && p.getHealth() < before) at[2] = n;
+                        if (n == 60) LogUtils.getLogger().info("[npc] hayasa {} {} d{} fight={} move={} hurt={} (tick)", a[0], s.typeId().getPath(), String.format("%.1f", from.distanceTo(p.position())), at[0], at[1], at[2]);
+                    });
+                }
+            }
+        });
+    }
+
     /** 屋根のある小さな試し場: 塀・高床・焚き火 */
     public static void yard(String[] a) {
         run(p -> {

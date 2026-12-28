@@ -127,6 +127,8 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
     /** あくびをしている間。目がおろそかになる */
     private int dull;
     private int startle, weaveBreaks;
+    /** 最後に斬りつけられた時刻 */
+    private long provokedAt = -1000;
     private ItemStack weapon = ItemStack.EMPTY;
 
     public Shinobi(EntityType<? extends Shinobi> type, Level level) {
@@ -382,10 +384,10 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
 
     // ------------------------------------------------------------ 手心
 
-    /** 駆け出しの相手への手加減 0..1。忍レベル 1 で最も手ぬるく、15 で無くなる。難しさ「ハード」では弱める */
+    /** 駆け出しの相手への手加減 0..1。忍レベル 1 で最も手ぬるく、10 で無くなる。難しさ「ハード」では弱める */
     public static float mercy(LivingEntity foe) {
         if (!(foe instanceof Player p)) return 0F;
-        float m = Mth.clamp(1F - (NinjaData.of(p).level - 1) / 14F, 0F, 1F);
+        float m = Mth.clamp(1F - (NinjaData.of(p).level - 1) / 9F, 0F, 1F);
         return switch (foe.level().getDifficulty()) {
             case HARD -> m * 0.35F;
             case EASY -> Math.max(m, 0.4F);
@@ -558,21 +560,27 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
         setMood(Mood.FIGHT);
         act(null);
         if (!fresh || !(level() instanceof ServerLevel server)) return;
-        startle = 8 + random.nextInt(8);
+        startle = 0;
         Fx.on(this, "people/mitsuketa").send();
         NkSounds.play(this, "people.mitsuketa", 0.9F, 1F);
         if (loud) {
             voice("alarm", 1F);
-            NkAnim.play(this, "teki_kizuku");
-            tell(server, foe, 14);
+            // 遠くから見つけた時だけ、構えを見せる。近ければ、もう斬りかかっている
+            if (!provoked() && distanceToSqr(foe) > 14 * 14) NkAnim.play(this, "teki_kizuku", 1.6F);
+            tell(server, foe, 20);
         }
     }
 
-    /** まわりの仲間へ伝える。声が届くまでに少しずつ間がある */
+    /** 斬られたばかりか。この間は、にらみ合わずに打ち返す */
+    public boolean provoked() {
+        return level().getGameTime() - provokedAt < 30;
+    }
+
+    /** まわりの仲間へ伝える。遠いほど、わずかに遅れて振り向く */
     public void tell(ServerLevel level, LivingEntity foe, double reach) {
         for (Shinobi s : comrades(reach)) {
             if (s.getTarget() != null || s.distanceToSqr(this) > 49 && !s.hasLineOfSight(this) && reach < 20) continue;
-            Later.run(level, 6 + (int) (s.distanceTo(this) * 0.8) + random.nextInt(8), () -> {
+            Later.run(level, 1 + (int) (s.distanceTo(this) * 0.25) + random.nextInt(3), () -> {
                 if (s.isAlive() && s.getTarget() == null && foe.isAlive()) s.alarm(foe, false);
             });
         }
@@ -643,9 +651,17 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
         float lost = before - getHealth();
         if (lost > 0.5F && isAlive()) breakWeave(server);
         if (foe != null && isAlive() && !Kimete.inside(this)) {
-            if (getTarget() == null) {
+            LivingEntity now = getTarget();
+            if (now == null) {
+                provokedAt = level().getGameTime();
                 setLastHurtByMob(foe);
                 alarm(foe, true);
+            } else if (now == foe) senses.sawAt(foe);
+            else if (hostile(foe) && (senses.unseen() > 0 || now.distanceToSqr(this) > foe.distanceToSqr(this) + 9)) {
+                // 目の前で斬ってくる者を放って、遠くの者を追わない
+                provokedAt = level().getGameTime();
+                setTarget(foe);
+                senses.sawAt(foe);
             }
         }
         return true;
@@ -715,7 +731,7 @@ public class Shinobi extends Monster implements Allies.Member, dev.kiso.ninkai.e
     private void fallen(Shinobi friend, @Nullable LivingEntity by) {
         if (!(level() instanceof ServerLevel server) || Kimete.inside(this)) return;
         boolean chief = friend.profile().role() == ShinobiProfile.Role.CAPTAIN;
-        Later.run(server, 5 + random.nextInt(9), () -> {
+        Later.run(server, 2 + random.nextInt(4), () -> {
             if (!isAlive() || held()) return;
             voice("gasp", 0.9F);
             if (getTarget() == null && by != null && hostile(by)) {

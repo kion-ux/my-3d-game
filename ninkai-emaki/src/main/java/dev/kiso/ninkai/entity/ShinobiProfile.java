@@ -224,7 +224,8 @@ public record ShinobiProfile(String faction, Role role, Build build, Body body, 
             if (p != null) own.add(p);
         }
         float skill = Mth.clamp((level - body.level.min) / (float) Math.max(1, body.level.max - body.level.min), 0F, 1F);
-        return new Rank(base.name(), Math.min(0.92F, base.deflect() + 0.12F * skill), Math.min(0.95F, base.block() + 0.1F * skill), base.strongMin(), base.strongMax(), Math.round(base.restMin() * (1.1F - 0.3F * skill)),
-            Math.round(base.restMax() * (1.1F - 0.3F * skill)), arms.pace * (1.06F - 0.1F * skill) * eager, own.isEmpty() ? base.patterns() : own);
+        // 実戦の者は、稽古の木人より よく弾き、息継ぎが短い
+        return new Rank(base.name(), Math.min(0.92F, base.deflect() * 0.85F + 0.17F + 0.12F * skill), Math.min(0.95F, base.block() * 0.8F + 0.2F + 0.1F * skill), Math.max(1, base.strongMin() - 1), base.strongMax(), Math.round(base.restMin() * (0.72F - 0.22F * skill)),
+            Math.round(base.restMax() * (0.72F - 0.22F * skill)), arms.pace * (1F - 0.12F * skill) * eager, own.isEmpty() ? base.patterns() : own);
     }
 }

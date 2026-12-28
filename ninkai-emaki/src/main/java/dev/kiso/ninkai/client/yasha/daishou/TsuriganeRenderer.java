@@ -36,7 +36,14 @@ final class TsuriganeRenderer extends NkEntityRenderer<Tsurigane> {
         // 落ちてくる鐘は回らない。打ち下ろす鐘は、地に着くまでに向きが決まる
         if (t.mode() == Tsurigane.OCHIRU) yaw = 0;
         else if (t.mode() == Tsurigane.TATAKI) yaw = Mth.wrapDegrees(yaw) * (1 - Math.min(1, t.age(partial) / t.dur()));
+        else if (t.mode() == Tsurigane.KOMA) yaw = mawari(t.level().getGameTime() + partial);
+        else if (t.mode() == Tsurigane.TAORE) yaw = 40 * (float) Math.sqrt(t.age(partial));
         out.identity().translate((float) d.x, (float) d.y, (float) d.z).rotate(new Quaternionf().rotationTo(0, 1, 0, (float) s.up().x, (float) s.up().y, (float) s.up().z)).rotateY(-yaw * Mth.DEG_TO_RAD).scale(OOKISA / 16F);
+    }
+
+    /** 独楽の回り（度） */
+    static float mawari(float time) {
+        return Mth.wrapDegrees((time % 3600) * 53F);
     }
 
     @Override

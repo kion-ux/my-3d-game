@@ -38,12 +38,12 @@ public final class Daishoubou extends Yakusha {
 
     @Override
     public float health() {
-        return 420;
+        return 980;
     }
 
     @Override
     public float attack() {
-        return 7;
+        return 11;
     }
 
     @Override

@@ -6,6 +6,8 @@ import dev.kiso.ninkai.dev.clash.ClashDebug;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.entity.yasha.daishou.DaiShibai;
 import dev.kiso.ninkai.entity.yasha.daishou.Hyoushi;
+import dev.kiso.ninkai.entity.yasha.daishou.Jidaiko;
+import dev.kiso.ninkai.entity.yasha.daishou.Nanae;
 import dev.kiso.ninkai.entity.yasha.daishou.Tsurigane;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -20,13 +22,14 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-/** 大鐘坊を、人の指と同じ操作（鍵とマウスだけ）で遊ぶ自動操縦。{@code call dev.kiso.ninkai.dev.yasha.DaiDebug#play on|caught|deaf|off}。yoke は初めの輪を見送ってから返す、caught は伏せ鐘にわざと入る、deaf は何も避けず拍も外す */
+/** 大鐘坊を、人の指と同じ操作（鍵とマウスだけ）で遊ぶ自動操縦。{@code call dev.kiso.ninkai.dev.yasha.DaiDebug#play on|caught|deaf|off}。yoke は初めの輪を見送ってから返す、caught は伏せ鐘にわざと入る、deaf は何も避けず拍も外す、koma は独楽を打ち返す、nomase は木霊呑みに刃を呑ませる、noru は地太鼓に乗って斬る、narasu は七つの鐘を拍で鳴らして回る */
 public final class DaiDebug {
     private static String mode = "off";
     private static boolean ready, clash, film;
     private static float hp = -1, foeHp = -1;
-    private static int move = -1, phase, jump;
+    private static int move = -1, phase, jump, rung;
     private static long last;
+    private static Vec3 nanae;
 
     private DaiDebug() {}
 
@@ -180,6 +183,68 @@ public final class DaiDebug {
             if (Hyoushi.in(now, per) == 0) tap(o);
             return;
         }
+        if (k.mode() == Tsurigane.KOMA) {
+            // 独楽: 来る鐘を間合いの寸前で打つ（koma）か、線から横へ外れる
+            boolean run = k.hashiru();
+            if (mode.equals("koma")) {
+                if (run && d < 3.9 && now - last > 8) {
+                    last = now;
+                    tap(o);
+                }
+            } else o.keyRight.setDown(run || Hyoushi.in(now, per) > per / 2 - 7);
+            return;
+        }
+        if (y.move() == DaiShibai.KODAMA) {
+            // 木霊呑み: nomase は二拍のあいだ斬って呑ませる。吐かれたら横へ歩き続ける
+            boolean sui = now < y.moveAt() + Math.round(y.moveArg()) + 2L * per;
+            if (sui && mode.equals("nomase") && y.moveAge() > 50) {
+                o.keyUp.setDown(to.horizontalDistance() > 3.4);
+                o.keyDown.setDown(to.horizontalDistance() < 3.0);
+                if (now - last > 11 && to.horizontalDistance() < 4.2) {
+                    last = now;
+                    tap(o);
+                }
+            } else if (y.moveAge() > 50) o.keyRight.setDown(true);
+            return;
+        }
+        if (y.move() == DaiShibai.JIDAI) {
+            // 地太鼓: 打たれる寸前に跳んで乗り、影からは退く。noru は舞い上がった先で斬る
+            int h = per / 2;
+            long t = now - Jidaiko.first(y);
+            for (int i : Jidaiko.fu(y)) if (t >= (long) i * h - 5 && t <= (long) i * h - 2) o.keyJump.setDown(true);
+            Vec3 to2 = y.position().subtract(p.position());
+            if (mode.equals("noru") && t > 4) {
+                p.setXRot((float) -(Mth.atan2(to2.y + 0.6, Math.max(0.3, to2.horizontalDistance())) * Mth.RAD_TO_DEG));
+                o.keyUp.setDown(to2.horizontalDistance() > 2.2);
+                if (y.getY() - k.level().getMinBuildHeight() > 0 && p.distanceTo(y) < 3.6 && !p.onGround() && now - last > 8) {
+                    last = now;
+                    tap(o);
+                }
+            } else o.keyRight.setDown(t > -20);
+            return;
+        }
+        if (y.move() == DaiShibai.NANAE) {
+            // 七重塔: narasu は落ちた鐘へ走って拍で打つ。それ以外は、塔の影から横へ
+            Vec3 home = y.home(), f = nanae == null ? nanae = p.position().subtract(home).multiply(1, 0, 1).normalize() : nanae;
+            long t = now - Hyoushi.next(y.moveAt(), per, Nanae.MIE + 8);
+            int h = per / 2, i = 0;
+            while (i < 7 && t >= (long) Nanae.OCHI[i] * h) i++;
+            if (mode.equals("narasu") && i > 0 && rung < i) {
+                Vec3 to3 = Nanae.at(home, f, rung).subtract(p.position()).multiply(1, 0, 1);
+                p.setYRot((float) (Mth.atan2(-to3.x, to3.z) * Mth.RAD_TO_DEG));
+                p.setXRot(2);
+                o.keyUp.setDown(to3.length() > 2.4);
+                o.keySprint.setDown(to3.length() > 3);
+                if (to3.length() < 3 && Hyoushi.in(now + 1, h) == 0 && now - last > 8) {
+                    last = now;
+                    tap(o);
+                    rung++;
+                }
+            } else o.keyRight.setDown(y.moveAge() > Nanae.MIE);
+            return;
+        }
+        nanae = null;
+        rung = 0;
         // 落ちてくる所からは横へ
         int mode2 = k.mode();
         if (y.move() == DaiShibai.TOBU || mode2 == Tsurigane.TATAKI && !bell || y.move() == DaiShibai.FUSE && !bell && !mode.equals("caught")) {

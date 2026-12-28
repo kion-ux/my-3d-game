@@ -54,7 +54,7 @@ public final class Ishidatami {
     @Nullable private static Vec3 home;
     @Nullable private static ClientLevel level;
     private static Vec3 heart = Vec3.ZERO;
-    private static float live, liveO, to, hop, snow, snowTo;
+    private static float live, liveO, to, hop, snow, snowTo, kawa;
     private static int age, hopAt = -100, lamps;
     private static boolean ready;
 
@@ -128,6 +128,12 @@ public final class Ishidatami {
     /** 落ち葉が雪に替わる */
     static void snow(boolean on) {
         snowTo = on ? 1 : 0;
+    }
+
+    /** 地太鼓の皮が張られた。石は皮の下で動かず、葉は皮の上に乗る */
+    static void kawa(float k) {
+        kawa = k;
+        if (k <= 0) JidaiFx.clear();
     }
 
     /** 拍。from を中心に、葉がいっせいに跳ねる */
@@ -322,8 +328,8 @@ public final class Ishidatami {
         for (Ita s : STONES) {
             float up = Mth.clamp((k * (float) (HIRO + 3) - s.r) / 2.4F, 0, 1);
             if (up <= 0) continue;
-            float sink = -0.34F * (1 - up) * (1 - up), mid = lift(s.cx, s.cz, t), base = oy + s.y + sink;
-            for (int i = 0; i < 4; i++) y[i] = base + s.top + mid * 0.62F + 0.38F * lift(s.x[i], s.z[i], t);
+            float flat = kawa > 0 && s.r < dev.kiso.ninkai.entity.yasha.daishou.Jidaiko.HIRO ? 0 : 1, sink = -0.34F * (1 - up) * (1 - up), mid = flat * lift(s.cx, s.cz, t), base = oy + s.y + sink;
+            for (int i = 0; i < 4; i++) y[i] = base + s.top * (0.3F + 0.7F * flat) + mid * 0.62F + 0.38F * flat * lift(s.x[i], s.z[i], t);
             l[0] = TONE[0];
             l[1] = TONE[1];
             l[2] = TONE[2];
@@ -360,7 +366,7 @@ public final class Ishidatami {
             // 目の前をかすめる葉は描かない
             if (dx * dx + dy * dy + dz * dz < 1.2F) continue;
             boolean white = h.quick * 0.7F < snow * 1.2F && snow > 0.02F;
-            float x = ox + Mth.lerp(pt, h.ox, h.x), y = oy + Mth.lerp(pt, h.oy, h.y), z = oz + Mth.lerp(pt, h.oz, h.z), a = h.yaw, e = Mth.lerp(pt, h.turnO, h.turn), s = h.size * up * (white ? 0.8F : 1);
+            float x = ox + Mth.lerp(pt, h.ox, h.x), y = oy + Mth.lerp(pt, h.oy, h.y) + (kawa > 0 ? JidaiFx.takasa(home.x + h.x, home.z + h.z) : 0), z = oz + Mth.lerp(pt, h.oz, h.z), a = h.yaw, e = Mth.lerp(pt, h.turnO, h.turn), s = h.size * up * (white ? 0.8F : 1);
             l[0] = TONE[0];
             l[1] = TONE[1];
             l[2] = TONE[2];

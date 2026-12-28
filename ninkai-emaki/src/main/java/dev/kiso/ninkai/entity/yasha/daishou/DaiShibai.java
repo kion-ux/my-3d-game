@@ -9,9 +9,11 @@ import dev.kiso.ninkai.combat.clash.Quarter;
 import dev.kiso.ninkai.combat.clash.Rank;
 import dev.kiso.ninkai.combat.melee.Melee;
 import dev.kiso.ninkai.combat.melee.MeleeSwing;
+import dev.kiso.ninkai.entity.yasha.Migaru;
 import dev.kiso.ninkai.entity.yasha.Shibai;
 import dev.kiso.ninkai.entity.yasha.Yasha;
 import dev.kiso.ninkai.fx.Fx;
+import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.Jutsu;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,6 +24,7 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -39,6 +42,12 @@ import net.minecraft.world.phys.Vec3;
 public final class DaiShibai extends Shibai {
     /** 芸の番号。見せる側と揃える */
     public static final int TSUKU = 1, FURU = 2, FUSE = 3, TOJI = 4, HIRAKU = 5, TOBU = 6, HYAKU = 7, SAIGO = 8;
+    /** 奥義。独楽鐘・木霊呑み・地太鼓（A）、北斗七重塔・除夜鯨音（S） */
+    public static final int KOMA = 11, KODAMA = 12, JIDAI = 13, NANAE = 14, GEION = 15;
+    /** 返しの一手。石頭（頭突き）・鐘ばたき（背の鐘ごと回る）・腹鼓（低い輪） */
+    public static final int ISHI = 21, HATAKU = 22, HARA = 23;
+    /** 奥義の鍵（題字は yasha.ninkai.daishoubou.waza.鍵） */
+    public static final String[] WAZA = {"koma", "kodama", "jidai", "nanae", "geion"};
     /** 輪の速さ（ブロック / tick）と、消えるまでの半径 */
     public static final double HAYASA = 0.52, HATE = 17;
     /** 登場: 鐘が落ちる時・持ち上がり始める時 */
@@ -83,9 +92,11 @@ public final class DaiShibai extends Shibai {
     private Vec3 spot = Vec3.ZERO, center = Vec3.ZERO, from = Vec3.ZERO;
     private double theta, chain;
     private boolean still, returned, caught, landed, matched, lift;
+    private final Map<Integer, DaiWaza> waza = new HashMap<>();
 
     public DaiShibai(Yasha self) {
         super(self);
+        for (DaiWaza w : new DaiWaza[] {new Komagane(this), new Kodamanomi(this), new Jidaiko(this), new Nanae(this)}) waza.put(w.move, w);
     }
 
     private static Beat b(String anim, int gap, Quarter at, double power) {
@@ -111,39 +122,108 @@ public final class DaiShibai extends Shibai {
     // ------------------------------------------------------------ 道具
 
     /** 境内の真ん中からの隔たり */
-    private double off(Vec3 p) {
+    double off(Vec3 p) {
         return p.subtract(self.home()).horizontalDistance();
     }
 
-    private long now() {
+    long now() {
         return level().getGameTime();
     }
 
-    private int period() {
+    int period() {
         return Hyoushi.period(self);
     }
 
-    private Tsurigane kane() {
+    Tsurigane kane() {
         if (kane == null || kane.isRemoved()) kane = Tsurigane.hang(self);
         return kane;
     }
 
-    private Vec3 ground(Vec3 p) {
+    Vec3 ground(Vec3 p) {
         double y = level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(p.x), Mth.floor(p.z));
         return new Vec3(p.x, Math.abs(y - p.y) < 4 ? y : p.y, p.z);
     }
 
-    private Vec3 ahead(double d) {
+    Vec3 ahead(double d) {
         return self.position().add(Vec3.directionFromRotation(0, self.getYRot()).scale(d));
     }
 
+    // ---- 奥義（{@link DaiWaza}）が使う道具
+
+    int age() {
+        return age;
+    }
+
+    RandomSource random() {
+        return random;
+    }
+
+    void begin(DaiWaza w, float arg) {
+        self.getNavigation().stop();
+        returned = false;
+        waves.clear();
+        act(w.move, arg);
+    }
+
+    /** 名乗り。ticks の間は見る者の目を預かるので、何も当てない */
+    void mie(DaiWaza w, JutsuRank rank, int ticks) {
+        ougi(WAZA[w.move - KOMA], rank, ticks);
+    }
+
+    void yoin(DaiWaza w, JutsuRank rank, int ticks) {
+        ato(WAZA[w.move - KOMA], rank, ticks);
+    }
+
+    void play(String clip, float speed) {
+        clip(clip, speed);
+    }
+
+    void look(Vec3 at, float turn) {
+        face(at, turn);
+    }
+
+    void noise(String id, float volume, float pitch) {
+        sound(id, volume, pitch);
+    }
+
+    Hit blow(double power) {
+        return hit(power);
+    }
+
+    boolean tell(String key, int every) {
+        return say(key, every);
+    }
+
+    List<ServerPlayer> all() {
+        return foes();
+    }
+
+    /** 誰かが、この tick から n tick 前までの間に振ったか */
+    boolean swung(ServerPlayer p, int n) {
+        Long s = swungAt.get(p.getId());
+        return s != null && now() - s <= n;
+    }
+
+    /** 石畳の縁から出ない所まで引き戻す */
+    Vec3 inside(Vec3 p, double margin) {
+        Vec3 out = p.subtract(self.home()).multiply(1, 0, 1);
+        double r = NIWA - margin;
+        return ground(out.length() > r ? self.home().add(out.normalize().scale(r)) : p);
+    }
+
     /** 鐘が鳴って、輪がひとつ走り出す */
-    private void ring(Vec3 at, boolean high, double power, double reach) {
+    void ring(Vec3 at, boolean high, double power, double reach) {
         waves.add(new Wa(at, now(), high, power, reach, new HashSet<>()));
         Fx.on(self, "yasha/dai/wa").pos(at).params(high ? 1 : 0, (float) reach, (float) power).range(80).send();
     }
 
     /** 走っている輪。低い輪は跳べば足の下、高い輪はしゃがめば頭の上を過ぎる */
+    void hibiku() {
+        waves();
+        watch();
+        for (DaiWaza w : waza.values()) w.hibiku();
+    }
+
     private void waves() {
         long now = now();
         for (Wa w : waves) {
@@ -183,6 +263,11 @@ public final class DaiShibai extends Shibai {
         if (now - was < 7) return;
         struckAt.put(p.getId(), now);
         if (self.move() == SAIGO || self.move() == HIRAKU) return;
+        DaiWaza w = waza.get(self.move());
+        if (w != null) {
+            w.struck(p);
+            return;
+        }
         // 半拍の打ちも拾う。撞いている間は、撞かれる瞬間が拍になる
         boolean two = self.phase() >= 2 && (self.move() == TSUKU || self.move() == HYAKU);
         int off = Hyoushi.off(now, two ? period() / 2 : period());
@@ -223,7 +308,7 @@ public final class DaiShibai extends Shibai {
     }
 
     /** 自分の音にやられて、しばらく目を回す */
-    private void open(int ticks) {
+    void open(int ticks) {
         self.getNavigation().stop();
         act(HIRAKU, ticks);
         until = ticks;
@@ -259,12 +344,13 @@ public final class DaiShibai extends Shibai {
     public void bowing(int t) {
         LivingEntity foe = self.getTarget();
         if (foe != null) face(foe.position(), 3);
-        if (t == 2) {
-            kane().go(Tsurigane.MODORU, 16, self.position().add(0, Tsurigane.HOLD, 0), Vec3.ZERO);
+        // 鐘を背負う間に、もう頭を下げている。上げた時には始まる
+        if (t == 0) {
+            kane().go(Tsurigane.MODORU, 10, self.position().add(0, Tsurigane.HOLD, 0), Vec3.ZERO);
             sound("yasha.dai.kusari", 1, 1);
+            clip("dai_rei", 2.0F);
         }
-        if (t == 18) clip("dai_rei");
-        if (t == 50) speak("rei");
+        if (t == 12) speak("rei");
     }
 
     @Override
@@ -276,7 +362,7 @@ public final class DaiShibai extends Shibai {
     }
 
     /** 鐘が背に無ければ、背へ戻す */
-    private void home() {
+    void home() {
         Tsurigane k = kane();
         k.trap(null);
         if (k.worn() || k.mode() == Tsurigane.MODORU || k.mode() == Tsurigane.HAZUMU) return;
@@ -288,8 +374,12 @@ public final class DaiShibai extends Shibai {
 
     @Override
     public void tick(ServerPlayer foe) {
-        waves();
-        watch();
+        Vec3 at = kane().rider(0);
+        if (at != null) {
+            self.setPos(at);
+            self.setDeltaMovement(Vec3.ZERO);
+            self.fallDistance = 0;
+        }
         if (foe == null) return;
         switch (self.move()) {
             case TSUKU -> tsuku(foe);
@@ -304,13 +394,20 @@ public final class DaiShibai extends Shibai {
                 if (age >= until) after(between(50, 80));
             }
             case TOBU -> tobu(foe);
+            case ISHI -> ishi(foe);
+            case HATAKU -> hataku(foe);
+            case HARA -> hara(foe);
             case HYAKU -> hyaku(foe);
             case SAIGO -> saigo(foe);
-            default -> free(foe);
+            default -> {
+                DaiWaza w = waza.get(self.move());
+                if (w != null) w.tick(foe);
+                else free(foe);
+            }
         }
     }
 
-    private void after(int wait) {
+    void after(int wait) {
         act(0);
         home();
         returned = false;
@@ -360,14 +457,23 @@ public final class DaiShibai extends Shibai {
         int o = d > 12 ? 0 : order++;
         switch (self.phase()) {
             case 1 -> {
-                if (o % 2 == 0) plant(foe);
-                else whirl(foe);
+                switch (o % 4) {
+                    case 0 -> plant(foe);
+                    case 1 -> waza.get(KOMA).start(foe);
+                    case 2 -> whirl(foe);
+                    default -> waza.get(KODAMA).start(foe);
+                }
             }
             case 2 -> {
-                switch (o % 3) {
-                    case 0 -> toss(foe);
-                    case 1 -> plant(foe);
-                    default -> whirl(foe);
+                // 七重塔(NANAE)は、まだ実機で確かめていない。確かめたら、ここの頭に置く
+                switch (o % 7) {
+                    case 0 -> waza.get(JIDAI).start(foe);
+                    case 1 -> toss(foe);
+                    case 2 -> plant(foe);
+                    case 3 -> waza.get(KOMA).start(foe);
+                    case 4 -> whirl(foe);
+                    case 5 -> waza.get(KODAMA).start(foe);
+                    default -> plant(foe);
                 }
             }
             default -> {
@@ -504,7 +610,7 @@ public final class DaiShibai extends Shibai {
     }
 
     /** 鐘が地に打ち付けられた */
-    private void crash(Vec3 at, double r, double power) {
+    void crash(Vec3 at, double r, double power) {
         sound("yasha.dai.ochiru", 1.2F, 1);
         Fx.on(self, "yasha/dai/ochiru").pos(at).params((float) r).range(80).send();
         for (ServerPlayer p : foes()) {
@@ -633,13 +739,7 @@ public final class DaiShibai extends Shibai {
 
     private void tobu(ServerPlayer foe) {
         if (age < 10) face(spot.distanceToSqr(self.position()) > 1 ? spot : foe.position(), 14);
-        if (age >= 10 && age <= 24) {
-            double k = (age - 10) / 14.0;
-            Vec3 p = from.lerp(spot, k);
-            self.setPos(p.x, p.y + 4.6 * 4 * k * (1 - k), p.z);
-            self.setDeltaMovement(Vec3.ZERO);
-            self.fallDistance = 0;
-        }
+        if (age == 10) kane().carry(from, spot, 4.6, 14);
         if (age == 24) {
             sound("yasha.dai.shiko", 1.3F, 1);
             crash(spot, 2.2, 1.0);
@@ -649,6 +749,102 @@ public final class DaiShibai extends Shibai {
             act(0);
             rest = Math.min(rest, 60);
         }
+    }
+
+    // ------------------------------------------------------------ 身のこなし
+
+    /** 山は受ける。かわすのは稀で、その代わり、不意に跳ぶ */
+    private static final Migaru.Kuse[] KUSE = {new Migaru.Kuse(0.2, 0, 1, 1.4, 0, 2, true, 110, 170), new Migaru.Kuse(0.2, 0, 1, 1.8, 0, 2.4, true, 90, 140), new Migaru.Kuse(0.3, 0, 1.4, 2.2, 0, 3, true, 70, 110)};
+
+    @Override
+    protected Migaru.Kuse kuse() {
+        return KUSE[Mth.clamp(self.phase(), 1, 3) - 1];
+    }
+
+    @Override
+    protected double arena() {
+        return NIWA - 1.5;
+    }
+
+    /** 芸の拍が迫っている時は、拍を待つ */
+    @Override
+    protected boolean restless() {
+        return !still && rest > 26;
+    }
+
+    @Override
+    public boolean open() {
+        DaiWaza w = waza.get(self.move());
+        return self.move() == HIRAKU || self.move() == ISHI && age > 16 || self.move() == HATAKU && age > 24 || w != null && w.open();
+    }
+
+    @Override
+    protected boolean kaeshi(ServerPlayer foe, Migaru.How how) {
+        if (still && self.level().getGameTime() - self.moveAt() > 60) return false;
+        double d = self.distanceTo(foe);
+        if (how == Migaru.How.TOBI) leap(foe, foe.position());
+        else if (how == Migaru.How.HAJIKI || d > 4.2) gaeshi(HARA);
+        else gaeshi(d < 3.2 && random.nextInt(5) < 2 ? ISHI : random.nextBoolean() ? HATAKU : HARA);
+        return true;
+    }
+
+    /** 逃げる者へは、山が跳ぶ */
+    @Override
+    protected boolean ranged(ServerPlayer foe) {
+        if (off(foe.position()) > NIWA) return false;
+        // 三度に一度は、跳ばずに呑む
+        if (rest < 200 && rest > 40 && random.nextInt(3) == 0) waza.get(KODAMA).start(foe);
+        else leap(foe, foe.position());
+        return true;
+    }
+
+    @Override
+    public void finished(LivingEntity by) {
+        say("struck", 100);
+        after(50);
+    }
+
+    private void gaeshi(int n) {
+        self.getNavigation().stop();
+        act(n);
+        clip(n == ISHI ? "dai_ishiatama" : n == HATAKU ? "dai_hataku" : "dai_haratsuzumi");
+        Fx.on(self, "yasha/dai/gaeshi").pos(self.position()).params(n).range(56).send();
+    }
+
+    /** 石頭。のけぞって、額が光ったら、落ちてくる。弾けば、自分の頭が鳴る */
+    private void ishi(ServerPlayer foe) {
+        if (age < 9) face(foe.position(), 12);
+        if (age == 11) {
+            Vec3 f = Vec3.directionFromRotation(0, self.getYRot()), at = self.position().add(f.scale(1.7));
+            for (ServerPlayer p : foes()) {
+                if (p.position().subtract(at).horizontalDistance() > 1.9 || Math.abs(p.getY() - self.getY()) > 2.4) continue;
+                hit(1.15).dir(f).style(Hit.Style.HEAVY).knockback(1.1).launch(0.2).then((e, r) -> {
+                    if (r.guard() == Guard.Result.PARRIED && self.move() == ISHI) open(52);
+                }).apply(p);
+            }
+        }
+        if (age >= 34) after(Math.max(rest, 30));
+    }
+
+    /** 鐘ばたき。背の鐘ごと、頭の高さを一回りする。しゃがめば頭の上を過ぎる */
+    private void hataku(ServerPlayer foe) {
+        if (age < 8) face(foe.position(), 10);
+        if (age == 10) sound("yasha.dai.furu", 1, 1.2F);
+        if (age >= 11 && age <= 17) for (ServerPlayer p : foes()) {
+            Vec3 d = p.position().subtract(self.position());
+            if (d.horizontalDistance() > 3.7 || d.y > 2.2 || d.y + p.getBbHeight() < 1.62) continue;
+            hit(1.0).dir(d.multiply(1, 0, 1).normalize()).style(Hit.Style.HEAVY).knockback(1.5).launch(0.22).every("yasha_hataku", 20).then((e, r) -> {
+                if (r.guard() == Guard.Result.PARRIED && self.move() == HATAKU) open(46);
+            }).apply(p);
+        }
+        if (age >= 40) after(Math.max(rest, 30));
+    }
+
+    /** 腹鼓。二つ打つ。低い輪が二つ、間を空けて走る */
+    private void hara(ServerPlayer foe) {
+        if (age < 10) face(foe.position(), 8);
+        if (age == 10 || age == 19) ring(self.position(), false, 0.8, 10);
+        if (age >= 36) after(Math.max(rest, 24));
     }
 
     // ---- 百八
@@ -755,8 +951,7 @@ public final class DaiShibai extends Shibai {
         return switch (self.move()) {
             case SAIGO -> 0;
             case HIRAKU -> amount * 1.5F;
-            case TSUKU, HYAKU, TOBU -> amount * 0.45F;
-            default -> amount;
+            default -> waza.containsKey(self.move()) ? waza.get(self.move()).hurt(source, amount) : amount;
         };
     }
 
@@ -848,13 +1043,13 @@ public final class DaiShibai extends Shibai {
         speak("felled");
     }
 
-    /** 0=ただ立って待つ 1=撞く 2=振り回す 3=伏せる 4=跳ぶ 5=百八 6=最後の一打 7=目を回す 10〜=その段の n-10 番目の型 */
+    /** 0=ただ立って待つ 1=撞く 2=振り回す 3=伏せる 4=跳ぶ 5=百八 6=最後の一打 7=目を回す 21=石頭 22=鐘ばたき 23=腹鼓 31=独楽鐘 32=木霊呑み 33=地太鼓 34=七重塔 35=鯨音 60〜91=身のこなし 10〜=その段の n-10 番目の型 */
     @Override
     public void cue(int n) {
         LivingEntity foe = self.getTarget();
         rest = 100000;
-        still = n == 0;
-        if (!(foe instanceof ServerPlayer p)) return;
+        still = n == 0 || n >= 60;
+        if (!(foe instanceof ServerPlayer p) || migaruCue(n)) return;
         switch (n) {
             case 0 -> act(0);
             case 1 -> plant(p);
@@ -867,6 +1062,8 @@ public final class DaiShibai extends Shibai {
                 yields(p);
             }
             case 7 -> open(62);
+            case 21, 22, 23 -> gaeshi(n);
+            case 31, 32, 33, 34, 35 -> waza.get(n - 20).start(p);
             default -> {
                 act(0);
                 List<Pattern> l = rank(self.phase()).patterns();

@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:homura/tanbo",
+ "size": [
+  17,
+  5,
+  15
+ ],
+ "ground": 2,
+ "lot": [
+  0,
+  0,
+  16,
+  14
+ ],
+ "door": 8,
+ "foundation": "pad"
+}

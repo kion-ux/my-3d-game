@@ -29,6 +29,9 @@ public final class SitePlan {
     public final List<Rope> ropes = new ArrayList<>();
     /** 任務やNPCが使う地点(gate, plaza, hall …) */
     public final Map<String, BlockPos> points = new LinkedHashMap<>();
+    /** 門の通り芯(大通りの向きの座標)。塀はこの線で門につながり、これより手前には何も建てない。塀の無い集落では {@link #NO_GATE} */
+    public int gateLine = NO_GATE;
+    public static final int NO_GATE = Integer.MIN_VALUE;
     private final Registry<Building> buildings;
     private final Map<String, Integer> lastSwap = new HashMap<>();
 

@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:homura/sumi_yagura",
+ "size": [
+  9,
+  13,
+  9
+ ],
+ "ground": 2,
+ "lot": [
+  2,
+  2,
+  6,
+  6
+ ],
+ "door": 4,
+ "foundation": "pad"
+}

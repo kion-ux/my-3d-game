@@ -1,0 +1,32 @@
+{
+ "template": "ninkai:homura/yagura",
+ "size": [
+  11,
+  23,
+  11
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  1,
+  9,
+  9
+ ],
+ "door": 5,
+ "foundation": "pad",
+ "roles": [
+  "yagura"
+ ],
+ "ropes": [
+  [
+   2,
+   7,
+   10
+  ],
+  [
+   8,
+   7,
+   10
+  ]
+ ]
+}

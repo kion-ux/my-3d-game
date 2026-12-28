@@ -307,9 +307,13 @@ public final class TownPlanner {
             if (l.zone().contains("gate")) {
                 ResourceLocation rl = p.any(l.buildings());
                 Building b = p.building(rl);
-                int s = Math.min(b.lot().depth() / 2 + 2, main.len() - 1), y = main.level[s];
+                int s = Math.min(b.lot().depth() / 2 + 2, main.len() - 9);
+                if (def.perimeter().isPresent()) {
+                    s = onWall(Math.min(s + 14, main.len() - 24));      // 門の外にも道を残し、里へ近づく道のりを作る
+                }
+                int y = main.level[s];
                 int x = main.wx(s, main.c[s]), z = main.wz(s, main.c[s]);
-                for (int k = 0; k < Math.min(main.len(), b.lot().depth() + 4); k++) {
+                for (int k = 0; k < Math.min(main.len(), s + b.lot().depth() / 2 + 3); k++) {
                     if (main.level[k] != y && !main.bridge[k]) {
                         relevel(main, k, y);
                     }
@@ -330,6 +334,31 @@ public final class TownPlanner {
                 }
             }
         }
+    }
+
+    /** 門が塀の線(粗い格子の縁)にちょうど乗るよう、門の位置を奥へずらす。塀と門がひと続きになる */
+    private int onWall(int s) {
+        int back = p.building(def.perimeter().get().slice()).lot().depth() - 1;
+        boolean ax = main.dir.getAxis() == Direction.Axis.X, up = main.dir.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+        int at = 0;
+        for (int k = 0; k < SiteDressing.CELL; k++, s++) {
+            at = ax ? main.wx(s, 0) : main.wz(s, 0);
+            int edge = up ? at - back : at + back + 1;
+            if (Math.floorMod(edge - (ax ? g.x0 : g.z0), SiteDressing.CELL) == 0) {
+                break;
+            }
+        }
+        p.gateLine = at;
+        return s;
+    }
+
+    /** 門より手前(塀の外)にはみ出すか */
+    private boolean beforeGate(Rect r) {
+        if (p.gateLine == SitePlan.NO_GATE) {
+            return false;
+        }
+        boolean ax = main.dir.getAxis() == Direction.Axis.X;
+        return main.dir.getAxisDirection() == Direction.AxisDirection.POSITIVE ? (ax ? r.x0() : r.z0()) < p.gateLine + 3 : (ax ? r.x1() : r.z1()) > p.gateLine - 3;
     }
 
     private void gate(Placement q) {
@@ -582,8 +611,11 @@ public final class TownPlanner {
                 need.add(l);
             }
         }
-        // 大きい建物から先に良い場所を取る
-        need.sort(Comparator.comparingInt((Settlement.Lot l) -> -p.building(l.buildings().getFirst()).lot().width()));
+        // 間口の広い建物から先に良い場所を取る。広場に面したい物と、里に一つしか無い物は優先する
+        need.sort(Comparator.comparingInt(l -> {
+            Building b = p.building(l.buildings().getFirst());
+            return -(b.lot().width() + b.sideOverhang() * 2 + (l.zone().getFirst().equals("plaza") ? 8 : 0) + (l.max() == 1 ? 6 : 0));
+        }));
         for (Settlement.Lot l : need) {
             for (int i = 0; i < l.required(); i++) {
                 ResourceLocation rl = l.buildings().get((counts.getOrDefault(l, 0) + (int) (p.rand.nextFloat() * l.buildings().size())) % l.buildings().size());
@@ -604,6 +636,14 @@ public final class TownPlanner {
     }
 
     private boolean requiredIn(Settlement.Lot l, ResourceLocation rl, Building b, String zone, List<Front> fronts, int relax) {
+        if (zone.equals("end")) {
+            for (Street st : p.streets) {
+                if (st.kind.equals("side") && atEnd(st, l, rl, b)) {
+                    return true;
+                }
+            }
+            return false;
+        }
         List<int[]> cand = new ArrayList<>();
         for (int f = 0; f < fronts.size(); f++) {
             Front fr = fronts.get(f);
@@ -611,12 +651,19 @@ public final class TownPlanner {
             if (!(plaza ? fr.st == main : fr.zone.equals(zone))) {
                 continue;
             }
-            for (int s = 0; s + b.lot().width() <= fr.st.len(); s++) {
-                int mid = s + b.lot().width() / 2, d = fr.st == main ? Math.abs(mid - s0) : 40 + s;
-                if (plaza && d > def.layout().plaza().map(pl -> pl.length() / 2 + 4).orElse(20)) {
-                    continue;
+            // 空きの両端にだけ寄せて置く。真ん中に置くと、両脇に何も建たない半端な隙間が残る
+            int n = fr.st.len() - b.lot().width() + 1;
+            boolean before = false;
+            for (int s = 0; s < n; s++) {
+                boolean here = fit(fr, s, rl, b, l, relax * 2) != null;
+                boolean last = here && (s + 1 >= n || fit(fr, s + 1, rl, b, l, relax * 2) == null);
+                if (here && (!before || last)) {
+                    int mid = s + b.lot().width() / 2, d = fr.st == main ? Math.abs(mid - s0) : 40 + s;
+                    if (!plaza || d <= def.layout().plaza().map(pl -> pl.length() / 2 + 4).orElse(20)) {
+                        cand.add(new int[] {f, s, d + p.rand.nextInt(zone.equals("main") ? 40 : 30)});
+                    }
                 }
-                cand.add(new int[] {f, s, d + p.rand.nextInt(zone.equals("main") ? 40 : 30)});
+                before = here;
             }
         }
         cand.sort(Comparator.comparingInt(c -> c[2]));
@@ -649,7 +696,7 @@ public final class TownPlanner {
         Rect r = Rect.of(st.wx(s, t0), st.wz(s, t0), st.wx(s + w - 1, t1), st.wz(s + w - 1, t1));
         // 軒の分だけ隣から離す
         Rect need = Rect.of(st.wx(s - over, t0), st.wz(s - over, t0), st.wx(s + w - 1 + over, t1 + f.side), st.wz(s + w - 1 + over, t1 + f.side));
-        if (!g.free(need, SiteGrid.YARD) || Math.hypot(r.cx() - p.centre.getX(), r.cz() - p.centre.getZ()) > R - 4) {
+        if (beforeGate(r) || !g.free(need, SiteGrid.YARD) || Math.hypot(r.cx() - p.centre.getX(), r.cz() - p.centre.getZ()) > R - 4) {
             return null;
         }
         Direction front = f.side > 0 ? st.right.getOpposite() : st.right;
@@ -711,32 +758,37 @@ public final class TownPlanner {
             return;
         }
         for (Street st : sides) {
-            int e = st.len() - 1;
             for (int tries = 0; tries < 6; tries++) {
                 Settlement.Lot l = p.any(ends);
                 if (counts.getOrDefault(l, 0) >= l.max()) {
                     continue;
                 }
                 ResourceLocation rl = p.any(l.buildings());
-                Building b = p.building(rl);
-                int s = e + 1 + b.lot().depth() / 2;
-                Placement q = Placement.centered(rl, b, st.dir.getOpposite(), l.mirror() && p.rand.nextBoolean(), st.x + st.dir.getStepX() * s + st.right.getStepX() * st.c[e],
-                    st.z + st.dir.getStepZ() * s + st.right.getStepZ() * st.c[e], st.level[e], p.swap(l.swap()), "end");
-                Rect lot = q.lot();
-                if (!g.free(lot.grow(1), SiteGrid.STREET) || !g.free(lot, SiteGrid.YARD) || tooClose(rl, lot, 30)) {
-                    continue;
+                if (atEnd(st, l, rl, p.building(rl))) {
+                    break;
                 }
-                int[] v = g.survey(lot);
-                if (b.foundation() == Building.Foundation.STILT ? v[1] > st.level[e] + 1 || st.level[e] - v[0] < 2
-                    : v[1] - st.level[e] > def.terrain().maxCut() || st.level[e] - v[0] > def.terrain().maxFill() || v[3] > 15) {
-                    continue;
-                }
-                p.put(q);
-                mark(rl, lot);
-                counts.merge(l, 1, Integer::sum);
-                break;
             }
         }
+    }
+
+    /** 横丁の突き当たりに建てる。置けなければ false */
+    private boolean atEnd(Street st, Settlement.Lot l, ResourceLocation rl, Building b) {
+        int e = st.len() - 1, s = e + 1 + b.lot().depth() / 2;
+        Placement q = Placement.centered(rl, b, st.dir.getOpposite(), l.mirror() && p.rand.nextBoolean(), st.x + st.dir.getStepX() * s + st.right.getStepX() * st.c[e],
+            st.z + st.dir.getStepZ() * s + st.right.getStepZ() * st.c[e], st.level[e], p.swap(l.swap()), "end");
+        Rect lot = q.lot();
+        if (beforeGate(lot) || !lot.grow(1).inside(g.area()) || !g.free(lot.grow(1), SiteGrid.STREET) || !g.free(lot, SiteGrid.YARD) || tooClose(rl, lot, 30)) {
+            return false;
+        }
+        int[] v = g.survey(lot);
+        if (b.foundation() == Building.Foundation.STILT ? v[1] > st.level[e] + 1 || st.level[e] - v[0] < 2
+            : v[1] - st.level[e] > def.terrain().maxCut() || st.level[e] - v[0] > def.terrain().maxFill() || v[3] > 15) {
+            return false;
+        }
+        p.put(q);
+        mark(rl, lot);
+        counts.merge(l, 1, Integer::sum);
+        return true;
     }
 
     private void fill(Front f) {

@@ -16,5 +16,12 @@
  "foundation": "pad",
  "roles": [
   "house"
+ ],
+ "ropes": [
+  [
+   3,
+   10,
+   15
+  ]
  ]
 }

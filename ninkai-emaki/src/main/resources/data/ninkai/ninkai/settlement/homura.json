@@ -1,0 +1,611 @@
+{
+ "info": {
+  "kind": "hidden_village",
+  "name": "settlement.ninkai.homura",
+  "village": "homura"
+ },
+ "terrain": {
+  "radius": 112,
+  "search": 16,
+  "max_relief": 34,
+  "max_water": 0.16,
+  "max_cut": 5,
+  "max_fill": 7,
+  "blend": 14
+ },
+ "layout": {
+  "type": "town",
+  "main": {
+   "width": 7,
+   "before": [
+    90,
+    98
+   ],
+   "after": [
+    47,
+    49
+   ],
+   "min_run": 9,
+   "bands": [
+    {
+     "w": 3.9,
+     "mat": "paving"
+    }
+   ]
+  },
+  "side": {
+   "width": 4,
+   "after": [
+    34,
+    50
+   ],
+   "min_run": 5
+  },
+  "block": [
+   31,
+   37
+  ],
+  "plaza": {
+   "width": 27,
+   "length": 25,
+   "center": [
+    "ninkai:homura/hiroba"
+   ]
+  }
+ },
+ "materials": {
+  "street": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 1
+   }
+  ],
+  "side": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 5
+   },
+   {
+    "block": "ninkai:tamajari",
+    "weight": 1
+   }
+  ],
+  "lane": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 4
+   },
+   {
+    "block": "ninkai:tamajari",
+    "weight": 1
+   }
+  ],
+  "shoulder": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 3
+   },
+   {
+    "block": "minecraft:coarse_dirt",
+    "weight": 2
+   },
+   {
+    "block": "ninkai:tamajari",
+    "weight": 1
+   }
+  ],
+  "yard": [
+   {
+    "block": "ninkai:michi_tsuchi",
+    "weight": 4
+   },
+   {
+    "block": "ninkai:tamajari",
+    "weight": 2
+   }
+  ],
+  "plaza": [
+   {
+    "block": "ninkai:ishidatami",
+    "weight": 6
+   },
+   {
+    "block": "ninkai:ishidatami_koke",
+    "weight": 1
+   }
+  ],
+  "paving": [
+   {
+    "block": "ninkai:ishidatami",
+    "weight": 7
+   },
+   {
+    "block": "ninkai:ishidatami_koke",
+    "weight": 1
+   }
+  ],
+  "wall": [
+   {
+    "block": "ninkai:ishigaki",
+    "weight": 1
+   }
+  ],
+  "stair": [
+   {
+    "block": "ninkai:ishidatami_stairs",
+    "weight": 1
+   }
+  ],
+  "rail": [
+   {
+    "block": "ninkai:kouran",
+    "weight": 1
+   }
+  ],
+  "bridge_deck": [
+   {
+    "block": "minecraft:mangrove_planks",
+    "weight": 1
+   }
+  ],
+  "bridge_slab": [
+   {
+    "block": "minecraft:mangrove_slab",
+    "weight": 1
+   }
+  ],
+  "bridge_beam": [
+   {
+    "block": "ninkai:hashira_shu",
+    "weight": 1
+   }
+  ],
+  "bridge_post": [
+   {
+    "block": "ninkai:futobashira_shu",
+    "weight": 1
+   }
+  ],
+  "bridge_rail": [
+   {
+    "block": "ninkai:kouran",
+    "weight": 1
+   }
+  ]
+ },
+ "lots": [
+  {
+   "building": "ninkai:homura/oomon",
+   "zone": [
+    "gate"
+   ]
+  },
+  {
+   "building": "ninkai:homura/yakata",
+   "zone": [
+    "terminus"
+   ],
+   "mirror": false
+  },
+  {
+   "building": "ninkai:homura/ninmusho",
+   "zone": [
+    "plaza",
+    "main"
+   ],
+   "required": 1,
+   "max": 1
+  },
+  {
+   "building": "ninkai:homura/yado",
+   "zone": [
+    "plaza",
+    "main"
+   ],
+   "required": 1,
+   "max": 1
+  },
+  {
+   "building": "ninkai:homura/dojo",
+   "zone": [
+    "main",
+    "side"
+   ],
+   "required": 1,
+   "max": 1
+  },
+  {
+   "building": "ninkai:homura/keikoba",
+   "zone": [
+    "side",
+    "end",
+    "lane"
+   ],
+   "required": 1,
+   "max": 1
+  },
+  {
+   "building": "ninkai:homura/yashiro",
+   "zone": [
+    "end",
+    "side"
+   ],
+   "required": 1,
+   "max": 1,
+   "mirror": false
+  },
+  {
+   "building": "ninkai:homura/yagura",
+   "zone": [
+    "side",
+    "main",
+    "lane"
+   ],
+   "required": 1,
+   "max": 1
+  },
+  {
+   "building": "ninkai:homura/gofukuya",
+   "zone": [
+    "plaza",
+    "main"
+   ],
+   "required": 1,
+   "max": 2,
+   "weight": 2,
+   "swap": [
+    "roof"
+   ]
+  },
+  {
+   "building": "ninkai:homura/makimonoya",
+   "zone": [
+    "plaza",
+    "main"
+   ],
+   "required": 1,
+   "max": 1,
+   "weight": 1
+  },
+  {
+   "building": "ninkai:homura/yorozuya",
+   "zone": [
+    "plaza",
+    "main"
+   ],
+   "required": 1,
+   "max": 1,
+   "weight": 1
+  },
+  {
+   "building": "ninkai:homura/douguya",
+   "zone": [
+    "plaza",
+    "main",
+    "side"
+   ],
+   "required": 1,
+   "max": 1,
+   "weight": 1
+  },
+  {
+   "building": "ninkai:homura/bukiya",
+   "zone": [
+    "main",
+    "side"
+   ],
+   "required": 1,
+   "max": 1,
+   "weight": 1
+  },
+  {
+   "building": "ninkai:homura/kusuriya",
+   "zone": [
+    "main",
+    "side"
+   ],
+   "required": 1,
+   "max": 1,
+   "weight": 1
+  },
+  {
+   "building": "ninkai:homura/chaya",
+   "zone": [
+    "main",
+    "side",
+    "end"
+   ],
+   "required": 1,
+   "max": 2,
+   "weight": 2
+  },
+  {
+   "building": "ninkai:homura/tsuji_no_ie",
+   "zone": [
+    "plaza",
+    "main",
+    "side"
+   ],
+   "required": 1,
+   "max": 3,
+   "weight": 2,
+   "swap": [
+    "roof2"
+   ]
+  },
+  {
+   "building": "ninkai:homura/kura_no_ie",
+   "zone": [
+    "main",
+    "side",
+    "lane"
+   ],
+   "required": 1,
+   "max": 4,
+   "weight": 3,
+   "swap": [
+    "roof"
+   ]
+  },
+  {
+   "building": "ninkai:homura/shokunin_no_ie",
+   "zone": [
+    "main",
+    "side",
+    "lane"
+   ],
+   "required": 1,
+   "max": 4,
+   "weight": 3,
+   "swap": [
+    "roof"
+   ]
+  },
+  {
+   "building": "ninkai:homura/niwa_no_ie",
+   "zone": [
+    "side",
+    "end",
+    "lane"
+   ],
+   "required": 1,
+   "max": 3,
+   "weight": 2,
+   "swap": [
+    "roof3"
+   ]
+  },
+  {
+   "building": "ninkai:homura/nagaya",
+   "zone": [
+    "side",
+    "lane",
+    "end"
+   ],
+   "required": 1,
+   "max": 3,
+   "weight": 2,
+   "swap": [
+    "roof"
+   ]
+  },
+  {
+   "building": "ninkai:homura/waraya",
+   "zone": [
+    "side",
+    "lane",
+    "end"
+   ],
+   "required": 1,
+   "max": 5,
+   "weight": 2
+  },
+  {
+   "building": "ninkai:homura/hatake",
+   "zone": [
+    "lane",
+    "end",
+    "outskirts"
+   ],
+   "max": 4,
+   "weight": 1
+  },
+  {
+   "building": "ninkai:homura/tanbo",
+   "zone": [
+    "outskirts"
+   ],
+   "required": 2,
+   "max": 4,
+   "weight": 1
+  },
+  {
+   "building": "ninkai:homura/yatai",
+   "zone": [
+    "side",
+    "lane"
+   ],
+   "required": 1,
+   "max": 2,
+   "weight": 1
+  }
+ ],
+ "scatter": [
+  {
+   "buildings": [
+    "ninkai:homura/michi_akari"
+   ],
+   "where": "street",
+   "every": 7
+  },
+  {
+   "buildings": [
+    "ninkai:homura/michi_tourou",
+    "ninkai:homura/michi_okidourou"
+   ],
+   "where": "street",
+   "count": [
+    16,
+    22
+   ]
+  },
+  {
+   "buildings": [
+    "ninkai:homura/michi_taru",
+    "ninkai:homura/michi_sakadaru",
+    "ninkai:homura/michi_hachi",
+    "ninkai:homura/michi_hachi2",
+    "ninkai:homura/michi_tawara",
+    "ninkai:homura/michi_maki",
+    "ninkai:homura/michi_mizu",
+    "ninkai:homura/michi_dai"
+   ],
+   "where": "street",
+   "count": [
+    24,
+    32
+   ],
+   "space": 2
+  },
+  {
+   "buildings": [
+    "ninkai:homura/ki_sakura1",
+    "ninkai:homura/ki_sakura2",
+    "ninkai:homura/ki_sakura3",
+    "ninkai:homura/ki_sakura1",
+    "ninkai:homura/ki_sakura2",
+    "ninkai:homura/ki_keyaki1",
+    "ninkai:homura/ki_keyaki2",
+    "ninkai:homura/ki_matsu1",
+    "ninkai:homura/ki_matsu2",
+    "ninkai:homura/take1"
+   ],
+   "where": "green",
+   "count": [
+    44,
+    60
+   ],
+   "space": 1
+  },
+  {
+   "buildings": [
+    "ninkai:homura/take1",
+    "ninkai:homura/take2"
+   ],
+   "where": "green",
+   "count": [
+    8,
+    14
+   ],
+   "space": 1
+  },
+  {
+   "buildings": [
+    "ninkai:homura/ki_sakura1",
+    "ninkai:homura/ki_sakura3",
+    "ninkai:homura/ki_keyaki1",
+    "ninkai:homura/ki_keyaki2",
+    "ninkai:homura/ki_matsu1",
+    "ninkai:homura/ki_matsu2",
+    "ninkai:homura/take2"
+   ],
+   "where": "belt",
+   "count": [
+    46,
+    64
+   ],
+   "space": 2
+  }
+ ],
+ "perimeter": {
+  "slice": "ninkai:homura/hei",
+  "post": "ninkai:homura/hei_hashira",
+  "every": 5,
+  "corner": "ninkai:homura/sumi_yagura",
+  "margin": 6
+ },
+ "ropes": {
+  "styles": [
+   "aka",
+   "ki",
+   "kouhaku",
+   "hata"
+  ],
+  "every": 6,
+  "max_length": 22
+ },
+ "swaps": {
+  "roof": [
+   {
+    "weight": 3
+   },
+   {
+    "weight": 2,
+    "map": {
+     "yane_sumi": "yane_kogecha"
+    }
+   }
+  ],
+  "roof2": [
+   {
+    "weight": 2
+   },
+   {
+    "weight": 1,
+    "map": {
+     "yane_shu": "yane_sumi"
+    }
+   }
+  ],
+  "roof3": [
+   {
+    "weight": 2
+   },
+   {
+    "weight": 1,
+    "map": {
+     "yane_aomidori": "yane_sumi"
+    }
+   },
+   {
+    "weight": 1,
+    "map": {
+     "yane_aomidori": "yane_kogecha"
+    }
+   }
+  ]
+ },
+ "cover": [
+  {
+   "plant": "minecraft:short_grass",
+   "p": 0.25
+  },
+  {
+   "plant": [
+    "minecraft:azure_bluet",
+    "minecraft:oxeye_daisy"
+   ],
+   "p": 0.05,
+   "patch": 7
+  },
+  {
+   "plant": [
+    {
+     "block": "minecraft:pink_petals[flower_amount=3]",
+     "weight": 2
+    },
+    {
+     "block": "minecraft:pink_petals[flower_amount=4]",
+     "weight": 1
+    }
+   ],
+   "p": 0.1,
+   "patch": 9
+  },
+  {
+   "plant": "minecraft:fern",
+   "p": 0.05,
+   "patch": 6
+  }
+ ]
+}

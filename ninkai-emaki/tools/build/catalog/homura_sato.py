@@ -1,6 +1,7 @@
 """焔ノ里の公の建物と住まい。任務所・道場・宿・長屋・小さな家々。正面はどれも南。"""
 from nkb import Canvas, Face, Room, S, gable, hip, irimoya, merge, pal, skirt, yard
 from nkb.catalog import blueprint
+from nkb.connect import ochitsuki
 
 from .homura_machiya import base, ring
 from .homura_mise import dai, tana
@@ -442,6 +443,7 @@ def niwa_no_ie():
     for x in (10, 14):
         c.set(x, 3, D + 1, "ninkai:chouchin_homura[face=wall,facing=south,lit=true]") if not c.solid(x, 3, D + 1) else None
     c.meta.update(lot=(0, 0, X, D), door=2, cuts=[4], eyes=[("day street", (1, 1.62, 25), (9, 3, 9)), ("day garden", (9.5, 1.7, 13.6), (14, 1.8, 6)), ("zashiki", (11.6, 2.6, 5.6), (9, 1.6, 1.5))])
+    ochitsuki(c)
     return c
 
 

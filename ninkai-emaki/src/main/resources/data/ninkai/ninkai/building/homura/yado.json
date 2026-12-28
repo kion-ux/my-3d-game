@@ -1,0 +1,32 @@
+{
+ "template": "ninkai:homura/yado",
+ "size": [
+  21,
+  18,
+  17
+ ],
+ "ground": 1,
+ "lot": [
+  2,
+  2,
+  18,
+  14
+ ],
+ "door": 8,
+ "foundation": "pad",
+ "roles": [
+  "yado"
+ ],
+ "ropes": [
+  [
+   3,
+   8,
+   14
+  ],
+  [
+   17,
+   8,
+   14
+  ]
+ ]
+}

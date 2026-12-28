@@ -1,0 +1,17 @@
+{
+ "template": "ninkai:homura/hei",
+ "size": [
+  1,
+  8,
+  4
+ ],
+ "ground": 2,
+ "lot": [
+  0,
+  1,
+  0,
+  3
+ ],
+ "door": 0,
+ "foundation": "pad"
+}

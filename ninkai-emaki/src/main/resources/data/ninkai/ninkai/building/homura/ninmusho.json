@@ -1,0 +1,32 @@
+{
+ "template": "ninkai:homura/ninmusho",
+ "size": [
+  21,
+  17,
+  20
+ ],
+ "ground": 1,
+ "lot": [
+  3,
+  3,
+  17,
+  17
+ ],
+ "door": 10,
+ "foundation": "pad",
+ "roles": [
+  "ninmu"
+ ],
+ "ropes": [
+  [
+   4,
+   8,
+   14
+  ],
+  [
+   16,
+   8,
+   14
+  ]
+ ]
+}

@@ -1,0 +1,20 @@
+{
+ "template": "ninkai:homura/niwa_no_ie",
+ "size": [
+  22,
+  10,
+  19
+ ],
+ "ground": 1,
+ "lot": [
+  2,
+  2,
+  19,
+  17
+ ],
+ "door": 4,
+ "foundation": "pad",
+ "roles": [
+  "house"
+ ]
+}

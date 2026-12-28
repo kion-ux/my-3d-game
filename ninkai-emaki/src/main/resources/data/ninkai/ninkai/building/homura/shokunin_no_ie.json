@@ -1,0 +1,32 @@
+{
+ "template": "ninkai:homura/shokunin_no_ie",
+ "size": [
+  10,
+  16,
+  16
+ ],
+ "ground": 1,
+ "lot": [
+  1,
+  2,
+  8,
+  14
+ ],
+ "door": 3,
+ "foundation": "pad",
+ "roles": [
+  "house"
+ ],
+ "ropes": [
+  [
+   2,
+   7,
+   13
+  ],
+  [
+   7,
+   7,
+   13
+  ]
+ ]
+}

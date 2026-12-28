@@ -4,7 +4,7 @@
   情報   data/ninkai/ninkai/building/<名>.json  敷地・正面の戸の位置・足元の納め方・役・綱の端・目印
 
 meta: lot=(x0,z0,x1,z1) 敷地(軒の出を除く。省略時は y<=0 のブロックの範囲) / door=正面の戸の x / foundation=pad|stilt|none / roles=[…] / soft / clear=False(軒下の地形や木を残す)
-目印: npc は雛形の中のデータ用ブロックへ(ゲームが読む)。rope は綱の端。ほか(anchor 以外)は情報の points へ名前ごとに並ぶ。
+目印: npc は雛形の中のデータ用ブロックへ(ゲームが読む)。rope は綱の端(無ければ軒先に自動で付く)。ほか(anchor 以外)は情報の points へ名前ごとに並ぶ。
 """
 import json
 import os
@@ -33,8 +33,24 @@ def clear_under(c):
                     c.b[x, y, z] = AIR
 
 
+def tsuna(c):
+    """提灯の綱の結び目。書いていない家には、軒先の両端(軒のすぐ下)に付ける。meta tsuna=False で付けない"""
+    lot = c.meta.get("lot")
+    if any(k == "rope" for k, *_ in c.marks) or not c.meta.get("tsuna", True) or not lot or not 7 <= lot[2] - lot[0] + 1 <= 19 or lot[3] - lot[1] < 8:
+        return
+    full = lambda x, y, z: c.b.get((x, y, z), AIR) is not AIR
+    for x in (lot[0] + 1, lot[2] - 1):
+        for z in (lot[3] + 1, lot[3], lot[3] - 1):                  # 綱は中ほどで1〜2段たるむので、5段より低い軒は使わない
+            y = next((y for y in range(6, 12) if full(x, y, z) and not full(x, y - 1, z)), None)
+            if y and not full(x, y - 2, z):
+                c.mark("rope", x, y - 1, z)
+                break
+
+
 def save(name, c):
     c.finalize()
+    if name.count("/") and not name.split("/")[1].startswith(("michi", "ki_", "take")):
+        tsuna(c)
     if c.meta.get("clear", not name.startswith("dev/")):
         clear_under(c)
     x0, y0, z0, x1, y1, z1 = c.bounds()

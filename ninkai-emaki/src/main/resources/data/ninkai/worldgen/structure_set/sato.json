@@ -1,0 +1,28 @@
+{
+ "structures": [
+  {
+   "structure": "ninkai:homura",
+   "weight": 1
+  }
+ ],
+ "placement": {
+  "type": "ninkai:apart",
+  "spacing": 42,
+  "separation": 20,
+  "salt": 408117263,
+  "apart": [
+   {
+    "set": "minecraft:villages",
+    "chunks": 9
+   },
+   {
+    "set": "minecraft:pillager_outposts",
+    "chunks": 7
+   },
+   {
+    "set": "minecraft:woodland_mansions",
+    "chunks": 8
+   }
+  ]
+ }
+}

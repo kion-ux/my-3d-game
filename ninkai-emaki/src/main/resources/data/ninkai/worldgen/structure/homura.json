@@ -1,0 +1,12 @@
+{
+ "type": "ninkai:settlement",
+ "settlement": "ninkai:homura",
+ "biomes": "#ninkai:has_structure/homura",
+ "step": "surface_structures",
+ "spawn_overrides": {
+  "monster": {
+   "bounding_box": "full",
+   "spawns": []
+  }
+ }
+}

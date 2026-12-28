@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** 町割りの後の仕上げ: 塀・外周の田畑・地形のなじませ・小物と木・柵・提灯の綱。 */
 final class SiteDressing {
-    private static final int CELL = 8;
+    static final int CELL = 8;
     private final SitePlan p;
     private final SiteGrid g;
     private final Settlement def;
@@ -24,6 +24,8 @@ final class SiteDressing {
     /** 塀の内側か(8ブロックの粗い格子) */
     private boolean[] inside;
     private int cn;
+    /** 塀の敷いてあるマス(角で2本が重なってよい) */
+    private final boolean[] walled;
 
     SiteDressing(SitePlan p) {
         this.p = p;
@@ -31,6 +33,7 @@ final class SiteDressing {
         this.def = p.def;
         this.rnd = new Random(p.rand.nextLong());
         this.doorway = new boolean[g.occ.length];
+        this.walled = new boolean[g.occ.length];
     }
 
     void finish() {
@@ -74,7 +77,11 @@ final class SiteDressing {
                 }
             }
         }
-        // 1マスのへこみを埋める(塀がギザギザにならないように)
+        if (def.perimeter().isPresent() && !p.streets.isEmpty()) {
+            straighten(p.streets.getFirst().dir);
+            return;
+        }
+        // 1マスのへこみを埋める
         for (int pass = 0; pass < 3; pass++) {
             boolean[] next = inside.clone();
             for (int i = 0; i < cn; i++) {
@@ -85,6 +92,66 @@ final class SiteDressing {
                 }
             }
             inside = next;
+        }
+    }
+
+    /**
+     * 塀の線を、長いまっすぐな辺だけで描き直す。大通りに直角な帯を4列(32ブロック)ずつ束ねて左右の端をそろえ、差の小さい隣とはさらに一直線にする。
+     * 門の線より手前は外。
+     */
+    private void straighten(Direction dir) {
+        boolean ax = dir.getAxis() == Direction.Axis.X, up = dir.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+        int[] lo = new int[cn], hi = new int[cn];
+        int first = -1, last = -1, gate = 0;
+        if (p.gateLine != SitePlan.NO_GATE) {
+            int back = p.building(def.perimeter().get().slice()).lot().depth() - 1, line = (up ? p.gateLine - back : p.gateLine + back) - (ax ? g.x0 : g.z0);
+            gate = up ? line / CELL : cn - 1 - line / CELL;
+        }
+        for (int r = gate; r < cn; r++) {                       // r は門から奥へ数えた列
+            lo[r] = cn;
+            hi[r] = -1;
+            for (int q = 0; q < cn; q++) {
+                int row = up ? r : cn - 1 - r;
+                if (inside[ax ? row * cn + q : q * cn + row]) {
+                    lo[r] = Math.min(lo[r], q);
+                    hi[r] = q;
+                }
+            }
+            if (hi[r] >= 0) {
+                first = first < 0 ? r : first;
+                last = r;
+            }
+        }
+        java.util.Arrays.fill(inside, false);
+        if (first < 0) {
+            return;
+        }
+        int n = Math.max(1, Math.round((last - first + 1) / 4F));
+        int[] a = new int[n], b = new int[n];
+        for (int k = 0; k < n; k++) {
+            a[k] = cn;
+            b[k] = -1;
+        }
+        for (int r = first; r <= last; r++) {
+            int k = (r - first) * n / (last - first + 1);
+            a[k] = Math.min(a[k], lo[r]);
+            b[k] = Math.max(b[k], hi[r]);
+        }
+        for (int pass = 0; pass < 2; pass++) {
+            for (int k = 1; k < n; k++) {
+                if (Math.abs(a[k] - a[k - 1]) <= 2) {
+                    a[k] = a[k - 1] = Math.min(a[k], a[k - 1]);
+                }
+                if (Math.abs(b[k] - b[k - 1]) <= 2) {
+                    b[k] = b[k - 1] = Math.max(b[k], b[k - 1]);
+                }
+            }
+        }
+        for (int r = first; r <= last; r++) {
+            int k = (r - first) * n / (last - first + 1), row = up ? r : cn - 1 - r;
+            for (int q = a[k]; q <= b[k]; q++) {
+                inside[ax ? row * cn + q : q * cn + row] = true;
+            }
         }
     }
 
@@ -104,7 +171,9 @@ final class SiteDressing {
                         start = q;
                     }
                     if (!edge && start >= 0) {
-                        wallRun(cfg, out, along, row, start, q, depth);
+                        // 端の角が出隅(塀が外へ回る)か入隅(内へ折れる)か
+                        int bi = along.getAxis() == Direction.Axis.X ? start - 1 : row, bj = along.getAxis() == Direction.Axis.X ? row : start - 1;
+                        wallRun(cfg, out, along, row, start, q, depth, cell(bi, bj), q < cn && cell(i, j));
                         start = -1;
                     }
                 }
@@ -112,21 +181,23 @@ final class SiteDressing {
         }
     }
 
-    private void wallRun(Settlement.Perimeter cfg, Direction out, Direction along, int row, int from, int to, int depth) {
+    /** 塀の1辺。inA/inB=端が入隅か。入隅では相手の塀の厚みだけ伸ばして重ね、出隅には隅の物見を建てる */
+    private void wallRun(Settlement.Perimeter cfg, Direction out, Direction along, int row, int from, int to, int depth, boolean inA, boolean inB) {
         if (rnd.nextFloat() > cfg.coverage()) {
             return;
         }
         boolean ax = along.getAxis() == Direction.Axis.X;
-        int len = (to - from) * CELL;
+        int len = (to - from) * CELL + (inA ? depth : 0) + (inB ? depth : 0);
         // 粗い格子の外側の縁に沿う線
         int fixed = (ax ? g.z0 : g.x0) + row * CELL + (out.getAxisDirection() == Direction.AxisDirection.POSITIVE ? CELL - 1 : 0);
-        int a0 = (ax ? g.x0 : g.z0) + from * CELL;
+        int a0 = (ax ? g.x0 : g.z0) + from * CELL - (inA ? depth : 0);
         int start = -1;
         for (int i = 0; i <= len; i++) {
             int x = ax ? a0 + i : fixed, z = ax ? fixed : a0 + i;
-            boolean ok = i < len && g.in(x, z) && !g.wet(x, z);
+            boolean ok = i < len && g.in(x, z) && !g.wet(x, z), bend = inA && i < depth || inB && i >= len - depth;
             for (int d = 0; d < depth && ok; d++) {
-                ok = g.occ(x - out.getStepX() * d, z - out.getStepZ() * d) <= SiteGrid.SHOULDER;
+                int wx = x - out.getStepX() * d, wz = z - out.getStepZ() * d;
+                ok = g.occ(wx, wz) <= SiteGrid.SHOULDER || bend && g.in(wx, wz) && walled[g.at(wx, wz)];
             }
             if (ok && start < 0) {
                 start = i;
@@ -137,6 +208,12 @@ final class SiteDressing {
                 }
                 start = -1;
             }
+        }
+        if (!inA) {
+            corner(cfg, out, ax ? a0 : fixed, ax ? fixed : a0, ax, 1, depth);
+        }
+        if (!inB) {
+            corner(cfg, out, ax ? a0 + len - 1 : fixed, ax ? fixed : a0 + len - 1, ax, -1, depth);
         }
     }
 
@@ -150,16 +227,36 @@ final class SiteDressing {
             for (int d = 0; d < depth; d++) {
                 int x = (ax ? a + i : fixed) - out.getStepX() * d, z = (ax ? fixed : a + i) - out.getStepZ() * d;
                 g.fix(x, z, lv[i], g.mat("yard"), SiteGrid.NOVEG | SiteGrid.CLEAR | SiteGrid.BUILT, SiteGrid.LOT);
+                walled[g.at(x, z)] = true;
             }
         }
         p.walls.add(new SitePlan.WallRun(ax ? a : fixed, ax ? fixed : a, ax ? Direction.EAST : Direction.SOUTH, out, lv));
-        if (cfg.corner().isPresent()) {
-            Building b = p.building(cfg.corner().get());
-            for (int e : new int[] {0, len - 1}) {
-                int x = ax ? a + e : fixed, z = ax ? fixed : a + e;
-                if (p.placed.stream().noneMatch(q -> q.zone().equals("wall") && q.lot().grow(2).contains(x, z))) {
-                    p.placed.add(Placement.centered(cfg.corner().get(), b, out, false, x, z, lv[e], Map.of(), "wall"));
+    }
+
+    /** 出隅の物見。(x,z)=塀の外の線の端。塀の芯どうしが交わる所を中心に据える */
+    private void corner(Settlement.Perimeter cfg, Direction out, int x, int z, boolean ax, int inward, int depth) {
+        if (cfg.corner().isEmpty()) {
+            return;
+        }
+        int cx = x - out.getStepX() * (depth - 1) + (ax ? inward * (depth - 1) : 0), cz = z - out.getStepZ() * (depth - 1) + (ax ? 0 : inward * (depth - 1));
+        if (!g.in(cx, cz) || g.wet(cx, cz) || p.placed.stream().anyMatch(q -> q.zone().equals("wall") && q.lot().grow(14).contains(cx, cz))) {
+            return;
+        }
+        Building b = p.building(cfg.corner().get());
+        Placement q = Placement.centered(cfg.corner().get(), b, out, false, cx, cz, g.top[g.at(cx, cz)], Map.of(), "wall");
+        Rect r = q.lot();
+        for (int i = r.x0(); i <= r.x1(); i++) {
+            for (int j = r.z0(); j <= r.z1(); j++) {
+                if (!g.in(i, j) || g.occ(i, j) > SiteGrid.SHOULDER && !walled[g.at(i, j)]) {
+                    return;
                 }
+            }
+        }
+        p.placed.add(q);
+        for (int i = r.x0(); i <= r.x1(); i++) {
+            for (int j = r.z0(); j <= r.z1(); j++) {
+                g.fix(i, j, q.floor() - 1, g.mat("yard"), SiteGrid.NOVEG | SiteGrid.CLEAR | SiteGrid.BUILT, SiteGrid.LOT);
+                walled[g.at(i, j)] = true;
             }
         }
     }
@@ -183,7 +280,10 @@ final class SiteDressing {
                 Direction front = Direction.getNearest(dx, 0, dz);
                 Placement q = Placement.centered(rl, b, front, l.mirror() && rnd.nextBoolean(), x, z, 0, Map.of(), "outskirts");
                 Rect lot = q.lot();
-                if (!lot.grow(1).inside(g.area()) || !g.free(lot.grow(1), SiteGrid.FREE) || def.perimeter().isPresent() && isInside(x, z)) {
+                if (!lot.grow(1).inside(g.area()) || !g.free(lot.grow(4), SiteGrid.FREE) || def.perimeter().isPresent() && isInside(x, z)) {
+                    continue;
+                }
+                if (approach(lot)) {
                     continue;
                 }
                 int[] v = g.survey(lot);
@@ -196,6 +296,18 @@ final class SiteDressing {
                 got++;
             }
         }
+    }
+
+    /** 門の外の道すじ(両脇7マス)か。畑や木で門の眺めをふさがない */
+    private boolean approach(Rect r) {
+        if (p.gateLine == SitePlan.NO_GATE) {
+            return false;
+        }
+        Street m = p.streets.getFirst();
+        boolean ax = m.dir.getAxis() == Direction.Axis.X, up = m.dir.getAxisDirection() == Direction.AxisDirection.POSITIVE;
+        int mid = ax ? m.wz(0, m.c[0]) : m.wx(0, m.c[0]), lo = ax ? r.z0() : r.x0(), hi = ax ? r.z1() : r.x1();
+        boolean outside = up ? (ax ? r.x0() : r.z0()) < p.gateLine : (ax ? r.x1() : r.z1()) > p.gateLine;
+        return outside && lo <= mid + 9 && hi >= mid - 9;
     }
 
     // ------------------------------------------------------------------ 小物と木
@@ -285,7 +397,7 @@ final class SiteDressing {
             } else {
                 Placement q = Placement.centered(rl, b, front, rnd.nextBoolean(), c[0], c[1], 0, p.swap(s.swap()), s.where());
                 Rect r = q.lot();
-                if (!r.grow(1).inside(g.area()) || !g.free(r.grow(s.space()), SiteGrid.FREE) || !roomAbove(q)) {
+                if (!r.grow(1).inside(g.area()) || !g.free(r.grow(s.space()), SiteGrid.FREE) || !roomAbove(q) || approach(r)) {
                     continue;
                 }
                 place(q.withGround(ground(c[0], c[1])), false);
@@ -449,7 +561,7 @@ final class SiteDressing {
         for (BlockPos q : all) {
             int dx = q.getX() - st.x, dz = q.getZ() - st.z;
             int qs = dx * st.dir.getStepX() + dz * st.dir.getStepZ(), qt = dx * st.right.getStepX() + dz * st.right.getStepZ();
-            if (Math.abs(qs - s) > 5 || (qt - st.c[s]) * side <= 0 || Math.abs(qt - st.edge(s, side)) > 4) {
+            if (Math.abs(qs - s) > 6 || (qt - st.c[s]) * side <= 0 || Math.abs(qt - st.edge(s, side)) > 4) {
                 continue;
             }
             double d = Math.abs(qs - s) + Math.abs(qt - st.edge(s, side)) * 0.5;

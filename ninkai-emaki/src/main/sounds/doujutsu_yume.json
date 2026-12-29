@@ -1,0 +1,56 @@
+{
+  "doujutsu.kochou.yubi": {
+    "subtitle": "subtitles.ninkai.doujutsu.kochou.yubi",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/kochou/yubi",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "doujutsu.kochou.hodokeru": {
+    "subtitle": "subtitles.ninkai.doujutsu.kochou.hodokeru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/kochou/hodokeru",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "doujutsu.kochou.mau": {
+    "subtitle": "subtitles.ninkai.doujutsu.kochou.mau",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/kochou/mau",
+        "volume": 0.9,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "doujutsu.kochou.nemuru": {
+    "subtitle": "subtitles.ninkai.doujutsu.kochou.nemuru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/kochou/nemuru_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:doujutsu/kochou/nemuru_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:doujutsu/kochou/nemuru_3",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "doujutsu.kochou.modoru": {
+    "subtitle": "subtitles.ninkai.doujutsu.kochou.modoru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/kochou/modoru",
+        "attenuation_distance": 56
+      }
+    ]
+  }
+}

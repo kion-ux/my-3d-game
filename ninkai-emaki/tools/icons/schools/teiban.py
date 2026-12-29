@@ -1355,3 +1355,77 @@ def ohgama():
         l.fill((oval((x, y), 1.3, 1.5) > .5) | (poly([(x - 1.0, y - .3), (x + 1.0, y - .3), (x, y - 3.4)]) > .5), mizu, np.clip(.80 - .16 * (YY - y), .1, 1), line=.7, ink=INK)
     ic.put(l, shadow=.2)
     return ic
+
+
+def _hane_e(l, P, f, iro, kuro, siro, line=1.1):
+    """蝶の片翅。P(u,v): u=外へ 0..1, v=下へ -1..1 を画面の点へ。f(XX,YY)->(u,v)"""
+    U, V = f(XX, YY)
+    mae = poly([P(*q) for q in ((0, -.06), (.22, -.52), (.55, -.90), (.90, -1.0), (1.0, -.86), (.92, -.52), (.80, -.16), (.42, .06), (0, .08))]) > .5
+    usi = poly([P(*q) for q in ((0, .02), (.44, .02), (.76, .10), (.84, .36), (.74, .62), (.62, .74), (.60, 1.0), (.50, .76), (.30, .60), (.10, .34))]) > .5
+    for m, r0, c in ((usi, .84, (.1, .1)), (mae, 1.24, (0, 0))):
+        R = np.hypot(U, V)
+        A = np.arctan2(V, U + 1e-6)
+        suji = np.abs(((A * 5.2) % 1) - .5)
+        l.fill(m, iro, np.clip(.92 - .62 * (R / r0) ** 1.5 + .10 * np.sin(A * 9), .12, 1), line=line, ink=INK)
+        l.fill(m & (suji < .075) & (R > .16), kuro, .35)
+        huti = m & (R > r0 * (.80 + .05 * np.sin(A * 26)))
+        l.fill(huti, kuro, np.clip(.30 - .2 * (R - r0 * .8), .02, .5))
+        for i in range(7):
+            a = -1.35 + .40 * i
+            q = P(r0 * .90 * math.cos(a) * .98, r0 * .90 * math.sin(a) * .98)
+            l.fill(m & (oval(q, .85, .85) > .5), siro, .95)
+
+
+@icon('doujutsu/kochou_no_yume')
+def kochou_no_yume():
+    """眠る顔の半分が、大きな蝶の翅になっている。まつげの先から小さな蝶が離れていく"""
+    ic = Icon(ink('doujutsu', 97, (34, 30), 'wash', 25, power=.9))
+    kuro = ramp('#04040c #12122a #2c2c5a #5a5a96')
+    hada = ramp('#3a1c30 #84506a #cc98a4 #f2d4cc #fff6ec')
+    ao = ramp('#141440 #2a4c9c #3aa0d4 #92e4ee #f4fffa')
+    huji = ramp('#1c0e40 #4c34a0 #8c74dc #cdbcf8 #fbf6ff')
+    tuki = ramp('#5a3a12 #c89030 #fbe08c #fffce4')
+    siro = ramp('#a8b8e8 #ffffff')
+    beni = ramp('#3a0a20 #a02c4c #e87c88')
+    ic.glow(oval((33, 31), 25, 25), '#7a8cf0', 13, .75)
+    m = Layer()
+    m.fill(oval((33, 29), 25, 25) > .5, tuki, np.clip(.98 - .018 * np.hypot(XX - 26, YY - 20), .3, 1), line=.8, ink=INK)
+    ic.put(m, shadow=.2)
+    # 髪と、顔の左半分
+    l = Layer()
+    l.fill(poly([(33, 7.5), (24, 8.5), (15, 14), (10.5, 24), (10, 38), (7, 52), (12, 56), (17, 54), (21, 58), (27, 55), (33, 57)]) > .5, kuro, np.clip(.34 + .22 * np.sin((XX - 33) * 1.0 + .05 * (YY - 8) * (33 - XX) * .4) - .006 * (YY - 8), .04, .8), line=1.4, ink=INK)
+    l.fill(poly([(33, 15), (25, 16), (18.5, 22), (17.5, 32), (19.5, 41), (25, 48.5), (33, 53)]) > .5, hada, np.clip(1.02 - .034 * np.hypot(XX - 30, YY - 27) - .05 * np.maximum(0, 22 - XX), .12, 1), line=1.0, ink=INK)
+    # 前髪
+    for a, b, c in (((33, 9), (27, 17), (24.5, 27.5)), ((30, 9), (21, 17), (18.6, 30)), ((34, 9), (31.4, 16), (30.2, 23.5))):
+        l.fill(line_([a, b, c], [3.4, 2.7, .3]) > .5, kuro, np.clip(.50 - .02 * (YY - 9), .08, .7), line=.8, ink=INK)
+    # 閉じた目とまつげ
+    l.fill(line_([(20.6, 32.2), (24.2, 34.6), (28.8, 33.4)], [.5, 1.05, .5]) > .5, kuro, .05)
+    for x, y, dx, dy in ((21.2, 32.8, -1.7, 1.9), (23.0, 34.2, -1.1, 2.4), (25.2, 34.8, -.3, 2.6), (27.2, 34.3, .5, 2.3)):
+        l.fill(line_([(x, y), (x + dx, y + dy)], [.55, .2]) > .5, kuro, .05)
+    l.fill(line_([(21.0, 27.6), (24.6, 25.8), (28.6, 26.6)], [.3, .7, .4]) > .5, kuro, .3)
+    l.fill(line_([(20.4, 31.0), (24.4, 30.4), (28.6, 31.8)], [.3, .5, .3]) > .5, beni, .55)
+    l.fill(oval((23.5, 40), 3.4, 1.9) > .5, beni, .92, alpha=.35)
+    l.fill(poly([(33, 44.4), (30.2, 44.6), (28.6, 45.8), (30.6, 47.4), (33, 47.8)]) > .5, beni, np.clip(.75 - .10 * (YY - 44), .2, .9), line=.5, ink=INK)
+    ic.put(l, shadow=.55)
+    # 右半分は翅
+    w = Layer()
+    s = 28.5
+    P = lambda u, v: (33 + u * s, 31.5 + v * s * .98)
+    _hane_e(w, P, lambda X, Y: ((X - 33) / s, (Y - 31.5) / (s * .98)), ao, kuro, siro, 1.3)
+    ic.put(w, shadow=.5)
+    # 真ん中の体と触角
+    b = Layer()
+    b.fill(line_([(33, 19), (33, 32), (33.4, 47)], [1.1, 1.9, .6]) > .5, kuro, np.clip(.55 - .12 * (XX - 32), .1, .8), line=.9, ink=INK)
+    b.fill(line_([(33, 19.4), (35.6, 12), (40.6, 8.4)], [.5, .4, .7]) > .5, kuro, .2)
+    b.fill(line_([(33, 19.4), (30.4, 12), (25.4, 8.2)], [.5, .4, .7]) > .5, kuro, .7)
+    ic.put(b, shadow=.4)
+    # 離れていく小さな蝶
+    for x, y, z, a, c in ((8.5, 13, 7.6, -30, huji), (15.5, 5.6, 5.4, 20, ao), (6.2, 30.5, 5.0, -55, huji)):
+        t = Layer()
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        for k in (-1, 1):
+            Q = lambda u, v, k=k: (x + z * (k * u * .92 * ca - v * sa), y + z * (k * u * .92 * sa + v * ca))
+            t.fill(poly([Q(*q) for q in ((0, 0), (.3, -.7), (.95, -.95), (1.0, -.4), (.5, .05))]) > .5, c, np.clip(.95 - .09 * np.hypot(XX - x, YY - y), .3, 1), line=.8, ink=INK)
+            t.fill(poly([Q(*q) for q in ((0, .0), (.55, .06), (.78, .5), (.4, .85), (.06, .4))]) > .5, c, np.clip(.80 - .09 * np.hypot(XX - x, YY - y), .2, 1), line=.8, ink=INK)
+        ic.put(t, shadow=.4)
+    return ic

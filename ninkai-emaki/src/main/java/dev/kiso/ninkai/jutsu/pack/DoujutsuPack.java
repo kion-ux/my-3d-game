@@ -5,6 +5,7 @@ import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.teiban.Aoandon;
+import dev.kiso.ninkai.jutsu.pack.teiban.KochouNoYume;
 import dev.kiso.ninkai.jutsu.pack.teiban.Makuragaeshi;
 import dev.kiso.ninkai.jutsu.pack.teiban.Nemurineko;
 import dev.kiso.ninkai.jutsu.pack.teiban.Sakasaido;
@@ -27,6 +28,8 @@ public final class DoujutsuPack {
         () -> new Aoandon(Jutsu.props(S, JutsuRank.A, UMA, U, HITSUJI).chakra(58).cooldown(460).pose("cast_eye").ai(4, 26)));
     public static final DeferredHolder<Jutsu, Sakasaido> SAKASAIDO = NkJutsu.register(S, "sakasaido",
         () -> new Sakasaido(Jutsu.props(S, JutsuRank.A, U, NE, HITSUJI).chakra(44).cooldown(420).channel(60, 26).pose("jutsu_ido").ai(3, 22)));
+    public static final DeferredHolder<Jutsu, KochouNoYume> KOCHOU_NO_YUME = NkJutsu.register(S, "kochou_no_yume",
+        () -> new KochouNoYume(Jutsu.props(S, JutsuRank.A, SARU, TATSU, HITSUJI).chakra(52).cooldown(420).pose("cast_eye").ai(3, 20)));
 
     private DoujutsuPack() {}
 

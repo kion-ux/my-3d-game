@@ -1,6 +1,7 @@
 package dev.kiso.ninkai.client.jutsu.doujutsu;
 
 import dev.kiso.ninkai.client.jutsu.teiban.AoandonFx;
+import dev.kiso.ninkai.client.jutsu.teiban.KochouNoYumeFx;
 import dev.kiso.ninkai.client.jutsu.teiban.MakuragaeshiFx;
 import dev.kiso.ninkai.client.jutsu.teiban.SakasaidoFx;
 import dev.kiso.ninkai.client.jutsu.teiban.NemurinekoFx;
@@ -16,5 +17,6 @@ public final class DoujutsuFx {
         MakuragaeshiFx.register();
         SakasaidoFx.register();
         AoandonFx.register();
+        KochouNoYumeFx.register();
     }
 }

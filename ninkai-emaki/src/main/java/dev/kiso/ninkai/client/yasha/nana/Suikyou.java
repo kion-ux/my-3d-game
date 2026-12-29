@@ -42,6 +42,9 @@ final class Suikyou {
 
     /** 水の上に立つ物。面の上と、逆さの紙と、二度描かれる */
     interface Tatsu {
+        /** @return まだ立っているか */
+        boolean tick();
+
         void kaku(Vec3 cam, float pt, boolean sakasa);
     }
 
@@ -82,6 +85,9 @@ final class Suikyou {
     private static float michiru = 0.02F;
     private static int age;
     private static boolean ready;
+    /** 舞台の人の、いまの星。無ければ、星はみな眠っている */
+    static Nana.Sugata sugata = Nana.Sugata.HAJIME;
+    static boolean okiru;
 
     private Suikyou() {}
 
@@ -178,10 +184,6 @@ final class Suikyou {
         if (!TATSU.contains(t)) TATSU.add(t);
     }
 
-    static void nozoku(Tatsu t) {
-        TATSU.remove(t);
-    }
-
     static void kakusu(Entity e, boolean on) {
         if (on) KAKUSU.add(e.getId());
         else KAKUSU.remove(e.getId());
@@ -194,14 +196,18 @@ final class Suikyou {
         TATSU.clear();
         KAKUSU.clear();
         ASHI.clear();
+        Hikari.clear();
         live = liveO = liveTo = yami = yamiO = yamiTo = narai = naraiO = naraiTo = 0;
         nagi = nagiTo = 1;
+        sugata = Nana.Sugata.HAJIME;
+        okiru = false;
     }
 
     // ------------------------------------------------------------ 刻む
 
     private static void tick() {
         age++;
+        Hoshizora.tick(sugata, okiru);
         liveO = live;
         yamiO = yami;
         naraiO = narai;
@@ -211,6 +217,7 @@ final class Suikyou {
         narai += Mth.clamp(naraiTo - narai, -0.03F, 0.03F);
         for (int i = 0; i < 16; i++) IRO[i] += (IRO_TO[i] - IRO[i]) * 0.055F;
         HAMON.removeIf(h -> ++h.age >= h.life);
+        for (Tatsu t : List.copyOf(TATSU)) if (!t.tick()) TATSU.remove(t);
         if (liveTo <= 0 && live <= 0.001F) {
             clear();
             return;
@@ -358,8 +365,8 @@ final class Suikyou {
             neru(b, c, at, 1.25F * (0.45F + 0.55F * v), 0, 256, 128, 128, rgb, k * v * fr);
             neru(b, c, at, 0.40F, 0, 0, 0, 64, 0xFFFFFF, k * v * fr);
             neru(b, c, at, 0.86F, 0, 0, 128, 128, v < 0.05F ? 0x5A6694 : rgb, a * 0.55F);
-            Vec3 ji = at.add(-Mth.sin(yaw) * 1.02, 0.002, -Mth.cos(yaw) * 1.02);
-            neru(b, c, ji, 0.56F, yaw, 64 * i, 64, 64, v < 0.05F ? 0x465078 : rgb, a * 0.85F);
+            Vec3 ji = at.add(-Mth.sin(yaw) * 1.28, 0.002, -Mth.cos(yaw) * 1.28);
+            neru(b, c, ji, 0.62F, 0.88F, yaw, 64 * i, 64, 64, v < 0.05F ? 0x465078 : rgb, a * 0.85F);
             if (hi > 0.02F) neru(b, c, at, 0.8F + 2.4F * (1 - hi), 0, 0, 128, 128, rgb, k * hi);
             if (hi < -0.02F) neru(b, c, at, 2.6F * -hi, 0, 0, 128, 128, 0xA8B6F0, k * -hi);
         }
@@ -378,13 +385,18 @@ final class Suikyou {
 
     /** 水の面に寝かせた板。yaw=字の上が向く先と逆（見る者の方が下） */
     static void neru(BufferBuilder b, Vec3 c, Vec3 at, float r, float yaw, int x, int y, int l, int rgb, float a) {
+        neru(b, c, at, r, r, yaw, x, y, l, rgb, a);
+    }
+
+    /** haba=横の半分 oku=奥行きの半分 */
+    static void neru(BufferBuilder b, Vec3 c, Vec3 at, float haba, float oku, float yaw, int x, int y, int l, int rgb, float a) {
         if (a < 0.008F) return;
-        float px = (float) (at.x - c.x), py = (float) (at.y + 0.006 - c.y), pz = (float) (at.z - c.z), s = Mth.sin(yaw) * r, o = Mth.cos(yaw) * r;
+        float px = (float) (at.x - c.x), py = (float) (at.y + 0.006 - c.y), pz = (float) (at.z - c.z), s = Mth.sin(yaw), o = Mth.cos(yaw), rx = o * haba, rz = -s * haba, fx = s * oku, fz = o * oku;
         int col = Hoshizora.rgba(rgb, a);
         // 右=(cos,-sin) 手前=(sin,cos)
-        b.addVertex(px - o - s, py, pz + s - o).setUv((x + 0.5F) / 512F, (y + 0.5F) / 256F).setColor(col);
-        b.addVertex(px + o - s, py, pz - s - o).setUv((x + l - 0.5F) / 512F, (y + 0.5F) / 256F).setColor(col);
-        b.addVertex(px + o + s, py, pz - s + o).setUv((x + l - 0.5F) / 512F, (y + l - 0.5F) / 256F).setColor(col);
-        b.addVertex(px - o + s, py, pz + s + o).setUv((x + 0.5F) / 512F, (y + l - 0.5F) / 256F).setColor(col);
+        b.addVertex(px - rx - fx, py, pz - rz - fz).setUv((x + 0.5F) / 512F, (y + 0.5F) / 256F).setColor(col);
+        b.addVertex(px + rx - fx, py, pz + rz - fz).setUv((x + l - 0.5F) / 512F, (y + 0.5F) / 256F).setColor(col);
+        b.addVertex(px + rx + fx, py, pz + rz + fz).setUv((x + l - 0.5F) / 512F, (y + l - 0.5F) / 256F).setColor(col);
+        b.addVertex(px - rx + fx, py, pz - rz + fz).setUv((x + 0.5F) / 512F, (y + l - 0.5F) / 256F).setColor(col);
     }
 }

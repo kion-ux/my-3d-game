@@ -27,7 +27,15 @@ public final class NkDraw {
     /** 直近1フレームに流した頂点数（負荷表示用） */
     static long vertices;
 
+    /** 水鏡の中を描く間、目は水の下にある。裏向きの面を省く時の、目の高さのずれ（ふだんは 0） */
+    private static float eyeY;
+
     private NkDraw() {}
+
+    /** 折り返した世界を描く間だけ、目の高さを y（カメラ基準）に移す。終わったら 0 に戻すこと */
+    public static void eye(float y) {
+        eyeY = y;
+    }
 
     /** 一番簡単な呼び方。pose はモデル座標(px)の原点と向きに合わせ、{@code scale(1/16)} 済みにしておく */
     public static void model(NkModelInstance m, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
@@ -214,7 +222,7 @@ public final class NkDraw {
                 ny *= l;
                 nz *= l;
                 // カメラは pose の原点付近にいる。明らかに裏を向いた面は流さない（画面の揺れの分だけ余裕を見る）
-                if (cull && nx * s[a] + ny * s[a + 1] + nz * s[a + 2] > 0.3F) continue;
+                if (cull && nx * s[a] + ny * (s[a + 1] - eyeY) + nz * s[a + 2] > 0.3F) continue;
             } else {
                 nx = 0;
                 ny = 1;

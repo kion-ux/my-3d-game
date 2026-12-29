@@ -191,7 +191,7 @@
 "outer/vest":{"covers":[],"size":[64,72],"faces":184},
 "outer/vest_light":{"covers":[],"size":[64,52],"faces":59},
 "outer/yasha_hanten":{"covers":[],"size":[128,76],"faces":547,"drop":["nawa_ushiro*"]},
-"outer/yasha_hoshigappa":{"covers":[],"size":[128,104],"faces":509,"drop":["nawa_ushiro*"]},
+"outer/yasha_hoshigappa":{"covers":[],"size":[128,100],"faces":509,"drop":["nawa_ushiro*"]},
 "outer/yasha_kamiko":{"covers":[],"size":[128,108],"faces":498,"drop":["nawa_ushiro*"]},
 "outer/yasha_kesa":{"covers":[],"size":[96,96],"faces":138},
 "outer/yasha_makuura":{"covers":[],"size":[128,96],"faces":712,"drop":["nawa_ushiro*"]},

@@ -51,6 +51,25 @@ public final class NpcLooks extends SimpleJsonResourceReloadListener {
         LOG.info("ninkai: 装いの決まり {}個", files.size());
     }
 
+    /** よその世界につないだ客の側には、装いの決まりは配られない。無ければ、jar の中の物をそのまま使う */
+    public static void orBuiltIn() {
+        if (!INSTANCE.files.isEmpty()) return;
+        Map<ResourceLocation, JsonObject> m = new java.util.HashMap<>();
+        java.nio.file.Path dir = net.neoforged.fml.ModList.get().getModFileById(dev.kiso.ninkai.Ninkai.MOD_ID).getFile().findResource("data", dev.kiso.ninkai.Ninkai.MOD_ID, "ninkai", "npc_look");
+        try (var l = java.nio.file.Files.list(dir)) {
+            for (java.nio.file.Path p : (Iterable<java.nio.file.Path>) l::iterator) {
+                String n = p.getFileName().toString();
+                if (!n.endsWith(".json")) continue;
+                try (var r = java.nio.file.Files.newBufferedReader(p)) {
+                    m.put(NkId.of(n.substring(0, n.length() - 5)), GsonHelper.parse(r));
+                }
+            }
+            INSTANCE.files = Map.copyOf(m);
+        } catch (java.io.IOException | RuntimeException e) {
+            LOG.error("ninkai: jar の中の装いを読めません", e);
+        }
+    }
+
     /** 役として使える名前（{@code _} で始まる部品用の物と、着る物の束 {@code wear_} は除く） */
     public static Set<String> roles() {
         Set<String> out = new TreeSet<>();

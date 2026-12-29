@@ -280,6 +280,7 @@ public final class Mizukagami {
         d.setRenderHitBoxes(false);
         d.setRenderShadow(false);
         drawing = true;
+        dev.kiso.ninkai.client.model.NkDraw.eye((float) (2 * (home.y - c.y)));
         try {
             grass(c, pt, true);
             for (Tatsu t : List.copyOf(STAND)) t.draw(c, pt, true);
@@ -293,6 +294,7 @@ public final class Mizukagami {
             buffers.endBatch();
         } finally {
             drawing = false;
+            dev.kiso.ninkai.client.model.NkDraw.eye(0);
             d.setRenderShadow(true);
             d.setRenderHitBoxes(boxes);
             GL11C.glFrontFace(GL11C.GL_CCW);

@@ -7,8 +7,21 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.kiso.ninkai.client.entity.look.PeopleModels;
 import dev.kiso.ninkai.client.fx.FxShared;
 import dev.kiso.ninkai.client.fx.gl.FxShader;
+import dev.kiso.ninkai.client.model.NkClock;
+import dev.kiso.ninkai.client.model.NkDraw;
+import dev.kiso.ninkai.client.model.NkHeldItems;
+import dev.kiso.ninkai.client.model.NkModelInstance;
+import dev.kiso.ninkai.entity.look.NpcLook;
+import dev.kiso.ninkai.entity.look.NpcLooks;
+import dev.kiso.ninkai.entity.yasha.Hoshi;
+import dev.kiso.ninkai.entity.yasha.Yakusha;
+import dev.kiso.ninkai.entity.yasha.Yakushas;
+import dev.kiso.ninkai.entity.yasha.nana.Nana;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -16,8 +29,12 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
@@ -79,6 +96,7 @@ final class Utsushie {
         d.setRenderHitBoxes(false);
         d.setRenderShadow(false);
         egaku = true;
+        NkDraw.eye((float) (2 * (y - c.y)));
         try {
             // 空は遠くにあるので、折り返しても場所は動かない。目の高さぶんを戻してから描く
             stack.pushMatrix().translate(0, (float) (2 * (y - c.y)), 0);
@@ -96,12 +114,69 @@ final class Utsushie {
             buffers.endBatch();
         } finally {
             egaku = false;
+            NkDraw.eye(0);
             d.setRenderShadow(true);
             d.setRenderHitBoxes(boxes);
             GL11C.glFrontFace(GL11C.GL_CCW);
             stack.popMatrix();
             RenderSystem.applyModelViewMatrix();
             main.bindWrite(true);
+        }
+    }
+
+    // ------------------------------------------------------------ 写し身の体
+
+    private static final Matrix4f NE = new Matrix4f(), TE = new Matrix4f();
+
+    /** 写し身ひとりの、体と手の物 */
+    static final class Karada {
+        private static final float OOKISA = 0.9375F / 16;
+        private final NpcLook look;
+        private final ItemStack mochi;
+        @Nullable private NkModelInstance m;
+        private String tatsu = "player/nana_tatsu", oita = "";
+        private final List<Object[]> machi = new ArrayList<>();
+
+        Karada(int who) {
+            NpcLooks.orBuiltIn();
+            Yakusha y = Yakushas.of(who < 0 ? Hoshi.HAGUN : Hoshi.at(who));
+            look = y == null ? NpcLook.EMPTY : y.look();
+            mochi = y == null ? ItemStack.EMPTY : who < 0 ? new Nana.Sugata(0, true, 0).stack() : y.held();
+        }
+
+        void tatsu(String clip) {
+            tatsu = clip;
+        }
+
+        void odoru(String clip, float speed) {
+            machi.add(new Object[] {clip, speed});
+        }
+
+        void kaku(Hitokage h, Vec3 cam, float pt, float k, boolean sakasa) {
+            var id = PeopleModels.model(look);
+            if (m == null || !m.id().equals(id)) {
+                m = new NkModelInstance(id);
+                m.springsEnabled = true;
+                oita = "";
+            }
+            if (!tatsu.equals(oita)) m.animator.locomotion().clear().idle(oita = tatsu);
+            if (m.model() == null) return;
+            for (Object[] o : machi) m.animator.play((String) o[0], (Float) o[1]);
+            machi.clear();
+            for (String f : new String[] {"face_blink", "face_angry", "face_hurt"}) m.visible(f, false);
+            for (int i = 0; i < 4; i++) m.visible("ware_" + (i < 2 ? 1 : 2) + "_" + i, false);
+            m.visible("sword_hilt", false);
+            Vec3 at = h.atO.lerp(h.at, pt);
+            NE.identity().scale(look.height).rotateY((180 - Mth.rotLerp(pt, h.yawO, h.yaw)) * Mth.DEG_TO_RAD).scale(OOKISA);
+            m.update(NkClock.now(), at, NE, 0.4F);
+            m.color = Math.round(k * 255) << 24 | h.iro;
+            var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+            int light = LightTexture.pack(4 + Math.round(11 * h.akari), 12);
+            PoseStack pose = new PoseStack();
+            pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+            NkDraw.model(m, pose.last().pose(), NE, buffers, light, OverlayTexture.NO_OVERLAY, NkDraw.Visibility.NORMAL);
+            if (k > 0.6F && m.matrix("item_r", TE)) NkHeldItems.render(null, mochi, HumanoidArm.RIGHT, pose, NE.mul(TE, TE), buffers, light);
+            if (!sakasa) buffers.endBatch();
         }
     }
 

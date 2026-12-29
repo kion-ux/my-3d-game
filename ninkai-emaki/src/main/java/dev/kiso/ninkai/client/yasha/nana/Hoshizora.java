@@ -15,11 +15,21 @@ import net.minecraft.world.phys.Vec3;
 final class Hoshizora {
     static final ResourceLocation E = NkId.of("textures/yasha/hoshizora.png");
     private static final float TOOI = 150, NAGAME = 1.9F * Mth.DEG_TO_RAD;
-    private static final int KAZU = 1250, KAWA = 230;
-    /** 北辰の高さと、その向き（真北） */
+    private static final int KAZU = 1500, KAWA = 260;
+    /** 北辰の高さ */
     private static final float TAKASA = 41 * Mth.DEG_TO_RAD;
-    static final Vec3 SHIN = new Vec3(0, Mth.sin(TAKASA), -Mth.cos(TAKASA));
-    private static final Vec3 UU = new Vec3(1, 0, 0), VV = SHIN.cross(UU).normalize();
+    /** 北辰の向き。舞台が開く時に、名無の背の空へ据える */
+    static Vec3 SHIN = new Vec3(0, Mth.sin(TAKASA), -Mth.cos(TAKASA));
+    private static Vec3 UU = new Vec3(1, 0, 0), VV = SHIN.cross(UU).normalize();
+
+    /** 空の北を dir（水平）へ向ける */
+    static void kita(Vec3 dir) {
+        Vec3 d = dir.multiply(1, 0, 1).normalize();
+        SHIN = d.scale(Mth.cos(TAKASA)).add(0, Mth.sin(TAKASA), 0);
+        UU = new Vec3(-d.z, 0, d.x);
+        VV = SHIN.cross(UU).normalize();
+    }
+
     /** 七つの習いの色 */
     static final int[] IRO = {0x9FE0FF, 0xFFD08A, 0xFF9EB8, 0xC8B6FF, 0xFFA45C, 0xA8E8B8, 0xF2F6FF};
 
@@ -38,14 +48,14 @@ final class Hoshizora {
             if (i % 5 < 2) d = kawa(a, r.nextGaussian() * 0.13);
             th = (float) Math.acos(Mth.clamp(d.y, -1, 1));
             ph = (float) Math.atan2(d.z, d.x);
-            float m = r.nextFloat(), big = i < 26 ? 1 : i < 190 ? 0.45F : 0;
-            HOSHI[i] = new float[] {th, ph, 0.42F + 0.30F * m + 1.10F * big, 0.30F + 0.42F * m * m + 0.45F * big, iro[r.nextInt(iro.length)], r.nextFloat(), r.nextFloat() * 6.28F, i < 26 ? 1 : 0};
+            float m = r.nextFloat(), big = i < 34 ? 1 : i < 240 ? 0.42F : 0;
+            HOSHI[i] = new float[] {th, ph, 0.72F + 0.52F * m + 1.75F * big, 0.42F + 0.50F * m * m + 0.45F * big, iro[r.nextInt(iro.length)], r.nextFloat(), r.nextFloat() * 6.28F, i < 34 ? 1 : 0};
         }
         for (int i = 0; i < KAWA; i++) {
             double a = Math.PI * 2 * (i + r.nextDouble()) / KAWA, w = r.nextGaussian() * 0.085;
             Vec3 d = kawa(a, w);
             float core = (float) Math.exp(-Math.pow((a - 2.2) / 0.9, 2));
-            MOYA[i] = new float[] {(float) Math.acos(Mth.clamp(d.y, -1, 1)), (float) Math.atan2(d.z, d.x), 13 + 13 * r.nextFloat(), (0.050F + 0.075F * r.nextFloat()) * (0.55F + 0.75F * core), r.nextInt(5) == 0 ? 0xB79CFF : r.nextInt(4) == 0 ? 0xFFD9C8 : 0x8FB0FF, r.nextFloat() * 6.28F, i & 1, r.nextFloat()};
+            MOYA[i] = new float[] {(float) Math.acos(Mth.clamp(d.y, -1, 1)), (float) Math.atan2(d.z, d.x), 13 + 13 * r.nextFloat(), (0.075F + 0.105F * r.nextFloat()) * (0.60F + 0.85F * core), r.nextInt(5) == 0 ? 0xB79CFF : r.nextInt(4) == 0 ? 0xFFD9C8 : 0x8FB0FF, r.nextFloat() * 6.28F, i & 1, r.nextFloat()};
         }
     }
 
@@ -62,12 +72,12 @@ final class Hoshizora {
     static float shin = 0.55F, shinTo = 0.55F;
     /** 外から決めた角（天回りの間）。NaN なら自分で回る */
     private static float kimeta = Float.NaN;
-    private static int age;
+    private static int age, oki;
 
     private Hoshizora() {}
 
     static void hajime() {
-        kaku = kakuO = -0.62F;
+        kaku = kakuO = -1.92F;
         o = oO = oTo = 0;
         nokori = nokoriO = nokoriTo = 1;
         akarusa = akarusaO = 0;
@@ -93,12 +103,13 @@ final class Hoshizora {
         nokori += Mth.clamp(nokoriTo - nokori, -0.16F, 0.022F);
         akarusa += Mth.clamp(akarusaTo - akarusa, -0.03F, 0.02F);
         shin += (shinTo - shin) * 0.06F;
+        if (!okiru) oki = age;
         for (int i = 0; i < 7; i++) {
             NANAO[i] = NANA[i];
             int v = s.hoshi(i);
-            float to = !okiru ? 0.34F : v == 3 ? 0 : v == 2 ? 0.42F : v == 1 ? 0.68F : 1;
+            float to = !okiru || age - oki < i * 5 ? 0.06F : v == 3 ? 0 : v == 2 ? 0.42F : v == 1 ? 0.68F : 1;
             if (v == 3 && NANA[i] > 0.3F) HI[i] = -1;
-            if (v == 0 && NANA[i] < 0.1F && okiru && age > 60) HI[i] = 1;
+            if (v == 0 && NANA[i] < 0.1F && okiru && age - oki >= i * 5) HI[i] = 1;
             NANA[i] += Mth.clamp(to - NANA[i], -0.09F, 0.06F);
             HI[i] *= 0.90F;
         }
@@ -170,8 +181,8 @@ final class Hoshizora {
             float fr = v < 0.5F ? 0.72F + 0.28F * Mth.sin(t * 0.9F + i) * Mth.sin(t * 0.37F) : 1;
             if (o > 0.004F) o(b, h[0], h[1] + k, o * 1.2F, 0.75F, IRO[i], v * 0.8F);
             if (v > 0.01F) {
-                hoshi(b, d, (7.4F + 0.5F * Mth.sin(t * 0.08F + i)) * (0.5F + 0.5F * v), 256, 128, 128, IRO[i], v * fr);
-                hoshi(b, d, 1.8F, 0, 0, 64, 0xFFFFFF, v * fr);
+                hoshi(b, d, (12.5F + 0.7F * Mth.sin(t * 0.08F + i)) * (0.5F + 0.5F * v), 256, 128, 128, IRO[i], v * fr);
+                hoshi(b, d, 3.0F, 0, 0, 64, 0xFFFFFF, v * fr);
             }
             if (hi > 0.02F) hoshi(b, d, 7 + 14 * (1 - hi), 0, 128, 128, IRO[i], a * hi);
             if (hi < -0.02F) hoshi(b, d, 12 * -hi, 0, 128, 128, 0x8896C8, -hi * 0.8F * a);

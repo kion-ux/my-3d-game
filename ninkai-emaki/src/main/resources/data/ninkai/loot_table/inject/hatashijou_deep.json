@@ -81,6 +81,19 @@
        }
       }
      ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "ninkai:hatashijou",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "ninkai:hoshi": "hagun"
+       }
+      }
+     ]
     }
    ],
    "conditions": [

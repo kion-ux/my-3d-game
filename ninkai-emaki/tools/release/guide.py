@@ -37,7 +37,7 @@ VANILLA = {'copper_block': '銅ブロック',
 }
 
 TOOLS = ['kunai', 'shuriken', 'senbon', 'oofuusha', 'bakufu', 'bakufu_kunai', 'kemuridama', 'hikaridama', 'makibishi', 'kousen', 'kaginawa', 'migawari_fuda']
-FUMI = {'donrou': '鞘鳴りの篠突', 'komon': '鐘の大鐘坊', 'rokuson': '十指の繰音', 'mongoku': '言霊の硯海', 'rentei': '宵花火の玉緒', 'mugoku': '笈の鉄心'}  # 果たし状の届く夜叉
+FUMI = {'donrou': '鞘鳴りの篠突', 'komon': '鐘の大鐘坊', 'rokuson': '十指の繰音', 'mongoku': '言霊の硯海', 'rentei': '宵花火の玉緒', 'mugoku': '笈の鉄心', 'hagun': '水鏡の名無'}  # 果たし状の届く夜叉
 USE = {**{f'hatashijou_{h}': f'夜、空の見える広い所で開くと「{n}」がやって来る。負けても手元に戻る' for h, n in FUMI.items()},
        'amayami': '篠突の長刀。篠突に初めて勝つともらえる。長押しの溜めの間に足を止めると輪が閉じ、鯉口が鳴ってから放つと10ブロック先まで一本の線が走る',
        'hyakuhachi': '大鐘坊の大槌。大鐘坊に初めて勝つともらえる。長押しで溜めている間、足もとで拍が鳴る。拍に合わせて放つと響きが二重になり、輪が五歩から八歩へ広がる',
@@ -45,20 +45,22 @@ USE = {**{f'hatashijou_{h}': f'夜、空の見える広い所で開くと「{n}�
        'kenkai': '硯海の大筆。硯海に初めて勝つともらえる。長押しのあいだ穂先に重・滑・止・燃・眠の字が順に浮かび、放つと前の地面にその字が書かれて、踏んだ敵に本当になる',
        'yoihanabi': '玉緒の手筒。玉緒に初めて勝つともらえる。長押しで溜めるほど太く遠くまで火の粉の柱が噴き、噴いている間は後ろへ押される。下へ向ければ体が浮く。最後の「ハネ」で持ち主ごと跳ね上がる',
        'nanatsudougu': '鉄心の笈。鉄心に初めて勝つともらえる。左クリックのたびに、薙刀・鉞・槍・鎖分銅・刺股・金砕棒が順に手に来て、一打ごとに違う斬れ方をする。長押しで千代の強弓を引き、放つと遠くまで貫く矢が飛ぶ',
+       'nanashi': '名無の忍刀。六つの星を灯した者だけが会える名無に、初めて勝つともらえる。長押しで溜めて放つと持ち主ごと水に沈み、狙った相手の足元から斬り上がって現れる',
+       'omote_hokushin': '名無の白い面。名無に初めて勝つと、忍刀と一緒にもらえる。作ることはできない。化身の気が満ちた時に使うと「北辰」を覚える。どの系統の術も、印を結ばずに放てるようになる唯一の化身',
        'oofude': '両手で振るう大筆。連撃のたびに墨を含み、左クリックの長押しで叩きつける。手に持っている間だけ、墨染流の術が使える',
        'hiryuusou': '緋の吹き流しを結んだ槍。突きと回転の連撃。手に持っている間だけ、緋龍流の術が使える',
        'sumi_no_kubimaki': '首に巻く。動くと、墨の帯になって後ろへ流れる',
        'uchikomi_mokujin': '置いて、忍モードで叩くと打ち返してくる稽古の相手。右クリックで手ごわさが三段階に変わり、素手でしゃがみながら右クリックすると片づく'}
 # 文章だけの章。beta.json に同じ名の箇条書きがあれば出す（見出し、目次の短い名）
 CHAPTERS = (('yasha', '七忍夜叉'), ('chikei', '忍びの国'), ('keshin', '化身'), ('mise', '店と行商人'))
-YASHA = ['hatashijou_donrou', 'hatashijou_komon', 'hatashijou_rokuson', 'hatashijou_mongoku', 'hatashijou_rentei', 'hatashijou_mugoku', 'amayami', 'hyakuhachi', 'jusshi', 'kenkai', 'yoihanabi', 'nanatsudougu']
+YASHA = ['hatashijou_donrou', 'hatashijou_komon', 'hatashijou_rokuson', 'hatashijou_mongoku', 'hatashijou_rentei', 'hatashijou_mugoku', 'hatashijou_hagun', 'amayami', 'hyakuhachi', 'jusshi', 'kenkai', 'yoihanabi', 'nanatsudougu', 'nanashi']
 HIDEN = ['oofude', 'sumi_no_kubimaki', 'hiryuusou', 'uchikomi_mokujin']
 BUKI = ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'rokushaku', 'kusarigama', 'tekkoukagi', 'kanasaibou', 'tessen']
 MEI = ['okibi', 'wasurejio', 'nowaki', 'yukiokoshi', 'yamanemuri']
 YOROI = [f'{a}_{b}' for a, l in (('shinobi', ('hood', 'top', 'hakama', 'tabi')), ('kusari', ('hood', 'top', 'hakama', 'tabi')), ('kurogane', ('kabuto', 'doumaru', 'haidate', 'suneate')), ('jounin', ('hachigane', 'jinbaori', 'hakama', 'tabi'))) for b in l]
 MEN = ['kitsune_men', 'oni_men', 'tengu_men', 'okina_men', 'hyottoko_men', 'karasu_men', 'amigasa', 'sandogasa', 'yamaoka_zukin', 'hachigane']
 HAORI = ['yoiyami_no_gaitou', 'haori_homura', 'haori_mio', 'haori_hayate', 'haori_ikazuchi', 'haori_iwao']
-OMOTE = ['omote_hiougi', 'omote_mio', 'omote_chihaya', 'omote_toonari', 'omote_iwato']
+OMOTE = ['omote_hiougi', 'omote_mio', 'omote_chihaya', 'omote_toonari', 'omote_iwato', 'omote_hokushin']
 SOUZOU = ['banjutsu_no_emaki', 'shoukaku_no_inrou', 'mujin_no_magatama', 'sokuin_no_yubinuki', 'keikoba_no_maki', 'kokuten_no_sunadokei', 'kassatsu_no_suzu', 'hakushi_gaeri', 'tekiyose_no_fue']
 MEDICINE = ['hyourougan', 'nurigusuri', 'houtai', 'kitsukegusuri', 'onigiri', 'dango', 'soba', 'manjuu', 'senbei', 'oden', 'sakuramochi', 'matcha', 'amazake']
 MATERIALS = ['satetsu', 'tamahagane', 'kikou', 'washi', 'sumi', 'shuniku', 'kinzumi', 'fude', 'hakushi_makimono', 'aranawa', 'kinuito', 'aizome']

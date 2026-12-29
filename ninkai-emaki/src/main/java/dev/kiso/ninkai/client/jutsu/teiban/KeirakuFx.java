@@ -99,7 +99,7 @@ public final class KeirakuFx {
         FxGround g = c.ground(5);
         // 気の輪が足元から一度だけ広がり、触れた体が透ける
         c.draw(14, (d, t, a) -> d.groundRing(wa.alpha(0.8F * (1 - t)).erode(t * 0.6F), o, 4.6F * CoreCurve.out(t) - 0.35F * (1 - t), 4.6F * CoreCurve.out(t), 0.04F, g));
-        c.emit("chakra_mote").ramp(KIN).glow(0.8F).bloom(0.4F).at(o.add(0, 0.1, 0)).ring(0.7F, 0.1F).lift(1).speed(0.02F, 0.07F).drag(0.95F).life(14, 28).size(0.03F, 0.07F).burst(14);
+        c.emit("chakra_mote").ramp(KIN).glow(0.8F).bloom(0.4F).at(o.add(0, 0.1, 0)).ring(0.7F, 0.1F).lift(0.045F).speed(0.01F, 0.03F).drag(0.95F).life(14, 28).size(0.03F, 0.07F).burst(14);
     }
 
     /** 術者の、二本ずつの指先にともる小さな光 */
@@ -468,7 +468,7 @@ public final class KeirakuFx {
         });
         c.draw(10, 54, (d, t, a) -> d.decal(yami.frameAt(0.99F).alpha(0.62F * CoreCurve.smooth(a / 6) * (1 - CoreCurve.smooth((t - 0.6F) / 0.4F))), o, 0.85F + 0.25F * CoreCurve.out(a / 16), 30, 0.6F));
         c.after(10, () -> {
-            c.emit("light_sparkle").ramp(KIN).glow(0.9F).bloom(0.4F).at(o.add(0, 0.08, 0)).ring(0.15F, 0.05F).lift(1).speed(0.05F, 0.16F).drag(0.92F).life(12, 26).size(0.04F, 0.10F).burst(16);
+            c.emit("light_sparkle").ramp(KIN).glow(0.9F).bloom(0.4F).at(o.add(0, 0.08, 0)).ring(0.15F, 0.05F).lift(0.09F).speed(0.02F, 0.08F).drag(0.92F).life(12, 26).size(0.04F, 0.10F).burst(16);
             c.emit("smoke_poof_small").ramp(HAI).matte().at(o.add(0, 0.1, 0)).ring(0.5F, 0.1F).outward().lift(0.05F).speed(0.05F, 0.13F).drag(0.87F).life(16, 28).size(0.22F, 0.42F).alpha(0.55F, Curve.HOLD_FADE).burst(12);
             FxScreen.shake(0.34F, 8, o, 14);
         });
@@ -507,11 +507,11 @@ public final class KeirakuFx {
             FxScreen.vignette(0xFFB450, 0.16F, 4, 14);
             return;
         }
-        c.draw(10, (d, u, a) -> d.billboard(wa.alpha(1 - u).erode(u * 0.7F), omote, 0.12F + 0.5F * CoreCurve.out(u), 60));
-        c.emit("light_sparkle").ramp(KIN).glow(0.9F).bloom(0.45F).at(omote).sphere(0.1F).outward().lift(0.4F).speed(0.04F, 0.12F).drag(0.9F).life(10, 22).size(0.05F, 0.11F).burst(12);
+        c.draw(10, (d, u, a) -> d.billboard(wa.alpha(0.8F * (1 - u)).erode(u * 0.8F), omote, 0.10F + 0.36F * CoreCurve.out(u), 60));
+        c.emit("light_sparkle").ramp(KIN).glow(0.9F).bloom(0.45F).at(omote).sphere(0.1F).outward().lift(0.03F).speed(0.03F, 0.09F).drag(0.9F).life(10, 22).size(0.05F, 0.11F).burst(12);
         c.every(2, n -> {
             if (n > 8 || t.isRemoved()) return;
-            c.emit("chakra_mote").ramp(KIN).glow(0.9F).bloom(0.45F).at(t.position().add(0, 0.1 + n * 0.18, 0)).ring(t.getBbWidth() * 0.75F, 0.1F).lift(1).speed(0.03F, 0.08F).drag(0.95F).life(12, 24).size(0.04F, 0.08F).burst(3);
+            c.emit("chakra_mote").ramp(KIN).glow(0.9F).bloom(0.45F).at(t.position().add(0, 0.1 + n * 0.18, 0)).ring(t.getBbWidth() * 0.75F, 0.1F).lift(0.05F).speed(0.01F, 0.03F).drag(0.95F).life(12, 24).size(0.04F, 0.08F).burst(3);
         });
     }
 }

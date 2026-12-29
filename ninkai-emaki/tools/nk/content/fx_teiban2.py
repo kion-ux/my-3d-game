@@ -1626,7 +1626,213 @@ def kei_hi():
     return m
 
 
+# ================================================================ 空蝉: 着物を着た丸太と、蝉
+_HE = {}
+
+
+def henohe():
+    """へのへのもへじ。筆の字を顔の形に並べた一枚（1=墨）。縦 128 横 112"""
+    if 'a' not in _HE:
+        from PIL import Image, ImageDraw, ImageFont
+        q = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../src/main/resources/assets/ninkai/font/fude.ttf')
+        im = Image.new('L', (448, 512), 0)
+        d = ImageDraw.Draw(im)
+        for ch, x, y, z, a in (('へ', 140, 92, 168, 6), ('へ', 306, 92, 168, -6), ('の', 146, 176, 138, 0), ('の', 300, 176, 138, 0), ('も', 224, 270, 150, 0), ('へ', 224, 376, 190, 0)):
+            t = Image.new('L', (260, 260), 0)
+            ImageDraw.Draw(t).text((130, 130), ch, font=ImageFont.truetype(q, z), fill=255, stroke_width=5, stroke_fill=255, anchor='mm')
+            t = t.rotate(a, Image.BICUBIC)
+            im.paste(255, (x - 130, y - 130), t)
+        # 「じ」が顔の輪郭になる。頬から顎へひと筆、右の額に濁点
+        P_ = [(44, 30, 9), (36, 150, 13), (38, 290, 15), (66, 400, 16), (130, 468, 18), (220, 490, 17), (310, 466, 14), (372, 408, 9), (398, 350, 4)]
+        for (x0, y0, r0), (x1, y1, r1) in zip(P_, P_[1:]):
+            for k in np.linspace(0, 1, 60):
+                x, y, r = x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, r0 + (r1 - r0) * k
+                d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+        for x0, y0 in ((388, 36), (420, 74)):
+            for k in np.linspace(0, 1, 30):
+                x, y, r = x0 - 10 + 22 * k, y0 + 40 * k, 5 + 9 * k
+                d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+        _HE['a'] = np.array(im.resize((112, 128), Image.LANCZOS), float) / 255
+    return _HE['a']
+
+
+def utsusemi_maruta():
+    """人の丈ほどの丸太。藍の上着を着せ、赤い帯で締め、顔の所にへのへのもへじの紙。斜めにひと太刀の跡。原点は真ん中、上下 12px"""
+    m = Model('jutsu/utsusemi_maruta', density=4, seed=341, max_size=1024)
+    r = m.bone('root', None, (0, 0, 0))
+    n = 22
+    KIZU = lambda x, y: y - 1.6 - .78 * x                       # 太刀筋。左上から右下へ
+    fu = np.random.default_rng(7).uniform(-1, 1, 64)
+
+    def hankei(a, y):
+        k = .16 * math.sin(a * 5 + .3 * y) + .12 * math.sin(a * 11 + 2) + .10 * fu[int(a * 9) % 64]
+        if y < -9:
+            k += .12 * (-9 - y) * (1 + .6 * math.sin(a * 3 + 1))         # 根もとは少し張る
+        z = -math.sin(a)
+        if z > -.1:
+            k -= 1.15 * max(0, 1 - abs(KIZU(4 * math.cos(a), y)) / .62) * min(1, z + .5)
+        return 4.15 + k
+
+    @layer
+    def kawa_(c):
+        x, y, z = c.P[..., 0], c.P[..., 1], c.P[..., 2]
+        a = np.arctan2(z, x)
+        k = (fbm(np.stack([a * 3.2, y * .14, a * 0], -1), 1, 5, 3) * 5) % 1
+        c.base((0x1A100C, 0x553A28, 0xA67E58), .46)
+        c.tone += (np.abs(k - .5) - .25) * .95 + .10 * (c.n3(1.2, 4, 2) - .5)
+        c.tone[k < .10] -= .20
+        c.fill((0x1C3A16, 0x4F8232, 0xA6CC5A), (c.n3(1.9, 9, 2) > .66) & (y < -3), .5)
+        q = np.abs(y - 1.6 - .78 * x)
+        f = z < .6
+        c.fill((0x8A5A2C, 0xE0B070, 0xFFF0C8), f & (q < .74), np.clip(.92 - .55 * q + .12 * np.sin(x * 7), 0, 1))
+        c.fill((0x1A0C06, 0x3A2010, 0x6A4424), f & (q < .13), .2)
+        c.edge = .6
+
+    @layer
+    def kiri_(c):
+        x, z = c.P[..., 0], c.P[..., 2]
+        a = np.arctan2(z, x)
+        d = np.hypot(x, z) / 4.2 + (c.n3(1.4, 3, 1) - .5) * .10
+        c.base((0x7A4A22, 0xD09A58, 0xFFE4A8), .62)
+        c.tone += np.where((d * 6.0) % 1 < .32, -.26, .05)
+        c.fill((0x2A170C, 0x4A2C18, 0x6A4628), (np.abs(np.sin(a * 2.5 + 1)) > .985) & (d > .12), .3)
+        c.fill((0x1A100C, 0x4C3422, 0x86623E), d > .93, .42)
+
+    ys = [-12, -11.2, -10, -8, -5, -2, -.6, .2, .8, 1.4, 2.0, 2.6, 3.4, 4.6, 6.4, 8.6, 10.4, 11.6, 12]
+    g = []
+    for y in ys[::-1]:
+        e = .28 if abs(y) == 12 else 0
+        g.append([((hankei(math.tau * (i % n) / n, y) - e) * math.cos(-math.tau * i / n), y, (hankei(math.tau * (i % n) / n, y) - e) * math.sin(-math.tau * i / n)) for i in range(n + 1)])
+    r.surface(g, kawa_(), two_sided=False, name='miki')
+    for q in (1, -1):
+        ring = lambda R, up: [((hankei(math.tau * (i % n) / n, 12 * q) - .28) * R * math.cos(-math.tau * i / n * q), 12 * q + up, (hankei(math.tau * (i % n) / n, 12 * q) - .28) * R * math.sin(-math.tau * i / n * q)) for i in range(n + 1)]
+        r.surface([ring(.02, .10 * q), ring(.5, .10 * q), ring(1, 0)], kiri_(), two_sided=False, name='koguchi')
+    # 切り落とした枝の跡、二つ
+    for a, y, L in ((.5, 8.2, 2.6), (2.7, -7.6, 1.7)):
+        u = np.array([math.cos(a), .42, math.sin(a)])
+        p0 = np.array([3.4 * math.cos(a), y, 3.4 * math.sin(a)])
+        r.tube([tuple(p0), tuple(p0 + u * L * .6), tuple(p0 + u * L)], [1.25, .98, .92], kawa_(), segs=8, n=4, cap=False, name='eda')
+        c0 = p0 + u * L
+        t = np.cross(u, (0, 1, 0)); t /= np.linalg.norm(t); w = np.cross(t, u / np.linalg.norm(u))
+        r.surface([[tuple(c0 + (t * math.cos(b) + w * math.sin(b)) * R) for b in np.linspace(0, math.tau, 9)] for R in (.02, .92)], base(.66, (0x7A4A22, 0xD09A58, 0xFFE4A8)), name='eda_kuchi')
+
+    # ---- 上着: 藍の木綿、白い衿、裾のほつれ
+    @layer
+    def hanten(c):
+        x, y, z = c.P[..., 0], c.P[..., 1], c.P[..., 2]
+        a = np.arctan2(z, x)
+        c.base((0x0A1026, 0x243A70, 0x6C90C8), .50)
+        c.tone += .13 * np.sin(a * 9 + .5 * np.sin(y * .7)) + .05 * np.sin(y * 9) * np.sin(a * 60)
+        # 麻の葉の刺し子
+        u, v = a * 4.6, y
+        for t in (0, math.pi / 3, -math.pi / 3):
+            h = (u * math.cos(t) + v * math.sin(t)) / 2.1
+            c.fill((0x6C86B4, 0xB8CCE8, 0xF4FAFF), (np.abs(h % 1 - .5) < .055) & (((u * -math.sin(t) + v * math.cos(t)) * 3.1) % 1 < .62), .52)
+        eri = np.abs(np.abs(x) - 1.35 - .10 * (y + 8)) < .62
+        c.fill((0x5A5048, 0xD8CCB4, 0xFFFBEC), (z < -1) & eri & (y > -7.6), .70)
+        hotu = -7.6 + .8 * np.sin(a * 13) * np.sin(a * 5 + 1)
+        c.a[y < hotu] = 0
+        c.a[(z < .8) & (np.abs(y - 1.6 - .78 * x) < .42 + .16 * np.sin(x * 9))] = 0
+        c.a[(z < -1) & (np.abs(x) < 1.35 + .10 * (y + 8) - .62)] = 0
+        c.edge = .5
+
+    G = []
+    for j, y in enumerate((5.6, 5.0, 3.2, 1.2, -.6, -2.2, -2.9, -3.6, -5.2, -7.0, -8.6)):
+        R = (4.55, 4.95, 5.05, 5.0, 4.85, 4.62, 4.55, 4.75, 5.35, 6.0, 6.5)[j]
+        G.append([((R + (.16 + .05 * j) * math.sin(math.tau * i / 30 * 7 + j * .2) * min(1, j / 4)) * math.cos(-math.tau * i / 30), y, (R + (.16 + .05 * j) * math.sin(math.tau * i / 30 * 7 + j * .2) * min(1, j / 4)) * math.sin(-math.tau * i / 30)) for i in range(31)])
+    r.surface(G, hanten(), occlude=False, name='uwagi')
+    # 帯
+    r.lathe([(4.70, -3.7), (4.95, -3.3), (4.95, -2.3), (4.70, -1.9)], rope((0x4A0A0A, 0xB8281C, 0xF48468), pitch=1.1, tone=.55), segs=22, occlude=False, name='obi')
+    o = rope((0x4A0A0A, 0xB8281C, 0xF48468), pitch=.8, tone=.55)
+    r.tube([(.6, -2.6, -5.0), (2.0, -1.6, -5.9), (2.6, -2.8, -5.8), (.9, -2.9, -5.2)], .36, o, segs=6, n=12, occlude=False, name='obi')
+    r.tube([(-.4, -2.6, -5.0), (-1.9, -1.8, -5.8), (-2.2, -3.0, -5.6), (-.6, -2.9, -5.2)], .36, o, segs=6, n=12, occlude=False, name='obi')
+    for k, L in ((1, 5.0), (-1, 4.0)):
+        r.tube([(.3 * k, -2.9, -5.2), (1.1 * k, -4.6, -5.9), (1.5 * k, -2.9 - L, -6.4)], [.34, .32, .22], o, segs=6, n=8, occlude=False, name='obi')
+    # 空っぽの袖。両側に垂れる
+    for k, nm in ((1, 'sode_r'), (-1, 'sode_l')):
+        b = m.bone(nm, 'root', (4.6 * k, 4.6, 0))
+
+        @layer
+        def sode(c, k=k):
+            y = c.P[..., 1]
+            c.base((0x0A1026, 0x243A70, 0x6C90C8), .46)
+            c.tone += .16 * np.sin(c.P[..., 2] * 2.6 + y * .5) + .04 * np.sin(y * 9)
+            c.fill((0x5A5048, 0xD8CCB4, 0xFFFBEC), y < -5.4, .62)
+            c.a[y < -6.4 + .35 * np.sin(c.P[..., 2] * 6)] = 0
+
+        q = []
+        for j, (t, w, d) in enumerate(((0, 1.5, .9), (.25, 2.0, .9), (.55, 2.5, .8), (.85, 3.0, .75), (1.0, 3.2, .8))):
+            cx, cy = (4.5 + 2.3 * math.sin(t * 1.5)) * k, 4.7 - 11.4 * t
+            q.append([(cx + d * math.cos(a) * k, cy + .25 * math.sin(a * 2), w * math.sin(a)) for a in np.linspace(0, math.tau, 13)])
+        b.surface(q, sode(), occlude=False, name='sode')
+
+    # 顔の紙
+    HE = henohe()
+
+    @layer
+    def kao(c):
+        x, y = c.P[..., 0], c.P[..., 1]
+        u, v = (x / 5.4 + .5), (9.9 - y) / 6.4
+        c.base((0x8A7A5C, 0xE4D8B8, 0xFFFCEC), .72)
+        c.tone += .07 * (c.n3(.8, 3, 2) - .5) - .10 * (np.abs(v * 4 % 1 - .5) < .03)
+        # 正面から見て右左が合うように、-Z の面では x を返す
+        i, j = np.clip((v * 128).astype(int), 0, 127), np.clip(((1 - u) * 112).astype(int), 0, 111)
+        c.fill((0x08060A, 0x1A161C, 0x4A444C), HE[i, j] > .42, .34)
+        c.a[(u < .03) | (u > .97)] = 0
+        c.edge = .3
+
+    r.surface([[(-2.7 + 5.4 * i / 8, 9.9 - 6.4 * j / 5, -math.sqrt(max(0, 4.75 ** 2 - (-2.7 + 5.4 * i / 8) ** 2)) - (.35 * (j / 5) ** 2)) for i in range(9)][::-1] for j in range(6)], kao(), occlude=False, density=14, name='kao')
+    r.box((-.35, 9.2, -5.35), (.35, 9.9, -4.6), base(.5, (0x2A2A30, 0x6A6A74, 0xD0D0DA)), name='kugi')
+    return m
+
+
+def utsusemi_semi():
+    """にいにい蝉ほどの小さな蝉。原点は胸、頭は -Z。翅は二枚ずつ、別の骨"""
+    m = Model('jutsu/utsusemi_semi', density=16, seed=351, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+
+    @layer
+    def dou(c):
+        x, y, z = c.P[..., 0], c.P[..., 1], c.P[..., 2]
+        c.base((0x120C08, 0x4A3A20, 0xA8925A), .46)
+        c.fill((0x1A3410, 0x5A8A34, 0xC0E080), (c.n3(.35, 3, 2) > .52) & (z < .8), .52)
+        c.tone += .20 * (((z * 3.0) % 1) < .30) * (z > .6) - .25 * (y < -.25)
+        c.fill((0x0A0806, 0x1E1810, 0x4A4030), (np.abs(x) < .10) & (z < .4) & (y > 0), .4)
+        c.edge = .4
+
+    r.tube([(0, 0, -1.55), (0, .05, -1.15), (0, .08, -.4), (0, .05, .3), (0, -.02, 1.1), (0, -.10, 1.9)], [.42, .64, .72, .66, .50, .10], dou(), segs=12, n=14, squash=.86, name='dou')
+    for k in (-1, 1):
+        r.lathe([(.02, .24), (.17, .17), (.24, 0), (.17, -.17), (.02, -.24)], base(.6, (0x3A0A06, 0xA83418, 0xFFB890)), center=(.56 * k, .16, -1.42), segs=8, name='me')
+        for j, (z0, d) in enumerate(((-.9, -.5), (-.3, .1), (.2, .7))):
+            r.tube([(.45 * k, -.40, z0), (.85 * k, -.62, z0 + d * .5), (.72 * k, -1.02, z0 + d)], [.08, .07, .04], base(.4, (0x120C08, 0x4A3A20, 0xA8925A)), segs=4, n=4, name='asi')
+
+    @layer
+    def hane(c, L=3.0):
+        u, v = c.U, c.V
+        c.base((0x9A8450, 0xE8D8A0, 0xFFFFF0), .80)
+        w = np.minimum(np.abs((u * 3.2 + v * 1.1) % 1 - .5), np.abs((v * 4.2 - u * .8) % 1 - .5))
+        e = np.minimum(np.minimum(u, 1 - u) * 1.0, np.minimum(v, 1 - v) * 1.6)
+        k = (w < .065) | (e < .07)
+        c.a[~k] = .34
+        c.fill((0x1E1408, 0x5A4420, 0xA88C50), k, .5)
+        c.edge = 0
+
+    for k, nm in ((1, 'hane_r'), (-1, 'hane_l')):
+        b = m.bone(nm, 'root', (.42 * k, .46, -.55))
+        for (z0, z1, W, y) in ((-.75, 3.1, 1.55, .50), (-.35, 2.0, 1.15, .42)):
+            g = []
+            for j in range(9):
+                t = j / 8
+                w = W * math.sin(math.pi * min(1, .16 + .86 * t) ** .8)
+                z = z0 + (z1 - z0) * t
+                g.append([((.36 + .10 * t + w * i / 3) * k, y - .16 * i / 3 - .10 * t, z + .12 * i) for i in range(4)][::k])
+            b.surface(g, hane(), occlude=False, name='hane')
+    return m
+
+
 BEASTS = {
+    'utsusemi_maruta': (utsusemi_maruta, lambda: [], None, IRO),
+    'utsusemi_semi': (utsusemi_semi, lambda: [], None, IRO),
     'kei_hi': (kei_hi, lambda: [], None, IRO),
     'ito_wa': (ito_wa, lambda: [], None, IRO),
     'maki_jiku': (maki_jiku, lambda: [], None, IRO),

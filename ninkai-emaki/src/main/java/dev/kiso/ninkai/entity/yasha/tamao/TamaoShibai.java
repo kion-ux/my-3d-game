@@ -124,6 +124,11 @@ public final class TamaoShibai extends Enmoku {
         return JUN[phase - 1];
     }
 
+    @Override
+    protected void perform(int m, ServerPlayer foe) {
+        waza.begin(m, foe);
+    }
+
     /** 高く飛んでいる間は、凧そのものが身のこなし */
     @Override
     protected Migaru.Kuse kuse() {

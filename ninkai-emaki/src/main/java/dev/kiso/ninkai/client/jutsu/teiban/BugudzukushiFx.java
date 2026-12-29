@@ -142,7 +142,7 @@ public final class BugudzukushiFx {
         /** 刺さる点と、来る向きを決める */
         private void kimeru(int i) {
             Vec3 q = mato.add(basho(seed, i));
-            double g = Targets.groundY(c.level, q.x, q.y + 1.5, q.z, 1.5, 5);
+            double g = Targets.groundY(c.level, q.x, q.y, q.z, 3, 4);
             saki[i] = new Vec3(q.x, Double.isNaN(g) ? q.y : g, q.z);
             hajime[i] = narabi(i, t, 1, mae(1));
             Vec3 d = saki[i].subtract(hajime[i]);

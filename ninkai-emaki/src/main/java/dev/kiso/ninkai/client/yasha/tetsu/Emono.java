@@ -121,7 +121,7 @@ final class Emono {
     private static final Map<String, ResourceLocation> CLIPS = new HashMap<>();
 
     /** その動きの、今の時刻。流れていなければ NaN */
-    private static float toki(HumanAnimator a, String clip) {
+    static float toki(HumanAnimator a, String clip) {
         Clip c = ClipLibrary.get(CLIPS.computeIfAbsent(clip, n -> NkId.of("player/" + n)));
         return c == null ? Float.NaN : a.clipTime(c);
     }

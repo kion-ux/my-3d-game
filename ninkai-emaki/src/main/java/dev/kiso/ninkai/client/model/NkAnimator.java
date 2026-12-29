@@ -131,7 +131,7 @@ public final class NkAnimator {
     }
 
     /** 動作（攻撃・術・受け）が体を決めている強さ 0..1 */
-    float actionWeight() {
+    public float actionWeight() {
         float w = 0F;
         for (Playing p : actions) if (p.over == null && p.clip.mask != Clip.Mask.ARMS) w = Math.max(w, Mth.clamp(p.weight, 0F, 1F));
         return w;
@@ -300,6 +300,7 @@ public final class NkAnimator {
         if (humanoid != null) {
             humanoid.applyHands(model);
             humanoid.body(model, this);
+            humanoid.utsusu(model);
         }
     }
 

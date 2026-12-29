@@ -202,6 +202,38 @@ public final class NkHumanoidPose {
         write(m, p);
     }
 
+    // ------------------------------------------------------------ 人の姿勢を写す
+
+    private static final Pose UTSUSU = new Pose();
+    @Nullable private Pose moto;
+    private boolean kagami;
+    private float utsuri;
+
+    /** ほかの人の、解き終えた姿勢（{@code PlayerPoser.pose}）をそのまま着る。毎フレーム呼び、呼ばなければ解ける。mirror=鏡のように左右を入れ替える */
+    public void utsusu(Pose from, boolean mirror, float weight) {
+        moto = from;
+        kagami = mirror;
+        utsuri = Mth.clamp(weight, 0F, 1F);
+    }
+
+    /** 姿勢のいちばん終わり */
+    void utsusu(NkModelInstance m) {
+        Pose p = moto;
+        moto = null;
+        if (p == null || utsuri <= 0.001F) return;
+        UTSUSU.copy(p);
+        UTSUSU.localsFromWorld();
+        for (int i = 0; i < Rig.COUNT; i++) {
+            if (rig[i] < 0) continue;
+            int j = kagami ? Rig.mirror(i) : i;
+            Quaternionf r = UTSUSU.rot[j];
+            q.set(r.x, kagami ? -r.y : r.y, kagami ? -r.z : r.z, r.w);
+            Vector3f o = UTSUSU.pos[j];
+            m.rot[rig[i]].slerp(q, utsuri);
+            m.pos[rig[i]].lerp(v.set(kagami ? -o.x : o.x, o.y, o.z), utsuri);
+        }
+    }
+
     private float sample(@Nullable Track track, float t, float fallback) {
         return track == null ? fallback : track.sample(t, v).x;
     }

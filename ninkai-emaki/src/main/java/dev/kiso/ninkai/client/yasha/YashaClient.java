@@ -47,6 +47,7 @@ public final class YashaClient {
         FACES.put(Hoshi.MONGOKU, new dev.kiso.ninkai.client.yasha.kenkai.KenKao(modBus));
         FACES.put(Hoshi.RENTEI, new dev.kiso.ninkai.client.yasha.tamao.TamaKao(modBus));
         FACES.put(Hoshi.MUGOKU, new dev.kiso.ninkai.client.yasha.tetsu.TetsuKao(modBus));
+        FACES.put(Hoshi.HAGUN, new dev.kiso.ninkai.client.yasha.nana.NanaKao(modBus));
 
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> e.registerEntityRenderer(YashaInit.YASHA.get(), YashaRenderer::new));
         NkWearables.provide((e, out) -> {
@@ -57,6 +58,7 @@ public final class YashaClient {
         NkClipEvents.register("ken", dev.kiso.ninkai.client.yasha.kenkai.KenKao::event);
         NkClipEvents.register("tama", dev.kiso.ninkai.client.yasha.tamao.TamaKao::event);
         NkClipEvents.register("tetsu", dev.kiso.ninkai.client.yasha.tetsu.TetsuKao::event);
+        NkClipEvents.register("nana", dev.kiso.ninkai.client.yasha.nana.NanaKao::event);
         YashaNet.heard = m -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level != null && mc.level.getEntity(m.who()) instanceof Yasha y) Serifu.say(y, m.key());
@@ -161,6 +163,7 @@ public final class YashaClient {
         Ame.clear();
         Hokuto.clear();
         Mizukagami.clear();
+        dev.kiso.ninkai.client.yasha.nana.NanaKao.clear();
         Kyoku.clear();
         HoshiObi.clear();
         Serifu.clear();

@@ -1,12 +1,15 @@
 package dev.kiso.ninkai.client.yasha;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.kiso.ninkai.client.entity.NpcRenderer;
 import dev.kiso.ninkai.client.model.NkLocomotion;
 import dev.kiso.ninkai.client.model.NkModelInstance;
 import dev.kiso.ninkai.entity.yasha.Migaru;
 import dev.kiso.ninkai.entity.yasha.Yasha;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import org.joml.Matrix4f;
 
 /** 夜叉の体。人ごとの違いは {@link Kao} に尋ねる */
 final class YashaRenderer extends NpcRenderer<Yasha> {
@@ -17,6 +20,19 @@ final class YashaRenderer extends NpcRenderer<Yasha> {
     @Override
     public boolean shouldRender(Yasha y, Frustum frustum, double x, double yy, double z) {
         return y.scene() != Yasha.Scene.BURN && YashaClient.face(y) != null && super.shouldRender(y, frustum, x, yy, z);
+    }
+
+    @Override
+    public void render(Yasha y, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        Kao f = YashaClient.face(y);
+        if (f == null || f.mieru(y)) super.render(y, yaw, partial, pose, buffers, light);
+    }
+
+    @Override
+    protected void renderExtra(Yasha y, NkModelInstance m, float partial, PoseStack pose, Matrix4f root, MultiBufferSource buffers, int light) {
+        super.renderExtra(y, m, partial, pose, root, buffers, light);
+        Kao f = YashaClient.face(y);
+        if (f != null) f.kasaneru(y, m, pose, root, buffers, light);
     }
 
     @Override

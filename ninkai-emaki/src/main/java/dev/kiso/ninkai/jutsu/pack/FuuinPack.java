@@ -7,6 +7,7 @@ import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.teiban.Ajisai;
 import dev.kiso.ninkai.jutsu.pack.teiban.Bakusajin;
 import dev.kiso.ninkai.jutsu.pack.teiban.Senmaitsudzuri;
+import dev.kiso.ninkai.jutsu.pack.teiban.ShihouKekkai;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import static dev.kiso.ninkai.jutsu.HandSign.*;
@@ -22,6 +23,9 @@ public final class FuuinPack {
         () -> new Ajisai(Jutsu.props(S, JutsuRank.C).chakra(26).cooldown(110).pose("jutsu_ajisai").ai(2, 14)));
     public static final DeferredHolder<Jutsu, Bakusajin> BAKUSAJIN = NkJutsu.register(S, "bakusajin",
         () -> new Bakusajin(Jutsu.props(S, JutsuRank.B, MI, USHI, NE, INU).chakra(40).cooldown(240).pose("jutsu_bakusa").ai(4, 20)));
+
+    public static final DeferredHolder<Jutsu, ShihouKekkai> SHIHOU_KEKKAI = NkJutsu.register(S, "shihou_kekkai",
+        () -> new ShihouKekkai(Jutsu.props(S, JutsuRank.B, SARU, TORA, UMA, INU).chakra(42).cooldown(420).pose("cast_clap").ai(0, 12)));
 
     private FuuinPack() {}
 

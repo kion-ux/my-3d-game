@@ -1007,3 +1007,70 @@ def aoandon():
     and_(52, 61, .86, False)
     and_(14, 61.5, 1.12, True)
     return ic
+
+
+@icon('fuuin/shihou_kekkai')
+def shihou_kekkai():
+    """丹塗りの柱が二本、間に注連縄と紙垂。向こうに麻の葉の朱い壁が灯り、真ん中の一輪が白く光る"""
+    ic = Icon(ink('fuuin', 91, (32, 34), 'wash', 0, power=.8))
+    tan = ramp('#3a0a06 #a42a16 #e8603a #ffc8a0')
+    tetu = ramp('#08080c #2a2a34 #6a6e80 #c8ccdc')
+    kin = ramp('#4a2604 #b87818 #ffd860 #fffbe0')
+    wara = ramp('#3a260c #967034 #e0c070 #fff8d8')
+    kami = ramp('#6a7090 #b4bcd4 #f0f4fc #ffffff')
+    ha = ramp('#5a0a0a #c8301c #ff8a54 #fff0d0')
+    X, Y = XX, YY
+    ic.glow(oval((32, 38), 26, 22), '#e04020', 12, .75)
+    # 麻の葉: 中心から六方の菱と、まわりの線
+    a = 13.5
+    d1 = np.full(X.shape, 99.)
+    d2 = np.full(X.shape, 99.)
+    def seg(p, q):
+        vx, vy = q[0] - p[0], q[1] - p[1]
+        t = np.clip(((X - p[0]) * vx + (Y - p[1]) * vy) / (vx * vx + vy * vy), 0, 1)
+        return np.hypot(X - p[0] - t * vx, Y - p[1] - t * vy)
+    cx, cy, h = 32.0, 41.0, a * 1.7320508 / 2
+    pts = [(cx + (i + (j % 2) * .5) * 2 * h, cy + j * a * 1.5) for j in range(-2, 3) for i in range(-2, 3)]
+    for x, y in pts:
+        for k in range(6):
+            t = math.radians(60 * k + 30)
+            g = (x + a * math.cos(t), y + a * math.sin(t))
+            d1 = np.minimum(d1, seg((x, y), g))
+            u = math.radians(60 * k)
+            d2 = np.minimum(d2, seg((x, y), (x + 2 * h * math.cos(u), y + 2 * h * math.sin(u))))
+    r = np.hypot(X - cx, Y - cy)
+    waku = (Y > 17) & (Y < 61) & (X > 7) & (X < 57)
+    l = Layer()
+    l.fill(waku, ha, np.clip(.20 + .10 * (d1 < 3.2) - .004 * r, .04, .5), line=0)
+    l.fill(waku & (d2 < .55) & (r < 24), ha, np.clip(.62 - .012 * r, .1, .9))
+    l.fill(waku & (d1 < 1.05), ha, np.clip(1.08 - .026 * r, .34, .99))
+    ic.put(l, shadow=0)
+    ic.glow((d1 < 1.05) & (r < 13.5), '#ff9050', 7, .95)
+    # 柱
+    for q in (-1, 1):
+        x0 = 32 + q * 24.5
+        p = Layer()
+        p.fill((np.abs(X - x0) < 4.6) & (Y > 11) & (Y < 62), tan, np.clip(.66 - .13 * (X - x0) * 1.0, .06, .97), line=1.2, ink=INK)
+        for y0, y1 in ((11, 15.5), (53, 62)):
+            p.fill((np.abs(X - x0) < 5.4) & (Y > y0) & (Y < y1), tetu, np.clip(.58 - .12 * (X - x0), .06, .95), line=1.0, ink=INK)
+        for y in (55.5, 59.5):
+            p.fill(np.hypot(X - x0 + 1.4, Y - y) < 1.0, kin, .8)
+        p.fill((np.hypot((X - x0) / 4.4, (Y - 7.6) / 3.9) < 1) | (np.abs(X - x0) < np.clip((Y - .6) * .62, 0, 2.2)) & (Y < 6) & (Y > .6), kin, np.clip(.72 - .12 * (X - x0) - .05 * (Y - 7), .08, .98), line=1.1, ink=INK)
+        p.outline(INK, 1.5)
+        ic.put(p, shadow=.45)
+    # 注連縄: 真ん中が太く、縒り目
+    m = Layer()
+    yy = 18.5 + 3.4 * (1 - ((X - 32) / 28) ** 2)
+    w = 2.7 + 1.5 * np.clip(1 - ((X - 32) / 28) ** 2, 0, 1)
+    v = (Y - yy) / w
+    m.fill((np.abs(v) < 1) & (X > 2.5) & (X < 61.5), wara, np.clip(.62 - .30 * v + .26 * np.sin((X + (Y - yy) * 1.1) * 1.05), .05, .97), line=1.2, ink=INK)
+    m.outline(INK, 1.5)
+    # 紙垂
+    for x0, s in ((17.5, 1), (46.5, 1)):
+        y = 18.5 + 3.4 * (1 - ((x0 - 32) / 28) ** 2) + 4
+        for i in range(4):
+            ox = x0 + (-1.5 if i % 2 else 1.5) * s
+            pp = poly([(ox - 2.8, y + 5.2 * i + 1.4 - 2), (ox + 2.8, y + 5.2 * i - 2), (ox + 2.8, y + 5.2 * i + 3.6), (ox - 2.8, y + 5.2 * i + 5)]) > .5
+            m.fill(pp, kami, .92 if i % 2 == 0 else .55, line=.9, ink=INK)
+    ic.put(m, shadow=.5)
+    return ic

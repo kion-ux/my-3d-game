@@ -858,6 +858,109 @@ def kijo_ugoki():
     return [c]
 
 
+# ================================================================ 四方結界: 柱、注連縄、鈴
+TAN = (0x4A0E08, 0xB8341C, 0xF08858)
+WARA = (0x4A3414, 0xB08C48, 0xF2DE9E)
+
+
+@layer
+def hage(c, seed=0, ryou=.68):
+    """丹塗りの剥げ: 角と下のほうから白木がのぞき、縁に影"""
+    y = c.P[..., 1]
+    n = c.n3(.55, seed, 3) + .10 * np.clip(1 - y / 26, 0, 1) + .05 * np.sin(y * 1.9)
+    m = n > ryou
+    c.fill((0x5A4430, 0xA88C66, 0xE6D2AC), m, .46)
+    c.tone += np.where(m, .16 * np.sin(c.P[..., 0] * 5 + c.P[..., 2] * 5), 0)
+    c.fill((0x2A0604, 0x6A1810, 0xA83C20), (n > ryou - .018) & ~m, .34)
+
+
+@layer
+def yogore(c, seed=0):
+    """土から抜けてきたばかりの、根元の土"""
+    y = c.P[..., 1]
+    c.fill((0x1E140C, 0x4E3824, 0x8A6A44), c.n3(.9, seed + 4, 2) > .20 + .075 * y, .42)
+
+
+def kekkai_hasira():
+    """丹塗りの八角柱。黒鉄の根巻と飾り金具、頭に擬宝珠。注連縄を三巻き。地から突き抜けた石を抱く。原点は地面、高さ 88px、根は -14px まで"""
+    m = Model('jutsu/kekkai_hasira', density=3.6, seed=231, max_size=1024)
+    r = m.bone('root', None, (0, 0, 0))
+    ur, tetu = lacquer(TAN, .52, 5, at=.30) + hage(7) + yogore(3), steel((0x0C0C10, 0x34343E, 0x8A8E9C), tone=.42, scratch=.7, seed=9)
+    r.lathe([(4.3, 76), (4.45, 50), (4.75, 20), (4.9, 0), (4.9, -14)], ur, segs=8, smooth=False, name='hasira')
+    for y0, y1, w in ((0.5, 9.0, 5.35), (72.0, 76.6, 4.95), (49.4, 51.2, 4.85)):
+        r.lathe([(w - .5, y1), (w, y1 - .4), (w + (.25 if y0 < 5 else 0), y0 + .4), (w - .5, y0)], tetu + dirt(amount=.4) if y0 < 5 else tetu, segs=8, smooth=False, name='kanagu')
+    g = gold(tone=.52, seed=4)
+    for y in (2.6, 7.0, 74.3):
+        for i in range(8):
+            a = math.tau * i / 8
+            k = (5.45 if y < 9 else 4.95) * .955
+            r.box((k * math.cos(a) - .5, y - .5, k * math.sin(a) - .5), (k * math.cos(a) + .5, y + .5, k * math.sin(a) + .5), g, rot=(0, 45 - math.degrees(a), 0), pivot=(k * math.cos(a), y, k * math.sin(a)), occlude=False, name="byou")
+    # 擬宝珠
+    r.lathe([(.05, 88.4), (.35, 87.4), (1.3, 86.2), (3.2, 84.6), (4.05, 82.4), (3.7, 80.4), (2.3, 79.2), (2.2, 78.6), (3.3, 78.2), (3.3, 77.4), (4.3, 77.0), (4.3, 76.2)], g + dirt(amount=.35), segs=14, name='gibosi')
+    # 注連縄の三巻き。前で結んで二本垂らす
+    w = rope(WARA, pitch=1.5, tone=.52)
+    for i, y in enumerate((63.2, 65.6, 68.0)):
+        r.torus((0, y, 0), 5.5 + .12 * (i == 1), 1.42, w, axis='y', segs=18, ring=7, name='maki')
+    q = np.random.default_rng(9)
+    for i in range(4):                                       # 四方へ垂れる藁の房
+        a = math.tau * (i + .5) / 4
+        o = V(math.cos(a), 0, math.sin(a))
+        r.tube([tuple(o * 6.2 + V(0, 63.4, 0)), tuple(o * 7.1 + V(0, 61.0, 0)), tuple(o * 6.9 + V(0, 57.6, 0))], [1.0, 1.05, .8], w, segs=6, n=4, name='fusa')
+        for _ in range(7):
+            d = V(*(q.uniform(-1.3, 1.3, 3) * (1, .3, 1)))
+            r.tube([tuple(o * 6.9 + V(0, 58.0, 0) + d * .3), tuple(o * 7.0 + V(0, 53.4 + q.uniform(-1, 1), 0) + d)], [.24, .10], base(q.uniform(.4, .75), WARA), segs=4, n=2, occlude=False, name='wara')
+    # 割れて抱き上げた石と土
+    is_ = stone((0x26241F, 0x6A665A, 0xB8B4A0), tone=.48, seed=3, crack=.8)
+    for i in range(9):
+        a, k = math.tau * (i + q.uniform(-.25, .25)) / 9, q.uniform(6.2, 9.4)
+        h = q.uniform(3.6, 7.5) * (1.15 - .06 * k)
+        o, t = V(math.cos(a), 0, math.sin(a)), V(-math.sin(a), 0, math.cos(a))
+        rows = []
+        for v, sc in ((-3.0, 1.2), (0, 1.12), (h * .62, .85), (h, .34)):
+            rows.append([tuple(o * (k + v * .28) + V(0, v, 0) + (o * math.cos(b) * 2.1 + t * math.sin(b) * 2.9) * sc * (1 + .16 * math.sin(b * 3 + i))) for b in np.linspace(0, math.tau, 7)])
+        r.surface(rows, is_, name='isi')
+        r.surface([rows[-1], [tuple(o * (k + h * .30) + V(0, h + .25, 0))] * 7], is_, name='isi')
+    m.locator('nawa', 'root', (0, 65.6, 0))
+    return m
+
+
+def nawa_fusi():
+    """注連縄の一節。三本縒り。長さ 10px(z)、太さ 5px。並べると継ぎ目なくつながる"""
+    m = Model('jutsu/nawa_fusi', density=5, seed=233, max_size=256)
+    r = m.bone('root', None, (0, 0, 0))
+    w = rope(WARA, pitch=1.1, tone=.54)
+    for k in range(3):
+        P = []
+        for j in range(8):
+            a = math.tau * (k + j / 7) / 3
+            P.append((1.18 * math.cos(a), 1.18 * math.sin(a), -5.1 + 10.2 * j / 7))
+        r.tube(P, 1.34, w, segs=6, n=7, cap=False, name='yori')
+    q = np.random.default_rng(4)
+    for _ in range(6):                                       # ほつれた藁
+        a, z = q.uniform(0, 6.28), q.uniform(-4, 3)
+        o = V(math.cos(a), math.sin(a), 0)
+        r.tube([tuple(o * 2.2 + V(0, 0, z)), tuple(o * 3.7 + V(0, 0, z + q.uniform(1, 2.6)))], [.16, .05], base(.7, WARA), segs=3, n=2, occlude=False, name='wara')
+    return m
+
+
+def kekkai_suzu():
+    """真ん中に吊られる大きな本坪鈴。割れ目の口、朱の緒の房。原点は吊り環、下へ 20px"""
+    m = Model('jutsu/kekkai_suzu', density=5, seed=237, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    g = gold(tone=.54, seed=6) + dirt(amount=.4)
+    r.torus((0, -1.2, 0), 1.7, .5, g, axis='x', segs=12, ring=6, name='kan')
+    r.lathe([(.6, -2.6), (2.0, -3.0), (4.6, -4.2), (6.6, -6.6), (7.1, -8.9), (7.6, -9.2), (7.6, -10.2), (7.1, -10.5), (6.5, -12.8), (4.5, -15.2), (2.0, -16.4), (.1, -16.6)], g, segs=20, name='suzu')
+    k = base(.06, (0x050302, 0x181008, 0x3A2A14))
+    r.box((-6.4, -13.4, -.42), (6.4, -10.8, .42), k, name='kuti')
+    r.lathe([(.05, 1.3), (.9, .9), (1.3, 0), (.9, -.9), (.05, -1.3)], steel((0x1A1A20, 0x50505C, 0xB0B4C0), tone=.5), center=(0, -13.2, 0), segs=8, name="tama")
+    w = rope((0x5A0A0A, 0xB8241C, 0xF08070), pitch=1.0, tone=.52)
+    r.tube([(0, -2.6, 0), (0, 1.0, 0)], .8, w, segs=6, n=2, name='o')
+    for i in range(5):                                       # 緒の房
+        a = math.tau * i / 5
+        r.tube([(0, -1.0, 0), (1.9 * math.cos(a), -2.2, 1.9 * math.sin(a)), (2.7 * math.cos(a), -4.6, 2.7 * math.sin(a))], [.55, .5, .12], w, segs=5, n=4, name='husa')
+    return m
+
+
 BEASTS = {
     'hakomakura': (hakomakura, lambda: [], None, IRO),
     'makurakozou': (komakura, kozou_ugoki, None, IRO),
@@ -871,6 +974,9 @@ BEASTS = {
     'kijo': (kijo, kijo_ugoki, None, IRO),
     'iwaita': (iwaita, lambda: [], None, IRO),
     'tubute': (tubute, lambda: [], None, IRO),
+    'kekkai_hasira': (kekkai_hasira, lambda: [], None, IRO),
+    'nawa_fusi': (nawa_fusi, lambda: [], None, IRO),
+    'kekkai_suzu': (kekkai_suzu, lambda: [], None, IRO),
     'tetuzan': (tetuzan, lambda: [], None, IRO),
     'tetuzan_ko': (tetuzan_ko, lambda: [], None, IRO),
 }

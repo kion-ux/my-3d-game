@@ -2826,7 +2826,7 @@
   "rank": "B",
   "type": "INSTANT",
   "chakra": 42,
-  "cooldown": 360,
+  "cooldown": 420,
   "pose": "cast_clap",
   "ai": [
    0,

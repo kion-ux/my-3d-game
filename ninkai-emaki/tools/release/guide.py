@@ -52,7 +52,7 @@ USE = {**{f'hatashijou_{h}': f'夜、空の見える広い所で開くと「{n}�
        'sumi_no_kubimaki': '首に巻く。動くと、墨の帯になって後ろへ流れる',
        'uchikomi_mokujin': '置いて、忍モードで叩くと打ち返してくる稽古の相手。右クリックで手ごわさが三段階に変わり、素手でしゃがみながら右クリックすると片づく'}
 # 文章だけの章。beta.json に同じ名の箇条書きがあれば出す（見出し、目次の短い名）
-CHAPTERS = (('yasha', '七忍夜叉'), ('chikei', '忍びの国'), ('keshin', '化身'), ('mise', '店と行商人'))
+CHAPTERS = (('yasha', '七忍夜叉'), ('sato', '里と村と砦'), ('chikei', '忍びの国'), ('keshin', '化身'), ('mise', '店と行商人'))
 YASHA = ['hatashijou_donrou', 'hatashijou_komon', 'hatashijou_rokuson', 'hatashijou_mongoku', 'hatashijou_rentei', 'hatashijou_mugoku', 'hatashijou_hagun', 'amayami', 'hyakuhachi', 'jusshi', 'kenkai', 'yoihanabi', 'nanatsudougu', 'nanashi']
 HIDEN = ['oofude', 'sumi_no_kubimaki', 'hiryuusou', 'uchikomi_mokujin']
 BUKI = ['ninjatou', 'kodachi', 'katana', 'oodachi', 'naginata', 'rokushaku', 'kusarigama', 'tekkoukagi', 'kanasaibou', 'tessen']
@@ -84,7 +84,8 @@ KEYS = [('R', '忍モードの入・切。切っている間は、いつもの�
         ('しゃがみ', '走りながらで滑り込み、空中で急降下、止まって溜めてから Space で大跳び'),
         ('V', '一人称と肩越し三人称の切り替え'),
         ('中クリック', '照準の固定'),
-        ('Z / X', '直前の術へ戻す / 術や術装をやめる。大技の見せ場は X か左 Shift で飛ばせる')]
+        ('Z', '刀を持っている時は構えを替える。押したままホイールで、中段、上段、脇構え、居合腰からじかに選ぶ。ほかの時は直前の術へ戻す'),
+        ('X', '術や術装をやめる。大技の見せ場は X か左 Shift で飛ばせる')]
 
 FIND = [('', 'どの系統でも', '普通のモンスターの部屋、村の家、ゾンビやスケルトンなどの敵'), ('katon', '火遁', '荒廃したポータル'), ('futon', '風遁', '砂漠の寺院'), ('saton', '砂遁', '砂漠の寺院'),
         ('raiton', '雷遁', 'ピリジャーの前哨基地'), ('doton', '土遁', '廃坑'), ('suiton', '水遁', '難破船、海底遺跡、埋もれた宝'), ('hyoton', '氷遁', 'イグルー、古代都市の氷室'), ('mokuton', '木遁', 'ジャングルの寺院'),
@@ -94,8 +95,9 @@ FIND = [('', 'どの系統でも', '普通のモンスターの部屋、村の�
 COMMANDS = [('/ninkai learn all', 'この版の術をすべて覚える（すぐ試したい時に）'), ('/ninkai learn katon', '系統ごとに覚える。術ひとつなら katon/guren_ohdama のように書く'), ('/ninkai level 60', '忍レベルを決める'),
             ('/ninkai chakra 9999', 'チャクラを満たす'), ('/ninkai cooldown reset', '待ち時間をなくす'), ('/ninkai info', '自分の状態を見る'),
             ('/ninkai mise street', '足もとから北へ、店の並ぶ通りを建てる（平らな所で使う。地面は均される）'), ('/ninkai mise keeper makimono', '目の前に店の主を立たせる。makimono 巻物屋、buki 武器屋、dougu 道具屋、yorozu よろず屋、kusuri 薬屋、chaya 茶屋、gofuku 装束屋、gyoushou 行商人'),
-            ('/ninkai money 1000', '銭を1000文もらう'), ('/ninkai keshin learn', '化身を五つとも覚える'), ('/ninkai keshin full', '化身の気を満たす'),
-            ('/give @s ninkai:hatashijou[ninkai:hoshi=donrou]', '「鞘鳴りの篠突」への果たし状をもらう'), ('/give @s ninkai:hatashijou[ninkai:hoshi=komon]', '「鐘の大鐘坊」への果たし状をもらう'), ('/ninkai yasha clear', '来ている夜叉を帰らせる')]
+            ('/ninkai money 1000', '銭を1000文もらう'), ('/ninkai keshin learn', '化身をすべて覚える'), ('/ninkai keshin full', '化身の気を満たす'),
+            ('/locate structure ninkai:homura', '焔ノ里の場所を調べる。山里の村は ninkai:yamazato、黒縄衆の砦は ninkai:kokujou_toride'),
+            ('/give @s ninkai:hatashijou[ninkai:hoshi=donrou]', '「鞘鳴りの篠突」への果たし状をもらう。星の名を替えると、komon 大鐘坊、rokuson 繰音、mongoku 硯海、rentei 玉緒、mugoku 鉄心、hagun 名無'), ('/ninkai yasha clear', '来ている夜叉を帰らせる')]
 
 
 def load(p):

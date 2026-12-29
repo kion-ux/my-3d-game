@@ -766,8 +766,49 @@ def temari():
     return c
 
 
+# ================================================================ 瞳術・逆さ井戸
+IDO = dict(BASE, hips=(3, -10, 0), hips_pos=(0, -2.4, .8), torso=(4, -4, 0), chest=(6, -6, 0), look=(20, 0, 0), foot_r=(3.6, 0, 3.4, 0, 30), foot_l=(-3.2, 0, -3.2, 0, 4), knee_r=16, knee_l=12,
+           aimw_r=0, aimw_l=0, reachw_r=1, reachw_l=1, reach_r=(1.4, 29, -9), reach_l=(-1.0, 21, -8.6))
+
+
+def ido_hold():
+    """見えない釣瓶の綱を、右・左と手繰り下ろす。空の井戸から目を離さない。一巡 16"""
+    c = cast('jutsu_ido_hold', 16, 'loop', mask='upper', fade=(4, 3))
+    a = dict(IDO, reach_r=(1.6, 31.0, -8.0), reach_l=(-1.4, 17.5, -8.8), chest=(9, -12, -3), torso=(5, -5, 0))
+    b = dict(IDO, reach_r=(1.4, 17.5, -8.8), reach_l=(-1.6, 31.0, -8.0), chest=(6, 8, 3), torso=(3, 4, 0), hips_pos=(0, -3.0, .8))
+    c.key(0, a, ease='inout_sine')
+    c.key(4, a, reach_r=(1.0, 24.5, -10.6), reach_l=(-3.2, 23.5, -6.2), chest=(7, -2, 0), ease='in_quad')
+    c.key(8, b, ease='out_quad')
+    c.key(12, b, reach_l=(-1.0, 24.5, -10.6), reach_r=(3.2, 23.5, -6.2), chest=(7, 0, 0), ease='in_quad')
+    c.key(16, a, ease='out_quad')
+    up, dn, md, bk = ((2.4, 3.6, -11.6), (8.6, -4.6, -5.0), -10), ((2.8, -8.2, -12.0), (9.0, -14.0, -5.2), 18), ((2.2, -2.2, -13.6), (8.6, -9.6, -6.0), 4), ((5.4, -3.4, -9.6), (11.0, -10.0, -3.4), 0)
+    fp(c, 'r', (0, *up), (4, *md, 'in_quad'), (8, *dn, 'out_quad'), (12, *bk, 'in_quad'), (16, *up, 'out_quad'))
+    kg = lambda q: tuple((-q[0][0], *q[0][1:]) if k == 0 else (-q[1][0], *q[1][1:]) if k == 1 else q[2] for k in range(3))
+    c._fp_teiban['l'] = []
+    c.view('l', [(0, *kg(dn)), (4, *kg(bk), 'in_quad'), (8, *kg(up), 'out_quad'), (12, *kg(md), 'in_quad'), (16, *kg(dn), 'out_quad')])
+    c.cam(rot=[[0, .3, .2, .3], [8, .3, -.2, -.3, 'inout_sine'], [16, .3, .2, .3, 'inout_sine']])
+    return c
+
+
+def ido():
+    """綱を握ったまま伸び上がり(2.5)、井戸ごと引き落とすように両手を振り下ろす(5)。水の柱が落ちるのを、低く構えて受ける"""
+    c = cast('jutsu_ido', 34, mask='full', fade=(1.5, 7))
+    c.key(0, IDO, **JI)
+    c.key(2.8, IDO, reach_r=(2.0, 33.5, -5.5), reach_l=(-2.0, 32.5, -6.0), hips=(8, 0, 0), hips_pos=(0, .2, 1.4), torso=(8, 0, 0), chest=(14, 0, 0), look=(26, 0, 0), foot_r=(3.6, 1.0, 3.2, -22, 26), knee_r=4, knee_l=4, **JI, ease='out_cubic')
+    D = dict(IDO, reach_r=(4.6, 8.5, -8.6), reach_l=(-4.6, 8.5, -8.8), hips=(-26, 0, 0), hips_pos=(0, -7.4, -1.6), torso=(-20, 0, 0), chest=(-24, 0, 0), look=(6, 0, 0), foot_r=(4.8, 0, 4.4, -16, 30), foot_l=(-4.4, 0, -5.0, 0, 6), knee_r=26, knee_l=26)
+    c.key(5, D, **JI, ease='in_cubic')
+    c.key(6.6, D, hips_pos=(0, -8.2, -1.8), chest=(-28, 0, 0), **JI, ease='out_quad')
+    c.key(18, D, hips_pos=(0, -7.0, -1.2), chest=(-18, 0, 0), look=(8, 0, 0), reach_r=(5.0, 10, -8.0), reach_l=(-5.0, 10, -8.2), **JI, ease='inout_sine')
+    c.key(34, END, foot_r=(3.2, 0, 3.0, 0, 30), foot_l=(-2.8, 0, -3.0, 0, 6), reachw_r=0, reachw_l=0, **JI, ease='inout_sine')
+    c.tremble(.9, 5.4, 11, bones=('chest', 'arm_r', 'arm_l', 'head'))
+    both(c, [(0, (2.8, -2.0, -12.0), (8.8, -9.6, -5.2), 0, 'out_quad'), (2.8, (3.4, 6.4, -8.6), (9.4, -2.0, -3.4), -10, 'out_cubic'), (5, (5.6, -9.6, -11.6), (11, -15.2, -4.4), 24, 'in_cubic'), (16, (5.8, -9.2, -11.4), (11.2, -15.0, -4.2), 24, 'inout_sine'), off(26)])
+    c.cam(rot=[[0, 0, 0, 0], [2.8, 2.6, 0, 0, 'out_cubic'], [5.4, -4.6, 0, 0, 'in_cubic'], [8.4, -.8, 0, 0, 'out_quad'], [14, 0, 0, 0, 'inout_sine']])
+    c.ev([4, 'sound:taijutsu.whoosh_heavy'], [5, 'fx:core/step_dust@root'])
+    return c
+
+
 ALL = [soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
-       ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru, bugudzukushi, bugu_yoko, bugu_tuki, bugu_uti, temari_hold, temari]
+       ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru, bugudzukushi, bugu_yoko, bugu_tuki, bugu_uti, temari_hold, temari, ido_hold, ido]
 
 
 def clips():

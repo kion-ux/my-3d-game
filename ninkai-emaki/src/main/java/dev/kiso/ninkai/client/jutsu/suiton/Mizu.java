@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
  * 水遁みなが使う水の絵筆。水は「背景を曲げて映す胴」＋「藍の縞」＋「泡の爪」の3枚で描く。光らせない。
  * 模様は {@code tools/fx/suiton.py}: nami=波の胴を走る藍の縞（u=流れ）、tsume=波頭の泡の爪（v=0 根元 → 1 爪の先）。
  */
-final class Mizu {
+public final class Mizu {
     static final Vec3 UP = new Vec3(0, 1, 0);
     /** 藍: 深い紺 → 藍 → 浅葱 → 生成りの泡 */
     static final FxRamp AI = FxRamp.stops(0F, 0x050D24, 0.16F, 0x0C2350, 0.34F, 0x1A4C8C, 0.52F, 0x3A86B8, 0.68F, 0x84C6D8, 0.84F, 0xDDF0EA, 1F, 0xFFFDF4);
@@ -43,17 +43,17 @@ final class Mizu {
     }
 
     /** 飛ぶ雫。向きへ伸びる */
-    static FxEmitter drops(FxContext c, float size) {
+    public static FxEmitter drops(FxContext c, float size) {
         return c.emit(FxStyle.spark()).ramp(SHIZUKU).glow(0.12F).bloom(0.05F).lit(0.25F).gravity(0.045F).drag(0.985F).life(14, 26).size(size * 0.55F, size * 1.25F).sizeCurve(Curve.of(0, 1, 0.7F, 0.9F, 1, 0.2F)).heat(0.98F).streak(0.45F).dieOnHit();
     }
 
     /** 丸く光る大粒 */
-    static FxEmitter beads(FxContext c, float size) {
+    public static FxEmitter beads(FxContext c, float size) {
         return c.emit("water_droplet").ramp(AI).glow(0.03F).bloom(0).lit(0.3F).gravity(0.045F).drag(0.985F).life(16, 30).size(size * 0.7F, size * 1.3F).sizeCurve(Curve.of(0, 0.7F, 0.15F, 1, 0.8F, 1, 1, 0.3F)).randomStart().dieOnHit();
     }
 
     /** 水煙。少なく、大きく、薄く */
-    static FxEmitter haze(FxContext c, float size) {
+    public static FxEmitter haze(FxContext c, float size) {
         return c.emit("smoke_steam").ramp(KIRI).matte().soft(0.8F).drag(0.88F).gravity(0.001F).life(18, 34).size(size * 0.7F, size * 1.2F).sizeCurve(Curve.of(0, 0.4F, 0.3F, 1, 1, 1.5F)).alpha(0.42F, Curve.PUFF).erode(Curve.of(0, 0, 0.5F, 0.1F, 1, 1)).rotation(-60, 60);
     }
 
@@ -64,7 +64,7 @@ final class Mizu {
     }
 
     /** 地面に広がる波紋 */
-    static void ripple(FxContext c, Vec3 at, float size, int delay, int life) {
+    public static void ripple(FxContext c, Vec3 at, float size, int delay, int life) {
         if (size < 1.6F) {
             FxStyle s = FxStyle.sprite("water_ripple").ramp(SHIZUKU).glow(0.05F).bloom(0).lit(0.4F).alpha(0.85F);
             c.draw(delay, life, (d, t, age) -> d.decal(s.frameAt(t), at, size, 0, 0.7F));
@@ -83,7 +83,7 @@ final class Mizu {
      * 王冠のしぶき。面に当たった水が輪になって立ち上がり、縁が泡の爪にちぎれて雫になる。
      * @param n 面の向き
      */
-    static void crown(FxContext c, Vec3 at, Vec3 n, float size, float claws, boolean onWall) {
+    public static void crown(FxContext c, Vec3 at, Vec3 n, float size, float claws, boolean onWall) {
         float yaw = c.rand(0, 360), wob = c.rand(0, 6.28F);
         FxStyle wall = body(claws * 0.8F, 0.55F, 0.015F, -0.10F).alpha(0.70F).heat(1.12F), rim = claws(claws, 0.010F), rim2 = claws(Math.max(2, claws - 1), -0.014F).heat(0.84F);
         c.draw(19, (d, t, age) -> {

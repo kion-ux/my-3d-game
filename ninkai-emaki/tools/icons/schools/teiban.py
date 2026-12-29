@@ -690,3 +690,61 @@ def senshi_temari():
     ic.put(b, shadow=.5)
     hiku(True)
     return ic
+
+
+@icon('doujutsu/sakasaido')
+def sakasaido():
+    """見上げた井戸。画面いっぱいの石の輪の底に月。綱が一本、手前へ下りてきて釣瓶が大きく揺れる"""
+    ic = Icon(ink('doujutsu', 67, (32, 28), 'wash', 10, power=1.0))
+    isi = ramp('#14161a #3c4246 #7c827c #ccccb8')
+    yoru = ramp('#020308 #060c1c #12243e #35587a')
+    tuki = ramp('#6a6a58 #b8b090 #f0e6bc #fffdf0')
+    ki = ramp('#22140a #5c3c1e #9c6c38 #dcb070')
+    wara = ramp('#4a3410 #947028 #dcb85c #fff0b4')
+    koke = ramp('#0e1a08 #2e4a18 #6a8c30 #b8cc68')
+    C = np.array([32.0, 25.0])
+    x, y = XX - C[0], (YY - C[1]) / .94
+    d, a = np.hypot(x, y), np.arctan2(y, x)
+    ic.glow(oval((32, 25), 27, 26), '#8fb4c8', 10, .35)
+    l = Layer()
+    # 石の輪: 手前と奥の二段
+    for r0, r1, n, o, tn in ((20.5, 27.5, 13, .1, .62), (15.6, 20.7, 11, .35, .34)):
+        q = (a / (2 * math.pi) * n + o) % 1
+        k = np.floor(a / (2 * math.pi) * n + o)
+        m = (d > r0) & (d < r1)
+        me = (np.minimum(q, 1 - q) * (2 * math.pi * d / n) < .75) | (d < r0 + .7)
+        h = np.sin(k * 12.9898 + r0) * 43758.547
+        h -= np.floor(h)
+        l.fill(m, isi, np.clip(tn + .18 * (h - .5) + .22 * np.cos(a + 2.2) + .05 * (r1 - d) / (r1 - r0), .04, .97), line=1.1, ink=INK)
+        l.fill(m & me, INK, .1)
+        l.fill(m & ~me & (np.sin(a * 5 + r0) + .6 * np.sin(a * 13 + 1) > .95), koke, np.clip(tn + .15, .1, .9))
+    l.fill(d < 15.8, yoru, np.clip(.24 + .02 * (15 - d) + .10 * (np.abs(d - 12.6) < .6) + .06 * np.sin(y * 1.5), .02, .8), line=1.0, ink=INK)
+    # 月: 欠けた月と、さざ波でちぎれた下の端
+    sx = x + 1.1 * np.sin(y * 1.35) * np.clip((y + 1) / 7, 0, 1)
+    mm = (np.hypot(sx - 1.2, y + .8) < 8.4)
+    kake = np.clip((sx - 1.2) * .10 + .72 - .05 * (y + 1), 0, 1)
+    l.fill(mm & (kake > .22) & ~((y > 3.4) & (np.sin(y * 2.7) > .55)), tuki, np.clip(kake + .10 * np.sin(sx * 1.1 + y * .7) - .22 * (np.hypot(sx - 3.4, y + 2.6) < 2.0) - .18 * (np.hypot(sx - .6, y - 1.6) < 1.5), .05, .98))
+    ic.put(l, shadow=.4)
+    # 綱と釣瓶
+    t = Layer()
+    P = [(33, 24), (36, 31), (40, 37), (45, 42)]
+    t.fill(line_(P, [1.4, 2.0, 2.7, 3.4]), wara, .55 + .25 * (np.sin((XX + YY * 1.6) * 1.6) > 0), line=1.0, ink=INK)
+    t.outline(INK, 1.2)
+    ic.put(t, shadow=.5)
+    b = Layer()
+    c, s = math.cos(math.radians(-24)), math.sin(math.radians(-24))
+    u, v = (XX - 47) * c + (YY - 50) * s, -(XX - 47) * s + (YY - 50) * c
+    b.fill((np.abs(u) < 9.2 - .20 * (v + 5)) & (v > -5.5) & (v < 9.5), ki, np.clip(.66 - .055 * u - .16 * (np.abs((u / 2.7) % 1 - .5) > .38), .06, .96), line=1.2, ink=INK)
+    b.fill((u / 9.4) ** 2 + ((v + 5.5) / 3.0) ** 2 < 1, ki, .16, line=1.1, ink=INK)
+    b.fill((u / 7.2) ** 2 + ((v + 5.0) / 2.0) ** 2 < 1, yoru, .72)
+    for q in (0, 6.2):
+        b.fill((np.abs(v - q - .012 * u * u * -1) < 1.05) & (np.abs(u) < 9.6 - .2 * (q + 5)), wara, np.clip(.64 - .05 * u, .1, .95), line=.9, ink=INK)
+    b.fill(line_([(39.5, 48.5), (45, 42), (52.5, 43.5)], [2.2, 2.4, 2.2]), ki, .62, line=1.0, ink=INK)
+    b.outline(INK, 1.4)
+    ic.put(b, shadow=.6)
+    # 上へ落ちる滴
+    w = Layer()
+    for px, py, r in ((52, 33, 1.5), (43, 26, 1.1), (56, 40, 1.0)):
+        w.fill(oval((px, py), r * .8, r * 1.5), tuki, .85, line=.8, ink=INK)
+    ic.put(w, shadow=.2)
+    return ic

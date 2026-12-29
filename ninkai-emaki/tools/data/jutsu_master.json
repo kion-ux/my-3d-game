@@ -3686,7 +3686,7 @@
   "upkeep": 26,
   "chakra": 44,
   "cooldown": 420,
-  "pose": "cast_eye",
+  "pose": "jutsu_ido",
   "ai": [
    3,
    22

@@ -15,7 +15,7 @@ from nk.content import fx_beasts as B
 from nk.content.fx_beasts import Moves
 from nk.fxkit import base, by, loft, planes, shade_at
 from nk.model import Model, V
-from nk.paint import (cloth, dirt, gold, hem, lacquer, layer, paper, rope, stitch, wagara, wood)
+from nk.paint import (cloth, dirt, gold, hem, lacquer, layer, paper, rope, steel, stitch, stone, wagara, wood)
 
 IRO = [0, 0x120E0C, .5, 0x9A8468, 1, 0xFFF8E4]
 
@@ -222,9 +222,149 @@ def kozou_ugoki():
     return [c]
 
 
+# ================================================================ 逆さ井戸
+ISI = (0x23262A, 0x6E7270, 0xBDBCAE)
+ISI_KURAI = (0x0A0C10, 0x24282C, 0x565A5A)
+KOKE = (0x0E1609, 0x36481E, 0x7C8C46)
+KI = (0x2A1C12, 0x6E5236, 0xB89A6E)
+WARA = (0x5A4824, 0xB2935A, 0xEBD8A0)
+
+
+@layer
+def kokemusu(c, seed=0, ue=1.0):
+    """苔むす: 上を向いた面と、石の継ぎ目の窪みに"""
+    n = c.n3(.30, seed, 3)
+    m = np.clip(c.WN[..., 1] * .34 * ue + (n - .5) * 1.7, 0, 1)
+    c.fill(KOKE, m > .36, np.clip(.24 + .9 * m + .18 * (c.n3(1.6, seed + 5, 2) - .5), .1, .95))
+
+
+def isigumi(b, a0, a1, r0, r1, y0, y1, seed):
+    """井戸の石ひとつ。輪の a0..a1、内 r0 外 r1、下 y0 上 y1。角の丸い座布団のような形"""
+    R = np.random.default_rng(seed)
+    ym, h, rm, w = (y0 + y1) / 2, (y1 - y0) / 2, (r0 + r1) / 2, (r1 - r0) / 2
+    dan = [(-1, -.62), (-.62, -1), (.62, -1), (1, -.62), (1, .62), (.62, 1), (-.62, 1), (-1, .62), (-1, -.62)]   # (半径, 高さ)
+    yu = [R.uniform(-.10, .10) for _ in dan]
+    yu[-1] = yu[0]
+    g = []
+    for t, k in ((0, .60), (.10, .92), (.36, 1.02), (.64, 1.0), (.90, .92), (1, .60)):
+        a = a0 + (a1 - a0) * (.012 + .976 * t)
+        g.append([((rm + w * x * k * (1 + q)) * math.cos(a), ym + h * y * k * (1 + q * .6), (rm + w * x * k * (1 + q)) * math.sin(a)) for (x, y), q in zip(dan[::-1], yu)])
+    b.surface(g, stone(ISI, tone=.50 + R.uniform(-.09, .09), seed=seed, crack=.5) + kokemusu(seed), two_sided=False, name='isi')
+
+
+def sakasaido():
+    """井戸。口が上の、ふつうの向きで作る（描く時に天地を返す）。原点は口の真ん中、口の外 r=22px、深さ 26px。二倍に描く"""
+    m = Model('jutsu/sakasaido', density=3.2, seed=131, max_size=2048)
+    m.bone('root', None, (0, 0, 0))
+    n = 11
+    for d in range(5):
+        b = m.bone('dan%d' % d, 'root', (0, -5.2 * d - 2.6, 0))
+        nn = n + (d % 2)
+        for i in range(nn):
+            a0 = math.tau * (i + .5 * (d % 2) + .13 * math.sin(i * 2.1 + d)) / nn
+            a1 = math.tau * (i + 1 + .5 * (d % 2) + .13 * math.sin((i + 1) * 2.1 + d) * (i + 1 < nn or 1)) / nn
+            if i == nn - 1:
+                a1 = math.tau * (1 + (.5 * (d % 2) + .13 * math.sin(d)) / nn)
+            o = 1.1 * math.sin(i * 3.7 + d * 1.9)
+            isigumi(b, a0, a1, 16.2, 21.8 + .5 * o, -5.2 * (d + 1) + .15, -5.2 * d - .10 + .35 * math.sin(i * 5 + d) * (d == 0), 200 + d * 20 + i)
+        # 目地
+        y0, y1 = -5.2 * (d + 1) - .2, -5.2 * d - .7
+        b.surface([[(16.75 * math.cos(a), y, 16.75 * math.sin(a)) for a in np.linspace(0, math.tau, 23)] for y in (y0, y1)], stone(ISI_KURAI, tone=.34, seed=4 + d), two_sided=True, name='meji')
+        b.surface([[(21.0 * math.cos(a), y, 21.0 * math.sin(a)) for a in np.linspace(0, math.tau, 23)] for y in (y1, y0)], stone(ISI_KURAI, tone=.34, seed=9 + d), two_sided=True, name='meji')
+    b = m['dan0']
+    for i in range(20):   # 石の間の苔と羊歯
+        a = math.tau * i / 20 + .3 * math.sin(i * 7)
+        r = 21.6 if i % 3 else 16.6
+        p = V(r * math.cos(a), -.8 - 3.0 * (i % 2), r * math.sin(a))
+        so = V(math.cos(a), 0, math.sin(a)) * (1 if i % 3 else -1)
+        for k in range(3):
+            s0 = V(-math.sin(a), 0, math.cos(a)) * (k - 1) * .9
+            b.petal(p + s0 * .5, p + so * (1.5 + .5 * (k == 1)) + s0 * 1.5 + V(0, -2.0 - 1.4 * (k == 1), 0), 1.25, base(.50 + .08 * (k == 1), KOKE), normal=tuple(so + V(0, .6, 0)), curl=-.8, n=4, shape=[(0, .5), (.35, 1), (.75, .62), (1, .05)], name='sida')
+    # 井桁: 組んだ四本の角材
+    g = m.bone('igeta', 'root', (0, 1, 0))
+    ke = lambda ax, sd: wood(KI, axis=ax, tone=.50, seed=sd, grain=1.2) + kokemusu(60 + sd, .7) + dirt((0x1A120C, 0x3A2A1C, 0x5A4430), height=1.2, amount=.5, seed=sd)
+    for q in (-1, 1):
+        g.box((-27, .1, q * 19.2 - 2.1), (27, 4.1, q * 19.2 + 2.1), ke('x', 3 + q), name='keta')
+        g.box((q * 19.2 - 2.1, 1.7, -27), (q * 19.2 + 2.1, 5.7, 27), ke('z', 8 + q), name='keta')
+        for z in (-1, 1):   # かすがい
+            g.tube([(q * 19.2 - 3.0, 4.0, z * 22.4), (q * 19.2 - 3.0, 6.1, z * 22.4), (q * 19.2 + 3.0, 6.1, z * 22.4), (q * 19.2 + 3.0, 4.0, z * 22.4)], .38, steel((0x1A1210, 0x5A3A2A, 0x9A7458), tone=.42), segs=5, n=6, name='kasugai')
+    # 柱と梁、滑車
+    h = m.bone('hasira', 'root', (0, 4, 0))
+    for q in (-1, 1):
+        h.box((q * 24.6 - 1.7, -1.0, -1.7), (q * 24.6 + 1.7, 29.0, 1.7), ke('y', 14 + q), name='hasira')
+        h.tube([(q * 24.6, 18.5, 0), (q * 17.0, 26.4, 0)], .95, ke('y', 18 + q), segs=6, n=2, name='hoozue')
+        h.torus((q * 24.6, 4.4, 0), 2.7, .55, rope(WARA, .8, .55), segs=12, axis='y', name='nawa')
+        h.torus((q * 24.6, 5.4, 0), 2.7, .55, rope(WARA, .8, .5), segs=12, axis='y', name='nawa')
+    h.box((-28.5, 26.0, -1.9), (28.5, 29.6, 1.9), ke('x', 22), name='hari')
+    h.tube([(0, 26.2, 0), (0, 23.6, 0)], .7, steel((0x1A1210, 0x5A3A2A, 0x9A7458), tone=.42), segs=6, n=2, name='turi')
+    for q in (-1, 1):
+        h.box((-.9, 17.6, q * 1.7 - .28), (.9, 24.2, q * 1.7 + .28), ke('y', 25 + q), name='wakuita')
+    k = m.bone('kassha', 'hasira', (0, 19.6, 0))
+    k.lathe([(.2, 1.15), (4.7, 1.15), (4.7, .72), (3.7, 0), (4.7, -.72), (4.7, -1.15), (.2, -1.15)], wood(KI, axis='z', tone=.56, seed=31), center=(0, 19.6, 0), segs=18, axis='z', name='kuruma')
+    for i in range(5):
+        a = math.tau * i / 5
+        for z in (-1.2, 1.2):
+            k.tube([(math.cos(a) * 1.2, 19.6 + math.sin(a) * 1.2, z), (math.cos(a) * 3.5, 19.6 + math.sin(a) * 3.5, z)], .34, base(.22, KI), segs=4, n=2, name='ya')
+    k.tube([(0, 19.6, -2.3), (0, 19.6, 2.3)], .62, steel((0x1A1210, 0x5A3A2A, 0x9A7458), tone=.5), segs=7, n=2, name='jiku')
+    # 注連縄と紙垂。この井戸の「下」へ垂れる
+    w = m.bone('sime', 'root', (0, -3, 0))
+    w.torus((0, -2.7, 0), 23.0, 1.05, rope(WARA, .55, .60), segs=40, ring=7, axis='y', name='sime')
+    for i in range(6):
+        a = math.tau * (i + .5) / 6
+        o, u, y = V(24.2 * math.cos(a), 0, 24.2 * math.sin(a)), V(-math.sin(a), 0, math.cos(a)), -3.4
+        for j in range(4):
+            x = (j % 2) * 1.5 - .75
+            w.surface([[tuple(o + u * (x + q * 1.0) + V(0, y - 2.1 * t, 0) + V(math.cos(a), 0, math.sin(a)) * (.25 * j)) for q in (-1, 1)] for t in (0, 1)], paper((0x8C8878, 0xE6E2D2, 0xFFFFF6), tone=.70, seed=40 + j), two_sided=True, name='side')
+            y -= 1.85
+    m.locator('kuti', 'root', (0, 0, 0))
+    m.locator('kassha', 'hasira', (0, 19.6, 0))
+    return m
+
+
+def ido_ugoki():
+    """aku: 闇の奥から石の段が一つずつ回りながら降りてきて組み上がり、井桁がはまり、柱が伸びる(14)"""
+    c = Moves('sakasaido/aku', 16, 'once', (0, 0))
+    t0 = {'dan4': 0, 'dan3': 1.5, 'dan2': 3, 'dan1': 4.5, 'dan0': 6, 'sime': 7.5, 'igeta': 8, 'hasira': 9.5}
+    for i, (b, t) in enumerate(t0.items()):
+        q = 1 if i % 2 else -1
+        y = 8.0 if b == 'hasira' else -9.0
+        for u, s, p, r in ((0, .02, y, 110 * q), (t + .01, .02, y, 110 * q), (t + 3.4, 1.05, .9, -5 * q), (t + 4.8, .99, -.3, 1.5 * q), (t + 6.0, 1, 0, 0)):
+            c.k(min(u, 16), **{b + '_scl': (s, s, s), b + '_pos': (0, p, 0), b: (0, r, 0)}, ease='out_quad' if s > .5 else 'linear')
+    c.k(9.5, kassha=(0, 0, 0))
+    c.k(16, kassha=(0, 0, 460), ease='out_quad')
+    return [c]
+
+
+def turube():
+    """釣瓶の桶。縄を結ぶ所が原点で、桶は下へ。口の r=4.4px"""
+    m = Model('jutsu/turube', density=5, seed=137, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    r.lathe([(4.5, -5.6), (4.3, -8.4), (3.75, -12.4), (3.3, -12.4), (.1, -12.2)], wood(KI, axis='y', tone=.54, seed=3, grain=1.5) + stripe_(12), segs=16, name='oke')
+    r.lathe([(.1, -11.2), (3.2, -11.2), (3.9, -5.6), (4.5, -5.6)], wood((0x140E0A, 0x3A2A1C, 0x6E5438), axis='y', tone=.40, seed=5), segs=16, name='naka')
+    for y, q in ((-7.0, 4.46), (-11.0, 3.98)):
+        r.torus((0, y, 0), q, .34, rope((0x3A3012, 0x8A7434, 0xCDB868), .7, .5), segs=18, axis='y', name='taga')
+    r.box((-5.0, -3.2, -.6), (5.0, -2.1, .6), wood(KI, axis='x', tone=.50, seed=7), name='te')
+    for q in (-1, 1):
+        r.box((q * 4.35 - .5, -7.4, -.9), (q * 4.35 + .5, -1.6, .9), wood(KI, axis='y', tone=.46, seed=9 + q), name='mimi')
+    for i in range(3):
+        r.torus((0, -2.1 + .45 * i - .5, 0), 1.0, .42, rope(WARA, .8, .55), segs=9, axis='x' if i % 2 else 'z', name='musubi')
+    r.tube([(0, -2.0, 0), (0, .4, 0)], .55, rope(WARA, .8, .55), segs=7, n=2, name='nawa')
+    return m
+
+
+@layer
+def stripe_(c, n=12):
+    """桶の側板の継ぎ目"""
+    a = np.arctan2(c.P[..., 0], c.P[..., 2]) / math.tau * n
+    f = np.abs(a - np.round(a))
+    c.tone -= .22 * (f < .05)
+
+
 BEASTS = {
     'hakomakura': (hakomakura, lambda: [], None, IRO),
     'makurakozou': (komakura, kozou_ugoki, None, IRO),
+    'sakasaido': (sakasaido, ido_ugoki, None, IRO),
+    'turube': (turube, lambda: [], None, IRO),
 }
 if __name__ == '__main__':
     B.BEASTS = BEASTS

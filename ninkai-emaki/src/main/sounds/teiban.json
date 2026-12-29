@@ -938,5 +938,68 @@
         "attenuation_distance": 96
       }
     ]
+  },
+  "doujutsu.sakasaido.aku": {
+    "subtitle": "subtitles.ninkai.doujutsu.sakasaido.aku",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/sakasaido/aku",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "doujutsu.sakasaido.tsurube": {
+    "subtitle": "subtitles.ninkai.doujutsu.sakasaido.tsurube",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/sakasaido/tsurube",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "doujutsu.sakasaido.karamu": {
+    "subtitle": "subtitles.ninkai.doujutsu.sakasaido.karamu",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/sakasaido/karamu",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "doujutsu.sakasaido.nomu": {
+    "subtitle": "subtitles.ninkai.doujutsu.sakasaido.nomu",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/sakasaido/nomu",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "doujutsu.sakasaido.afure": {
+    "subtitle": "subtitles.ninkai.doujutsu.sakasaido.afure",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/sakasaido/afure",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "doujutsu.sakasaido.utu": {
+    "subtitle": "subtitles.ninkai.doujutsu.sakasaido.utu",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/sakasaido/utu",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "doujutsu.sakasaido.tojiru": {
+    "subtitle": "subtitles.ninkai.doujutsu.sakasaido.tojiru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/sakasaido/tojiru",
+        "attenuation_distance": 56
+      }
+    ]
   }
 }

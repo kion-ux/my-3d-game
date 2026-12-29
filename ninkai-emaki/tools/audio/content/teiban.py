@@ -892,3 +892,87 @@ def _(k):
     r = np.random.default_rng(10230)
     tiri = [(koto(1174.7 * 2 ** (r.integers(0, 6) * 2 / 12), .5, 10240 + i, .9), .12 + .07 * i + .05 * r.random(), .12 * (1 - i / 20)) for i in range(16)]
     return reverb(drive(mix(s, (thump(.9, 170, 40, .03, .2), 0, 1.4), (smack(.3, 10231, 200, 4200, .03), 0, 1.0), (tsuzumi(0, 220), 0, .9), (whoosh(1.0, 10232, 300, 3200, .06, .8, .5), 0, .9), (paper(1.6, 10233, 190, 6200) * np.exp(-T(1.6) / .5), .04, .8), *tiri), 1.4), 1.6, .26)
+
+
+# ================================================================ 逆さ井戸
+def oke_(s, seed, f=300):
+    """木の桶がぶつかる「こん」。中が空洞"""
+    return modes(s, f * np.array([1, 1.62, 2.41, 3.7]), np.array([.10, .07, .045, .03]), [1, .7, .5, .3], seed) + smack(s, seed + 1, 300, 2600, .010) * .6
+
+
+def toppun(s, f, seed, omo=1.0):
+    """深い水に物が落ちる「とぷん」。井戸の中なので、あとが長い"""
+    t = T(s)
+    a = np.sin(2 * np.pi * np.cumsum(f * (1 + 1.5 * np.clip(t / .11, 0, 1) ** 2)) / SR) * np.exp(-t / .10)
+    b = np.zeros_like(a)
+    n = int(.13 * SR)
+    b[n:] = (np.sin(2 * np.pi * np.cumsum(f * 1.8 * (1 + .9 * np.clip(t / .06, 0, 1))) / SR) * np.exp(-t / .055))[:-n]
+    return a * omo + b * .6 + lp(noise(s, seed), 1400) * np.exp(-t / .07) * .35
+
+
+def ido_hibiki(x, s, wet=.42):
+    """石の井筒の響き: 低い筒鳴りが付く"""
+    return reverb(x + bp(x, 180, 420) * .5, s, wet)
+
+
+@sound('doujutsu.sakasaido.aku', ja='空に井戸が組み上がる', en='A well assembles itself in the sky', dist=80)
+def _(k):
+    s = 2.6
+    r = np.random.default_rng(10300)
+    isi = []
+    for i in range(6):
+        t = .15 + 1.5 * i / 20
+        isi += [(thump(.4, 150 - 9 * i, 58, .02, .07), t, .8), (grains(.3, 120, 10301 + 3 * i, 200, 1500, (.004, .014)) * np.exp(-T(.3) / .09), t, .8), (smack(.1, 10302 + 3 * i, 300, 1800, .012), t, .5)]
+    un = np.sin(2 * np.pi * 55 * T(2.2)) * env(2.2, (0, 0), (.5, .5), (1.4, .7), (2.2, 0)) * wobble(2.2, 5, .4, 10340)
+    return ido_hibiki(drive(mix(s, *isi, (un, 0, .55), (whoosh(1.0, 10341, 120, 900, .8, .8, .3), 0, .7), (wood(.4, 330, 10342, .06), .64, .8), (wood(.4, 260, 10343, .07), .76, .8), (toppun(.8, 170, 10344), 1.1, .5)), 1.4), 2.0, .34)
+
+
+@sound('doujutsu.sakasaido.tsurube', ja='釣瓶が落ちてくる', en='The bucket drops', dist=56)
+def _(k):
+    s = 1.3
+    t = T(.6)
+    kara = np.zeros(int(.6 * SR))
+    x = 0
+    i = 0
+    while x < .5:      # 滑車が「からから」
+        q = oke_(.07, 10350 + i, 900 + 60 * (i % 3)) * .5
+        n = int(x * SR)
+        kara[n:n + len(q)] += q[:len(kara) - n]
+        x += .062 - .0024 * i
+        i += 1
+    kisi = np.sin(2 * np.pi * np.cumsum(620 + 130 * np.sin(2 * np.pi * 7 * t)) / SR) * env(.6, (0, 0), (.05, .5), (.4, .3), (.6, 0)) * (.5 + .5 * np.sin(2 * np.pi * 31 * t))
+    return ido_hibiki(drive(mix(s, (kara, 0, .9), (kisi, 0, .16), (whoosh(.4, 10380, 300, 1600, .6, .6, .4), .02, .6), (oke_(.4, 10381, 290), .30, 1.0)), 1.2), 1.1, .26)
+
+
+@sound('doujutsu.sakasaido.karamu', ja='綱が胴に巻きつく', en='Rope cinches tight', dist=40)
+def _(k):
+    s = .9
+    return reverb(drive(mix(s, (oke_(.3, 10390, 250), 0, .9), (paper(.3, 10391, 240, 2600) * env(.3, (0, 0), (.02, 1), (.3, 0)), .03, .8), (thump(.2, 170, 90, .02, .04), .12, .8), (grains(.25, 130, 10392, 500, 2600, (.003, .010)), .10, .5)), 1.4), .7, .16)
+
+
+@sound('doujutsu.sakasaido.nomu', ja='空の水に「とぷん」と沈む', en='Swallowed by the water overhead', dist=64)
+def _(k):
+    s = 1.8
+    return ido_hibiki(mix(s, (toppun(1.0, 118, 10400), 0, 1.2), (toppun(.6, 260, 10401, .6), .20, .4), *[(drop(.14, 900 + 130 * (i * 5 % 7), 1500 + 160 * (i * 3 % 5), 0, .03, 10402 + i), .30 + .11 * i, .16 * (1 - i / 9)) for i in range(8)]), 2.2, .46)
+
+
+@sound('doujutsu.sakasaido.afure', ja='井戸があふれる', en='The well overflows', dist=96)
+def _(k):
+    s = 2.4
+    t = T(2.0)
+    goo = lp(noise(2.0, 10420), 900) * env(2.0, (0, 0), (.22, .5), (.30, 1.2), (.9, .8), (2.0, 0))
+    siro = hp(noise(2.0, 10421), 1600) * env(2.0, (0, 0), (.24, .2), (.34, .8), (1.0, .4), (2.0, 0))
+    boko = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + .5 * np.sin(2 * np.pi * r_ * t + p))) / SR) for f, r_, p in ((82, 5.1, 0), (117, 7.3, 1), (61, 3.7, 2))) * env(2.0, (0, 0), (.12, 1), (.6, .5), (2.0, 0))
+    return ido_hibiki(drive(mix(s, (goo, 0, 1.4), (siro, 0, .6), (boko, 0, .34), (thump(.5, 120, 44, .05, .12), .24, 1.0)), 1.6), 1.7, .3)
+
+
+@sound('doujutsu.sakasaido.utu', ja='水の柱が地を打つ', en='A pillar of water strikes the earth', dist=112)
+def _(k):
+    s = 2.8
+    return reverb(drive(mix(s, (thump(1.1, 130, 32, .04, .26), 0, 1.6), (lp(noise(2.2, 10430), 1300) * np.exp(-T(2.2) / .42), 0, 1.7), (bp(noise(2.2, 10431), 1200, 4600) * env(2.2, (0, 0), (.02, 1), (.3, .4), (2.2, 0)), .01, .34), (smack(.3, 10432, 200, 3600, .03), 0, 1.0), (grains(1.6, 90, 10433, 700, 3800, (.004, .012)) * np.exp(-T(1.6) / .5), .22, .5)), 1.7), 1.6, .24)
+
+
+@sound('doujutsu.sakasaido.tojiru', ja='井戸が閉じる', en='The well closes', dist=56)
+def _(k):
+    s = 2.0
+    return ido_hibiki(mix(s, *[(thump(.3, 120 + 10 * i, 60, .02, .05), .02 + .12 * i, .5 * (1 - .1 * i)) for i in range(5)], (wood(.4, 300, 10440, .08), .70, .5), (toppun(.6, 420, 10441, .5), .92, .4)), 2.0, .42)

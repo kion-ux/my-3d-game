@@ -580,3 +580,55 @@ def kurage():
         ic.glow(disc((x, y), r), '#ffe9a0', 4, .7)
     ic.put(k)
     return ic
+
+
+@icon('suiton/suisha')
+def suisha():
+    # 水でできた水車。桶を越えた水が、前へ簾になって落ちる
+    ic = Icon(ink(SC, 71, (38, 28), 'wash', power=.95))
+    ic.glow(disc((37, 30), 23), '#3a86d8', 18, .8)
+    W = ramp('#0a2350 #15458a #2a70b8 #56a4d8 #a0d8ee #eafcff')
+    c, rx, ry, dx = np.array([39., 31.]), 18.5, 24.5, -13.
+    at = lambda a, r=1., q=0.: (c[0] + q * dx + math.sin(math.radians(a)) * rx * r, c[1] - math.cos(math.radians(a)) * ry * r)
+    # 奥の輪と、桶
+    b = Layer()
+    b.fill(cut(oval((c[0] + dx, c[1]), rx, ry), oval((c[0] + dx, c[1]), rx - 4, ry - 4.6)), W, np.clip(.36 + .12 * np.sin(YY * .5), .1, .6), line=1, ink=INKC)
+    ic.put(b)
+    for i in sorted(range(10), key=lambda i: -math.sin(math.radians(i * 36 + 14))):
+        a = i * 36 + 14
+        o, n, o2, n2 = at(a, .97), at(a, .66), at(a, .97, 1), at(a, .66, 1)
+        k = Layer()
+        m = poly([o, n, n2, o2])
+        k.fill(m, W, np.clip(.42 + .26 * math.cos(math.radians(a - 300)) + .07 * np.sin((XX * .35 + YY) * 1.3), .1, .85), line=1, ink=INKC)
+        ic.put(k)
+    # 手前の輪と輻
+    f = Layer()
+    for i in range(6):
+        a = i * 60 + 8
+        for s in (-5, 5):
+            f.fill(Ribbon([at(a + s, .14), at(a + s * .55, .92)], [1.5, 1.5]).mask, W, .90 - .16 * (i in (2, 3)), line=.7, ink=INKC, thr=.4)
+    ring = cut(oval(tuple(c), rx + 1.6, ry + 1.6), oval(tuple(c), rx - 2.6, ry - 3.0))
+    th = np.degrees(np.arctan2((XX - c[0]) / rx, -(YY - c[1]) / ry))
+    g = np.sin(np.hypot((XX - c[0]) / rx, (YY - c[1]) / ry) * 34 + th * .12)
+    f.fill(ring, W, np.clip(.66 - .20 * np.cos(np.radians(th - 130)) + .10 * g - .3 * (np.abs((th + 7.5) % 30 - 15) < 1.4), .12, .97), line=1.1, ink=INKC)
+    f.fill(cut(oval(tuple(c), rx * .60, ry * .60), oval(tuple(c), rx * .47, ry * .47)), W, np.clip(.56 + .10 * g, .1, .9), line=.8, ink=INKC)
+    f.fill(oval(tuple(c), 4.2, 5.2), W, .82, line=1, ink=INKC)
+    f.fill(oval(tuple(c), 1.7, 2.1), W, .20)
+    f.rim('#eafcff', .7)
+    f.outline(INKC, 1.2)
+    ic.put(f)
+    # 前へ落ちる簾
+    v = Layer()
+    for x0, y0, x1, w, t in ((25.5, 9.5, 5.5, 3.6, .80), (21, 13.6, 10.6, 3.0, .60), (27.6, 12.6, 14.8, 2.6, .92), (18.6, 21, 2.8, 2.2, .70)):
+        r = Ribbon([(x0, y0), (x0 - (x0 - x1) * .62, y0 + 8), (x1 + 1.2, y0 + 26), (x1, 56.5)], [w * .8, w * 1.15, w, w * .7])
+        v.fill(r.mask, P.WATER if t < .75 else P.FOAM, np.clip(t + .12 * np.sin(r.v * 3) - .10 * np.abs(r.v), .1, .98), line=.8, ink=INKC)
+    v.outline(INKC)
+    ic.put(v)
+    # 裾の泡
+    s = Layer()
+    crest(s, [(1, 57), (14, 55.4), (28, 58.4), (45, 57), (62, 59.4)], 6.2, 9, 5, bend=1, lean=-8, ink=INKC)
+    s.fill(blob([(-2, 58), (10, 56.4), (24, 59.4), (44, 57.6), (66, 60), (66, 67, 1), (-2, 67, 1)]), P.WATER, np.clip(.62 + .16 * noise(6, 3, 2) - .03 * (YY - 57), .1, .9), line=.9, ink=INKC)
+    splash(s, (8, 57), 11, -150, -30, 6, 4, 2.4)
+    s.outline(INKC)
+    ic.put(s)
+    return ic

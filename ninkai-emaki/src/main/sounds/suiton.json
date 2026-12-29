@@ -722,5 +722,78 @@
         "attenuation_distance": 28
       }
     ]
+  },
+  "suiton.suisha.deru": {
+    "subtitle": "subtitles.ninkai.suiton.suisha.deru",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suisha/deru",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "suiton.suisha.mawaru": {
+    "subtitle": "subtitles.ninkai.suiton.suisha.mawaru",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suisha/mawaru_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:suiton/suisha/mawaru_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:suiton/suisha/mawaru_3",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:suiton/suisha/mawaru_4",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "suiton.suisha.sukuu": {
+    "subtitle": "subtitles.ninkai.suiton.suisha.sukuu",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suisha/sukuu_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:suiton/suisha/sukuu_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:suiton/suisha/sukuu_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "suiton.suisha.otosu": {
+    "subtitle": "subtitles.ninkai.suiton.suisha.otosu",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suisha/otosu_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:suiton/suisha/otosu_2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:suiton/suisha/otosu_3",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "suiton.suisha.kuzure": {
+    "subtitle": "subtitles.ninkai.suiton.suisha.kuzure",
+    "sounds": [
+      {
+        "name": "ninkai:suiton/suisha/kuzure",
+        "attenuation_distance": 40
+      }
+    ]
   }
 }

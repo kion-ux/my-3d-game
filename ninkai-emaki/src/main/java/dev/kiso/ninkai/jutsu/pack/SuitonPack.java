@@ -17,6 +17,7 @@ import dev.kiso.ninkai.jutsu.pack.suiton.Kurage;
 import dev.kiso.ninkai.jutsu.pack.suiton.Mizukagami;
 import dev.kiso.ninkai.jutsu.pack.suiton.Naminori;
 import dev.kiso.ninkai.jutsu.pack.suiton.SuiryuuShouten;
+import dev.kiso.ninkai.jutsu.pack.suiton.Suisha;
 import dev.kiso.ninkai.jutsu.pack.suiton.Umiwari;
 import dev.kiso.ninkai.jutsu.pack.suiton.Uzushio;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -57,6 +58,9 @@ public final class SuitonPack {
 
     public static final DeferredHolder<Jutsu, Kurage> KURAGE = NkJutsu.register(S, "kurage",
         () -> new Kurage(Jutsu.props(S, JutsuRank.B, TORI, U, INU, TATSU).chakra(30).cooldown(160).toggle(12).pose("jutsu_kurage").ai(0, 6)));
+
+    public static final DeferredHolder<Jutsu, Suisha> SUISHA = NkJutsu.register(S, "suisha",
+        () -> new Suisha(Jutsu.props(S, JutsuRank.C, I, UMA, TATSU).chakra(28).cooldown(130).pose("cast_sweep").ai(3, 20)));
 
     private SuitonPack() {}
 

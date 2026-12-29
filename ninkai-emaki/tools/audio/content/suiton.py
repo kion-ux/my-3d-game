@@ -837,3 +837,84 @@ def _(k):
     up = (glass(s, 587, 1) * .7 + glass(s, 880, 2) * .5) * env(s, (0, .1), (.15, .7), (s, 0)) * .30 * (1 + 0 * t)
     trail = bubbles(s, np.interp(t, [0, .2, 1.0, s], [30, 100, 30, 2]), 5241, 600, 2400, (.007, .026)) * .8
     return drive(squeeze + up + trail, 1.4)
+
+
+# ---------------------------------------------------------------- 大水車
+
+def giii(s, f0, f1, seed, peakat=.6):
+    """濡れた木の軸が軋む: 引っ掛かっては滑る細かい刻みが、木の胴を鳴らす。溜まるほど高く詰まる"""
+    t, r = T(s), rng(seed)
+    f = np.interp(t, [0, s * peakat, s], [f0, f1, f1 * .82]) * (1 + .05 * wobble(s, 23, 1, seed + 1))
+    ph = np.cumsum(f) / SR
+    i = np.nonzero(np.diff(np.floor(ph)) > 0)[0]
+    x = np.zeros(len(t))
+    x[i] = r.uniform(.45, 1, len(i))
+    x = fftc(x, noise(.012, seed + 2, .2) * np.exp(-T(.012) / .0025))
+    y = sum(bp(x, q * .93, q * 1.07) * g for q, g in ((410, 1.0), (735, .95), (1190, .7), (1940, .42), (3100, .18)))
+    return y / (np.abs(y).max() + 1e-9) * env(s, (0, 0), (.10 * s, .55), (peakat * s, 1), (.86 * s, .45), (s, 0))
+
+
+def fftc(a, b):
+    m = len(a) + len(b)
+    return np.fft.irfft(np.fft.rfft(a, m) * np.fft.rfft(b, m), m)[:len(a)]
+
+
+def goton(s, seed, big=1.0):
+    """太い軸が受けに落ちる: 腹に来る一打と、箱の胴のこもり"""
+    return (sine(glide(s, 150 * big, 62 * big, .035)) * hit(s, .002, .13) * 1.5
+            + modes(s, [186 * big, 292 * big, 455 * big, 720 * big, 1130], [.10, .075, .05, .03, .014], [1, .8, .6, .4, .25], seed) * .9
+            + bp(noise(s, seed + 1, .4), 300, 2400) * hit(s, .001, .010) * .9)
+
+
+@sound('suiton.suisha.deru', ja='水車が組み上がる', en='A waterwheel assembles itself', dist=40)
+def _(k):
+    s = 1.7
+    t = T(s)
+    rise = tvf(noise(s, 5300, .6), 150, 300 + 2600 * np.clip(t / .55, 0, 1) ** 2 * np.exp(-np.clip(t - .55, 0, None) / .16), slope=18, res=9) * env(s, (0, 0), (.08, .4), (.52, 1), (.95, .3), (s, 0)) * 1.5
+    # 板が一枚ずつ嵌まっていく。最後の一枚だけ重い
+    ita = sum(later(modes(s, [540 + 41 * (i * 5 % 7), 910 + 63 * (i * 3 % 5), 1660], [.030, .020, .010], [1, .7, .4], 5310 + i) * (.35 + .05 * i), .10 + .046 * i) for i in range(11))
+    return drive(rise + ita * .9 + later(goton(s, 5330, .92), .64) * 1.1 + bubbles(s, np.interp(t, [0, .2, .9, s], [30, 120, 40, 4]), 5340, 360, 1700) * .6, 1.5)
+
+
+@sound('suiton.suisha.mawaru', ja='水車が軋んで回る', en='The waterwheel creaks and turns', var=4, dist=40)
+def _(k):
+    s = 1.35
+    t = T(s)
+    gi = np.zeros(n(s))
+    g = giii(.46, 34 + 4 * k, 92 + 9 * k, 5350 + 7 * k)
+    gi[:len(g)] = g
+    # ギィ…ゴトン。落ちた拍子に、桶の水がざぶりと零れる
+    zabu = later(tvf(noise(s, 5360 + k, .6), 180, 420 + 2200 * np.exp(-((t - .10) / .10) ** 2), slope=18, res=8) * env(s, (0, 0), (.05, .9), (.16, 1), (.5, .3), (.85, 0), (s, 0)), .43) * 1.0
+    return drive(gi * .85 + later(goton(s, 5370 + 5 * k, 1 + .05 * (k % 2)), .44) * 1.15 + zabu + bubbles(s, np.interp(t, [0, .4, .7, s], [10, 30, 70, 6]), 5380 + k, 380, 1800) * .45, 1.45)
+
+
+@sound('suiton.suisha.sukuu', ja='桶が敵をすくう', en='A bucket scoops someone up', var=3, dist=32)
+def _(k):
+    s = .95
+    t = T(s)
+    up = tvf(noise(s, 5390 + 5 * k, .5), 200, 500 + 2900 * np.clip(t / .3, 0, 1) ** 1.5 * np.exp(-np.clip(t - .3, 0, None) / .10), slope=17, res=9) * env(s, (0, 0), (.02, .8), (.28, 1), (.5, .3), (s, 0)) * 1.2
+    kon = modes(s, [330 - 18 * k, 520, 860], [.07, .045, .02], [1, .7, .4], 5392 + k) * .9
+    return drive(slap(s, 5393 + 5 * k, .7, .6) * .6 + up + kon + later(bubbles(s, np.interp(t, [0, .3, s], [90, 60, 4]), 5396 + k, 420, 2000), .06) * .7, 1.5)
+
+
+@sound('suiton.suisha.otosu', ja='水ごと落とされる', en='Dropped with a bucketful of water', var=3, dist=36)
+def _(k):
+    s = 1.3
+    t = T(s)
+    don = sine(glide(s, 130 - 8 * k, 46, .05)) * hit(s, .002, .15) * 1.5
+    rain = bubbles(s, np.interp(t, [0, .06, .3, s], [10, 140, 50, 4]), 5410 + k, 520, 2500, (.006, .024)) * .8
+    wash = later(tvf(noise(s, 5413 + k, .5), 260, 700 + 3600 * np.exp(-t / .16), slope=16, res=6) * hit(s, .02, .24), .04) * .8
+    return drive(don + slap(s, 5416 + 5 * k, 1.5) * 1.1 + rain + wash, 1.6)
+
+
+@sound('suiton.suisha.kuzure', ja='水車が水に還る', en='The waterwheel returns to water', dist=40)
+def _(k):
+    s = 2.4
+    t = T(s)
+    g = np.zeros(n(s))
+    e = giii(.5, 96, 30, 5420, .25)
+    g[:len(e)] = e
+    ita = sum(later(modes(s, [420 - 14 * i, 700 + 23 * i, 1280], [.040, .025, .010], [1, .7, .3], 5430 + i) * (.55 - .04 * i), .22 + .05 * i + .004 * i * i) for i in range(9))
+    fall = later(tvf(noise(s, 5440, .6), 110, 380 + 3400 * np.exp(-((t - .16) / .22) ** 2), slope=16, res=7) * env(s, (0, 0), (.12, 1), (.45, .7), (1.5, .08), (s, 0)), .42) * 1.6
+    don = later(sine(glide(s, 96, 38, .09)) * hit(s, .004, .26), .50) * 1.3
+    return drive(g * .7 + ita * .8 + fall + don + later(bubbles(s, np.interp(t, [0, .2, 1.0, s], [30, 160, 40, 2]), 5450, 340, 2200), .40) * .8, 1.5)

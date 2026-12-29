@@ -9,6 +9,7 @@ umi_uo          海割り: 群れの魚。横向き、頭は左(u=0)
 umi_hizashi     海割り: 水を貫く日の筋の束
 tile/kurage_kasa  海月の衣: 傘の一片。真ん中の太い管から縁へ枝分かれする細い管と、散る斑（v=0 縁 → 1 頂）
 tile/kurage_fude  海月の衣: 口腕。芯の筋から両側へ、縮れたひだが広がる（u=長さ v=幅）
+tile/mizu_ki    大水車: 水でできた木。流れる板目の筋、節、板の端の釘の頭（u=木目の向き、1枚に板が4枚）
 """
 import json
 import os
@@ -160,7 +161,40 @@ def kurage_fude():
     tile('kurage_fude', val, np.clip(rim * .7 + .4 * rib, 0, 1), np.clip(.05 + .6 * rank(frill + lace) * (1 - .6 * c) + .35 * rib, 0, 1), al, 128)
 
 
-FNS = dict(kurage_kasa=kurage_kasa, kurage_fude=kurage_fude, umi_ami=umi_ami, umi_kabe=umi_kabe, umi_uo=umi_uo, umi_hizashi=umi_hizashi)
+# ---------------------------------------------------------------- 大水車
+def mizu_ki():
+    """水の板。板目が流れ、節のまわりで撓む。板と板の境は深く、上の縁に光が一筋"""
+    r = np.random.default_rng(67)
+    p = Y * 4
+    k, f = np.floor(p).astype(int) % 4, p - np.floor(p)
+    off = np.array([.0, .37, .71, .18])[k]
+    u = (X + off) % 1
+    lean = fbm(r, 2, 5, 3) * .30 + fbm(r, 5, 9, 2) * .06
+    pull = np.zeros_like(X)
+    knot = np.zeros_like(X)
+    for b, cx, cy, w in ((0, .30, .55, .055), (1, .66, .40, .045), (2, .18, .60, .06), (3, .74, .48, .04)):
+        dx, dy = (X - cx + .5) % 1 - .5, (f - cy)
+        on = k == b
+        d = np.hypot(dx / w, dy / .26)
+        pull += on * np.sign(dy) * np.exp(-(dx / (w * 2.1)) ** 2) * np.exp(-(dy / .34) ** 2) * .85
+        knot = np.maximum(knot, on * np.exp(-d ** 2.4))
+        pull = np.where(on & (d < 1.5), d * 1.1, pull)
+    g = (f * 5.2 + lean * 5 + pull * 1.6 + k * .37) % 1
+    line = np.exp(-(np.minimum(g, 1 - g) / .13) ** 1.6)
+    fine = norm(fbm(r, 4, 40, 2))
+    seam = np.exp(-(np.minimum(f, 1 - f) / .045) ** 1.5)
+    top = np.exp(-((f - .10) / .035) ** 2) * (.6 + .4 * norm(fbm(r, 7, 3, 2)))
+    nail = np.zeros_like(X)
+    for du in (.04, .96):
+        nail = np.maximum(nail, np.exp(-(np.hypot((u - du) * 4.0, f - .5) / .085) ** 4))
+    end = np.exp(-(np.minimum(u, 1 - u) / .006) ** 2)
+    v = .36 + .10 * fine + .26 * line - .24 * seam + .40 * top + .30 * knot * (.5 + .5 * np.cos(g * 2 * np.pi)) - .16 * end
+    v = np.clip(np.maximum(v, nail * .92), 0, 1)
+    al = np.clip(.56 + .30 * line + .40 * top + .38 * seam + .4 * nail + .3 * knot, 0, 1)
+    tile('mizu_ki', v, np.clip(top * .7 + nail * .6, 0, 1), np.clip(.05 + .55 * rank(fine + .5 * line) + .38 * np.maximum(top, line * .6), 0, 1), al)
+
+
+FNS = dict(mizu_ki=mizu_ki, kurage_kasa=kurage_kasa, kurage_fude=kurage_fude, umi_ami=umi_ami, umi_kabe=umi_kabe, umi_uo=umi_uo, umi_hizashi=umi_hizashi)
 if __name__ == '__main__':
     for k in sys.argv[1:] or FNS:
         FNS[k]()

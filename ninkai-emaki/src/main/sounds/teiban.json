@@ -1430,5 +1430,52 @@
         "attenuation_distance": 104
       }
     ]
+  },
+  "taijutsu.hyakuretsushou.iki": {
+    "subtitle": "subtitles.ninkai.taijutsu.hyakuretsushou.iki",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/hyakuretsushou/iki",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "taijutsu.hyakuretsushou.utu": {
+    "subtitle": "subtitles.ninkai.taijutsu.hyakuretsushou.utu",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/hyakuretsushou/utu_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:taijutsu/hyakuretsushou/utu_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:taijutsu/hyakuretsushou/utu_3",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:taijutsu/hyakuretsushou/utu_4",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:taijutsu/hyakuretsushou/utu_5",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ninkai:taijutsu/hyakuretsushou/utu_6",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "taijutsu.hyakuretsushou.sime": {
+    "subtitle": "subtitles.ninkai.taijutsu.hyakuretsushou.sime",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/hyakuretsushou/sime",
+        "attenuation_distance": 72
+      }
+    ]
   }
 }

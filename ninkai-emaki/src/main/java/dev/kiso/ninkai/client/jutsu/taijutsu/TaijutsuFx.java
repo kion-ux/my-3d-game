@@ -12,6 +12,7 @@ public final class TaijutsuFx {
         ShunpoFx.register();
         ShouryuukyakuFx.register();
         TetsuzanFx.register();
+        HyakuretsushouFx.register();
         TentsuiFx.register();
         IzunaotoshiFx.register();
         DaidaraFx.register();

@@ -29,6 +29,7 @@ def norm3(v):
 URUSI = (0x0E0A0C, 0x241A1E, 0x5A444C)
 KIN = (0x5A3A0C, 0xC08A28, 0xFFE59A)
 BENI = (0x3E0A10, 0x9A2024, 0xE86A50)
+IRO_SUMI = (0x050408, 0x17131C, 0x4A444E)
 KUKURI = (0x3A1030, 0x8A3466, 0xE08AAE)
 AI = (0x0E1830, 0x2A4676, 0x7EA8CC)
 
@@ -961,6 +962,30 @@ def kekkai_suzu():
     return m
 
 
+# ================================================================ 百裂掌: 残像の腕
+@layer
+def fude_nagare(c, seed=0):
+    """筆で一息に引いた腕。肩へ向かって掠れる毛の筋"""
+    z = -c.P[..., 2]
+    n = c.n3((3.2, 3.2, .22), seed, 2)
+    c.tone += (n - .5) * .5 + .012 * (z - 12)
+    c.tone[c.n3((2.6, 2.6, .16), seed + 5, 2) > .62 + .012 * z] = .98
+
+
+def zan_ude():
+    """肩から掌底まで。掌は起こして相手へ向ける。原点は肩、-Z へ 20px。筆の墨で塗る"""
+    m = Model('jutsu/zan_ude', density=4, seed=241, max_size=256)
+    r = m.bone('root', None, (0, 0, 0))
+    k = base(.34, IRO_SUMI) + fude_nagare(3)
+    r.tube([(0, 0, 0), (.3, -.5, -4.5), (.2, -.8, -8.4), (0, -.5, -12.4), (0, 0, -15.6)], [2.5, 2.35, 1.75, 2.0, 1.25], k, segs=8, n=9, occlude=False, name='ude')
+    # 掌底
+    r.surface([[(1.9 * math.sin(a) * w, y, -15.9 - 1.0 * d - .75 * math.cos(a) * t) for a in np.linspace(0, math.tau, 11)] for y, w, d, t in ((-2.2, .55, .5, .8), (-1.4, .95, .7, 1.25), (.4, 1.08, .3, 1.0), (2.2, 1.12, .1, .9), (2.9, .9, 0, .5))], k, occlude=False, name='tenohira')
+    for i, (x, l, b) in enumerate(((-1.62, 3.3, -.10), (-.56, 4.0, -.03), (.52, 3.8, .04), (1.55, 3.0, .12))):
+        r.tube([(x, 2.3, -16.0), (x * 1.08 + b * 2, 2.6 + l * .5, -16.25), (x * 1.12 + b * 4, 2.6 + l, -15.7)], [.56, .52, .36], k, segs=5, n=3, occlude=False, name='yubi')
+    r.tube([(1.5, -1.0, -16.2), (2.7, .1, -16.5), (3.2, 1.6, -16.3)], [.72, .62, .42], k, segs=5, n=3, occlude=False, name='oya')
+    return m
+
+
 BEASTS = {
     'hakomakura': (hakomakura, lambda: [], None, IRO),
     'makurakozou': (komakura, kozou_ugoki, None, IRO),
@@ -974,6 +999,7 @@ BEASTS = {
     'kijo': (kijo, kijo_ugoki, None, IRO),
     'iwaita': (iwaita, lambda: [], None, IRO),
     'tubute': (tubute, lambda: [], None, IRO),
+    'zan_ude': (zan_ude, lambda: [], None, IRO),
     'kekkai_hasira': (kekkai_hasira, lambda: [], None, IRO),
     'nawa_fusi': (nawa_fusi, lambda: [], None, IRO),
     'kekkai_suzu': (kekkai_suzu, lambda: [], None, IRO),

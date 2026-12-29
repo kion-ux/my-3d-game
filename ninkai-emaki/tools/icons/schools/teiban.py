@@ -1205,3 +1205,43 @@ def kotodama_shi():
         q.fill(np.hypot(XX - x, YY - y) < w, sumi, .1)
     ic.put(q, shadow=.1)
     return ic
+
+
+@icon('taijutsu/hyakuretsushou')
+def hyakuretsushou():
+    """正面から見た掌の扇。手前に骨の白の大きな掌、うしろへ墨の掌がいくつも重なってひらく"""
+    ic = Icon(ink('taijutsu', 107, (32, 34), 'wash', 0, power=.85))
+    usu = [ramp('#0a0910 #1c1a24 #3e3a48 #6a6472'), ramp('#24222c #4c4854 #7e7880 #b4aca8'), ramp('#7a5a34 #cfa66a #f6e2b8 #fffdf2')]
+
+    def te(cx, cy, w, rot, q, tone, rmp, line):
+        """掌。w=幅の目安、rot=傾き、q=+1 右手"""
+        c, n = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+        P = lambda x, y: (cx + (x * q * c - y * n) * w, cy + (x * q * n + y * c) * w)
+        l = Layer()
+        yubi = [((-.33, -.12), (-.47, -.92), .150, .115), ((-.11, -.22), (-.15, -1.14), .160, .125), ((.12, -.22), (.17, -1.10), .160, .125), ((.33, -.12), (.46, -.88), .150, .110), ((.40, .22), (.86, -.22), .185, .135)]
+        d = np.full(XX.shape, -9.)
+        for a, b, r0, r1 in yubi + [((-.18, .10), (.18, .12), .36, .35), ((-.14, .44), (.16, .46), .26, .25)]:
+            A, B = P(*a), P(*b)
+            vx, vy = B[0] - A[0], B[1] - A[1]
+            t = np.clip(((XX - A[0]) * vx + (YY - A[1]) * vy) / (vx * vx + vy * vy + 1e-6), 0, 1)
+            d = np.maximum(d, (r0 + (r1 - r0) * t) * w - np.hypot(XX - A[0] - t * vx, YY - A[1] - t * vy))
+        m = d > 0
+        u = ((XX - cx) * c + (YY - cy) * n) / w * q
+        v = (-(XX - cx) * n + (YY - cy) * c) / w
+        t = tone - .16 * u - .10 * v + .10 * np.clip(d / w * 4, 0, 1) - .13 * np.clip(1 - np.hypot(u, v - .22) / .24, 0, 1)
+        l.fill(m, rmp, np.clip(t, .04, .97), line=line, ink=INK)
+        for a, b in (((-.34, .02), (.30, -.10)), ((-.36, .20), (.12, .10)), ((.30, .06), (.02, .58))):
+            A, B = P(*a), P(*b)
+            l.fill(m & (line_([A, ((A[0] + B[0]) / 2 + w * .04, (A[1] + B[1]) / 2 + w * .07), B], [.030 * w, .036 * w, .018 * w]) > .5), rmp, .16)
+        l.outline(INK, line + .3)
+        ic.put(l, shadow=.45)
+
+    for i, (a, r, s) in enumerate(((-86, 25, 8.4), (86, 25, 8.4), (-58, 26, 9.0), (58, 26, 9.0), (-30, 26, 9.4), (30, 26, 9.4), (0, 25.5, 9.6))):
+        t = math.radians(a)
+        te(32 + r * math.sin(t), 41 - r * .98 * math.cos(t), s, a * .82, 1 if i % 2 else -1, .58, usu[0], .9)
+    for i, (a, r, s) in enumerate(((-72, 17.5, 10.6), (72, 17.5, 10.6), (-37, 17.5, 11.4), (37, 17.5, 11.4))):
+        t = math.radians(a)
+        te(32 + r * math.sin(t), 42 - r * .92 * math.cos(t), s, a * .72, 1 if i % 2 else -1, .62, usu[1], 1.0)
+    ic.glow(oval((32, 42), 13, 14), '#ffe0a0', 11, .9)
+    te(32, 45, 17.5, -4, 1, .72, usu[2], 1.4)
+    return ic

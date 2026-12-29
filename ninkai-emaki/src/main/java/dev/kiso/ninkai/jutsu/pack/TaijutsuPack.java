@@ -4,6 +4,7 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.taijutsu.Hyakuretsushou;
 import dev.kiso.ninkai.jutsu.pack.taijutsu.Renga;
 import dev.kiso.ninkai.jutsu.pack.taijutsu.Shouryuukyaku;
 import dev.kiso.ninkai.jutsu.pack.taijutsu.Shunpo;
@@ -26,6 +27,8 @@ public final class TaijutsuPack {
 
     public static final DeferredHolder<Jutsu, Tetsuzan> TETSUZAN = NkJutsu.register(S, "tetsuzan",
         () -> new Tetsuzan(Jutsu.props(S, JutsuRank.B).chakra(30).cooldown(110).charge(24).pose("tai_tetsuzan").ai(0, 6)));
+    public static final DeferredHolder<Jutsu, Hyakuretsushou> HYAKURETSUSHOU = NkJutsu.register(S, "hyakuretsushou",
+        () -> new Hyakuretsushou(Jutsu.props(S, JutsuRank.B).chakra(20).cooldown(140).channel(50, 24).pose("tai_hyakuretsu").ai(0, 5)));
     public static final DeferredHolder<Jutsu, Tentsui> TENTSUI = NkJutsu.register(S, "tentsui",
         () -> new Tentsui(Jutsu.props(S, JutsuRank.A).chakra(44).cooldown(240).pose("tai_tentsui").ai(3, 16)));
     public static final DeferredHolder<Jutsu, Izunaotoshi> IZUNAOTOSHI = NkJutsu.register(S, "izunaotoshi",

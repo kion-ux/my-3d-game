@@ -1337,3 +1337,26 @@ def _(k):
     s = 3.0
     sz = [(bp(noise(.05, 12100 + i), 500 + 40 * i, 2600) * np.exp(-T(.05) / .010) + .7 * np.sin(2 * np.pi * (520 + 23 * (i % 9)) * T(.05) * (1 + 2.4 * T(.05))) * np.exp(-T(.05) / .012), .30 + 1.1 * np.random.default_rng(12200 + i).beta(1.3, 2.2), .30) for i in range(34)]
     return reverb(drive(mix(s, (whoosh(.7, 12031, 160, 2200, .30, .8, .7), 0, .9), (bp(noise(1.1, 12032), 120, 900) * env(1.1, (0, 0), (.22, 1), (1.1, 0)), .08, .9), (thump(.9, 130, 40, .03, .18), .06, 1.2), (smack(.22, 12033, 220, 2400, .03), .06, .8), *sz), 1.3), 1.3, .26)
+
+
+# ================================================================ 百裂掌
+@sound('taijutsu.hyakuretsushou.iki', ja='短く息を吸い、気を込める', en='A short, gathered breath', dist=24)
+def _(k):
+    s = .9
+    return reverb(mix(s, (bp(noise(.34, 12301), 700, 3600) * env(.34, (0, 0), (.24, 1), (.30, .7), (.34, 0)), 0, .55), (voice(.28, np.linspace(165, 128, len(T(.28))), ((620, 1), (1080, .6), (2500, .25)), 12302, .35, .35) * env(.28, (0, 0), (.02, 1), (.28, 0)), .33, .75), (thump(.25, 120, 70, .02, .06), .33, .7)), .7, .16)
+
+
+@sound('taijutsu.hyakuretsushou.utu', ja='掌が次々に打ち込まれる', en='Palms land in a barrage', dist=32, var=6)
+def _(k):
+    s = .42
+    r = np.random.default_rng(12310 + k)
+    f = r.uniform(.88, 1.14)
+    return reverb(drive(mix(s, (smack(.09, 12320 + k, 500 * f, 4200 * f, .010), .012, 1.1), (thump(.14, 190 * f, 92 * f, .010, .028), .012, 1.0), (whoosh(.09, 12330 + k, 500, 3200, .03, .6, .7), 0, .45), (bp(noise(.07, 12340 + k), 260 * f, 900) * np.exp(-T(.07) / .014), .012, .7)), 1.3), .45, .12)
+
+
+@sound('taijutsu.hyakuretsushou.sime', ja='両の掌が重く抜ける', en='Twin palms drive clean through', dist=72)
+def _(k):
+    s = 2.4
+    r = np.random.default_rng(12350)
+    ato = [(smack(.08, 12360 + i, 500, 3600, .009), .05 + .32 * r.random() ** 1.4, r.uniform(.12, .34)) for i in range(20)]
+    return reverb(drive(mix(s, (thump(1.2, 142, 34, .035, .22), 0, 1.9), (smack(.20, 12351, 260, 4200, .020), 0, 1.3), (smack(.20, 12352, 200, 2600, .026), .014, 1.0), (wood(.22, 180, 12353, .04), 0, .6), (whoosh(.9, 12354, 140, 2600, .07, .9, .7), .03, 1.1), *ato, (rumble_(.8, 12355), .02, .55), (voice(.36, np.linspace(178, 120, len(T(.36))), ((700, 1), (1150, .65), (2500, .3)), 12356, .4, .25) * env(.36, (0, 0), (.02, 1), (.36, 0)), 0, .6)), 1.55), 1.1, .22)

@@ -111,6 +111,7 @@ final class KeshinPart {
     /** どの面を見せるか: まとっている物 → 選んでいる術の系統 → 知っている物 → 持っている面 */
     private static Keshin kind(KeshinState s) {
         if (s.phase() != Phase.NONE) return s.kind();
+        if (s.knows(Keshin.HOKUSHIN) && dev.kiso.ninkai.item.keshin.OmoteItem.worn(Hud.player, Keshin.HOKUSHIN)) return Keshin.HOKUSHIN;
         Jutsu j = JutsuSelection.selected();
         Keshin k = j == null ? null : Keshin.of(j.school());
         if (k != null && k.ready() && s.knows(k)) return k;
@@ -125,6 +126,7 @@ final class KeshinPart {
             case CHIHAYA -> 0xA8F0C8;
             case TOONARI -> 0xB08CFF;
             case IWATO -> 0xF0B050;
+            case HOKUSHIN -> 0xB8CCFF;
         };
     }
 

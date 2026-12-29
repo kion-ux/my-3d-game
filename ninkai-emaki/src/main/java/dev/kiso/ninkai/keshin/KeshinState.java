@@ -88,6 +88,8 @@ public final class KeshinState {
     int target = -1;
 
     // ---- サーバーだけ
+    /** 見せるだけの化身（{@link KeshinLogic#show}）。傷も時の尽きも無い */
+    boolean show;
     long calmFrom, wishUntil, sentAt;
     /** 当たりを出し終えた振りの始まり。1回の振りで1度だけ当てる */
     long struck = -1;

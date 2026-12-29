@@ -112,6 +112,8 @@ public final class KeshinLogic {
     @Nullable
     static Keshin choose(LivingEntity who, @Nullable School wish) {
         KeshinState s = KeshinState.of(who);
+        // 白面を着けていれば、いつでも北辰
+        if (s.knows(Keshin.HOKUSHIN) && who instanceof Player p && dev.kiso.ninkai.item.keshin.OmoteItem.worn(p, Keshin.HOKUSHIN)) return Keshin.HOKUSHIN;
         Keshin k = wish == null ? null : Keshin.of(wish);
         if (k != null && s.knows(k)) return k;
         if (who instanceof Player p) {
@@ -121,7 +123,7 @@ public final class KeshinLogic {
             for (Keshin q : Keshin.values()) {
                 if (!s.knows(q)) continue;
                 int n = 0;
-                for (Jutsu j : NkJutsu.bySchool(q.school)) if (d.knows(j.id())) n++;
+                if (q.school != null) for (Jutsu j : NkJutsu.bySchool(q.school)) if (d.knows(j.id())) n++;
                 if (n > best) {
                     best = n;
                     most = q;
@@ -163,6 +165,7 @@ public final class KeshinLogic {
         if (!(who.level() instanceof ServerLevel level) || s.phase != Phase.NONE || !able(who)) return false;
         long now = level.getGameTime();
         s.phase = Phase.OPEN;
+        s.show = false;
         s.kind = k;
         s.since = now;
         s.openTicks = Mth.clamp(open, OPEN_QUICK, OPEN_FULL);
@@ -203,6 +206,50 @@ public final class KeshinLogic {
         NkAnim.play(who, "keshin_osame");
         sync(who, s, true);
         Fx.on(who, "keshin/osame").pos(who.position()).dir(d.multiply(1, 0, 1).normalize()).target(at).params(s.kind.ordinal()).range(160).send();
+    }
+
+    // ------------------------------------------------------------ 見せるだけの化身
+
+    /** 夜叉の後ろに立つ化身。傷も守りも持たず、時も尽きない。振りは {@link #furi} で一つずつ命じる */
+    public static void show(LivingEntity who, Keshin k, int open) {
+        if (!(who.level() instanceof ServerLevel level)) return;
+        KeshinState s = KeshinState.of(who);
+        if (s.phase != Phase.NONE) return;
+        long now = level.getGameTime();
+        s.phase = Phase.OPEN;
+        s.show = true;
+        s.kind = k;
+        s.since = s.actAt = now;
+        s.openTicks = Mth.clamp(open, OPEN_QUICK, OPEN_FULL);
+        s.until = now + s.openTicks;
+        s.act = Furi.NONE;
+        s.actYaw = who.getYRot();
+        s.target = -1;
+        List<LivingEntity> l = ACTIVE.computeIfAbsent(level, x -> new ArrayList<>());
+        if (!l.contains(who)) l.add(who);
+        sync(who, s, true);
+    }
+
+    /** 見せるだけの化身に、一つ舞わせる */
+    public static void furi(LivingEntity who, Furi f, float yaw, @Nullable LivingEntity target) {
+        KeshinState s = KeshinState.get(who);
+        if (s == null || !s.show || s.phase != Phase.OUT) return;
+        s.act = f;
+        s.actAt = who.level().getGameTime();
+        s.actYaw = yaw;
+        s.target = target == null ? -1 : target.getId();
+        sync(who, s, true);
+    }
+
+    /** 見せるだけの化身に、at へ向けて柄杓を傾けさせる（星汲みの所作。衣は落ちない） */
+    public static void mau(LivingEntity who, Vec3 at) {
+        furi(who, Furi.SODE, who.getYRot(), null);
+    }
+
+    /** 見せるだけの化身を消す。衣はその場へ落ちる */
+    public static void hide(LivingEntity who) {
+        KeshinState s = KeshinState.get(who);
+        if (s != null && s.show && s.phase != Phase.NONE) end(who, false);
     }
 
     /** すぐに消す。衣はその場へ落ちる */
@@ -355,6 +402,14 @@ public final class KeshinLogic {
         }
         // 緋扇をまとう者に、火は燃え移らない
         if (s.kind == Keshin.HIOUGI && who.isOnFire()) who.clearFire();
+        if (s.show) {
+            if (s.phase == Phase.OPEN && now >= s.until) {
+                s.phase = Phase.OUT;
+                s.since = now;
+                sync(who, s, true);
+            }
+            return;
+        }
         int t = (int) (now - s.actAt);
         switch (s.phase) {
             case OPEN -> {

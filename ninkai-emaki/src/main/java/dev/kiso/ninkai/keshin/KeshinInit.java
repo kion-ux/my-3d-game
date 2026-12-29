@@ -50,13 +50,13 @@ public final class KeshinInit {
             if (e.getSource().getEntity() != null && e.getSource().getEntity() != e.getEntity() && !e.getEntity().level().isClientSide) KeshinLogic.gain(e.getEntity(), Math.min(4F, 0.7F * e.getNewDamage()));
         });
         bus.addListener(JutsuCastEvent.Post.class, e -> KeshinLogic.casted(e.caster(), e.jutsu()));
-        // 顕現の間: 術の消費は半分、化身と同じ系統の術は印が要らない
+        // 顕現の間: 術の消費は半分、化身と同じ系統の術は印が要らない（北辰なら、どの系統も）
         bus.addListener(EventPriority.LOW, JutsuStatsEvent.class, e -> {
             KeshinState s = KeshinState.get(e.caster);
             if (s == null || s.phase != KeshinState.Phase.OUT) return;
             e.cost *= 0.5F;
             e.upkeep *= 0.5F;
-            if (e.jutsu.school() == s.kind.school) e.signless = true;
+            if (s.kind == Keshin.HOKUSHIN || e.jutsu.school() == s.kind.school) e.signless = true;
         });
         bus.addListener(LivingHealEvent.class, e -> {
             if (KeshinState.worn(e.getEntity())) e.setCanceled(true);

@@ -34,6 +34,11 @@ public class OmoteItem extends Item implements Equipable {
         return p.getOffhandItem().getItem() instanceof OmoteItem;
     }
 
+    /** その面を顔に着けているか、左手に持っているか */
+    public static boolean worn(Player p, Keshin k) {
+        return p.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof OmoteItem a && a.kind == k || p.getOffhandItem().getItem() instanceof OmoteItem b && b.kind == k;
+    }
+
     @Override
     public EquipmentSlot getEquipmentSlot() {
         return EquipmentSlot.HEAD;

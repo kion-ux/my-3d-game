@@ -10,7 +10,7 @@ import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 
-/** 化身の面。系統ごとに1つ */
+/** 化身の面。系統ごとに1つと、名無の白面 */
 public final class OmoteItems {
     public static final Map<Keshin, DeferredItem<OmoteItem>> ALL = new EnumMap<>(Keshin.class);
 
@@ -20,6 +20,7 @@ public final class OmoteItems {
         wear("omote_chihaya", Keshin.CHIHAYA);
         wear("omote_toonari", Keshin.TOONARI);
         wear("omote_iwato", Keshin.IWATO);
+        wear("omote_hokushin", Keshin.HOKUSHIN);
     }
 
     private static void wear(String id, Keshin k) {

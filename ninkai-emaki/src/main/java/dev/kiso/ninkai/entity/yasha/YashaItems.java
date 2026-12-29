@@ -41,6 +41,8 @@ public final class YashaItems {
     public static final DeferredItem<Buki> YOIHANABI = weapon("yoihanabi", 12, 1.0, 0.5, Buki.Place.BACK, Buki.Draw.HEAVY, () -> YashaItems.YOIHANABI_STYLE);
     /** 笈の鉄心の七つの得物「七つ道具」 */
     public static final DeferredItem<Buki> NANATSUDOUGU = weapon("nanatsudougu", 11, 1.15, 1.0, Buki.Place.BACK, Buki.Draw.HEAVY, () -> YashaItems.NANATSUDOUGU_STYLE);
+    /** 名無の忍刀「名無し」 */
+    public static final DeferredItem<Buki> NANASHI = weapon("nanashi", 10, 1.75, 0.5, Buki.Place.WAIST, Buki.Draw.BLADE, () -> YashaItems.NANASHI_STYLE);
     /** 七星の果たし状 */
     public static final DeferredItem<HatashijouItem> HATASHIJOU = letter();
 
@@ -81,8 +83,20 @@ public final class YashaItems {
         .sprint(MeleeMove.sprint("yari_dash", Hit.Style.LIGHT).power(1.9).reach(5.0).arc(60).step(1.25).track(8.5).crowd(1).knockback(0.6).launch(0.2).through(2.4).whoosh("yasha.tetsu.tsuki"))
         .charged(MeleeMove.charged("nanatsu_tame", Hit.Style.LIGHT).power(0.5).reach(2.2).arc(50).step(0).track(0).crowd(1).knockback(0.2).stamina(11).timing(4, 0, 0).whoosh("yasha.tetsu.hanatsu"))
         .hooks(new dev.kiso.ninkai.entity.yasha.tetsu.Nanatsu()).build());
+    static final MeleeStyle NANASHI_STYLE = MeleeStyles.register(MeleeStyle.of("nanashi").priority(20).item(NANASHI).like(BukiStyles.NINJATOU).edge("item_r:4,17").whoosh("yasha.nana.furu").color(0xDCE6FF)
+        .timing(new MeleeStyle.Timing(4, 8, 11, 16))
+        .ground(katana("nana_kesa", 1.0, 5).track(7), katana("nana_gyaku", 1.0, 5).track(7), MeleeMove.strike("nana_keri", Hit.Style.HEAVY).power(1.0).reach(3.4).arc(80).step(0.40).track(6).crowd(0.7).knockback(0.35).stamina(3).timing(6, 0, 0),
+            katana("nana_mawari", 1.15, 6).arc(200).crowd(1), MeleeMove.finish("nana_otoshi", Hit.Style.SLASH).power(2.2).reach(4.0).arc(80).step(0.60).track(7).crowd(0.8).knockback(0.7).launch(0.30).stamina(6).timing(9, 0, 0))
+        .sprint(MeleeMove.sprint("nana_hashiri_a", Hit.Style.SLASH).power(1.7).reach(4.2).arc(110).step(1.5).track(9).crowd(1).knockback(0.4).through(2.6))
+        .launcher(MeleeMove.launcher("nana_age").power(1.25).reach(3.8).arc(70).step(0.34).track(6).crowd(0.7))
+        .charged(MeleeMove.charged("nana_tame", Hit.Style.SLASH).power(1.0).reach(3.6).arc(120).step(0.3).track(4).crowd(1).knockback(0.2).stamina(12).timing(5, 0, 0).whoosh("yasha.nana.furu"))
+        .hooks(new dev.kiso.ninkai.entity.yasha.nana.Mumei()).build());
 
     private YashaItems() {}
+
+    private static MeleeMove katana(String anim, double power, int hit) {
+        return MeleeMove.strike(anim, Hit.Style.SLASH).power(power).reach(3.8).arc(110).step(0.30).crowd(0.8).knockback(0.08).stamina(2.5).timing(hit, 0, 0);
+    }
 
     private static MeleeMove fude(String anim, double power, int hit) {
         return MeleeMove.strike(anim, Hit.Style.SLASH).power(power).reach(4.4).crowd(1).stamina(3).timing(hit, 0, 0);

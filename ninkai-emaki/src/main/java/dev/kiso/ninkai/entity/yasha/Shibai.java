@@ -96,6 +96,9 @@ public abstract class Shibai {
     /** 相手が目の前で傷を癒した */
     public void healed(ServerPlayer by, float amount) {}
 
+    /** 自分の刃が、その者に届いた（受けられた・弾かれた場合も） */
+    public void answered(ServerPlayer p, Hit hit, Hit.Result result) {}
+
     /** 相手が術を放った */
     public void cast(ServerPlayer by, dev.kiso.ninkai.jutsu.Jutsu jutsu) {}
 

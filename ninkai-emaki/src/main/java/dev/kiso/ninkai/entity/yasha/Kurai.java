@@ -375,7 +375,7 @@ public final class Kurai {
             List<ItemStack> gifts = new ArrayList<>();
             if (first) {
                 r.light(p, r.lit() | role.star.bit());
-                gifts.add(role.reward());
+                gifts.addAll(role.okurimono());
             }
             LootParams q = new LootParams.Builder(level).withParameter(LootContextParams.THIS_ENTITY, who).withParameter(LootContextParams.ORIGIN, who.position()).withParameter(LootContextParams.DAMAGE_SOURCE, level.damageSources().playerAttack(p))
                 .withOptionalParameter(LootContextParams.LAST_DAMAGE_PLAYER, p).withLuck(who.serious() ? 2 : p.getLuck()).create(LootContextParamSets.ENTITY);

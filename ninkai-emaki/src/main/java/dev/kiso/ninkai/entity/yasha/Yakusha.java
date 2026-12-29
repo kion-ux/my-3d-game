@@ -31,6 +31,11 @@ public abstract class Yakusha {
     /** 初めて勝った時に残していく得物 */
     public abstract ItemStack reward();
 
+    /** 初めて勝った時に渡る物すべて。得物のほかにもある夜叉だけが直す */
+    public java.util.List<ItemStack> okurimono() {
+        return java.util.List.of(reward());
+    }
+
     /** 星に見合う忍が一人で挑んだ時の体力 */
     public abstract float health();
 

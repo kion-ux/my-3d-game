@@ -93,6 +93,10 @@ public final class YashaInit {
             Kurai k = Kurai.of(p);
             if (k != null && k.who.scene() == Yasha.Scene.FIGHT) k.who.shibai().healed(p, e.getAmount());
         });
+        bus.addListener(dev.kiso.ninkai.combat.HitEvent.Post.class, e -> {
+            if (!(e.target instanceof ServerPlayer p) || !(e.hit.attacker instanceof Yasha y) || y.shibai() == null || y.scene() != Yasha.Scene.FIGHT) return;
+            y.shibai().answered(p, e.hit, e.result);
+        });
         bus.addListener(JutsuCastEvent.Post.class, e -> {
             if (!(e.caster() instanceof ServerPlayer p)) return;
             Kurai k = Kurai.of(p);

@@ -11,13 +11,15 @@ public enum Keshin {
     MIO("mio", School.SUITON, "澪", "みお"),
     CHIHAYA("chihaya", School.FUTON, "千早", "ちはや"),
     TOONARI("toonari", School.RAITON, "遠鳴", "とおなり"),
-    IWATO("iwato", School.DOTON, "磐戸", "いわと");
+    IWATO("iwato", School.DOTON, "磐戸", "いわと"),
+    /** 夜そのもの。どの系統でもない（{@link #school} は null）。破軍・名無の化身で、白面を着けた者にだけ来る */
+    HOKUSHIN("hokushin", null, "北辰", "ほくしん");
 
     private static final Keshin[] ALL = values();
     public final String id, kanji, yomi;
-    public final School school;
+    @Nullable public final School school;
 
-    Keshin(String id, School school, String kanji, String yomi) {
+    Keshin(String id, @Nullable School school, String kanji, String yomi) {
         this.id = id;
         this.school = school;
         this.kanji = kanji;
@@ -35,7 +37,8 @@ public enum Keshin {
     }
 
     @Nullable
-    public static Keshin of(School s) {
+    public static Keshin of(@Nullable School s) {
+        if (s == null) return null;
         for (Keshin k : ALL) if (k.school == s && k.ready()) return k;
         return null;
     }

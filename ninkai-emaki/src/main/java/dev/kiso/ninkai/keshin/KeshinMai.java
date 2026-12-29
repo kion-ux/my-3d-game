@@ -22,6 +22,7 @@ final class KeshinMai {
             case CHIHAYA -> odachi(level, who, s, t);
             case TOONARI -> yatsu(level, who, s, t);
             case IWATO -> tojime(level, who, s, t);
+            case HOKUSHIN -> hoshikumi(level, who, s, t);
             default -> byoubu(level, who, s, t);
         }
     }
@@ -87,6 +88,17 @@ final class KeshinMai {
         if (t == KeshinLogic.MAI_HIT) {
             hit(who, s, 1.25F).from(at).heavy().knockback(1.1).launch(0.6).stagger(30).hitstop(7).hitstun(28).unblockable().applyAll(around(level, who, at, 9.5, 12));
             CameraCue.shake(level, at, 1.4F, 56);
+        }
+    }
+
+    /** 北辰「星汲み」: 柄杓が空の星を汲む間、敵は水に映った星へ足を取られる。傾けて注いだ星の滝が、三つ打つ */
+    private static void hoshikumi(ServerLevel level, LivingEntity who, KeshinState s, int t) {
+        Vec3 at = s.finale;
+        if (t >= 18 && t < KeshinLogic.MAI_HIT - 1 && t % 4 == 0) hit(who, s, 0.03F).knockback(0).pull(at.add(0, 0.3, 0), 0.24).silent().hitstop(0).hitstun(8).applyAll(around(level, who, at, 9, 9));
+        for (int i = 0; i < 3; i++) if (t == KeshinLogic.MAI_HIT + i * 9) {
+            Hit h = hit(who, s, i == 2 ? 0.75F : 0.32F).from(at.add(0, 6, 0)).heavy().hitstop(i == 2 ? 7 : 3).hitstun(26).unblockable();
+            (i == 2 ? h.from(at).knockback(1.2).launch(0.9) : h.knockback(0).push(new Vec3(0, -0.4, 0))).applyAll(around(level, who, at, i == 2 ? 10 : 6.5, 12));
+            CameraCue.shake(level, at, i == 2 ? 1.4F : 0.6F, 50);
         }
     }
 

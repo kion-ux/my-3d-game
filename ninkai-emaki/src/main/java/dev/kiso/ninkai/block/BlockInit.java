@@ -56,8 +56,7 @@ public final class BlockInit {
         ITEMS.register(modBus);
         TABS.register(modBus);
         modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(() -> specs.forEach((id, spec) -> {
-            if (spec.json().has("fire")) {
-                var f = spec.json().getAsJsonArray("fire");
+            if (spec.json().get("fire") instanceof com.google.gson.JsonArray f) {
                 ((FireBlock) Blocks.FIRE).setFlammable(ALL.get(id).get(), f.get(0).getAsInt(), f.get(1).getAsInt());
             }
         })));

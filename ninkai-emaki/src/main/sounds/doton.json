@@ -905,5 +905,140 @@
         "attenuation_distance": 80
       }
     ]
+  },
+  "doton.shishiodoshi.deru": {
+    "subtitle": "subtitles.ninkai.doton.shishiodoshi.deru",
+    "sounds": [
+      {
+        "name": "ninkai:doton/shishiodoshi/deru",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "doton.shishiodoshi.tamaru": {
+    "subtitle": "subtitles.ninkai.doton.shishiodoshi.tamaru",
+    "sounds": [
+      {
+        "name": "ninkai:doton/shishiodoshi/tamaru",
+        "volume": 0.85,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "doton.shishiodoshi.katamuku": {
+    "subtitle": "subtitles.ninkai.doton.shishiodoshi.katamuku",
+    "sounds": [
+      {
+        "name": "ninkai:doton/shishiodoshi/katamuku",
+        "volume": 0.9,
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "doton.shishiodoshi.koboreru": {
+    "subtitle": "subtitles.ninkai.doton.shishiodoshi.koboreru",
+    "sounds": [
+      {
+        "name": "ninkai:doton/shishiodoshi/koboreru",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "doton.shishiodoshi.kon": {
+    "subtitle": "subtitles.ninkai.doton.shishiodoshi.kon",
+    "sounds": [
+      {
+        "name": "ninkai:doton/shishiodoshi/kon",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "doton.kochuu.deru": {
+    "subtitle": "subtitles.ninkai.doton.kochuu.deru",
+    "sounds": [
+      {
+        "name": "ninkai:doton/kochuu/deru",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "doton.kochuu.suu": {
+    "subtitle": "subtitles.ninkai.doton.kochuu.suu",
+    "sounds": [
+      {
+        "name": "ninkai:doton/kochuu/suu",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "doton.kochuu.futa": {
+    "subtitle": "subtitles.ninkai.doton.kochuu.futa",
+    "sounds": [
+      {
+        "name": "ninkai:doton/kochuu/futa",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "doton.kochuu.gata": {
+    "subtitle": "subtitles.ninkai.doton.kochuu.gata",
+    "sounds": [
+      {
+        "name": "ninkai:doton/kochuu/gata_1",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:doton/kochuu/gata_2",
+        "attenuation_distance": 36
+      },
+      {
+        "name": "ninkai:doton/kochuu/gata_3",
+        "attenuation_distance": 36
+      }
+    ]
+  },
+  "doton.kochuu.kakaeru": {
+    "subtitle": "subtitles.ninkai.doton.kochuu.kakaeru",
+    "sounds": [
+      {
+        "name": "ninkai:doton/kochuu/kakaeru",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "doton.kochuu.furu": {
+    "subtitle": "subtitles.ninkai.doton.kochuu.furu",
+    "sounds": [
+      {
+        "name": "ninkai:doton/kochuu/furu_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:doton/kochuu/furu_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:doton/kochuu/furu_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "doton.kochuu.nageru": {
+    "subtitle": "subtitles.ninkai.doton.kochuu.nageru",
+    "sounds": [
+      {
+        "name": "ninkai:doton/kochuu/nageru",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "doton.kochuu.wareru": {
+    "subtitle": "subtitles.ninkai.doton.kochuu.wareru",
+    "sounds": [
+      {
+        "name": "ninkai:doton/kochuu/wareru",
+        "attenuation_distance": 80
+      }
+    ]
   }
 }

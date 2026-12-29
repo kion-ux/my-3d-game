@@ -449,27 +449,36 @@ TSUBO = [(0, .34), (.05, .40), (.30, .50), (.70, .66), (1.05, .74), (1.30, .68),
 
 
 def tsubo():
-    """高さ2の土の壺。縁は四つの炎の山と波。胴に縄を貼った渦と、押し縄の筋。十六の陶片に割れる"""
+    """高さ2の土の壺。縁は四つの炎の山と鋸の波。胴の上は貼り紐の渦、くびれは鎖、裾は縦の溝。十六の陶片に割れる。
+    紐は NAWA（組んだままでも描く側）、縁の口と割れ口は KUTI"""
     s = Kumi2(737)
-    k, rows = 28, 13
+    k, rows = 48, 24
     ys = np.linspace(0, 1.90, rows + 1)
     base = [y for y, _ in TSUBO]
-    rad = lambda y: float(np.interp(y, base, [q for _, q in TSUBO]))
+    fy = np.linspace(0, 1.9, 200)
+    fr = np.interp(fy, base, [q for _, q in TSUBO])
+    fr = np.convolve(np.pad(fr, 9, 'edge'), np.ones(19) / 19, 'valid')  # 折れ目を丸める
+    rad = lambda y: float(np.interp(y, fy, fr))
+    Q = math.pi / 2
+
+    def yama(a):
+        """縁の山: 0..1"""
+        return max(0, 1 - abs((a / Q) % 1 - .5) / .27)
 
     def rim(a):
-        """縁の高さの足し分: 四つの山は片側へ傾いだ炎"""
-        u = (a / (math.pi / 2)) % 1
-        peak = max(0, 1 - abs(u - .5) / .26)
-        return .50 * peak ** 1.3 + .10 * max(0, math.sin(u * 4 * math.pi + 1.2)) * (1 - peak)
+        u = (a / Q) % 1
+        p = yama(a)
+        return .56 * p ** 1.25 + (.05 + .045 * abs(math.sin(u * 8 * math.pi))) * (1 - p)
 
     def at(a, y, q=1.0):
-        t = max(0, (y - 1.62) / .28)
-        lean = .16 * t * max(0, 1 - abs(((a / (math.pi / 2)) % 1) - .5) / .26)
-        b = a + lean
-        return V(math.sin(b) * rad(y) * q, y + rim(a) * t ** 1.5, math.cos(b) * rad(y) * q)
+        t = max(0, (y - 1.56) / .34)
+        b = a + .22 * t * t * yama(a)
+        r = rad(y) * (1 + .10 * t * yama(a)) * q
+        if q >= 1 and y < .82:  # 裾の縦の溝
+            r += .016 * math.cos(24 * a) * min(1, y / .15) * min(1, (.82 - y) / .1)
+        return V(math.sin(b) * r, y + rim(a) * t ** 1.4, math.cos(b) * r)
 
     cells = 16
-    r = np.random.default_rng(41)
     cs = [(i * 2.39996 % (2 * math.pi), .12 + 1.75 * (i + .5) / cells) for i in range(cells)]
     for a, y in cs:
         s.group(at(a, y, .97))
@@ -484,65 +493,95 @@ def tsubo():
             g = cell(a + da / 2, (y0 + y1) / 2)
             q = [at(a, y0), at(a + da, y0), at(a + da, y1), at(a, y1)]
             n = norm(np.cross(q[1] - q[0], q[3] - q[0]))
-            n = n if n @ V(math.sin(a), 0, math.cos(a)) > 0 else -n
-            uv = [(j % 4 / 4, 1 - i % 4 / 4), (j % 4 / 4 + .25, 1 - i % 4 / 4), (j % 4 / 4 + .25, .75 - i % 4 / 4), (j % 4 / 4, .75 - i % 4 / 4)]
-            stripe = lambda p: .74 + .26 * (math.sin(p[1] * 60 + 7 * math.atan2(p[0], p[2])) > -.2) if p[1] < .95 else .92
-            s.quad(g, SHU, q, uv, n, stripe)
-            q2 = [at(a, y0, .88), at(a + da, y0, .88), at(a + da, y1, .90), at(a, y1, .90)]
-            s.quad(g, SHU, q2, uv, -n, .20 + .5 * (y1 / 1.9) ** 3)
+            n = n if n @ V(math.sin(a + da / 2), 0, math.cos(a + da / 2)) > 0 else -n
+            u0, v0 = j % 6 / 6, i % 8 / 8
+            s.quad(g, SHU, q, [(u0, 1 - v0), (u0 + 1 / 6, 1 - v0), (u0 + 1 / 6, .875 - v0), (u0, .875 - v0)], n, lambda p: 1 - .16 * (p[1] < .82) * (math.cos(24 * math.atan2(p[0], p[2])) < 0))
             if i == rows - 1:
-                s.quad(g, KUTI, [q[3], q[2], q2[2], q2[3]], [(0, 0), (1, 0), (1, 1), (0, 1)], V(0, 1, 0), 1)
+                w = [at(a + da, y1, .90), at(a, y1, .90)]
+                s.quad(g, SHU, [q[3], q[2], *w], [(u0, 0), (u0 + 1 / 6, 0), (u0 + 1 / 6, .125), (u0, .125)], V(0, 1, 0), 1)
+            if i % 2 == 0 and j % 2 == 0:
+                y2, b = ys[i + 2], a + 2 * da
+                s.quad(g, SHU, [at(a, y0, .88), at(b, y0, .88), at(b, y2, .90), at(a, y2, .90)], [(u0, 1 - v0), (u0 + 1 / 3, 1 - v0), (u0 + 1 / 3, .75 - v0), (u0, .75 - v0)], -n, .20 + .5 * (y1 / 1.9) ** 3)
     # 底
-    for j in range(1, k - 1, 2):
-        s.quad(cell(0, 0), SHU, [at(t * da, 0) for t in (0, j, j + 1, min(j + 2, k - 1))], [(0, 0), (1, 0), (1, 1), (0, 1)], V(0, -1, 0), .5)
+    for j in range(1, 23, 2):
+        s.quad(cell(0, 0), SHU, [at(t * da * 2, 0) for t in (0, j, j + 1, min(j + 2, 23))], [(0, 0), (1, 0), (1, 1), (0, 1)], V(0, -1, 0), .5)
 
-    def cord(pts, w):
+    def cord(pts, w, o=1.02, kk=5):
         """粘土の紐。塊をまたぐので短く切って付ける"""
+        P = [at(a, y, o) for a, y in pts]
         for i in range(len(pts) - 1):
-            a, y = pts[i]
-            a1, y1 = pts[i + 1]
-            s.tube(cell(a, min(y, 1.88)), KUTI, [at(a, y, 1.02), at(a1, y1, 1.02)], w, 5, 1, False)
-    # 四面それぞれに、右巻きと左巻きの渦を交互に。渦の尾は縁の山へ立ち上がる
+            ww = [w[i], w[i + 1]] if hasattr(w, '__len__') else w
+            s.tube(cell(pts[i][0], min(pts[i][1], 1.88)), NAWA, [P[i], P[i + 1]], ww, kk, 1, False)
+    # 四面の渦。右巻きと左巻きを交互に、二筋を抱き合わせる。尾は縁の山へ立ち上がる
     for f in range(4):
-        a0, sg = f * math.pi / 2 + math.pi / 4, 1 if f % 2 else -1
-        pts = []
-        for i in range(19):
-            t = i / 18
-            q, th = .04 + .24 * t, t * 2 * math.pi * 1.7
-            pts.append((a0 + sg * q * math.cos(th) / .72, 1.12 + q * math.sin(th)))
-        x, y = pts[-1]
-        for i in range(1, 8):
-            t = i / 7
-            pts.append((x * (1 - t) + a0 * t + sg * .22 * math.sin(t * math.pi), y * (1 - t) + 1.89 * t))
-        cord(pts, .042)
-    for y, w in ((.90, .034), (1.48, .046)):
-        cord([(i / 28 * 2 * math.pi, y + .02 * math.sin(i * 1.7)) for i in range(29)], w)
-    # 縁の山を縁取る紐と、小さな輪の耳
-    cord([(i / 56 * 2 * math.pi, 1.895) for i in range(57)], .046)
-    for f in range(4):
-        a = f * math.pi / 2
-        c = at(a, 1.55, 1.10)
-        o, t = norm(V(math.sin(a), 0, math.cos(a))), V(math.cos(a), 0, -math.sin(a))
-        s.tube(cell(a, 1.55), KUTI, [c + o * .10 * math.sin(i / 8 * 6.2832) + V(0, .13 * math.cos(i / 8 * 6.2832), 0) + t * .0 for i in range(9)], .035, 5, 1, False)
+        a0, sg = f * Q + Q / 2, 1 if f % 2 else -1
+        for m, (r0, r1, tw, w) in enumerate(((.03, .30, 1.9, .040), (.03, .21, 1.4, .026))):
+            pts = [(a0 + sg * q * math.cos(th) / .72, 1.12 + q * math.sin(th)) for t in np.linspace(0, 1, 26) for q, th in ((r0 + (r1 - r0) * t, t * 2 * math.pi * tw + m * math.pi),)]
+            if m == 0:
+                x, y = pts[-1]
+                pts += [(x * (1 - t) + a0 * t + sg * .24 * math.sin(t * math.pi), y * (1 - t) + 1.89 * t) for t in np.linspace(.1, 1, 9)]
+            cord(pts, w)
+        s.chunk(cell(a0, 1.12), NAWA, at(a0, 1.12, 1.0), (.055, .055, .055), 10, .3, 1, .05)
+        # 渦と渦のあいだの、三日月ふたつ
+        for q in (-1, 1):
+            cord([(f * Q + q * (.05 + .10 * math.sin(t * math.pi)), .94 + .42 * t) for t in np.linspace(0, 1, 8)], list(.012 + .018 * np.sin(np.linspace(0, 1, 8) * math.pi)))
+        # 山の背: 鶏冠のように刻んだ飾りと、山を巻く紐
+        for t in np.linspace(-1, 1, 9):
+            a = a0 + t * .235 * Q
+            c, o = at(a, 1.9, .95), norm(at(a, 1.9, 1.0) - at(a, 1.8, .9))
+            h = .06 + .10 * (1 - abs(t))
+            s.tube(cell(a, 1.88), NAWA, [c - V(0, .03, 0), c + V(0, h * .6, 0) + o * .01, c + V(0, h, 0) - o * .02], [.040, .032, .012], 5)
+        cord([(a0 + sg * .16 * math.sin(e) * (1 - .3 * math.cos(e)), 1.74 + .10 * math.cos(e)) for e in np.linspace(0, 2 * math.pi, 15)], .026)
+        # くびれの輪の耳
+        a = f * Q
+        c = at(a, 1.50, 1.12)
+        o = norm(V(math.sin(a), 0, math.cos(a)))
+        s.tube(cell(a, 1.5), NAWA, [c + o * .11 * math.sin(e) + V(0, .15 * math.cos(e), 0) for e in np.linspace(0, 2 * math.pi, 11)], .036, 6, 1, False)
+    # 胴の帯と、くびれの鎖（二筋の紐が互い違いに波打つ）
+    for y, w in ((.84, .036), (.90, .022), (1.60, .030)):
+        cord([(i / 48 * 2 * math.pi, y) for i in range(49)], w)
+    for q in (0, math.pi):
+        cord([(i / 64 * 2 * math.pi, 1.47 + .035 * math.sin(i / 64 * 2 * math.pi * 16 + q)) for i in range(65)], .024, 1.03, 4)
+    # 裾に垂れる短い紐
+    for i in range(12):
+        a = (i + .5) / 12 * 2 * math.pi
+        cord([(a, .83), (a + .02, .74), (a + .02, .66 - .06 * (i % 2))], [.026, .022, .008])
+    cord([(i / 96 * 2 * math.pi, 1.895) for i in range(97)], .040, 1.0)
     return s
 
 
 def futa():
-    """壺の蓋。つまみは結んだ粘土の紐"""
+    """壺の蓋。二重の縁、放射の刻み、渦の貼り紐、つまみは絡んだ二本の紐"""
     s = Kumi2(738)
     g = s.group((0, 0, 0))
-    k = 18
-    prof = [(.0, .92), (.07, .90), (.16, .62), (.22, .20), (.23, .0)]
+    k = 36
+    prof = [(-.08, .80), (-.02, .93), (.05, .95), (.10, .90), (.13, .74), (.19, .52), (.24, .26), (.26, .0)]
     for i in range(len(prof) - 1):
         for j in range(k):
             a, b = j / k * 2 * math.pi, (j + 1) / k * 2 * math.pi
-            P = lambda t, e: V(math.sin(t) * e[1], e[0], math.cos(t) * e[1])
+            P = lambda t, e: V(math.sin(t) * e[1], e[0] + (.012 * math.cos(18 * t) if 3 <= i <= 4 else 0), math.cos(t) * e[1])
             q = [P(a, prof[i]), P(b, prof[i]), P(b, prof[i + 1]), P(a, prof[i + 1])]
-            n = norm(V(math.sin(a + .17), 1.6, math.cos(a + .17)))
-            s.quad(g, SHU, q, [(0, 0), (1, 0), (1, 1), (0, 1)], n, lambda p: .72 + .28 * (math.sin(math.hypot(p[0], p[2]) * 34) > -.2))
-    for q in (.55, .78):
-        s.tube(g, KUTI, [V(math.sin(i / 18 * 6.2832) * q, .20 - .15 * (q - .4), math.cos(i / 18 * 6.2832) * q) for i in range(19)], .035, 5, 1, False)
-    s.tube(g, KUTI, [V(.16 * math.sin(i / 12 * 6.2832), .34 + .12 * math.cos(i / 12 * 6.2832), .05 * math.sin(i / 6 * 6.2832)) for i in range(13)], .05, 6, 1, False)
+            e0, e1 = prof[i], prof[i + 1]
+            n = norm(V(math.sin((a + b) / 2) * (e1[0] - e0[0]), e0[1] - e1[1], math.cos((a + b) / 2) * (e1[0] - e0[0])))
+            u = j % 6 / 6
+            s.quad(g, SHU, q, [(u, 1 - i / 7), (u + 1 / 6, 1 - i / 7), (u + 1 / 6, 6 / 7 - i / 7), (u, 6 / 7 - i / 7)], n, 1)
+    for i in range(12):
+        s.quad(g, SHU, [V(0, -.06, 0), *(V(math.sin(t) * .80, -.08, math.cos(t) * .80) for t in (i / 12 * 6.2832, (i + .5) / 12 * 6.2832, (i + 1) / 12 * 6.2832))], [(.5, .5), (0, 0), (.5, 0), (1, 0)], V(0, -1, 0), .5)
+    he = lambda q: float(np.interp(q, [.0, .26, .52, .74, .90, .95], [.26, .24, .19, .13, .10, .05]))
+    ring = lambda q, w, m=36: s.tube(g, NAWA, [V(math.sin(i / m * 6.2832) * q, he(q) + .012, math.cos(i / m * 6.2832) * q) for i in range(m + 1)], w, 5, 1, False)
+    ring(.90, .040)
+    ring(.40, .028, 24)
+    for f in range(6):
+        a0, sg = f * math.pi / 3, 1 if f % 2 else -1
+        pts = []
+        for t in np.linspace(0, 1, 14):
+            q, th = .02 + .13 * t, t * 2 * math.pi * 1.4
+            x, z = sg * q * math.cos(th), .645 + q * math.sin(th)
+            r = math.hypot(x, z)
+            pts.append(V(math.sin(a0) * z + math.cos(a0) * x, he(r) + .012, math.cos(a0) * z - math.sin(a0) * x))
+        s.tube(g, NAWA, pts, .024, 5, 1, False)
+    for q in (0, math.pi):
+        s.tube(g, NAWA, [V((.17 - .02 * math.cos(3 * e)) * math.sin(e), .38 + .13 * math.cos(e), .055 * math.sin(3 * e + q)) for e in np.linspace(0, 2 * math.pi, 25)], .042, 6, 1, False)
     return s
 
 
@@ -599,7 +638,7 @@ if __name__ == '__main__':
     for name in args or MESHES:
         f, reach = MESHES[name]
         m = f()
-        m.write(name, reach=reach)
+        m.write(name, reach=reach, nameraka=name in ('tsubo', 'futa'))
         if view:
             rows.append(np.concatenate([m.view(0, 6), m.view(-38, 14), m.view(75, 10), m.view(150, 30)], 1))
     if view:

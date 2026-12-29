@@ -146,7 +146,7 @@ class Kumi:
         self.block(g, m, [(n * s, (n * s) @ c + t) for n, t in ((x, h[0]), (y, h[1]), (z, h[2])) for s in (1, -1)], grid, shade)
 
     # -------------------------------------------------------- 仕上げ
-    def write(self, name, rays=36, reach=.9, view=None):
+    def write(self, name, rays=36, reach=.9, view=None, nameraka=False):
         F = self.faces
         Q = np.array([f[2] for f in F])
         T = np.concatenate([Q[:, (0, 1, 2)], Q[:, (0, 2, 3)]])
@@ -156,11 +156,22 @@ class Kumi:
         d = np.random.default_rng(5).normal(size=(rays, 3))
         d /= np.linalg.norm(d, axis=1)[:, None]
         mid, big = T.mean(1), np.linalg.norm(T - T.mean(1)[:, None], axis=2).max(1)
-        parts, shades = {}, []
+        parts, shades, kiri = {}, [], []
         for g, m, q, uv, n, sh in F:
             ds = d * np.sign(d @ n)[:, None]
             z = np.linalg.norm(mid - q.mean(0), axis=1) < big + reach + np.linalg.norm(q - q.mean(0), axis=1).max()
             ao = _occ(q * .84 + q.mean(0) * .16 + n * .012, ds, ds @ n, a[z], e1[z], e2[z], reach)
+            kiri.append(ao)
+        if nameraka:  # ろくろの肌: 同じ点を分けあう、向きの近い面どうしで陰をならす
+            ten = {}
+            for i, f in enumerate(F):
+                for j in range(4):
+                    ten.setdefault((f[1], *np.round(f[2][j] * 256).astype(int)), []).append((i, j, f[4]))
+            moto = [a.copy() for a in kiri]
+            for l in ten.values():
+                for i, j, n in l:
+                    kiri[i][j] = np.mean([moto[a][b] for a, b, o in l if o @ n > .4])
+        for (g, m, q, uv, n, sh), ao in zip(F, kiri):
             k = np.clip((.26 + .74 * ao ** 1.25) * np.array([sh(p) for p in q]), 0, 1)
             shades.append(k)
             v = parts.setdefault((g, m), [])

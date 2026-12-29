@@ -167,3 +167,124 @@ def dohyou():
     for p, w in (([(20, 40), (13, 34), (11, 36)], 2.0), ([(48, 40), (54, 35), (56, 37)], 2.0)):
         ic.fill(Ribbon(p, [.4, w, .4]).mask, P.SAND, .95)
     return ic
+
+
+@icon('doton/shishiodoshi')
+def shishiodoshi():
+    # 斜めの太い青竹が苔石を打ち、音の輪が広がる。口からは水がこぼれ切ったところ
+    TAKE = ramp('#141f0c #2c4418 #4c6e26 #7a9a38 #aabf54 #d6de8c #f8f6cc')
+    KOKE = ramp('#101c0c #20381a #3c5c24 #638634 #95ac4c #ccd888')
+    ISI = ramp('#14181e #2a313a #48535e #6e7b86 #9aa6ae #cdd6d8')
+    OTO = ramp('#3c4a44 #7c8c80 #c4ceb8 #f2f4e0 #ffffff')
+    ic = Icon(ink(SC, 331, (30, 34), 'wash', -30, power=1.1))
+    # 音の輪
+    w = Layer()
+    for r, t, b in ((13, 2.0, .95), (20.5, 1.7, .8), (28, 1.3, .62)):
+        d = np.abs(np.hypot(XX - 17.5, YY - 45) - r)
+        a = np.arctan2(YY - 45, XX - 17.5)
+        w.fill(np.clip(1.3 - d / t, 0, 1) * (np.sin(a * 2.5 + r) > -.55) * (YY < 53), OTO, b, thr=.45)
+    ic.put(w)
+    # 杭
+    k = Layer()
+    for x in (36, 45):
+        k.fill(line([(x, 22), (x - .4, 58)], 4.0), '#0f0b0a #2b1f1a #5a4034 #8e6c56', np.clip(.5 - .16 * (XX - x), .1, .9), line=1.0, ink=INKC)
+    k.outline(INKC, 1.0)
+    ic.put(k, shadow=.3)
+    # 庭石
+    s = Layer()
+    m = blob([(2, 58), (5, 49), (13, 45.6), (22, 46), (30, 50), (33, 58), (18, 61)])
+    slab(s, [(2, 59), (4, 50), (12, 45.6), (22, 45.8), (30, 50), (34, 59)], 2.0, ISI, 9, 1.3, INKC, bias=.02, face=.44)
+    s.fill(blob([(3, 53), (6, 48), (13, 44.4), (22, 44.6), (30, 48.6), (32, 53), (26, 51.6), (22, 54.6), (15, 51.4), (9, 54.6)]), KOKE, np.clip(.86 - .07 * (YY - 44) + (noise(3, 8, 2) - .5) * .5, .05, .97), line=1.0, ink=INKC)
+    for x, y, q in ((44, 58, 5.4), (56, 59, 5.0), (50, 61, 4.4)):
+        s.fill(oval((x, y), q, q * .62), ISI, np.clip(.8 - .12 * (YY - y + 3), .1, .95), line=1.0, ink=INKC)
+        s.fill(oval((x - .6, y - q * .34), q * .74, q * .26), KOKE, .74)
+    s.outline(INKC, 1.2)
+    ic.put(s, shadow=.3)
+    # 青竹: 右上の口から、左下の尻へ
+    A, B = np.array([60.5, 9.0]), np.array([15.0, 42.0])
+    u = (B - A) / np.hypot(*(B - A))
+    v = np.array([u[1], -u[0]])
+    al, ac = (XX - A[0]) * u[0] + (YY - A[1]) * u[1], (XX - A[0]) * v[0] + (YY - A[1]) * v[1]
+    L = np.hypot(*(B - A))
+    t = Layer()
+    q = lambda a, c: tuple(A + u * a + v * c)
+    body = poly([q(-7.0, 5.4), q(1.5, -5.4), q(L, -5.8), q(L, 5.8)])
+    t.fill(body, TAKE, np.clip(.66 - .088 * (ac + 1.4) - .05 * np.abs(ac + 2.4) + .05 * np.sin(ac * 2.6 + al * .1), .04, .97), line=1.3, ink=INKC)
+    for z in (11.5, 24, 36.5, L - 6):
+        t.fill(poly([q(z - 1.5, -6.3), q(z + 1.5, -6.3), q(z + 1.5, 6.3), q(z - 1.5, 6.3)]), TAKE, np.clip(.80 - .085 * (ac + 2), .05, .98), line=.9, ink='#14200c')
+    t.fill(poly([q(-6.6, 4.8), q(1.0, -4.8), q(2.6, -2), q(-2.2, 5.0)]), '#5c4a26 #b8a262 #f2e8bc', np.clip(.9 - .10 * (ac + 4), .1, .95), line=.8, ink=INKC)
+    t.fill(poly([q(L - 11.4, -6.2), q(L - 7.6, -6.2), q(L - 7.6, 6.2), q(L - 11.4, 6.2)]), '#0b0806 #281b13 #57402d #947656', np.clip(.5 + .3 * np.sin(al * 3.4) - .04 * ac, .05, .95), line=.9, ink=INKC)
+    t.rim('#fdfad0', .5)
+    t.outline(INKC, 1.4)
+    ic.put(t, shadow=.4)
+    # 軸の縄と、こぼれた雫
+    f = Layer()
+    f.fill(disc((40, 24.4), 2.4), '#281b13 #6e523a #b49470', .8, line=1.0, ink=INKC)
+    for x, y, r in ((61, 20, 1.6), (58.6, 26.4, 1.2), (62, 31.6, 1.0)):
+        f.fill(union(disc((x, y), r), poly([(x - r * .9, y - .2), (x, y - r * 2.6), (x + r * .9, y - .2)])), '#174a66 #4e9cb0 #b4e0e0 #ffffff', .82, line=.7, ink='#0e2c3c')
+    ic.put(f)
+    ic.sparks([(14, 39.6, 2), (6, 40, 1), (24, 41, 1), (27, 57, 1)], '#ffffff', '#d8e4b0')
+    return ic
+
+
+@icon('doton/kochuu')
+def kochuu():
+    # 口を右上へ向けた炎の縁の壺が、人影を糸のように細く吸い込む。口の闇、渦の貼り紐
+    TUTI = ramp('#210c07 #47190f #75301c #a2522f #cd8152 #ecb88a #fdeacb')
+    HIMO = ramp('#3a1a0e #7c4a2c #c08c5c #efd3a2 #fffbe8')
+    KAZE = ramp('#4a3a30 #8a7460 #c8b698 #f4ead0 #ffffff')
+    ic = Icon(ink(SC, 337, (30, 34), 'wash', 30, power=1.1))
+    A, B = np.array([13.0, 53.0]), np.array([41.0, 25.0])  # 底と、口の真ん中
+    L = np.hypot(*(B - A))
+    u = (B - A) / L
+    v = np.array([-u[1], u[0]])
+    al, ac = (XX - A[0]) * u[0] + (YY - A[1]) * u[1], (XX - A[0]) * v[0] + (YY - A[1]) * v[1]
+    P = lambda a, c: tuple(A + u * a + v * c)
+    # 吸い込む風: 口から開く渦
+    w = Layer()
+    for i, (a, c) in enumerate(((50, 17), (57, 21), (64, 25))):
+        q = np.hypot((al - a) / .34, ac)
+        w.fill(np.clip(1.5 - np.abs(q - c), 0, 1) * (np.sin(np.arctan2(ac, al - a) * 2 + i * 1.7) > -.35), KAZE, .70 - .14 * i, thr=.45)
+    ic.put(w)
+    # 壺の胴
+    prof = lambda a: np.interp(a, [-2, 0, 4, 12, 20, 25, 29, 33, 37, 42], [0, 8, 10.5, 14.0, 16.4, 15.0, 11.6, 11.8, 15.0, 19.0])
+    k = Layer()
+    m = np.clip((prof(al) - np.abs(ac)) * 1.2 + .5, 0, 1) * (al > -.5) * (al < 39)
+    e = ac / np.maximum(prof(al), 1)
+    k.fill(m, TUTI, np.clip(.56 - .40 * e - .30 * e ** 2 + .10 * noise(5, 9, 2) + .06 * np.sin(ac * 1.6) * (al < 14), .05, .97), line=1.0, ink=INKC)
+    # 縁の炎の山
+    for c0, c1, h in ((-19, -9, 47), (-7, 5, 45), (8, 19, 47)):
+        q = (c0 + c1) / 2
+        k.fill(blob([P(35, c0 * .92), P(40, c0), P(h - 2, q - 1.6), P(h, q), P(h - 3, q + 2.0), P(40, c1), P(35, c1 * .92)]), TUTI, np.clip(.56 - .022 * q + .012 * (al - 40), .1, .80), line=1.0, ink=INKC)
+    k.outline(INKC, 1.3)
+    ic.put(k, shadow=.4)
+    # 口の闇
+    y = Layer()
+    d = np.hypot((al - 38.5) / .36, ac)
+    y.fill(np.clip((14.6 - d) * .9 + .5, 0, 1), '#050203 #120706 #2c120c #5c2a1a', np.clip(d / 15 - .15, 0, .95), line=1.0, ink=INKC)
+    y.fill(np.clip(1.5 - np.abs(d - 15.4), 0, 1), HIMO, np.clip(.62 - .030 * ac, .12, .92), thr=.45)
+    y.outline(INKC, .8)
+    ic.put(y)
+    # 貼り紐
+    h = Layer()
+    for a, t in ((14.5, 1.5), (27, 1.3), (31.5, 1.3)):
+        h.fill(np.clip(t + .5 - np.abs(al - a - .055 * (prof(a) - np.abs(ac)) * -1.0), 0, 1) * (np.abs(ac) < prof(al) - .4), HIMO, np.clip(.70 - .44 * e, .1, .98), thr=.5)
+    c = np.array(P(21, -2.5))
+    r, th = np.hypot(XX - c[0], YY - c[1]), np.arctan2(YY - c[1], XX - c[0])
+    f = np.abs(((r / 3.3 - th / (2 * np.pi)) % 1) - .5) * 3.3
+    h.fill(np.clip(1.35 - f, 0, 1) * (r < 6.4), HIMO, np.clip(.80 - .035 * (YY - c[1] + XX - c[0]), .1, .98), thr=.42)
+    h.outline(INKC, .8)
+    ic.put(h, shadow=.3)
+    # 吸われる人影: 頭はもう口の中、足だけがまだ太い
+    j = Layer()
+    t = np.clip((al - 38) / 30, 0, 1)
+    mage = 2.6 * np.sin(t * 5.2)
+    fut = 1.0 + 4.4 * t ** 1.3
+    j.fill(np.clip((fut - np.abs(ac - mage)) * 1.3 + .5, 0, 1) * (al > 37) * (al < 58), '#0c1018 #22344e #3f6488 #7ba4bc #d4ecf0', np.clip(.60 - .13 * (ac - mage), .1, .95), line=.9, ink=INKC)
+    for q in (-1, 1):
+        g = np.clip((2.5 - np.abs(ac - mage - q * (1.6 + .50 * (al - 56)))) * 1.3 + .5, 0, 1) * (al > 55) * (al < 65)
+        j.fill(g, '#0c1018 #22344e #3f6488 #7ba4bc #d4ecf0', .56 + .14 * q, line=.9, ink=INKC)
+    j.fill(np.clip((1.5 - np.abs(al - 50.5)) * 1.4, 0, 1) * (np.abs(ac - mage) < fut), '#5a0c10 #b8242a #f0685a', .6)
+    j.outline(INKC, 1.1)
+    ic.put(j, shadow=.35)
+    return ic

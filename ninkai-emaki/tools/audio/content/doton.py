@@ -765,3 +765,144 @@ def _(k):
     hall = bp(noise(1.9, 9496, .5), 420, 2600) * env(1.9, (0, 0), (.4, 1), (1.9, 0)) * .5
     drum = [(wadaiko(.8, 9500 + i, 78, 1), x, g) for i, (x, g) in enumerate(((.42, .9), (.62, .5), (.78, .5), (.92, .55), (1.04, .6), (1.15, .65), (1.25, 1.0)))]
     return reverb(drive(mix(s, (swish, 0, 1), (ki(9481), .34, .6), (ki(9483), 1.25, .5), (crowd + hall, .45, .40), *drum), 1.4), 1.2, .16)
+
+
+# ================================================================ 大鹿威し
+def _take(k=0, f=196.0, s=1.6):
+    """太い青竹が石を打つ「コーン」: 硬い節の当たりのあと、筒の中の息が鳴る"""
+    kata = modes(.22, [f * q for q in (1.0, 2.72, 4.9, 7.6, 11.2)], [.060, .034, .020, .012, .007], [1, .9, .62, .4, .24], 9700 + k, bend=.05)
+    tutu = (sine(f * .98, s) * hit(s, .004, .26) + sine(f * 2.96, s) * hit(s, .003, .11) * .42 + sine(f * 4.95, s) * hit(s, .002, .05) * .2)
+    iki = bp(noise(s, 9710 + k), f * .9, f * 3.4) * hit(s, .003, .07) * .5
+    return mix(s, (kata, 0, 1.2), (tutu, .002, .95), (iki, 0, .8), (smack(.1, 9720 + k, 900, 5200, .006), 0, .7))
+
+
+def _choro(s, seed, dense=1.0):
+    """水がちょろちょろと落ちる: 高さの揺れる小さな泡の音"""
+    r = rng(seed)
+    y = np.zeros(n(s))
+    for _ in range(int(26 * s * dense)):
+        at, d, f = r.uniform(0, s - .08), r.uniform(.018, .05), r.uniform(700, 2300)
+        b = sine(glide(.08, f, f * r.uniform(1.15, 1.7), d)) * hit(.08, .002, d * .5)
+        y += mix(s, (b, at, r.uniform(.12, .5)))
+    return y + bp(noise(s, seed + 1), 1800, 5200) * .035
+
+
+@sound('doton.shishiodoshi.deru', ja='庭石と竹が土から現れる', en='Garden stones and bamboo rise', dist=36)
+def _(k):
+    s = 1.1
+    return reverb(drive(mix(s, (rumble(.5, 9730, 60, 420) * env(.5, (0, 0), (.08, 1), (.5, 0)), 0, .7), (grains(.5, 170, 9731, 300, 2600, (.003, .014)), 0, .45), (thump(.4, 140, 60, .02, .07), .12, .8), (whoosh(.3, 9732, 400, 1800, .6, .4, .4), .12, .4), (wood(.3, 300, 9733, .05), .42, 1.0), (wood(.2, 340, 9734, .04), .54, .4)), 1.4), .8, .16)
+
+
+@sound('doton.shishiodoshi.tamaru', ja='竹に水が溜まっていく', en='Water trickles into bamboo', vol=.85, dist=28)
+def _(k):
+    s = 1.5
+    x = _choro(s, 9740, 1.1) * env(s, (0, 0), (.1, 1), (1.3, 1), (s, 0))
+    # 溜まるにつれて、筒の鳴る高さが上がる
+    tutu = bp(noise(s, 9742), 200, 2600) * .22
+    tutu = tvf(tutu, None, 480 + 900 * (T(s) / s) ** 1.6, res=.5) * env(s, (0, 0), (.2, 1), (1.3, 1), (s, 0))
+    return reverb(x + tutu, .9, .24)
+
+
+@sound('doton.shishiodoshi.katamuku', ja='竹が傾きはじめる', en='The bamboo begins to tip', vol=.9, dist=28)
+def _(k):
+    s = .9
+    t = T(s)
+    gi = bp(saw(92 + 40 * t + 7 * np.sin(t * 70), s), 380, 2100) * env(s, (0, 0), (.08, .5), (.30, 1), (.42, 0), (s, 0)) * .5
+    return reverb(mix(s, (gi, 0, 1), (wood(.16, 420, 9750, .03), .02, .5), (whoosh(.4, 9751, 200, 900, .7, .5, .3), .1, .5)), .7, .16)
+
+
+@sound('doton.shishiodoshi.koboreru', ja='竹から水がこぼれ落ちる', en='The bamboo spills', dist=36)
+def _(k):
+    s = 1.5
+    mizu = tvf(noise(s, 9760, .2), 260, 900 + 3600 * np.exp(-T(s) / .22)) * env(s, (0, 0), (.03, 1), (.28, .7), (.55, .12), (s, 0))
+    return reverb(drive(mix(s, (mizu, 0, .9), (_choro(1.3, 9761, 2.6), .05, .8), (thump(.3, 220, 90, .02, .05), .01, .6)), 1.3), .8, .18)
+
+
+@sound('doton.shishiodoshi.kon', ja='「コーン」と石を打つ', en='Kon! Bamboo strikes stone', dist=96)
+def _(k):
+    s = 3.6
+    x = mix(s, (_take(0), 0, 1.35), (thump(.6, 120, 46, .02, .10), 0, .9), (crack(.7, 9770, 1.2), 0, .45), (_take(1, 205, 1.0), .45, .42), (_take(2, 212, .8), .75, .18))
+    # 遠くの山が返す
+    far = lp(_take(3, 194, 1.6), 1500)
+    x += mix(s, (far, .62, .16), (far, 1.08, .09), (far, 1.62, .05))
+    return reverb(drive(x, 1.5), 2.6, .30)
+
+
+# ---------------------------------------------------------------- 壺中
+def yaki(s, f, seed, tau=.10, amp=1.0):
+    """素焼きの器を叩いた音: 澄まない、短い鳴り"""
+    r = np.random.default_rng(seed)
+    t, o = T(s), 0
+    for q, a, d in ((1, 1, 1), (1.62, .7, .8), (2.41, .55, .6), (3.35, .4, .42), (4.72, .25, .3), (6.1, .16, .2)):
+        o = o + a * np.sin(2 * np.pi * f * q * (1 + r.uniform(-.02, .02)) * t + r.uniform(0, 6)) * np.exp(-t / (tau * d))
+    return (o * .4 + hp(noise(s, seed + 1), 1800) * np.exp(-t / .006) * .8) * amp
+
+
+def kame(s, seed, f=118, amp=1.0):
+    """蓋をした壺の中から叩く、こもった音"""
+    t = T(s)
+    return amp * (np.sin(2 * np.pi * f * t) * np.exp(-t / .09) + .6 * lp(yaki(s, f * 2.7, seed, .05), 900) + .5 * lp(noise(s, seed), 420) * np.exp(-t / .03) * 3)
+
+
+@sound('doton.kochuu.deru', ja='土がせり上がり壺になる', en='Clay rises into a jar', dist=40)
+def _(k):
+    s = 1.1
+    return reverb(drive(mix(s, (rumble(.6, 9830, 60, 420) * env(.6, (0, 0), (.06, 1), (.36, .8), (.6, 0)), 0, .8), (grains(.5, 190, 9831, 260, 2200, (.003, .014)), 0, .4), (squelch(.36, 9832, 180, 900), .02, .5), (thump(.4, 130, 54, .02, .08), .28, .8), (yaki(.5, 262, 9833, .16), .33, .5)), 1.4), .8, .16)
+
+
+@sound('doton.kochuu.suu', ja='壺が息を吸う', en='A jar inhales', dist=64)
+def _(k):
+    s = 1.3
+    t = T(s)
+    u = np.clip(t / .62, 0, 1)
+    e = env(s, (0, 0), (.05, .55), (.40, .85), (.60, 1), (.64, 0), (s, 0))
+    kaze = tvf(noise(s, 9840, .2), 220, 700 + 2600 * u ** 2) * e
+    fue = np.sin(2 * np.pi * np.cumsum(170 + 330 * u ** 1.8 + 9 * np.sin(t * 60)) / SR) * e * .38 * (1 + .5 * noise(s, 9841, 1))
+    # 最後の「すぽん」
+    tt = T(.24)
+    pon = np.sin(2 * np.pi * np.cumsum(240 + 640 * np.clip(tt / .05, 0, 1)) / SR) * np.exp(-tt / .045)
+    return reverb(drive(mix(s, (kaze, 0, 1.0), (fue, 0, .8), (grains(.6, 90, 9842, 700, 4200, (.002, .008)) * np.linspace(.2, 1, int(.6 * SR)), 0, .28), (pon, .60, 1.3), (smack(.12, 9843, 900), .60, .35)), 1.4), .8, .18)
+
+
+@sound('doton.kochuu.futa', ja='蓋が落ちて塞ぐ', en='The lid drops shut', dist=56)
+def _(k):
+    s = 1.4
+    return reverb(drive(mix(s, (thump(.6, 150, 48, .02, .10), 0, 1.1), (yaki(.8, 214, 9850, .22), 0, 1.0), (yaki(.5, 330, 9851, .12), .07, .4), (yaki(.4, 316, 9852, .10), .12, .24), (crack(.3, 9853, .8), 0, .3)), 1.6), 1.0, .20)
+
+
+@sound('doton.kochuu.gata', ja='壺の中で暴れる', en='Rattling in a jar', dist=36, var=3)
+def _(k):
+    s = .7
+    r = np.random.default_rng(9860 + k)
+    return reverb(drive(mix(s, *((kame(.3, 9861 + 7 * k + i, 104 + 26 * r.random()), .02 + .10 * i + .03 * r.random(), 1 - .2 * i) for i in range(3)), (yaki(.3, 250 + 20 * k, 9870 + k, .08), .11, .42), (yaki(.3, 238, 9874 + k, .06), .20, .25)), 1.4), .6, .14)
+
+
+@sound('doton.kochuu.kakaeru', ja='壺を抱え上げる', en='A jar is hoisted', dist=28)
+def _(k):
+    s = .9
+    return reverb(mix(s, (grains(.34, 120, 9880, 300, 1800, (.004, .016)), 0, .5), (whoosh(.4, 9881, 180, 700, .6, .5, .3), .04, .6), (kame(.3, 9882, 96), .24, .7), (yaki(.3, 268, 9883, .09), .27, .3)), .6, .12)
+
+
+@sound('doton.kochuu.furu', ja='壺を振る', en='A jar is shaken', dist=48, var=3)
+def _(k):
+    s = .9
+    return reverb(drive(mix(s, (whoosh(.26, 9890 + k, 260, 1500, .75, .5, .25), 0, .7), (kame(.4, 9893 + k, 92 + 6 * k), .03, 1.3), (kame(.3, 9896 + k, 128 + 8 * k), .13, .8), (yaki(.3, 226 + 14 * k, 9899 + k, .10), .04, .5), (grains(.3, 60, 9902 + k, 500, 2400, (.004, .012)), .06, .35), (kame(.3, 9905 + k, 146), .24, .4)), 1.5), .6, .14)
+
+
+@sound('doton.kochuu.nageru', ja='壺を放り投げる', en='A jar is hurled', dist=48)
+def _(k):
+    s = 1.0
+    t = T(s)
+    huu = tvf(noise(s, 9910), 200, 700 + 380 * np.sin(2 * np.pi * 3.4 * t)) * (.55 + .45 * np.sin(2 * np.pi * 3.4 * t)) * env(s, (0, 0), (.06, 1), (.55, .7), (s, 0))
+    return reverb(mix(s, (whoosh(.34, 9911, 240, 2000, .8, .4, .3), 0, .9), (huu, .06, .7), (kame(.3, 9912, 110), .10, .4)), .7, .14)
+
+
+@sound('doton.kochuu.wareru', ja='壺が砕け散る', en='A jar shatters', dist=80)
+def _(k):
+    s = 2.4
+    r = np.random.default_rng(9920)
+    kake = [(yaki(.5, 300 + 1500 * r.random() ** 1.6, 9921 + 2 * i, .03 + .06 * r.random()), .02 + 1.1 * r.random() ** 1.9, .55 * (.35 + .65 * r.random())) for i in range(34)]
+    # 最後に、蓋だけがくるくる回って止まる
+    mawaru = [(yaki(.3, 236 + 5 * (i % 2), 9995 + i, .06), .70 + sum(.150 * .86 ** j for j in range(i)), .34 * .93 ** i) for i in range(11)]
+    x = mix(s, (thump(.8, 190, 44, .02, .12), 0, 1.2), (crack(.9, 9922, 1.4), 0, .9), (yaki(.9, 176, 9923, .22), 0, .9), (hp(noise(.4, 9924), 1500) * np.exp(-T(.4) / .05), 0, .6), (grains(1.0, 130, 9925, 900, 5200, (.002, .010)) * np.exp(-T(1.0) / .3), .02, .5), *kake, *mawaru)
+    return reverb(drive(x, 1.6), 1.2, .20)

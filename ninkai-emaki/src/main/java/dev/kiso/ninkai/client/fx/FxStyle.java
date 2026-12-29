@@ -160,6 +160,22 @@ public final class FxStyle {
         return s;
     }
 
+    /** ブロックの上の面（草地は芝の面に土地の色）。上の面の無い形は {@link #block} */
+    public static FxStyle top(BlockState state, BlockPos pos) {
+        Minecraft mc = Minecraft.getInstance();
+        java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> q = mc.getBlockRenderer().getBlockModel(state).getQuads(state, net.minecraft.core.Direction.UP, net.minecraft.util.RandomSource.create(42));
+        if (q.isEmpty()) return block(state, pos);
+        TextureAtlasSprite sp = q.getFirst().getSprite();
+        FxStyle s = texture(TextureAtlas.LOCATION_BLOCKS);
+        s.ru0 = sp.getU0();
+        s.rv0 = sp.getV0();
+        s.ru1 = sp.getU1();
+        s.rv1 = sp.getV1();
+        int c = q.getFirst().isTinted() ? mc.getBlockColors().getColor(state, mc.level, pos, q.getFirst().getTintIndex()) : -1;
+        if (c != -1) s.tint = c & 0xFFFFFF;
+        return s;
+    }
+
     /** 実体の皮（スキン等）の濃淡を色階段で染める。残像・氷像・影分身の出入り用 */
     public static FxStyle ghost(ResourceLocation tex) {
         FxStyle s = new FxStyle();

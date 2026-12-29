@@ -885,7 +885,26 @@ def orizuru():
     return c
 
 
-ALL = [orizuru, soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
+def matagu():
+    """縮地: 畳んだ道を、ひと足でまたぐ。右足を高く上げ(2.4)、遠くへ踏み下ろす(5)。左足が後から越えてきて(8.5)、ふり返らずに立つ"""
+    c = cast('jutsu_matagu', 18, mask='full', fade=(1, 6))
+    A = dict(BASE, hips=(-3, 6, 0), hips_pos=(0, -2.0, .6), torso=(-3, 4, 0), chest=(-3, 6, 0), look=(-2, 0, 0), foot_r=(2.4, 0, 2.6, 0, 8), foot_l=(-2.4, 0, -1.0, 0, 2))
+    c.key(0, A, aim_r=(-.06, .04, -1), forearm_r=(6, 0, 0), aim_l=(-.30, -.86, .30), forearm_l=(60, 0, 0))
+    c.key(2.4, A, hips=(4, 14, 3), hips_pos=(0, .5, -1.2), torso=(4, 6, -2), chest=(6, 10, 0), look=(-10, -4, 0), foot_r=(2.0, 9.5, -6.4, 14, 4), foot_l=(-2.0, .8, 3.6, -26, 2), knee_r=8,
+          aim_r=(.62, -.42, .56), forearm_r=(38, 0, 0), aim_l=(-.34, -.10, -.92), forearm_l=(52, 0, 0), ease='out_quad')
+    c.key(5.0, A, hips=(-9, -10, 0), hips_pos=(0, -3.6, -5.0), torso=(-7, -5, 0), chest=(-6, -8, 0), look=(4, 4, 0), foot_r=(2.2, 0, -11.0, 0, 2), foot_l=(-2.0, 2.0, 7.4, -52, 2),
+          aim_r=(.36, -.76, .52), forearm_r=(30, 0, 0), aim_l=(-.56, -.70, -.40), forearm_l=(44, 0, 0), ease='in_quad')
+    c.key(8.0, A, hips=(-4, 4, -2), hips_pos=(0, -1.4, -2.2), torso=(-3, 2, 0), chest=(-2, 4, 0), look=(2, 0, 0), foot_r=(2.4, 0, -3.4, 0, 6), foot_l=(-2.0, 6.0, -2.6, -10, 2), knee_l=8,
+          aim_r=(.22, -.94, -.20), forearm_r=(26, 0, 0), aim_l=(-.30, -.92, .20), forearm_l=(26, 0, 0), ease='inout_sine')
+    c.key(11.0, A, hips=(-3, -6, 0), hips_pos=(0, -2.2, -.6), foot_r=(2.4, 0, 1.4, 0, 14), foot_l=(-2.4, 0, -2.8, 0, 0), aim_r=(.20, -.96, -.10), forearm_r=(24, 0, 0), aim_l=(-.22, -.95, -.12), forearm_l=(24, 0, 0), ease='out_quad')
+    c.key(18, END, foot_r=(2.6, 0, 1.6, 0, 16), foot_l=(-2.5, 0, -1.6, 0, 2), ease='inout_sine')
+    fp(c, 'r', (0, (4.6, -5.9, -14.6), (9.6, -10.6, -4.6), 88), (2.4, (8.8, -8.6, -10.4), (13, -13, -3.4), 40, 'out_quad'), (5, (9.4, -9.4, -8.6), (13.4, -14, -3), 20, 'in_quad'), off(12))
+    fp(c, 'l', (0, *FP_OFF_L), (2.4, (-6.2, -5.4, -12.2), (-11, -11.6, -4.2), 30, 'out_quad'), (5, (-8.0, -8.0, -10.2), (-12.4, -13, -3.6), 20, 'in_quad'), (12, *FP_OFF_L))
+    c.cam(rot=[[0, 0, 0, 0], [2.4, 1.8, -1.0, 1.2, 'out_quad'], [5, -2.6, 1.0, -1.0, 'in_quad'], [9, .5, 0, .3, 'inout_sine'], [14, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+ALL = [matagu, orizuru, soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
        ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru, bugudzukushi, bugu_yoko, bugu_tuki, bugu_uti, temari_hold, temari, ido_hold, ido, bakusa, bakusa_simeru]
 
 

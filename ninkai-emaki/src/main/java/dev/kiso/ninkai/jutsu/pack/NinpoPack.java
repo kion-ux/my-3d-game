@@ -8,6 +8,7 @@ import dev.kiso.ninkai.jutsu.pack.teiban.Henge;
 import dev.kiso.ninkai.jutsu.pack.teiban.Nezumizan;
 import dev.kiso.ninkai.jutsu.pack.teiban.Orizuru;
 import dev.kiso.ninkai.jutsu.pack.teiban.SenshiTemari;
+import dev.kiso.ninkai.jutsu.pack.teiban.Shukuchi;
 import dev.kiso.ninkai.jutsu.pack.teiban.Tatamigaeshi;
 import dev.kiso.ninkai.jutsu.pack.teiban.Teiban;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -32,6 +33,9 @@ public final class NinpoPack {
 
     public static final DeferredHolder<Jutsu, Orizuru> ORIZURU = NkJutsu.register(S, "orizuru",
         () -> new Orizuru(Jutsu.props(S, JutsuRank.C, MI, TATSU, GASSHO).chakra(27).cooldown(130).pose("jutsu_orizuru").ai(3, 20)));
+
+    public static final DeferredHolder<Jutsu, Shukuchi> SHUKUCHI_SHIRUBE = NkJutsu.register(S, "shukuchi_shirube",
+        () -> new Shukuchi(Jutsu.props(S, JutsuRank.B, UMA, U, INU, GASSHO).chakra(30).cooldown(60).pose("cast_point").ai(0, 0)));
 
     private NinpoPack() {}
 

@@ -1319,7 +1319,112 @@ def hasu_clips():
     return [c]
 
 
+# ================================================================ 縮地・標: 石の道しるべ
+def kaku_(b, dan, mat, seed, n=40, naka=None, name='isi', at=(0, 0)):
+    """角の丸い石柱。dan=[(y, 半幅x, 半幅z, 角の丸み)] を下から。naka(x,y,z)->z で正面を彫る。欠けは角ほど多い"""
+    R = np.random.default_rng(seed)
+    ph = R.uniform(0, 6.28, 6)
+    g = []
+    for y, wx, wz, p in dan:
+        r = []
+        for i in range(n + 1):
+            a = math.tau * (i % n) / n
+            c, z = math.cos(a), math.sin(a)
+            q = (abs(c) ** p + abs(z) ** p) ** (-1 / p)
+            kado = max(0, q - 1.0) / .414
+            f = 1 + .012 * math.sin(3 * a + y * .7 + ph[0]) + .010 * math.sin(7 * a - y * 1.3 + ph[1]) - .055 * kado * max(0, math.sin(y * 1.15 + 2.1 * round(a / (math.pi / 2)) + ph[2])) ** 3
+            x, zz = wx * q * c * f, wz * q * z * f
+            if naka:
+                zz = naka(x, y, zz)
+            r.append((x + at[0], y, zz + at[1]))
+        g.append(r)
+    b.surface(g, mat, two_sided=False, name=name)
+
+
+def shirube():
+    """縮地の標。苔むした角の石柱に、行き先を指す手の浮き彫り。赤い緒に鈴ひとつ、根もとに踏み石と羊歯。正面 -Z、高さ 21px。原点は地面"""
+    m = Model('jutsu/shirube', density=6, seed=281, max_size=1024)
+    m.bone('root', None, (0, 0, 0))
+    H = m.bone('hasira', 'root', (0, 0, 0))
+
+    def naka(x, y, z):
+        if z > 0:
+            return z
+        k = np.clip((2.95 - abs(x)) / .28, 0, 1) * np.clip((y - 8.0) / .3, 0, 1) * np.clip((15.6 - y) / .3, 0, 1)
+        return z + .62 * k
+
+    Y = [-3, -1, .4, 1.6, 2.8, 4.2, 5.6, 6.8, 7.7, 8.05, 8.32, 9.4, 10.6, 11.8, 13.0, 14.2, 15.28, 15.55, 16.2, 17.0, 17.5]
+    D = [(y, 4.25 - .030 * y - .30 * max(0, y - 16.9), 4.10 - .030 * y - .30 * max(0, y - 16.9), 7) for y in Y] + [(18.2, 3.35, 3.25, 6), (19.6, 2.1, 2.05, 5), (20.7, .95, .92, 4), (21.1, .05, .05, 3)]
+
+    @layer
+    def nagare(c):
+        """雨の筋と、彫りの奥の古い朱"""
+        x, y, z = c.P[..., 0], c.P[..., 1], c.P[..., 2]
+        c.tone += .10 * (c.n3(.9, 11, 3) - .5) - .10 * np.clip(1 - y / 5, 0, 1) - .12 * (np.sin(x * 2.3 + 1.2 * np.sin(y * .22)) > .82) * (np.abs(c.WN[..., 1]) < .5)
+        o = (z < 0) & (np.abs(x) < 2.72) & (y > 8.3) & (y < 15.3) & (z > -3.45)
+        c.fill((0x35100C, 0x7E2C20, 0xB45A40), o & (c.n3(1.3, 17, 3) > .40), .36 + .3 * (c.n3(2.0, 18, 2) - .5))
+
+    kaku_(H, D, stone(ISI, tone=.55, seed=5, crack=.55) + nagare() + kokemusu(3, 1.15), 5, naka=naka)
+    # 浮き彫りの手（人さし指を立てずに、横を指す）
+    te = stone((0x3A3C3A, 0x8E908A, 0xD6D4C6), tone=.66, seed=8, crack=.2)
+    z = -3.42
+    H.lathe([(.05, 1.0), (.8, .85), (1.35, .3), (1.4, -.4), (1.0, -.95), (.05, -1.05)], te, center=(-.75, 12.0, z), segs=14, axis='z', name='kobusi')
+    H.tube([(-.6, 12.75, z - .22), (.6, 12.86, z - .28), (1.6, 12.82, z - .24), (2.35, 12.74, z - .12)], [.52, .47, .42, .28], te, segs=8, n=7, name='yubi')
+    for i in range(3):
+        H.tube([(-.35, 12.05 - .62 * i, z - .20), (.50 - .08 * i, 12.05 - .62 * i, z - .62), (.42 - .08 * i, 11.95 - .62 * i, z - .22)], [.36, .38, .28], te, segs=7, n=5, name='yubi')
+    H.tube([(-1.1, 12.9, z - .30), (-.3, 13.45, z - .50), (.45, 13.35, z - .42)], [.44, .42, .28], te, segs=7, n=5, name='yubi')
+    H.tube([(-1.5, 11.6, z + .05), (-2.55, 11.45, z + .15)], [.98, 1.12], te, segs=9, n=3, name='ude')
+    H.box((-2.62, 10.35, z - .30), (-2.05, 12.6, z + .30), te, name='sode')
+    # 手の下の、道のしるし（うねる一本の線と、終わりの点）
+    H.tube([(-1.9, 9.25, z + .02), (-.8, 9.75, z - .02), (.2, 9.05, z - .02), (1.3, 9.5, z + .02)], .21, te, segs=5, n=10, name='miti')
+    H.lathe([(.05, .42), (.34, .3), (.42, 0), (.34, -.3), (.05, -.42)], te, center=(2.0, 9.42, z - .02), segs=8, name='miti')
+    # 赤い緒と鈴
+    o = rope((0x4E0C0A, 0xB42A1E, 0xEE8468), pitch=.8, tone=.52)
+    H.tube([(x * 4.12, 16.55 + .12 * math.sin(i * 1.7), zz * 4.02) for i, (x, zz) in enumerate(((1, -.2), (1, .85), (.85, 1), (-.85, 1), (-1, .85), (-1, -.85), (-.85, -1), (.85, -1), (1, -.85), (1, -.2)))], .42, o, segs=6, n=30, name='o')
+    H.lathe([(.05, .75), (.62, .55), (.85, 0), (.62, -.55), (.05, -.75)], o, center=(4.35, 16.45, -3.3), segs=9, name='musubi')
+    for q in (-1, 1):
+        H.tube([(4.4, 16.45, -3.3), (4.75, 16.95 + .2 * q, -3.3 + q * 1.25), (4.75, 16.15, -3.3 + q * 1.45), (4.4, 16.35, -3.3)], .25, o, segs=5, n=9, name='wa')
+    S = m.bone('suzu', 'hasira', (5.0, 16.0, -3.3))
+    S.tube([(4.8, 16.1, -3.3), (5.6, 14.6, -3.3)], .22, o, segs=5, n=3, name='o')
+    kin = gold(tone=.56, seed=4) + dirt(amount=.30)
+    S.lathe([(.05, .2), (.45, .1), (.95, -.35), (1.28, -1.05), (1.38, -1.3), (1.38, -1.55), (1.25, -1.8), (.9, -2.35), (.05, -2.62)], kin, center=(5.6, 14.6, -3.3), segs=14, name='suzu')
+    S.box((5.49, 12.62, -4.35), (5.71, 12.88, -2.25), base(.06, (0x050302, 0x181008, 0x3A2A14)), name='kuti')
+    S.tube([(5.6, 12.0, -3.3), (5.7, 10.8, -3.4), (5.8, 9.9, -3.2)], [.14, .34, .10], o, segs=5, n=4, name='husa')
+    # 根もと: 踏み石、苔の盛り、羊歯
+    N = m.bone('nemoto', 'root', (0, 0, 0))
+    for i, (a, r, w, h) in enumerate(((.5, 6.6, 2.3, 1.5), (1.7, 6.2, 1.7, 1.2), (2.6, 6.9, 2.6, 1.8), (3.8, 6.3, 1.6, 1.1), (4.75, 6.8, 2.5, 1.3), (5.6, 6.4, 1.8, 1.4))):
+        cx, cz = r * math.cos(a), r * math.sin(a)
+        kaku_(N, [(yy, w * k * (1 + .12 * math.sin(i)), w * k * .84, 3.2) for yy, k in ((-.8, .9), (0, 1.02), (h * .5, 1.0), (h * .85, .80), (h, .42), (h + .04, .02))], stone(ISI, tone=.50 + .03 * (i % 3), seed=40 + i, crack=.3) + kokemusu(50 + i, 1.2), 60 + i, n=16, name='koisi', at=(cx, cz))
+    for i in range(5):   # 羊歯
+        a = 1.1 + 1.27 * i
+        o, u = V(math.cos(a), 0, math.sin(a)), V(-math.sin(a), 0, math.cos(a))
+        P0 = V(4.6 * math.cos(a), .2, 4.6 * math.sin(a))
+        for k in range(3):
+            q = (k - 1) * .75
+            N.petal(P0 + u * q, P0 + o * (2.6 - .4 * abs(k - 1)) + u * q * 3.0 + V(0, 3.0 - .8 * abs(k - 1) - .3 * (i % 2), 0), 1.15, base(.52 + .08 * (k == 1), KOKE), normal=tuple(V(0, 1, 0) - o * .6), curl=1.3, n=6)
+    return m
+
+
+def shirube_clips():
+    """tatu: 土から石がせり上がり、行きすぎて沈み、鈴がひと揺れ(16)。naru: 鈴が鳴る(12)。idle: 風で鈴がかすかに揺れる"""
+    a = Moves('shirube/tatu', 16, 'once', (0, 0))
+    for t, y, r, e in ((0, -24, 5, 'linear'), (4.5, 1.8, -2.5, 'out_quad'), (6.5, -.5, 1.2, 'inout_sine'), (8.5, 0, 0, 'inout_sine'), (16, 0, 0, 'linear')):
+        a.k(t, hasira_pos=(0, y, 0), hasira=(r, 0, r * .6), ease=e)
+    for t, k, e in ((0, .02, 'linear'), (2.5, .02, 'linear'), (5.5, 1.12, 'out_quad'), (8, 1, 'inout_sine'), (16, 1, 'linear')):
+        a.k(t, nemoto_scl=(k, k, k), ease=e)
+    for t, r in ((0, 0), (4.5, -46), (7, 34), (9.5, -22), (12, 12), (14, -5), (16, 0)):
+        a.k(t, suzu=(r, 0, r * .5), ease='inout_sine')
+    b = Moves('shirube/naru', 12, 'loop', (0, 0))
+    for t, r in ((0, 0), (1.5, 34), (3, -34), (4.5, 30), (6, -26), (7.5, 22), (9, -16), (10.5, 9), (12, 0)):
+        b.k(t, suzu=(r * .4, 0, r), ease='inout_sine')
+    c = Moves('shirube/idle', 80, 'loop', (0, 0))
+    for t, r in ((0, 0), (20, 4), (40, -1), (60, -4), (80, 0)):
+        c.k(t, suzu=(r * .6, 0, r), ease='inout_sine')
+    return [a, b, c]
+
+
 BEASTS = {
+    'shirube': (shirube, shirube_clips, None, IRO),
     'hakomakura': (hakomakura, lambda: [], None, IRO),
     'makurakozou': (komakura, kozou_ugoki, None, IRO),
     'sakasaido': (sakasaido, ido_ugoki, None, IRO),

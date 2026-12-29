@@ -1,0 +1,47 @@
+{
+  "ninpo.shukuchi.tatu": {
+    "subtitle": "subtitles.ninkai.ninpo.shukuchi.tatu",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/shukuchi/tatu",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ninpo.shukuchi.suzu": {
+    "subtitle": "subtitles.ninkai.ninpo.shukuchi.suzu",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/shukuchi/suzu",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "ninpo.shukuchi.tatamu": {
+    "subtitle": "subtitles.ninkai.ninpo.shukuchi.tatamu",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/shukuchi/tatamu",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ninpo.shukuchi.matagu": {
+    "subtitle": "subtitles.ninkai.ninpo.shukuchi.matagu",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/shukuchi/matagu",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "ninpo.shukuchi.hiraku": {
+    "subtitle": "subtitles.ninkai.ninpo.shukuchi.hiraku",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/shukuchi/hiraku",
+        "attenuation_distance": 64
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+ "length": 12,
+ "loop": "loop",
+ "mask": "full",
+ "fade": [0,0],
+ "bones": {
+  "suzu": {"rot":[[0,0.0,0.0,0.0,"inout_sine"],[1.5,13.6,0.0,34.0,"inout_sine"],[3,-13.6,0.0,-34.0,"inout_sine"],[4.5,12.0,0.0,30.0,"inout_sine"],[6,-10.4,0.0,-26.0,"inout_sine"],[7.5,8.8,0.0,22.0,"inout_sine"],[9,-6.4,0.0,-16.0,"inout_sine"],[10.5,3.6,0.0,9.0,"inout_sine"],[12,0.0,0.0,0.0,"inout_sine"]]}
+ }
+}

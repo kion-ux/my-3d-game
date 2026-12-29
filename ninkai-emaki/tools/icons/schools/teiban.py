@@ -1,4 +1,6 @@
 """忍者物の定番の型（5系統に4つずつ）。それぞれ、その術の道具ひとつを大きく。"""
+import os
+
 from nkicon import *
 from nkicon.more_1 import *
 
@@ -1428,4 +1430,70 @@ def kochou_no_yume():
             t.fill(poly([Q(*q) for q in ((0, 0), (.3, -.7), (.95, -.95), (1.0, -.4), (.5, .05))]) > .5, c, np.clip(.95 - .09 * np.hypot(XX - x, YY - y), .3, 1), line=.8, ink=INK)
             t.fill(poly([Q(*q) for q in ((0, .0), (.55, .06), (.78, .5), (.4, .85), (.06, .4))]) > .5, c, np.clip(.80 - .09 * np.hypot(XX - x, YY - y), .2, 1), line=.8, ink=INK)
         ic.put(t, shadow=.4)
+    return ic
+
+
+@icon('ninpo/shukuchi_shirube')
+def shukuchi_shirube():
+    """波のように折り畳まれた道（金屏風の絵の扇）が手前へ迫り、その先に、鈴を提げた石の道しるべ。左右を金の雲がはさむ"""
+    ic = Icon(ink('ninpo', 41, (32, 26), 'wash', 10, power=.9))
+    isi = ramp('#14181c #353c42 #6a7272 #a4aaa0 #e6e4d4')
+    koke = ramp('#0e1c08 #2c4a18 #6c9a30 #c4de70')
+    kin = ramp('#4a2808 #96601a #d8a236 #f6d878 #fffbe0')
+    aka = ramp('#3a0808 #8a1a14 #d8442c #ff9a78')
+    miti = ramp('#6a4a20 #b89058 #ecd8a8 #fffaea')
+    kuro = ramp('#08060a #1c1418 #4a3a40')
+    ao = ramp('#0c1c4a #2050a0 #58a0e0 #d8f4ff')
+    ic.glow(oval((32, 20), 20, 16), '#f0c050', 12, .7)
+    # 標
+    l = Layer()
+    l.fill(poly([(23.4, 40), (24.4, 9.6), (32, 3.0), (39.6, 9.6), (40.6, 40)]) > .5, isi, np.clip(.72 - .030 * (XX - 26) - .010 * (YY - 6) + .08 * np.sin(XX * 1.3 + YY * .9) * np.sin(YY * .8), .08, .97), line=1.4, ink=INK)
+    l.fill(poly([(24.4, 9.6), (32, 3.0), (39.6, 9.6), (32, 11.4)]) > .5, isi, np.clip(.94 - .03 * (XX - 24), .3, 1), line=.7, ink=INK)
+    l.fill(poly([(25.2, 9.0), (31.6, 3.4), (34.5, 6.0), (31, 8.6), (28.0, 10.6)]) > .5, koke, np.clip(.75 - .05 * (YY - 4), .2, .95))
+    l.fill(poly([(27, 17.6), (37.4, 17.6), (37.8, 31.5), (26.6, 31.5)]) > .5, ramp('#2a0a08 #6a2016 #9a3a26'), np.clip(.30 + .04 * (YY - 18), 0, .8), line=.8, ink=INK)
+    # 指さす手
+    for p, w, t in (([(38, 24.4), (35.0, 24.2)], [2.3, 3.0], .78), ([(35.6, 21.8), (31.4, 21.4), (27.2, 21.4)], [1.7, 1.25, .95], .97), ([(34.4, 24.6), (32.2, 24.8)], [1.3, 1.1], .88), ([(34.6, 27.0), (32.8, 27.2)], [1.2, 1.0], .74)):
+        l.fill(line_(p, w) > .5, isi, t, line=.7, ink=INK)
+    l.fill(line_([(23.6, 14.4), (28, 15.6), (36, 15.6), (40.6, 14.2)], [1.2, 1.3, 1.3, 1.2]) > .5, aka, np.clip(.62 + .3 * np.sin(XX * 1.9 + YY), .1, 1), line=.8, ink=INK)
+    ic.put(l, shadow=.6)
+    l = Layer()
+    l.fill(line_([(41, 15), (42.6, 18.6)], [.7, .7]) > .5, aka, .6, line=.5, ink=INK)
+    l.fill(disc((43.2, 21.6), 3.5) > .5, kin, np.clip(.95 - .10 * (YY - 18) - .05 * (XX - 41), .1, 1), line=1.0, ink=INK)
+    l.fill(line_([(40.6, 22.4), (45.9, 22.4)], [.45, .45]) > .5, kuro, .05)
+    ic.put(l, shadow=.4)
+    # 道の金屏風。じぐざぐに立つ四扇に、術で使う絵をそのまま映す（道は扇をまたいで標へ続く）
+    e_ = np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../src/main/resources/assets/ninkai/textures/fx_mesh/shukuchi/byoubu.png')).convert('RGB'), float) / 255
+    X4, Y4 = (np.mgrid[0:W * 4, 0:W * 4][::-1] + .5) / 4
+    T = [(1.5, 35.5, 63.0), (16.5, 31.0, 56.5), (32, 36.5, 63.0), (47.5, 31.0, 56.5), (62.5, 35.5, 63.0)]
+    l = Layer()
+    for q, no in enumerate((0, 1, 3, 5)):
+        (xa, ya, za), (xb, yb, zb) = T[q], T[q + 1]
+        u = (X4 - xa) / (xb - xa)
+        v = (Y4 - (ya + (yb - ya) * u)) / ((za + (zb - za) * u) - (ya + (yb - ya) * u))
+        m = (u > 0) & (u < 1) & (v > 0) & (v < 1)
+        U = np.clip((u * 96).astype(int), 0, 95) + 96 * (no % 3)
+        V = np.clip((v * 96).astype(int), 0, 95) + 96 * (no // 3)
+        c = np.where(m[..., None], e_[np.clip(V, 0, 191), np.clip(U, 0, 287)], 0)
+        c = c * (1.10 if q % 2 else .80) + (.05 if q % 2 else 0)
+        d_ = lambda z: z.reshape(W, 4, W, 4, *z.shape[2:]).mean((1, 3))
+        k = d_(m.astype(float))
+        rgb_ = d_(c) / np.maximum(k, 1e-3)[..., None]
+        al = (k > .5).astype(float)
+        l.rgb = l.rgb * (1 - al[..., None]) + np.clip(rgb_, 0, 1) * al[..., None]
+        l.a = np.maximum(l.a, al)
+    out = poly([(a, b) for a, b, _ in T] + [(a, c) for a, _, c in T[::-1]])
+    l.hi = np.maximum(l.hi, (out > .5).astype(float))
+    for q in range(1, 4):
+        a, b, c = T[q]
+        l.fill(line_([(a, b), (a, c)], [.55, .55]) > .5, kin if q % 2 == 0 else kuro, .85 if q % 2 == 0 else .2)
+    l.outline(INK, 1.4)
+    ic.put(l, shadow=.7)
+    # 金の雲
+    for x, y, k in ((8.0, 25.0, 1), (56.5, 27.0, -1)):
+        l = Layer()
+        m = np.zeros(XX.shape, bool)
+        for dx, dy, rx, ry in ((0, 0, 9.5, 2.4), (-3 * k, -3.8, 7.5, 2.3), (-2 * k, 3.6, 7.0, 2.2)):
+            m |= oval((x + dx, y + dy), rx, ry) > .5
+        l.fill(m, kin, np.clip(.86 - .055 * (YY - y + 6), .15, 1), line=1.2, ink=INK)
+        ic.put(l, shadow=.5)
     return ic

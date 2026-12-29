@@ -249,7 +249,7 @@ public final class NanaShibai extends Enmoku {
     public boolean swing(Beat b, int hitIn) {
         utareta = false;
         // 映った姿が、先に振る
-        fx("yasha/nana/saki").params(hitIn).send();
+        fx("yasha/nana/saki").params(hitIn, Nana.uchi(b.anim())).send();
         return false;
     }
 

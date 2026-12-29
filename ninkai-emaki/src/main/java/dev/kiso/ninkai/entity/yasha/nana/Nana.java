@@ -16,7 +16,16 @@ public final class Nana {
     /** 名無の足元に映る、七つの習いの星。場の中心からの右と前 */
     public static final double HABA = 0.78;
 
+    /** 打ち合いの動き。映った姿へ、番号で知らせる */
+    public static final String[] UCHI = {"kesa", "gyaku", "mawari", "hiji", "ashi", "otoshi", "tsuki", "age", "keri", "tsukami"};
+
     private Nana() {}
+
+    /** {@code nana_kesa} → 0 */
+    static int uchi(String anim) {
+        for (int i = 0; i < UCHI.length; i++) if (anim.equals("nana_" + UCHI[i])) return i;
+        return 0;
+    }
 
     /** 升を c に置いた、i 番目の星の場所。mae は柄杓の口の向く方 */
     public static Vec3 hoshi(Vec3 c, Vec3 mae, double k, int i) {

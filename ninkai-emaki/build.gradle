@@ -96,7 +96,10 @@ sourceSets.main.resources.srcDir generateModMetadata
 sourceSets.main.resources.srcDir mergeFragments
 neoForge.ideSyncTask generateModMetadata
 
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.debugOptions.debugLevel = 'source,lines' // 落ちた時の行番号は残し、変数名は入れない（配る jar を軽く）
+}
 
 jar {
     from('LICENSE') { rename { "LICENSE_ninkai-emaki" } }

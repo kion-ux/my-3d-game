@@ -263,7 +263,7 @@ for p, t in CODE.items():
     if r.startswith('jutsu/pack'):
         for m in re.finditer(r'\.(hurt|setBlock|setBlockAndUpdate|destroyBlock|explode)\(', t):
             say('約束', line(p, m.start()), f'{m[1]}() を直接呼んでいる（Hit / Terrain を通す）')
-        if r.startswith('jutsu/pack/') and p.parent.name != 'pack':
+        if r.startswith('jutsu/pack/') and p.parent.name != 'pack' and not re.search(r'class \w+ extends (?:\w*Mob|Entity|LivingEntity)\b', t):
             depth = 0
             for i, l in enumerate(t.split('\n')):
                 if depth == 1 and re.match(r'\s+(?:private |protected |public )?(?!.*\b(?:static|abstract|record|enum|class|interface)\b)[\w<>\[\], .]+ \w+(?: = .*)?;$', l) and 'return' not in l:

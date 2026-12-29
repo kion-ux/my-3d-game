@@ -3,6 +3,7 @@ package dev.kiso.ninkai.client.jutsu.fuuin;
 import dev.kiso.ninkai.client.jutsu.teiban.AjisaiFx;
 import dev.kiso.ninkai.client.jutsu.teiban.BakusajinFx;
 import dev.kiso.ninkai.client.jutsu.teiban.KotodamaFx;
+import dev.kiso.ninkai.client.jutsu.teiban.KeirakuFx;
 import dev.kiso.ninkai.client.jutsu.teiban.MakimonoOsameFx;
 import dev.kiso.ninkai.client.jutsu.teiban.SenmaitsudzuriFx;
 import dev.kiso.ninkai.client.jutsu.teiban.ShihouKekkaiFx;
@@ -17,6 +18,7 @@ public final class FuuinFx {
         BakusajinFx.register();
         ShihouKekkaiFx.register();
         KotodamaFx.register();
+        KeirakuFx.register();
         MakimonoOsameFx.register();
     }
 }

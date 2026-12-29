@@ -956,15 +956,28 @@ ITO = dict(BASE, hips_pos=(0, -.8, 0), torso=(-3, 0, 0), chest=(-2, 0, 0), look=
            arm_r=(6, 0, 78), forearm_r=(14, 0, 0), hand_r=(0, 0, 14), arm_l=(6, 0, -78), forearm_l=(14, 0, 0), hand_l=(0, 0, -14), leg_l=(4, 0, -3), shin_l=(-8, 0, 0), ankle_l=(-14, 0, 0), leg_r=(46, 0, 24), shin_r=(-92, 0, 0), ankle_r=(-30, 0, 0))
 
 
-def tai_itoguruma():
+def tai_itoguruma_hold():
     """糸車: 左の爪先を軸に、右の膝をたたみ、両腕をひらいて回り続ける。六つで一回り"""
-    c = cast('tai_itoguruma', 6, 'loop', mask='full', fade=(2, 1))
+    c = cast('tai_itoguruma_hold', 6, 'loop', mask='full', fade=(2, 1))
     for t in range(0, 7):
         y = -60 * t
         s = math.sin(math.tau * t / 6)
         c.key(t, ITO, hips=(-3 + 1.5 * s, y, 2 * s), hips_pos=(0, -.8 + .25 * s, 0), arm_r=(6 + 4 * s, 0, 78), arm_l=(6 - 4 * s, 0, -78), ease='linear')
     fp(c, 'r', (0, (11.2, -4.6, -11.0), (14.6, -11, -3.6), 40), (3, (11.6, -5.4, -10.6), (14.8, -11.6, -3.4), 46, 'inout_sine'), (6, (11.2, -4.6, -11.0), (14.6, -11, -3.6), 40, 'inout_sine'))
     fp(c, 'l', (0, (-11.6, -5.4, -10.6), (-14.8, -11.6, -3.4), -46), (3, (-11.2, -4.6, -11.0), (-14.6, -11, -3.6), -40, 'inout_sine'), (6, (-11.6, -5.4, -10.6), (-14.8, -11.6, -3.4), -46, 'inout_sine'))
+    return c
+
+
+def tai_itoguruma():
+    """回り始め: 右へ深くねじって溜め(2)、腕をひらきながら爪先へ乗って一回り(8)。そのまま hold へつながる"""
+    c = cast('tai_itoguruma', 8, mask='full', fade=(1, 1))
+    N = dict(ITO, leg_l=(26, 0, -10), shin_l=(-36, 0, 0), ankle_l=(8, 0, 0), leg_r=(18, 0, 16), shin_r=(-34, 0, 0), ankle_r=(10, 0, 0))
+    c.key(0, N, hips=(-3, 0, 0), hips_pos=(0, -2.4, 0), arm_r=(30, 0, 24), forearm_r=(50, 0, 0), arm_l=(30, 0, -24), forearm_l=(50, 0, 0), head=(0, 0, 0))
+    c.key(2, N, hips=(-8, 46, 0), hips_pos=(0, -3.8, .4), chest=(-6, 16, 0), arm_r=(34, 0, 40), forearm_r=(60, 0, 0), arm_l=(66, 0, 20), forearm_l=(70, 0, 0), head=(4, -40, 0), ease='out_quad')
+    c.key(5, ITO, hips=(-4, -150, 0), hips_pos=(0, -1.6, 0), arm_r=(6, 0, 70), arm_l=(6, 0, -70), ease='in_quad')
+    c.key(8, ITO, hips=(-3, -360, 0), hips_pos=(0, -.8, 0), ease='linear')
+    fp(c, 'r', (0, (4.0, -6.4, -11.4), (9.8, -12.4, -4), 0), (2, (7.0, -6.8, -9.6), (12, -12.6, -3.4), 30, 'out_quad'), (5, (11.4, -5.0, -11.0), (14.6, -11, -3.6), 40, 'in_quad'), (8, (11.2, -4.6, -11.0), (14.6, -11, -3.6), 40, 'inout_sine'))
+    fp(c, 'l', (0, (-4.0, -6.4, -11.4), (-9.8, -12.4, -4), 0), (2, (-1.8, -6.0, -11.4), (-8.6, -12, -4), -20, 'out_quad'), (5, (-11.4, -5.0, -11.0), (-14.6, -11, -3.6), -40, 'in_quad'), (8, (-11.6, -5.4, -10.6), (-14.8, -11.6, -3.4), -46, 'inout_sine'))
     return c
 
 
@@ -986,7 +999,72 @@ def tai_itoguruma_hodoku():
     return c
 
 
-ALL = [tai_itoguruma, tai_itoguruma_hodoku, makimono, makimono_maku, makimono_nage, matagu, orizuru, soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
+KEI = dict(BASE, hips=(-4, 12, 0), hips_pos=(0, -3.0, .4), torso=(-3, 6, 0), chest=(-3, 8, 0), look=(-1, 0, 0), foot_r=(3.2, 0, 3.6, -8, 34), foot_l=(-2.8, 0, -3.8, 0, 2), knee_r=14, knee_l=12)
+
+
+def _keiraku(migi):
+    """二本指で突く。腰から先に回り、指先は最短をまっすぐ(2)。当てた所で一拍止めて(4)、すっと引く"""
+    q = 1 if migi else -1
+    n = 'tai_keiraku_' + ('r' if migi else 'l')
+    c = cast(n, 14, mask='full', fade=(.6, 5))
+    a, b = ('r', 'l') if migi else ('l', 'r')
+    fa, fb = ((3.2, 0, 4.2, -10, 36), (-2.6, 0, -4.6, 0, 0)) if migi else ((-3.2, 0, 4.2, -10, -36), (2.6, 0, -4.6, 0, 0))
+    K = dict(KEI, **{'foot_' + a: fa, 'foot_' + b: fb})
+    hik = {'aim_' + a: (.34 * q, -.34, -.74), 'forearm_' + a: (118, 0, 0), 'aim_' + b: (-.14 * q, -.16, -1), 'forearm_' + b: (34, 0, 0)}
+    tuk = {'aim_' + a: (-.06 * q, .04, -1), 'forearm_' + a: (1, 0, 0), 'arm_%s_pos' % a: (-.4 * q, .2, -2.0), 'aim_' + b: (.52 * -q, -.56, .10), 'forearm_' + b: (112, 0, 0)}
+    c.key(0, K, hips=(-4, -18 * q, 0), chest=(-3, -20 * q, 0), torso=(-3, -8 * q, 0), **hik)
+    c.key(2, K, hips=(-7, 24 * q, 0), hips_pos=(0, -3.6, -2.4), torso=(-6, 12 * q, 0), chest=(-5, 22 * q, 0), **tuk, ease='out_expo')
+    c.key(4.5, K, hips=(-7, 25 * q, 0), hips_pos=(0, -3.6, -2.6), torso=(-6, 12 * q, 0), chest=(-5, 24 * q, 0), **tuk, ease='linear')
+    h2 = dict(hik)
+    h2['arm_%s_pos' % a] = (0, 0, 0)
+    c.key(8.5, K, hips=(-4, 4 * q, 0), hips_pos=(0, -3.0, -.6), chest=(-3, 4 * q, 0), torso=(-3, 2 * q, 0), **{**h2, 'aim_' + a: (.10 * q, -.10, -1), 'forearm_' + a: (62, 0, 0), 'aim_' + b: (-.18 * q, -.22, -1), 'forearm_' + b: (70, 0, 0)}, ease='inout_sine')
+    c.key(14, END, ease='inout_sine')
+    fp(c, a, (0, (6.6 * q, -6.0, -8.0), (11 * q, -11.8, -1.6), 10), (2, (1.4 * q, -4.6, -15.4), (8.6 * q, -10.0, -5.6), 88, 'out_expo'), (4.5, (1.3 * q, -4.6, -15.6), (8.6 * q, -10.0, -5.6), 90, 'linear'), (8.5, (3.6 * q, -6.2, -11.4), (9.8 * q, -12, -4), 50, 'inout_sine'), *([off(13)] if migi else [(13, *FP_OFF_L)]))
+    fp(c, b, (0, (-3.4 * q, -6.0, -12.6), (-9.4 * q, -12, -4.4), 60 * -q), (2, (-7.4 * q, -8.4, -8.6), (-12 * q, -14, -2.4), 20 * -q, 'out_expo'), (8.5, (-4.2 * q, -7.0, -11.0), (-10 * q, -13, -4), 40 * -q, 'inout_sine'), *([(13, *FP_OFF_L)] if migi else [off(13)]))
+    c.cam(rot=[[0, 0, 0, 0], [2, .8, -1.2 * q, -.6 * q, 'out_expo'], [6, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def tai_keiraku_r():
+    """経絡断ち: 右の二本指"""
+    return _keiraku(True)
+
+
+def tai_keiraku_l():
+    """経絡断ち: 左の二本指"""
+    return _keiraku(False)
+
+
+def tai_keiraku_jibun():
+    """自分の胸の灯へ、右の二本指をそっと当て(3)、息を吐いて離す"""
+    c = cast('tai_keiraku_jibun', 18, mask='upper', fade=(1, 5))
+    c.key(0, KEI, aim_r=(.10, -.40, -.90), forearm_r=(80, 0, 0), aim_l=(-.24, -.84, -.40), forearm_l=(60, 0, 0))
+    c.key(3, KEI, chest=(-7, 6, 0), look=(-14, 0, 0), aim_r=(-.02, -.62, -.78), forearm_r=(126, 0, 0), aim_l=(-.20, -.80, -.50), forearm_l=(78, 0, 0), ease='out_quad')
+    c.key(9, KEI, chest=(-3, 6, 0), look=(-10, 0, 0), aim_r=(-.02, -.60, -.80), forearm_r=(125, 0, 0), aim_l=(-.20, -.80, -.50), forearm_l=(78, 0, 0), ease='inout_sine')
+    c.key(18, END, ease='inout_sine')
+    fp(c, 'r', (0, (4.6, -7.0, -10.8), (10, -13, -3.8), 10), (3, (1.0, -7.4, -8.4), (8.6, -13, -3), -30, 'out_quad'), (9, (1.0, -7.2, -8.2), (8.6, -13, -3), -30, 'inout_sine'), off(15))
+    return c
+
+
+def hiza_kuzure():
+    """灯が五つとも消えた人。糸の切れたように膝が折れ(5)、尻が踵へ落ちて、頭と両腕が垂れる(9)。長くうなだれて、最後にはっと顔を上げて立つ(58)"""
+    c = cast('hiza_kuzure', 62, mask='full', fade=(1, 6))
+    c.key(0, BASE, hips_pos=(0, -1.6, 0), look=(0, 0, 0), aim_r=(.24, -.90, -.20), forearm_r=(26, 0, 0), aim_l=(-.24, -.90, -.20), forearm_l=(26, 0, 0))
+    A = dict(ITO, head=(0, 0, 0), arm_r=(4, 0, 6), arm_l=(4, 0, -6), forearm_r=(6, 0, 0), forearm_l=(6, 0, 0), hand_r=(0, 0, 0), hand_l=(0, 0, 0))
+    c.key(1.5, A, hips=(8, 0, 0), hips_pos=(0, -1.0, .6), torso=(6, 0, 0), chest=(8, 0, 0), head=(18, 4, 0), arm_r=(-16, 0, 14), arm_l=(-16, 0, -14), leg_r=(10, 0, 4), shin_r=(-24, 0, 0), leg_l=(10, 0, -4), shin_l=(-24, 0, 0), ankle_l=(12, 0, 0), ankle_r=(12, 0, 0), ease='out_quad')
+    Z = dict(A, hips=(-6, 4, 0), hips_pos=(0, -6.6, .8), torso=(-8, 0, 0), chest=(-10, 0, 0), head=(-18, 6, 0), leg_r=(20, 0, 8), shin_r=(-108, 0, 0), ankle_r=(-54, 0, 0), leg_l=(20, 0, -8), shin_l=(-108, 0, 0), ankle_l=(-54, 0, 0))
+    c.key(5, Z, arm_r=(26, 0, 12), arm_l=(26, 0, -12), ease='in_quad')
+    S = dict(Z, hips=(-10, 6, 2), hips_pos=(0, -9.0, 2.0), torso=(-14, 0, 2), chest=(-16, 2, 3), head=(-30, 8, 6), leg_r=(42, 0, 10), shin_r=(-138, 0, 0), leg_l=(42, 0, -10), shin_l=(-138, 0, 0), ankle_r=(-40, 0, 0), ankle_l=(-40, 0, 0), arm_r=(30, 0, 8), arm_l=(30, 0, -8), forearm_r=(10, 0, 0), forearm_l=(10, 0, 0))
+    c.key(9, S, ease='in_quad')
+    c.key(11, S, hips_pos=(0, -8.6, 1.9), chest=(-13, 2, 3), head=(-26, 8, 5), ease='out_quad')
+    for t, k in ((22, 1), (34, 0), (46, 1)):
+        c.key(t, S, chest=(-16 + 2 * k, 2, 3), head=(-31 + 3 * k, 8, 6), ease='inout_sine')
+    c.key(51, S, chest=(-6, 0, 0), torso=(-8, 0, 0), head=(4, 0, 0), arm_r=(20, 0, 14), arm_l=(20, 0, -14), forearm_r=(26, 0, 0), forearm_l=(26, 0, 0), ease='out_cubic')
+    c.key(62, dict(ITO, **END), footw_r=0, footw_l=0, head=(0, 0, 0), leg_r=(8, 0, 5), shin_r=(-14, 0, 0), leg_l=(8, 0, -5), shin_l=(-14, 0, 0), ankle_l=(6, 0, 0), ankle_r=(6, 0, 0), arm_r=(6, 0, 10), forearm_r=(20, 0, 0), arm_l=(6, 0, -10), forearm_l=(20, 0, 0), hand_r=(0, 0, 0), hand_l=(0, 0, 0), ease='inout_cubic')
+    return c
+
+
+ALL = [tai_keiraku_r, tai_keiraku_l, tai_keiraku_jibun, hiza_kuzure, tai_itoguruma, tai_itoguruma_hold, tai_itoguruma_hodoku, makimono, makimono_maku, makimono_nage, matagu, orizuru, soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
        ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru, bugudzukushi, bugu_yoko, bugu_tuki, bugu_uti, temari_hold, temari, ido_hold, ido, bakusa, bakusa_simeru]
 
 

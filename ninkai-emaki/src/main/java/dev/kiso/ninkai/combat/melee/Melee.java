@@ -108,6 +108,13 @@ public final class Melee {
 
     // ------------------------------------------------------------ 入力
 
+    /** 攻撃ボタンを先に受け取る術（経絡断ちなど）。true を返すと、ふだんの連打は出ない */
+    private static final java.util.List<java.util.function.Predicate<LivingEntity>> UKERU = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    public static void uketoru(java.util.function.Predicate<LivingEntity> f) {
+        UKERU.add(f);
+    }
+
     /** {@link #press(LivingEntity, boolean, MeleeDir)}。向きを持たない相手（NPC）は、枝を気まぐれに選ぶ */
     public static void press(LivingEntity who, boolean sneak) {
         press(who, sneak, who instanceof Player ? MeleeDir.STAND : MeleeDir.of(who.getRandom().nextInt(3)));
@@ -120,7 +127,9 @@ public final class Melee {
      */
     public static void press(LivingEntity who, boolean sneak, MeleeDir dir) {
         if (!(who.level() instanceof ServerLevel) || !who.isAlive() || who.isSpectator() || CombatState.incapacitated(who)) return;
-        if (Tsuba.press(who) || barred(who) || Midare.attackLocked(who) || Kimete.begin(who)) return;
+        if (Tsuba.press(who) || barred(who) || Midare.attackLocked(who)) return;
+        for (java.util.function.Predicate<LivingEntity> f : UKERU) if (f.test(who)) return;
+        if (Kimete.begin(who)) return;
         Melee m = ACTIVE.computeIfAbsent(who, Melee::new);
         if (m.charging >= 0) return;
         if (m.move != null && m.t < m.chainAt) {

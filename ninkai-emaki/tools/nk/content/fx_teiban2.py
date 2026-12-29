@@ -1594,7 +1594,40 @@ def ito_wa():
     return m
 
 
+# ================================================================ 経絡断ち: 体の中の灯
+def kei_hi():
+    """小さな丸提灯。原点は真ん中、紙の半径 1.75px、上下の口輪まで 4.4px。中の火は別に描く"""
+    m = Model('jutsu/kei_hi', density=11, seed=321, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    n = 13
+    P = []
+    for i in range(n * 2 + 1):
+        a = math.pi * (.13 + .74 * i / (n * 2))
+        P.append(((1.75 if i % 2 else 1.60) * math.sin(a), 1.72 * math.cos(a)))
+
+    @layer
+    def hone(c):
+        """竹の骨と、和紙の継ぎ目、墨の三つの点"""
+        y, a = c.P[..., 1], np.arctan2(c.P[..., 2], c.P[..., 0])
+        c.tone += .16 * np.sin(y * 11.5) + .05 * np.sin(a * 8) - .10 * (np.abs(((a * 8 / math.tau) % 1) - .5) > .46)
+        c.tone += .10 * (1 - np.abs(y) / 1.7)
+        for q in range(3):
+            t = -math.pi / 2 + math.tau * q / 3
+            d = np.hypot((a - t + math.pi) % math.tau - math.pi, y * .62)
+            c.fill((0x3A0A08, 0x8A1C14, 0xC8402C), d < .24, .5)
+
+    r.lathe(P, base(.66, (0xC87A20, 0xF6C860, 0xFFF6D0)) + hone(), segs=18, name='kami')
+    for q in (-1, 1):
+        z = [(.05, 1.55), (.82, 1.55), (.92, 1.70), (.92, 2.05), (.78, 2.20), (.05, 2.20)]
+        r.lathe([(a, b) for a, b in z[::-1]] if q > 0 else [(a, -b) for a, b in z], base(.24, (0x07050A, 0x1E161C, 0x5A4A48)) + by(lambda x, y, z: .3 * (np.abs(np.abs(y) - 1.88) < .07)), segs=14, name='wa')
+    o = rope((0x5A0A0A, 0xC02A1E, 0xF88468), pitch=.5, tone=.55)
+    r.tube([(0, 2.2, 0), (.05, 2.9, 0)], .13, o, segs=5, n=3, name='o')
+    r.tube([(0, -2.2, 0), (.04, -2.7, 0), (0, -3.5, .03)], [.12, .24, .08], o, segs=5, n=5, name='husa')
+    return m
+
+
 BEASTS = {
+    'kei_hi': (kei_hi, lambda: [], None, IRO),
     'ito_wa': (ito_wa, lambda: [], None, IRO),
     'maki_jiku': (maki_jiku, lambda: [], None, IRO),
     'maki_tojita': (maki_tojita, lambda: [], None, IRO),

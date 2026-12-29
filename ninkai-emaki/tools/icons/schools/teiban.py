@@ -29,6 +29,12 @@ def ha(l, c, ang, L, w, rmp=KAKI, holes=()):
     l.fill(line_([tuple(P0 - d * L * .22 + n * 1.2), tuple(P0 + d * 1.5)], [2.2, 1.6]), KE, .4, line=.8, ink=INK)
 
 
+def shift_(m, dx, dy):
+    """形を (dx, dy) 升だけずらす。縁の光を切り出すのに使う"""
+    k = m.shape[0] / 64
+    return np.roll(m, (int(round(dy * k)), int(round(dx * k))), (0, 1))
+
+
 @icon('ninpo/henge')
 def henge():
     ic = Icon(ink('ninpo', 5, (30, 22), 'wash', -40, power=1.2))
@@ -1717,4 +1723,78 @@ def itoguruma():
     l = Layer()
     l.fill(line_([(8.5, 52.5), (4.8, 58.0), (14, 61.6), (28, 58.4), (42, 60.6), (56, 57.2), (61.4, 50.6)], [1.5, 1.3, 1.1, 1.0, .8, .6, .2]) > .5, ito_, np.clip(.85 - .06 * np.abs(YY - 57), .3, 1), line=1.0, ink=INK)
     ic.put(l, shadow=.4)
+    return ic
+
+
+@icon('fuuin/keiraku')
+def keiraku():
+    """夜の色に透けた人の胸像。額・両肩・腹の丸提灯は金の道でともり、右から伸びた二本の指が胸の灯を突いて、白い煙が一筋のぼる"""
+    ic = Icon(ink('fuuin', 73, (28, 32), 'wash', 0, power=.95))
+    yoru = ramp('#060818 #182254 #3450a8 #7c9cf0 #d4e2ff')
+    kin = ramp('#8a3c08 #f0a024 #ffe08c #fffbe0')
+    kami = ramp('#7a2c08 #d87418 #ffb840 #ffe48c #fffdf0')
+    hai = ramp('#26262e #5c5a62 #94929a #ccc8c4')
+    kuro = ramp('#08060c #201a28 #4e4658 #8a8098')
+    hada = ramp('#5a2c1c #b87048 #f0b888 #ffe0bc')
+    kemu = ramp('#7c8098 #c8ccdc #ffffff')
+    aka = ramp('#4a0a0a #c03020 #ff9070')
+    ic.glow(oval((26, 34), 25, 27), '#4a6af0', 10, .75)
+    # 夜の色の胸像
+    l = Layer()
+    sh = np.clip(.44 - .009 * (YY - 8) - .012 * (XX - 24), .05, 1)
+    kata = poly([(20.5, 22), (31.5, 22), (34, 25.2), (43.5, 28.0), (49.0, 34), (51.6, 48), (52, 66), (0, 66), (.4, 48), (3.0, 34), (8.5, 28.0), (18, 25.2)])
+    atama = oval((26, 13.2), 9.6, 11.0)
+    l.fill(kata > .5, yoru, sh, line=1.4, ink=INK)
+    l.fill(atama > .5, yoru, sh + .06, line=1.4, ink=INK)
+    for x0, x1, k in ((8.4, 11.6, -1), (43.6, 40.4, 1)):
+        l.fill(line_([(x0, 44), (x1, 56), (x1 - k, 66)], [.5, .7, .7]) > .5, yoru, .04)
+    ic.put(l, shadow=.6)
+    l = Layer()
+    l.fill((atama > .5) & ~(shift_(atama, 1.5, 1.1) > .5), yoru, .92)
+    l.fill((kata > .5) & ~(shift_(kata, 1.4, 1.3) > .5) & (YY < 50), yoru, .80)
+    ic.put(l)
+    # 金の道
+    A = [(26, 11.4), (9.8, 34.6), (42.2, 34.6), (26, 35.0), (26, 53.4)]
+    for q, on in (([A[0], (26, 23), (26, 31)], 1), ([A[1], (18, 33.4), (21, 34.6)], 1), ([A[2], (34, 33.4), (31, 34.6)], 1), ([A[4], (26, 46), (26, 40)], 1), ([A[1], (6.4, 44), (5.6, 60)], 1), ([A[2], (45.6, 44), (46.4, 60)], 1)):
+        ic.glow(line_(q, [1.2] * len(q)), '#ffb030', 2.2, .55)
+        l = Layer()
+        l.fill(line_(q, [1.0] * len(q)) > .5, kin, .80)
+        ic.put(l)
+    # 提灯
+    for i, (x, y) in enumerate(A):
+        r = (6.0, 5.8, 5.8, 7.4, 6.6)[i]
+        on = i != 3
+        if on:
+            ic.glow(oval((x, y), r, r), '#ff9c28', 3.6, .75)
+        l = Layer()
+        d = np.hypot((XX - x) / r, (YY - y) / (r * .92))
+        for k in (-1, 1):
+            l.fill(poly([(x - 3.0, y + k * (r - 1.2)), (x + 3.0, y + k * (r - 1.2)), (x + 2.6, y + k * (r + 1.0)), (x - 2.6, y + k * (r + 1.0))]) > .5, kuro, .45, line=.6, ink=INK)
+        l.fill(line_([(x, y + r + .8), (x, y + r + 3.4)], [.8, 1.1]) > .5, aka, .6)
+        m = oval((x, y), r, r * .92) > .5
+        hone = (np.mod(YY - y + .5, 3.0) < 1.0) * -.17
+        l.fill(m, kami if on else hai, np.clip((1.0 - .62 * d ** 2.2 if on else .74 - .46 * d ** 2 - .05 * (YY - y) * .5) + hone, .05, 1), line=1.0, ink=INK)
+        ic.put(l, shadow=.45)
+    # 消えた灯の煙
+    l = Layer()
+    l.fill(line_([(23.0, 28.6), (18.4, 24.0), (22.6, 18.0), (16.4, 11.4), (19.6, 2.0)], [1.0, 1.9, 2.3, 2.2, .5]) > .5, kemu, np.clip(.92 - .10 * (XX - 16), .25, 1), alpha=.93, line=.5, ink=INK)
+    ic.put(l, shadow=.3)
+    # 二本の指
+    l = Layer()
+    l.fill(poly([(53.4, 34.6), (66, 36.4), (66, 57.0), (51.8, 50.4)]) > .5, ramp('#1c1236 #4c3a78 #8c78c4 #cfc4f0'), np.clip(.72 - .055 * (YY - 38), .08, 1), line=1.3, ink=INK)
+    for x in (58.2, 61.8):
+        l.fill(line_([(x + 1.4, 36.4), (x - .8, 51.6)], [.9, .9]) > .5, aka, .74)
+    l.fill(oval((52.4, 42.2), 5.6, 6.2) > .5, hada, np.clip(.88 - .06 * (YY - 36), .1, 1), line=1.2, ink=INK)
+    for q, w in (([(51.6, 46.8), (46.4, 47.2), (48.4, 49.6)], [2.4, 2.2, 1.6]),):
+        l.fill(line_(q, w) > .5, hada, .40, line=1.0, ink=INK)
+    l.fill(line_([(51, 42.0), (41.4, 40.4), (33.2, 38.2)], [2.7, 2.4, 1.7]) > .5, hada, np.clip(.66 - .09 * (YY - 40), .1, 1), line=1.1, ink=INK)
+    l.fill(line_([(51, 38.6), (41.6, 36.6), (32.6, 34.8)], [2.8, 2.5, 1.7]) > .5, hada, np.clip(.96 - .09 * (YY - 36), .1, 1), line=1.1, ink=INK)
+    ic.put(l, shadow=.6)
+    # 触れた所の金の火花
+    ic.glow(oval((31.6, 36.0), 1.6, 1.6), '#fff0b0', 3.0, .9)
+    l = Layer()
+    for a in (75, 118, 238, 285):
+        c_, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
+        l.fill(line_([(32 + 2.6 * c_, 36.2 + 2.6 * s_), (32 + 7.2 * c_, 36.2 + 7.2 * s_)], [1.1, .2]) > .5, kin, .97)
+    ic.put(l)
     return ic

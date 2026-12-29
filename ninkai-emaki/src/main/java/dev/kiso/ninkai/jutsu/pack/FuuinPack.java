@@ -7,6 +7,7 @@ import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.teiban.Ajisai;
 import dev.kiso.ninkai.jutsu.pack.teiban.Bakusajin;
 import dev.kiso.ninkai.jutsu.pack.teiban.Kotodama;
+import dev.kiso.ninkai.jutsu.pack.teiban.Keiraku;
 import dev.kiso.ninkai.jutsu.pack.teiban.MakimonoOsame;
 import dev.kiso.ninkai.jutsu.pack.teiban.Senmaitsudzuri;
 import dev.kiso.ninkai.jutsu.pack.teiban.ShihouKekkai;
@@ -34,6 +35,9 @@ public final class FuuinPack {
 
     public static final DeferredHolder<Jutsu, MakimonoOsame> MAKIMONOOSAME = NkJutsu.register(S, "makimonoosame",
         () -> new MakimonoOsame(Jutsu.props(S, JutsuRank.B, NE, TATSU, U, INU).chakra(30).cooldown(120).pose("cast_raise").ai(0, 14)));
+
+    public static final DeferredHolder<Jutsu, Keiraku> KEIRAKU = NkJutsu.register(S, "keiraku",
+        () -> new Keiraku(Jutsu.props(S, JutsuRank.B, U, USHI, TORI, INU).chakra(32).cooldown(120).pose("cast_palm").ai(0, 4)));
 
     private FuuinPack() {}
 

@@ -143,6 +143,7 @@ public final class NanaButai extends Butai {
         Suikyou.yami(0);
         Suikyou.nagi(1);
         Hoshizora.nokoriTo = 1;
+        Hoshizora.kesu = 0;
         if (phase >= 3) {
             sora(HOKUSHIN, in);
             Suikyou.iro(0x010410, 0x061A40, 0x2E629C, 0x020A1E, 0xCFE6FF, 0.62F, ima);
@@ -182,6 +183,7 @@ public final class NanaButai extends Butai {
         Suikyou.yami(1);
         Suikyou.nagi(0.25F);
         Hoshizora.nokoriTo = 0;
+        Hoshizora.kesu = 7;
         Hoshizora.shinTo = 0;
         yami = true;
     }
@@ -423,7 +425,7 @@ public final class NanaButai extends Butai {
         c.draw(nagasa, (d, t, a) -> {
             float k = Mizu.u(a / 12) * Mizu.u((nagasa - a) / 12);
             Mizu.wa(d, Mizu.men(p), 0.62F, 0.05F, Mizu.obi(Mizu.narai(i), 0.75F * k));
-            d.at(Mizu.men(p)).discFlat(Mizu.ten(Mizu.narai(i), 0.30F * k), 0.9F);
+            d.at(Mizu.men(p)).floor(Mizu.ten(Mizu.narai(i), 0.30F * k), 0.9F, 0.9F);
         });
     }
 

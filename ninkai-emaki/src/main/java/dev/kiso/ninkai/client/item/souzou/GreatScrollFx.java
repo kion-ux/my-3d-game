@@ -221,7 +221,7 @@ final class GreatScrollFx {
 
         /** 風が地を押す */
         private void wind(float k) {
-            FxStyle wave = FxStyle.tile("dust", "noise").uvA(7, 1).uvB(3, 1).warp(0.4F).ramp(c.dustRamp(c.pos)).matte().edge(0, 0.4F).edgeSoft(0.6F).soft(0.5F);
+            FxStyle wave = FxStyle.tile("smoke", "noise").uvA(7, 1).uvB(3, 1).warp(0.4F).ramp(c.dustRamp(c.pos)).matte().edge(0, 0.4F).edgeSoft(0.6F).soft(0.5F);
             Vec3 at = feet(1);
             c.draw(16, (d, t, age) -> {
                 float r = 1 + 8.5F * k * CoreCurve.out(t);

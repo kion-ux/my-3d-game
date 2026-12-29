@@ -266,7 +266,7 @@ final class NanaFx {
                 float u = Mth.frac(t * 2 + i / 3F);
                 Mizu.wa(d, g, 0.3F + 1.6F * u, 0.05F, Mizu.obi(Mizu.HOSHI, 0.8F * (1 - u) * Mizu.u((1 - t) * 4)));
             }
-            d.at(g).discFlat(Mizu.ten(Mizu.HOSHI, 0.45F * Mth.sin(t * Mth.PI)), 1.1F);
+            d.at(g).floor(Mizu.ten(Mizu.HOSHI, 0.45F * Mth.sin(t * Mth.PI)), 1.1F, 1.1F);
         });
         for (int i = 0; i < n / 7; i++) c.after(1 + 7 * i, () -> Suikyou.wa(at, 0.7F));
         c.emit(FxStyle.spark().ramp(Mizu.HOSHI)).glow(1).bloom(0.8F).body(e).upward(wakare ? 12 : 60).speed(0.01F, wakare ? 0.09F : 0.05F).gravity(wakare ? -0.0016F : 0.002F).turbulence(0.004F, 0.5F).life(24, 54).size(0.014F, 0.042F).alpha(Curve.BELL).rate(wakare ? 5 : 3, n);
@@ -406,7 +406,7 @@ final class NanaFx {
         c.draw(26, (d, t, a) -> {
             Vec3 g = e.getPosition(d.partial()).add(0, 0.05, 0);
             float k = Mizu.out(a / 7), al = Mizu.u((26 - a) / 9);
-            d.at(g).discFlat(FxStyle.disc().ramp(Mizu.KURO).glow(0.1F).lit(0).alpha(0.80F * al).soft(0), 0.95F * k);
+            d.at(g).floor(FxStyle.disc().ramp(Mizu.KURO).glow(0.1F).lit(0).alpha(0.80F * al).soft(0), 0.95F * k, 0.95F * k);
             Mizu.wa(d, g.add(0, 0.01, 0), 0.95F * k, 0.05F, Mizu.obi(Mizu.HOSHI, al));
             for (int i = 0; i < 7; i++) {
                 double[] h = Nana.HOKUTO[i];
@@ -435,7 +435,7 @@ final class NanaFx {
             }
             d.ribbon(Mizu.ha(Mizu.HOSHI).heat(1.2F), p);
             float k = Mizu.out(a / n);
-            d.at(b0).discFlat(FxStyle.disc().ramp(Mizu.KURO).glow(0.1F).lit(0).alpha(0.75F * Mizu.u((n + 6 - a) / 6)).soft(0), r * 0.75F * k);
+            d.at(b0).floor(FxStyle.disc().ramp(Mizu.KURO).glow(0.1F).lit(0).alpha(0.75F * Mizu.u((n + 6 - a) / 6)).soft(0), r * 0.75F * k, r * 0.75F * k);
             Mizu.wa(d, b0.add(0, 0.01, 0), r * k, 0.06F, Mizu.obi(Mizu.HOSHI, 1 - Mizu.u((a - n) / 6)));
         });
         c.after(n, () -> hashira(c, b0, r, 4.6F, Mizu.HOSHI));

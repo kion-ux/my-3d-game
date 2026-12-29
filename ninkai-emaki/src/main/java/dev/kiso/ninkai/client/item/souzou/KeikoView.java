@@ -101,7 +101,7 @@ final class KeikoView {
     private static void rise(FxContext c) {
         float w = c.param(0, 0.7F), h = c.param(1, 2);
         FxGround g = c.ground(4);
-        FxStyle ring = FxStyle.tile("dust", "noise").uvA(5, 1).uvB(3, 1).warp(0.4F).ramp(c.dustRamp(c.pos)).matte().edge(0, 0.4F).edgeSoft(0.6F).soft(0.4F);
+        FxStyle ring = FxStyle.tile("smoke", "noise").uvA(5, 1).uvB(3, 1).warp(0.4F).ramp(c.dustRamp(c.pos)).matte().edge(0, 0.4F).edgeSoft(0.6F).soft(0.4F);
         c.draw(3, 12, (d, t, age) -> {
             float r = w * (0.7F + 1.6F * CoreCurve.out(t));
             d.groundRing(ring.alpha(0.6F * (1 - t)).erode(0.1F + 0.9F * t), c.pos, r * 0.6F, r, 0.25F * (1 - t) + 0.03F, g);

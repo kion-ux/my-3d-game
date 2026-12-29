@@ -110,9 +110,30 @@ final class Mizu {
         return FxStyle.tile("fude", "noise").ramp(r).glow(0.95F).bloom(0.7F).uvA(2, 1).uvB(3, 1).calm(0.35F).edge(0.05F, 0.30F).edgeSoft(0.12F).soft(0);
     }
 
+    /** 夜の水。暗く透けて、縁と筋だけが星の白に光る */
+    private static final FxRamp MAKU = FxRamp.stops(0F, 0x040A22, 0.40F, 0x10265E, 0.66F, 0x2F5CB4, 0.84F, 0x8CB8F4, 0.95F, 0xE4F0FF, 1F, 0xFFFFFF);
+
     /** 立ち上がる水の幕 */
     static FxStyle maku(FxRamp r, float erode, float alpha) {
-        return FxStyle.tile("water", "noise").ramp(r).glow(0.55F).bloom(0.25F).lit(0.35F).uvA(3, 1.4F).uvB(4, 2).scrollA(0.004F, -0.03F).edge(0.02F, 0.30F).edgeSoft(0.2F).erode(erode).alpha(alpha).soft(0.1F);
+        return FxStyle.tile("flow", "water").ramp(r == HOSHI ? MAKU : r).heat(r == HOSHI ? 1 : 0.86F).glow(0.42F).bloom(0.18F).lit(0.35F).uvA(3, 1.2F).uvB(2, 1.4F).scrollA(0.004F, -0.05F).scrollB(-0.003F, -0.03F).edge(0.04F, 0.16F).edgeSoft(0.45F).erode(erode).alpha(alpha * 0.92F).soft(0.1F);
+    }
+
+    /** 縦に垂れる、光の糸の幕。l=横の長さ */
+    static FxStyle itomaku(FxRamp r, float l, float gone, float alpha) {
+        return FxStyle.tile("hikarimaku", "noise").ramp(r).heat(1.15F).glow(0.95F).bloom(0.45F).uvA(Math.max(1, l * 0.34F), 0.8F).uvB(l * 0.3F, 0.6F).scrollA(0.0016F, -0.03F).edge(0, 0.42F).edgeSoft(0.5F).erode(0.04F + 0.94F * gone).alpha(alpha).soft(0);
+    }
+
+    /** 星を縫い込んだ、夜の布 */
+    static FxStyle yozora(float u, float v, float gone, float alpha) {
+        return FxStyle.tile("yozora").ramp(YORU).heat(1.08F).glow(0.40F).bloom(0.30F).lit(0.25F).uvA(u, v).edge(0.01F, 0.05F).erode(gone).alpha(alpha).soft(0);
+    }
+
+    /** 夜の衣の色 */
+    static final FxRamp YORU = FxRamp.stops(0F, 0x01030E, 0.30F, 0x060F34, 0.46F, 0x16296E, 0.60F, 0x5C78D0, 0.80F, 0xD6E2FF, 1F, 0xFFFFFF);
+
+    /** 狙いの朱。むらを均した、静かな塗り */
+    static FxStyle shuji(float alpha) {
+        return FxStyle.tile("noise").ramp(SHU).calm(0.82F).glow(0.7F).bloom(0.08F).uvA(6, 1).uvB(3, 1).alpha(alpha).edge(0, 0.015F).soft(0);
     }
 
     static FxStyle ten(FxRamp r, float alpha) {
@@ -125,7 +146,8 @@ final class Mizu {
 
     /** 水に寝かせた輪 */
     static void wa(FxDraw d, Vec3 at, float r, float w, FxStyle s) {
-        d.at(at).ring(s, Math.max(0, r - w), r + w);
+        float uchi = Math.max(0, r - w), soto = r + w;
+        d.at(at).lathe(s, Mth.clamp(Math.round(20 + r * 9), 24, 120), 1, (u, v, o) -> o.set(Mth.lerp(v, uchi, soto), 0, 1, 1));
     }
 
     /** 水に寝かせた、まっすぐな帯 */
@@ -138,7 +160,7 @@ final class Mizu {
     /** 三日月の弧。o を芯に、right と up の張る面で from から to（度）まで。中が厚く、両の端が細い */
     static void mikazuki(FxDraw d, FxStyle s, Vec3 o, Vec3 right, Vec3 up, float r, float w, float from, float to) {
         FxPath p = new FxPath();
-        int n = Math.max(10, Math.round(Math.abs(to - from) / 7));
+        int n = Math.max(10, Math.round(Math.abs(to - from) / 7 * Mth.clamp(r / 4, 1, 3)));
         for (int i = 0; i <= n; i++) {
             float q = i / (float) n, a = Mth.lerp(q, from, to) * Mth.DEG_TO_RAD, k = (float) Math.pow(Mth.sin(q * Mth.PI), 0.7);
             Vec3 v = o.add(right.scale(Mth.cos(a) * r)).add(up.scale(Mth.sin(a) * r));

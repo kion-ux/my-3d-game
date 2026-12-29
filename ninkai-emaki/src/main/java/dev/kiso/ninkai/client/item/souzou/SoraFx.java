@@ -147,7 +147,7 @@ final class SoraFx {
         FxPose p = new FxPose();
         FxRamp r = SUNA;
         // 砂時計の口から金の砂がこぼれ、日輪の道のように弧を描いて頭上を渡る
-        FxStyle path = FxStyle.tile("dust", "noise").uvA(5, 1).scrollA(0.05F, 0).uvB(9, 1).scrollB(0.09F, 0).warp(0.35F).ramp(r).glow(0.6F).bloom(0.6F).edge(0.12F, 0.45F).edgeSoft(0.6F).soft(0),
+        FxStyle path = FxStyle.tile("smoke", "noise").uvA(5, 1).scrollA(0.05F, 0).uvB(9, 1).scrollB(0.09F, 0).warp(0.35F).ramp(r).glow(0.6F).bloom(0.6F).edge(0.12F, 0.45F).edgeSoft(0.6F).soft(0),
             orb = FxStyle.disc().ramp(hour == 3 ? FxRamp.stops(0F, 0x5C74B8, 0.5F, 0xC8D8FF, 1F, 0xFFFFFF) : FxRamp.stops(0F, 0xB8401C, 0.5F, 0xFFB050, 1F, 0xFFF8DC)).glow(0.7F).bloom(1).soft(0), halo = FxStyle.glow().ramp(r).bloom(0.6F).soft(0);
         Vec3 fore = Vec3.directionFromRotation(0, e.getYRot()), side = new Vec3(-fore.z, 0, fore.x);
         c.draw(6, 32, (d, t, age) -> {
@@ -230,7 +230,7 @@ final class SoraFx {
         Entity e = c.entity();
         if (e == null) return;
         FxGround g = c.ground(16);
-        FxStyle wave = FxStyle.tile("ink", "noise").uvA(9, 1).uvB(5, 1).warp(0.5F).ramp(ItemBrush.SUMI).glow(0).lit(0.5F).edge(0, 0.35F).edgeSoft(0.25F).soft(0.3F), lip = FxStyle.tile("water", "noise").uvA(9, 1).uvB(6, 1).warp(0.3F).ramp(ItemBrush.SHU).glow(0.35F).bloom(0.4F).edge(0, 0.45F).edgeSoft(0.3F).soft(0.3F);
+        FxStyle wave = FxStyle.tile("fude", "noise").uvA(9, 1).uvB(5, 1).warp(0.5F).ramp(ItemBrush.SUMI).glow(0).lit(0.5F).edge(0, 0.35F).edgeSoft(0.25F).soft(0.3F), lip = FxStyle.tile("water", "noise").uvA(9, 1).uvB(6, 1).warp(0.3F).ramp(ItemBrush.SHU).glow(0.35F).bloom(0.4F).edge(0, 0.45F).edgeSoft(0.3F).soft(0.3F);
         c.draw(4, 17, (d, t, age) -> {
             float r = 0.8F + (float) dev.kiso.ninkai.item.souzou.SuzuItem.SPEED * age;
             d.groundRing(wave.alpha(0.95F).erode(0.1F + 0.9F * t * t), c.pos, r * 0.80F, r, 0.9F * (1 - t) + 0.25F, g);
@@ -314,7 +314,7 @@ final class SoraFx {
         ItemBrush.scraps(c, 0.04F, 0.09F).ramp(GOFUN).ring(0.7F, 0.4F).upward(50).speed(0.05F, 0.16F).burst(24);
         c.emit("glyph").ramp(ItemBrush.SUMI).glow(0).lit(0.4F).pickFrame().at(e.position().add(0, 1.1, 0)).sphere(0.6F).outward().speed(0.06F, 0.18F).drag(0.88F).gravity(0.002F).rotation(0, 360).life(16, 30).size(0.06F, 0.13F).erode(Curve.of(0, 0, 0.3F, 0.1F, 1, 1)).burst(26);
         FxGround g = c.ground(6);
-        FxStyle ring = FxStyle.tile("dust", "noise").uvA(6, 1).uvB(3, 1).warp(0.3F).ramp(GOFUN).matte().edge(0, 0.4F).edgeSoft(0.5F).soft(0.4F);
+        FxStyle ring = FxStyle.tile("smoke", "noise").uvA(6, 1).uvB(3, 1).warp(0.3F).ramp(GOFUN).matte().edge(0, 0.4F).edgeSoft(0.5F).soft(0.4F);
         c.draw(6, 16, (d, t, age) -> d.groundRing(ring.alpha(0.7F * (1 - t)).erode(t), c.pos, 2.4F * CoreCurve.out(t), 0.6F + 3.2F * CoreCurve.out(t), 0.2F, g));
     }
 }

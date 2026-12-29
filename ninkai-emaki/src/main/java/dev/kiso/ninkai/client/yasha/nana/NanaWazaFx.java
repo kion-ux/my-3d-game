@@ -75,6 +75,11 @@ final class NanaWazaFx {
         return true;
     }
 
+    /** 星消しのカット。指を折るたび、星が消える */
+    static void kesu(NanaButai b, FxContext c, int late) {
+        OowazaFx.kesu(b, c, late);
+    }
+
     static void yure(FxContext c, float k, int ticks, Vec3 at) {
         NanaButai b = NanaButai.of(c);
         if (b != null) b.yure(k, ticks, at);
@@ -91,7 +96,7 @@ final class NanaWazaFx {
 
     /** 水の上の、朱の円。中へ締まる輪が時を告げる */
     static void maru(FxDraw d, Vec3 g, float r, float t, float al) {
-        d.at(g).discFlat(FxStyle.disc().ramp(Mizu.SHU).glow(0.7F).bloom(0.1F).alpha((0.10F + 0.20F * t) * al).soft(0), r);
+        d.at(g).floor(FxStyle.disc().ramp(Mizu.SHU).glow(0.7F).bloom(0.1F).alpha((0.10F + 0.20F * t) * al).soft(0), r, r);
         Mizu.wa(d, g, r, 0.055F, Mizu.obi(Mizu.SHU, 0.95F * al));
         Mizu.wa(d, g, Math.max(0.05F, r * (1 - t)), 0.045F, Mizu.obi(Mizu.HOSHI, 0.9F * al));
     }
@@ -218,10 +223,10 @@ final class NanaWazaFx {
         c.draw(n + 2, (d, t, a) -> {
             if (yame(c, utsushi(Narai.SHUNPO))) return;
             float in = Mizu.u(a / 4), k = Mizu.u(a / n);
-            d.at(g).ring(FxStyle.tile("noise").ramp(Mizu.SHU).glow(0.7F).bloom(0.1F).uvA(9, 1).alpha((0.12F + 0.26F * k) * in).edge(0, 0.10F).soft(0), uchi, soto);
+            d.at(g).ring(Mizu.shuji((0.12F + 0.26F * k) * in), uchi, soto);
             Mizu.wa(d, g, soto, 0.06F, Mizu.obi(Mizu.SHU, in));
             Mizu.wa(d, g.add(0, 0.01, 0), uchi, 0.07F, Mizu.obi(Mizu.HOSHI, in));
-            d.at(g).discFlat(Mizu.ten(Mizu.HOSHI, 0.26F * in), uchi * 1.15F);
+            d.at(g).floor(Mizu.ten(Mizu.HOSHI, 0.26F * in), uchi * 1.15F, uchi * 1.15F);
             Mizu.wa(d, g, Mth.lerp(k, soto, uchi), 0.05F, Mizu.obi(Mizu.SHU, 0.9F * in));
         });
     }
@@ -232,7 +237,8 @@ final class NanaWazaFx {
         for (int i = 0; i < 6; i++) {
             float w = (i * 60 + 15) * Mth.DEG_TO_RAD, v = w + 1.9F;
             Vec3 a = o.add(Mth.cos(w) * soto * 0.95, 0, Mth.sin(w) * soto * 0.95), b = o.add(Mth.cos(v) * soto * 0.95, 0, Mth.sin(v) * soto * 0.95);
-            c.after(1 + i / 3, () -> Mizu.suji(c, i % 2 == 0 ? Mizu.HOSHI : Mizu.narai(2), 0xE4DCFF, a, b, 1.0F, 0.34F, 11));
+            FxRamp q = i % 2 == 0 ? Mizu.HOSHI : Mizu.narai(2);
+            c.after(1 + i / 3, () -> Mizu.suji(c, q, 0xE4DCFF, a, b, 1.0F, 0.34F, 11));
         }
         yure(c, 0.4F, 6, o);
     }
@@ -282,7 +288,7 @@ final class NanaWazaFx {
             if (al <= 0) return;
             Vec3 f = Vec3.directionFromRotation(0, e.getViewYRot(d.partial())), o = e.getPosition(d.partial()).add(f.scale(1.25)).add(0, 1.25, 0);
             float r = 1.28F * in;
-            d.at(o).face(f).rotX(90).discFlat(FxStyle.disc().ramp(Mizu.KURO).glow(0.15F).lit(0).alpha(0.62F * al).soft(0), r);
+            d.at(o).face(f).rotX(90).floor(FxStyle.disc().ramp(Mizu.KURO).glow(0.15F).lit(0).alpha(0.62F * al).soft(0), r, r);
             d.at(o.add(f.scale(0.01))).face(f).rotX(90).rotY(a * 1.6F).ring(Mizu.maku(Mizu.MIZU, 0.30F, 0.55F * al).uvA(4, 1).scrollA(0.004F, -0.012F), 0.05F, r);
             d.at(o.add(f.scale(0.02))).face(f).rotX(90).ring(Mizu.obi(Mizu.HOSHI, al).heat(1.3F), r * 0.96F, r * 1.06F);
             d.at(o.add(f.scale(0.02))).face(f).rotX(90).ring(Mizu.obi(Mizu.narai(4), 0.8F * al), r * 1.12F, r * 1.16F);
@@ -421,7 +427,7 @@ final class NanaWazaFx {
             if (yame(c, NanaWaza.KAGAMI)) return;
             float go = Mizu.u((a - 6) / 3), k = Mizu.u((a - 8) / (n - 8));
             if (go <= 0) return;
-            Mizu.kawa(d, g0, g0.lerp(g1, go), 1.05F, FxStyle.tile("noise").ramp(Mizu.SHU).glow(0.7F).bloom(0.1F).uvA(8, 1).alpha(0.10F + 0.24F * k).edge(0.02F, 0.10F).soft(0));
+            Mizu.kawa(d, g0, g0.lerp(g1, go), 1.05F, Mizu.shuji(0.10F + 0.24F * k));
             for (int s = -1; s <= 1; s += 2) {
                 Vec3 m = Mizu.migi(f).scale(1.05 * s);
                 Mizu.kawa(d, g0.add(m), g0.lerp(g1, go).add(m), 0.035F, Mizu.obi(Mizu.SHU, 0.95F));
@@ -455,7 +461,7 @@ final class NanaWazaFx {
         Vec3 g = Mizu.men(c.pos);
         c.draw(n + 6, (d, t, a) -> {
             for (int i = 0; i < 2; i++) Mizu.wa(d, g, 0.25F + 1.2F * Mth.frac(t * 1.6F + i * 0.5F), 0.05F, Mizu.obi(Mizu.HOSHI, 1 - Mth.frac(t * 1.6F + i * 0.5F)));
-            d.at(g).discFlat(FxStyle.disc().ramp(Mizu.KURO).glow(0.1F).lit(0).alpha(0.7F * Mth.sin(t * Mth.PI)).soft(0), 0.8F);
+            d.at(g).floor(FxStyle.disc().ramp(Mizu.KURO).glow(0.1F).lit(0).alpha(0.7F * Mth.sin(t * Mth.PI)).soft(0), 0.8F, 0.8F);
         });
         c.after(n - 1, () -> Mizu.shibuki(c, c.pos, 0.7F));
     }
@@ -516,7 +522,7 @@ final class NanaWazaFx {
     static final FxRamp[] KEI = {
         FxRamp.stops(0F, 0x160A30, 0.25F, 0x7A2A6C, 0.5F, 0xFF7A4C, 0.78F, 0xFFD8A0, 1F, 0xFFFFFF), Mizu.HOSHI,
         FxRamp.stops(0F, 0x0A2030, 0.35F, 0x3C9A9C, 0.7F, 0xB4F4E4, 1F, 0xFFFFFF), FxRamp.stops(0F, 0x14083C, 0.3F, 0x5A3CD0, 0.6F, 0xB8A4FF, 0.85F, 0xF0ECFF, 1F, 0xFFFFFF),
-        FxRamp.stops(0F, 0x16101C, 0.35F, 0x5C4A5C, 0.7F, 0xC8A890, 1F, 0xFFF0DC)};
+        FxRamp.stops(0F, 0x070A18, 0.35F, 0x232A48, 0.62F, 0x565E86, 0.85F, 0xB8BEDC, 1F, 0xFFF0DC)};
     static final int[] KEI_RGB = {0xFFA878, 0xBFD4FF, 0xB4F4E4, 0xC8B8FF, 0xE0C4A8};
 
     private static FxRamp kei(FxContext c) {
@@ -575,7 +581,7 @@ final class NanaWazaFx {
             float from = c.rand(0, 360);
             c.draw(20, (d, t, a) -> {
                 float up = Mizu.out(a / 4), gone = Mizu.u((a - 7) / 13);
-                for (int i = 0; i < 3; i++) d.at(g).rotY(from + i * 110 + a * 9).tornado(FxStyle.tile("flame", "noise").ramp(q).heat(1.05F - 0.1F * i).glow(0.95F).bloom(0.4F).uvA(3, 1.4F).uvB(2, 2).scrollA(0.01F, -0.12F).edge(0.02F, 0.28F).erode(0.18F + 0.12F * i + 0.7F * gone).alpha((0.95F - 0.2F * i) * (1 - gone)).soft(0.2F), r * (0.72F - 0.14F * i), r * (0.42F + 0.10F * i), 4.6F * up * (1 - 0.15F * i), 0.3F, 0.4F);
+                for (int i = 0; i < 3; i++) d.at(g).rotY(from + i * 110 + a * 9).tornado(FxStyle.tile("flame", "noise").ramp(i == 2 ? KEI[3] : q).heat(0.92F - 0.10F * i).glow(0.85F).bloom(0.22F).uvA(3, 0.9F).uvB(2, 1.4F).scrollA(0.01F, -0.12F).edge(0.02F, 0.42F).edgeSoft(0.25F).erode(0.34F + 0.08F * i + 0.62F * gone).alpha((0.95F - 0.2F * i) * (1 - gone)).soft(0.2F), r * (0.62F - 0.12F * i), r * (0.30F + 0.08F * i), (4.4F - 0.9F * i) * up, 0.35F, 0.9F);
             });
             c.emit("fire_ember").ramp(q).glow(1).bloom(0.7F).at(g).sphere(r * 0.6F).upward(18).speed(0.10F, 0.34F).turbulence(0.01F, 0.6F).drag(0.95F).life(18, 40).size(0.02F, 0.05F).playSpeed().burst(26);
             Mizu.sound(c, c.pos, "hi", 0.8F, 1);
@@ -606,6 +612,15 @@ final class NanaWazaFx {
                     // 波頭は前へ巻く
                     w.set(z * haba, h * (up + yy * up) * (1 - 0.12F * k), 0.75F * up * up * up - 0.25F * up - 0.02F * z * z * haba * 0.3F);
                     w.alpha = Math.min(1, (1 - Math.abs(z)) * 5);
+                });
+            }
+            // 白い波頭
+            for (int k = 0; k < 2; k++) {
+                int z = k;
+                d.at(g.add(f.scale(q))).face(f).cloth(k == 0 ? FxStyle.tile("nami", "foam").ramp(Mizu.HOSHI).heat(1.05F).glow(0.55F).bloom(0.25F).lit(0.3F).uvA(12, 1).uvB(9, 1).scrollA(0.004F, -0.02F).edge(0.02F, 0.30F).edgeSoft(0.3F).erode(0.30F + 0.6F * gone).alpha(in * (1 - gone)).soft(0) : Mizu.obi(Mizu.HOSHI, 0.8F * in * (1 - gone)), 26, 2, (x, y, w) -> {
+                    float u = (x - 0.5F) * 2, up = 1 - y * (z == 0 ? 0.42F : 0.05F), yy = 0.10F * Mth.sin(u * 9 + a * 0.35F) + 0.05F * Mth.sin(u * 23 - a * 0.5F);
+                    w.set(u * haba, h * (up + yy * up) + 0.02F, 0.78F * up * up * up - 0.25F * up - 0.02F * u * u * haba * 0.3F);
+                    w.alpha = Math.min(1, (1 - Math.abs(u)) * 5);
                 });
             }
             Vec3 o = g.add(f.scale(q + 0.45));
@@ -690,7 +705,11 @@ final class NanaWazaFx {
             if (i0 % 2 != 0 && k == 0) continue;
             Vec3 f = c.dir.yRot(k * (i0 % 2 == 0 ? 0.42F : 0.21F));
             int sj = k;
-            c.draw(n, (d, t, a) -> Mizu.kawa(d, g.add(f.scale(1 + a * v)), g.add(f.scale(Math.min(saki, 3.4 + a * v))), 0.55F, Mizu.obi(Mizu.SHU, 0.55F)));
+            c.draw(n, (d, t, a) -> {
+                Vec3 k0 = g.add(f.scale(Math.min(saki, 2.0 + a * v)));
+                d.at(k0).face(f).floor(Mizu.ten(Mizu.SHU, 0.75F), 0.75F, 2.0F);
+                Mizu.kawa(d, g.add(f.scale(1)), g.add(f.scale(saki)), 0.035F, Mizu.obi(Mizu.SHU, 0.8F * (1 - t)));
+            });
             for (int s = 0; s <= n; s++) {
                 Vec3 p = g.add(f.scale(1 + s * v)).add(c.rand(-0.15F, 0.15F), 0, c.rand(-0.15F, 0.15F));
                 float h = c.rand(1.3F, 2.1F), lx = c.rand(-0.3F, 0.3F), lz = c.rand(-0.3F, 0.3F), yaw = c.rand(0, 360);
@@ -698,7 +717,7 @@ final class NanaWazaFx {
                 c.after(Math.max(1, s), () -> {
                     c.draw(26, (d, t, a) -> {
                         float up = Mizu.out(a / 3) * (1 - Mizu.sm((a - 14) / 12));
-                        if (up > 0.02F) d.at(p.add(0, -0.05, 0)).rotY(yaw).crag(FxStyle.tile("noise").ramp(r).heat(0.8F).glow(0.10F).bloom(0).lit(0.85F).uvA(2, 2).calm(0.4F).soft(0).solid(true), 0.46F, h * up, 6, lx + (float) f.x * 0.45F, lz + (float) f.z * 0.45F, seed);
+                        if (up > 0.02F) d.at(p.add(0, -0.05, 0)).rotY(yaw).crag(FxStyle.tile("koori", "noise").ramp(r).heat(1.2F).glow(0.24F).bloom(0.05F).lit(0.75F).uvA(1.4F, 1.4F).uvB(2, 2).calm(0.3F).soft(0).solid(true), 0.46F, h * up, 6, lx + (float) f.x * 0.45F, lz + (float) f.z * 0.45F, seed);
                     });
                     Mizu.shizuku(c, p, 0.4F, UP, 34, 0.08F, 0.26F).burst(5);
                     if (seed % 2 == 0) Suikyou.wa(p, 0.7F);
@@ -777,7 +796,7 @@ final class NanaWazaFx {
             if (to != null && a < n - 4) sue[0] = to.getPosition(d.partial());
             Vec3 b = Mizu.men(sue[0]), f = b.subtract(g).normalize(), e = b.add(f.scale(2.2));
             float in = Mizu.u(a / 3);
-            Mizu.kawa(d, g, g.lerp(e, Mizu.out(a / 5)), 0.95F, FxStyle.tile("noise").ramp(Mizu.SHU).glow(0.7F).bloom(0.1F).uvA(6, 1).alpha((0.10F + 0.26F * t) * in).edge(0.02F, 0.10F).soft(0));
+            Mizu.kawa(d, g, g.lerp(e, Mizu.out(a / 5)), 0.95F, Mizu.shuji((0.10F + 0.26F * t) * in));
             for (int s = -1; s <= 1; s += 2) Mizu.kawa(d, g.add(Mizu.migi(f).scale(0.95 * s)), e.add(Mizu.migi(f).scale(0.95 * s)), 0.03F, Mizu.obi(a < n - 4 ? Mizu.HOSHI : Mizu.SHU, 0.9F * in));
         });
     }
@@ -825,7 +844,7 @@ final class NanaWazaFx {
             if (a < shio) {
                 Mizu.wa(d, g, saki, 0.07F, Mizu.obi(Mizu.SHU, 0.9F * in));
                 Mizu.wa(d, g, Mth.lerp(iso, saki, 2.4F * k), 0.06F, Mizu.obi(Mizu.SHU, 0.9F * in));
-                d.at(g).ring(FxStyle.tile("noise").ramp(Mizu.SHU).glow(0.6F).bloom(0.1F).uvA(12, 1).alpha((0.05F + 0.22F * iso * iso) * in).edge(0, 0.06F).soft(0), 2.9F * k, saki);
+                d.at(g).ring(Mizu.shuji((0.05F + 0.22F * iso * iso) * in), 2.9F * k, saki);
             }
             // 静かな升
             masu(d, h, 0.30F * in * al);
@@ -880,7 +899,7 @@ final class NanaWazaFx {
         }
         Vec3 f = b.subtract(a).normalize();
         double l = a.distanceTo(b);
-        d.at(a.lerp(b, 0.5).add(0, h / 2, 0)).face(Mizu.migi(f)).quad(FxStyle.tile("flame", "noise").ramp(Mizu.HOSHI).heat(0.9F).glow(0.9F).bloom(0.3F).uvA((float) l * 0.4F, 1).uvB(1, 1).scrollA(0, -0.06F).edge(0.03F, 0.22F).erode(0.34F).alpha(al).soft(0), (float) l / 2, h / 2);
+        d.at(a.lerp(b, 0.5).add(0, h / 2, 0)).face(Mizu.migi(f)).quad(Mizu.itomaku(Mizu.HOSHI, (float) l, 1 - Mizu.u(al * 1.6F), al), (float) l / 2, h / 2);
     }
 
     /** 潮: 升の外の水が、いっせいに立つ */
@@ -890,11 +909,11 @@ final class NanaWazaFx {
             double w = r.nextDouble() * Mth.TWO_PI, q = Math.sqrt(r.nextDouble()) * saki;
             Vec3 p = g.add(Math.cos(w) * q, 0, Math.sin(w) * q);
             if (Nana.masu(p, c.pos, c.dir, NanaWaza.NOBO_HIRO, -0.7)) continue;
-            float ta = 2.4F + 2.2F * r.nextFloat(), hi = 0.45F + 0.35F * r.nextFloat(), mawari = r.nextFloat() * 360;
+            float ta = 3.4F + 3.0F * r.nextFloat(), hi = 0.42F + 0.34F * r.nextFloat(), mawari = r.nextFloat() * 360;
             int okure = r.nextInt(4);
             c.after(1 + okure, () -> c.draw(18, (d, t, a) -> {
                 float up = Mizu.out(a / 5), gone = Mizu.u((a - 6) / 12);
-                d.at(p).rotY(mawari + a * 8).tornado(Mizu.maku(Mizu.HOSHI, 0.18F + 0.78F * gone, 0.92F * (1 - gone)).uvA(3, 1.5F).scrollA(0, -0.10F), hi * 0.7F, hi * 1.5F, ta * up, 0.2F, 0.5F);
+                d.at(p).rotY(mawari + a * 8).tornado(Mizu.maku(Mizu.HOSHI, 0.18F + 0.78F * gone, 0.92F * (1 - gone)).uvA(3, 0.9F).scrollA(0, -0.10F), hi * 1.1F, hi * 0.75F, ta * up, 0.25F, 1.1F);
             }));
         }
         c.draw(20, (d, t, a) -> {

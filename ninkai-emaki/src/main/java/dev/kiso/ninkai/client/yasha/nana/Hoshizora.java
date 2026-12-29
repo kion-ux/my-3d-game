@@ -73,6 +73,8 @@ final class Hoshizora {
     /** 外から決めた角（天回りの間）。NaN なら自分で回る */
     private static float kimeta = Float.NaN;
     private static int age, oki;
+    /** 握り消された北斗の数（星消しの間） */
+    static int kesu;
 
     private Hoshizora() {}
 
@@ -85,6 +87,7 @@ final class Hoshizora {
         hayasa = hayasaTo = 0.00022F;
         shin = shinTo = 0.55F;
         kimeta = Float.NaN;
+        kesu = 0;
         java.util.Arrays.fill(NANA, 0);
         java.util.Arrays.fill(NANAO, 0);
         java.util.Arrays.fill(HI, 0);
@@ -107,7 +110,7 @@ final class Hoshizora {
         for (int i = 0; i < 7; i++) {
             NANAO[i] = NANA[i];
             int v = s.hoshi(i);
-            float to = !okiru || age - oki < i * 5 ? 0.06F : v == 3 ? 0 : v == 2 ? 0.42F : v == 1 ? 0.68F : 1;
+            float to = i < kesu ? 0 : !okiru || age - oki < i * 5 ? 0.06F : v == 3 ? 0 : v == 2 ? 0.42F : v == 1 ? 0.68F : 1;
             if (v == 3 && NANA[i] > 0.3F) HI[i] = -1;
             if (v == 0 && NANA[i] < 0.1F && okiru && age - oki >= i * 5) HI[i] = 1;
             NANA[i] += Mth.clamp(to - NANA[i], -0.09F, 0.06F);

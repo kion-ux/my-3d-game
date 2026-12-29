@@ -79,4 +79,47 @@ def main():
         o.resize((W * 3, H * 3), Image.NEAREST).convert('RGB').save(sys.argv[1])
 
 
-main()
+def moyou(preview=None):
+    """敷き詰め模様を二枚。yozora=星を縫い込んだ夜の布、hikarimaku=縦に垂れる光の糸（u=横、v=下→上）"""
+    import json, pathlib, sys as _s
+    _s.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'fx'))
+    import tiles as K
+    X, Y, N = K.X, K.Y, K.N
+    r = np.random.default_rng(707)
+    kumo = K.norm(K.fbm(r, 3, 3, 5) + .55 * K.fbm(r, 2, 4, 4, ridge=True))
+    netsu, hikari = .16 + .30 * kumo ** 1.6, np.zeros((N, N))
+    # 北斗を二度、ほかはまばらに
+    ten = [(x, y, z) for x, y, z in zip(r.random(150), r.random(150), r.random(150) ** 5)]
+    H = [(1.75, 2.08), (2.25, -.75), (-1.58, -1.75), (-2.42, .42), (-5.58, 1.08), (-8.25, 1.92), (-11.25, .08)]
+    for ox, oy, k, w in ((.72, .30, .038, .5), (.30, .78, .030, 2.7)):
+        for a, b in H:
+            ten.append(((ox + k * (a * np.cos(w) - b * np.sin(w))) % 1, (oy + k * (a * np.sin(w) + b * np.cos(w))) % 1, .92))
+    for x, y, z in ten:
+        dx, dy = np.abs((X - x + .5) % 1 - .5) * N, np.abs((Y - y + .5) % 1 - .5) * N
+        g = np.exp(-(dx ** 2 + dy ** 2) / (.55 + 1.5 * z) ** 2) * (.45 + .75 * z)
+        if z > .45:
+            for p, q in ((dx, dy), (dy, dx)):
+                g = np.maximum(g, np.exp(-(p / .75) ** 2) * np.clip(1 - q / (5 + 9 * z), 0, 1) ** 2 * .9)
+            g = np.maximum(g, .30 * np.exp(-(dx ** 2 + dy ** 2) / 26))
+        netsu, hikari = np.maximum(netsu, np.clip(.35 + g, 0, 1) * (g > .08)), np.maximum(hikari, np.clip(g, 0, 1))
+    yozora = (netsu, hikari, K.even(K.fbm(r, 4, 4, 5) + .3 * kumo), np.ones((N, N)))
+    netsu, jun = np.zeros((N, N)), np.zeros((N, N))
+    for x, w, h, k in zip(r.random(74), r.random(74), r.random(74), r.random(74)):
+        d = np.abs((X - x + .5) % 1 - .5) * N
+        w = .7 + 2.6 * w ** 3
+        s = np.exp(-(d / w) ** 2) * (.45 + .55 * k) * (.72 + .28 * np.sin((Y + h) * 2 * np.pi * (1 + int(k * 3))))
+        netsu = np.maximum(netsu, s)
+    netsu = np.clip(netsu + .10 * K.norm(K.fbm(r, 6, 2, 4)), 0, 1)
+    jun = K.even(-netsu + .25 * K.fbm(r, 8, 2, 4))
+    maku = (netsu, np.clip(netsu * 1.4 - .55, 0, 1), jun, np.clip(netsu * 1.7, .0, 1))
+    for name, c in (('yozora', yozora), ('hikarimaku', maku)):
+        img = (np.clip(np.dstack(c), 0, 1) * 255).round().astype('u1')
+        Image.fromarray(img, 'RGBA').save(K.OUT / f'{name}.png', optimize=True)
+        (K.OUT / f'{name}.json').write_text(json.dumps({'tile': True, 'mode': 'ramp', 'filter': 'linear'}))
+        if preview:
+            Image.fromarray(np.hstack([img[..., k] for k in range(4)])).save(preview.replace('.png', f'_{name}.png'))
+
+
+if __name__ == '__main__':
+    main()
+    moyou(sys.argv[1] if len(sys.argv) > 1 else None)

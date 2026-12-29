@@ -114,9 +114,9 @@ final class JigokugamaFx {
             Vec3 hi = at.add(0, 5 * s, 0), a = at.add(f.scale(9 * s));
             Vec3 g = w.scale(Yougan.open(c.level, hi, a.add(w.scale(6 * s)).add(0, 1.5, 0)) >= Yougan.open(c.level, hi, a.add(w.scale(-6 * s)).add(0, 1.5, 0)) ? 1 : -1);
             // 一: 地べた。土を割って上がる釜の、怒の鬼が目を剥く
-            l.cut(24).from(CutList.at(at.add(f.scale(10.4 * s)).add(g.scale(4.2 * s)).add(0, 0.8, 0))).to(CutList.at(at.add(f.scale(7.9 * s)).add(g.scale(1.6 * s)).add(0, 1.5, 0))).look(CutList.at(at.add(0, 2.4 * s, 0))).lookTo(CutList.at(at.add(0, 2.7 * s, 0))).fov(0.02F, -0.10F).roll(-3, 2).free();
+            l.cut(30).from(CutList.at(at.add(f.scale(12.6 * s)).add(g.scale(5.0 * s)).add(0, 0.9, 0))).to(CutList.at(at.add(f.scale(9.4 * s)).add(g.scale(1.8 * s)).add(0, 1.9, 0))).look(CutList.at(at.add(0, 2.4 * s, 0))).lookTo(CutList.at(at.add(0, 2.7 * s, 0))).fov(0.02F, -0.10F).roll(-3, 2).free();
             // 二: 真上近く。煮える釜と、縁から伸びる腕
-            l.cut(27).from(CutList.at(at.add(f.scale(5.0 * s)).add(g.scale(7.6 * s)).add(0, 11.4 * s, 0))).to(CutList.at(at.add(f.scale(6.8 * s)).add(g.scale(3.6 * s)).add(0, 12.6 * s, 0))).look(CutList.at(at.add(0, 2.6 * s, 0))).lookTo(CutList.at(at.add(f.scale(0.8 * s)).add(0, 2.4 * s, 0))).fov(0.04F, 0.06F).roll(7, -4).wipe(Sakuga.Wipe.YABURE, 5, 0x2A0E0A).free();
+            l.cut(21).from(CutList.at(at.add(f.scale(5.0 * s)).add(g.scale(7.6 * s)).add(0, 11.4 * s, 0))).to(CutList.at(at.add(f.scale(6.8 * s)).add(g.scale(3.6 * s)).add(0, 12.6 * s, 0))).look(CutList.at(at.add(0, 2.6 * s, 0))).lookTo(CutList.at(at.add(f.scale(0.8 * s)).add(0, 2.4 * s, 0))).fov(0.04F, 0.06F).roll(7, -4).wipe(Sakuga.Wipe.YABURE, 5, 0x2A0E0A).free();
             // 三: 術者の背から。両手と一緒に、大蓋が落ちる
             l.cut(11).from(l.me(1.5, 0.45, -2.4)).to(l.me(1.8, 0.55, -3.1)).look(CutList.at(at.add(0, 8.0 * s, 0))).lookTo(CutList.at(at.add(0, 3.8 * s, 0))).fov(0.02F, 0.10F).roll(4, 0).free();
             // 四: 正面。跳ねる蓋へ、じりじり寄る
@@ -164,7 +164,7 @@ final class JigokugamaFx {
             }
             if (t == TATU) {
                 FxScreen.shake(0.55F, 9, at, 36);
-                Yougan.doen(c, at, 6.0F * s, 0.42F, 16, c.dustRamp(at));
+                Yougan.doen(c, at, 6.0F * s, 0.42F, 11, c.dustRamp(at));
                 Yougan.kanmuri(c, at.add(0, MEN * s, 0), 2.6F * s, 3.4F * s, 12, 26);
             }
             if (t == ME + 1) {

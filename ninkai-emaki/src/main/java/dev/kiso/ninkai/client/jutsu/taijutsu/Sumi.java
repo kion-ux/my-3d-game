@@ -134,7 +134,7 @@ final class Sumi {
         });
         star(c, at, size * (heavy ? 1.25F : 0.95F), heavy ? 4.5F : 3.2F);
         // 墨の粒は打った向きへ抜ける
-        c.emit("ink_drip").ramp(INK).matte().lit(0.3F).at(at).sphere(0.12F).dir(dir.add(0, 0.25, 0), heavy ? 46 : 38).speed(0.14F, heavy ? 0.62F : 0.4F).gravity(0.04F).drag(0.93F)
+        c.emit("water_droplet").ramp(INK).matte().lit(0.3F).at(at).sphere(0.12F).dir(dir.add(0, 0.25, 0), heavy ? 46 : 38).speed(0.14F, heavy ? 0.62F : 0.4F).gravity(0.04F).drag(0.93F)
             .life(8, heavy ? 22 : 14).size(size * 0.05F, size * 0.15F).sizeCurve(Curve.SHRINK).rotation(0, 360).streak(0.7F).pickFrame().burst(heavy ? 16 : 7);
     }
 

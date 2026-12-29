@@ -15,6 +15,7 @@ from nk.content import fx_beasts as B
 from nk.content.fx_beasts import Moves
 from nk.fxkit import base, by, loft, planes, shade_at
 from nk.model import Model, V
+from nk.paint import fbm
 from nk.paint import (cloth, dirt, gold, hem, lacquer, layer, paper, rope, steel, stitch, stone, wagara, wood)
 
 IRO = [0, 0x120E0C, .5, 0x9A8468, 1, 0xFFF8E4]
@@ -415,6 +416,108 @@ def akaji(c):
     c.fill((0x5A0C0A, 0xB4261C, 0xE86A48), q & (c.n3(3.0, 5, 1) > .22), .52)
 
 
+# ================================================================ 鉄山: 背負う山
+KUROGANE = (0x07080C, 0x363A46, 0xE4DAC4)
+MATUBA = (0x05070A, 0x26332F, 0x748272)
+
+
+@layer
+def syun(c, seed=0, H=100.0, f=1.0):
+    """斧で割ったような皴(しわ)。上から下へ引いた筆の跡、尾根の照り、岩棚の下の濃い墨"""
+    y = np.clip(c.P[..., 1] / H, 0, 1)
+    P = c.P * f
+    u = c.n3(.10, seed, 2) - .5
+    k = fbm(P * np.array([1, .16, 1]) + u[..., None] * 5, .30, c.seed_mat + seed + 3, 3)
+    h = fbm(P * np.array([1, .28, 1]), .95, c.seed_mat + seed + 9, 2)
+    c.tone += (k - .5) * 1.25 + (h - .5) * .35 + .16 * y + .02
+    c.tone[(np.abs(k - .47) < .020 + .012 * h)] -= .34
+    c.tone[(k > .63) & (h > .52)] += .20
+    c.relief((k + .5 * h) * 2.2 / c.dens)
+    c.edge = 1.7
+    c.W = c.W + c.WN * 1.7 / f   # 反った面が自分の影で真っ黒にならないように
+
+
+def iwamine(b, x, z, H, R, seed, lean=(0, 0), n=9, m=11, tone=.33, ff=1.0):
+    """岩の峰ひとつ。段になった棚と、割れた稜線"""
+    r = np.random.default_rng(seed)
+    ph = r.uniform(0, 6.28, 3)
+    a = np.linspace(0, math.tau, m + 1)
+    g = []
+    for j in range(n + 1):
+        t = j / n
+        y = -8 + (H + 8) * t ** .94
+        k = (1 - t) ** .88 * (1 + .055 * ((j % 3) - 1)) + .018
+        f = 1 + .20 * np.sin(3 * a + ph[0] + .5 * t) + .13 * np.sin(5 * a + ph[1] - t) + .07 * np.sin(2 * a + ph[2])
+        q = r.uniform(-.085, .085, m + 1)
+        q[-1] = q[0]
+        yy = r.uniform(-.030, .030, m + 1) * H * (0 < j < n)
+        yy[-1] = yy[0]
+        c = np.array([x + lean[0] * t * t, z + lean[1] * t * t])
+        g.append([(c[0] + math.cos(e) * R * k * (w + v), y + dy, c[1] + math.sin(e) * R * k * (w + v)) for e, w, v, dy in zip(a, f, q, yy)])
+    b.surface(g, base(tone, KUROGANE) + syun(seed, H, ff), two_sided=False, smooth=False, name='mine')
+    return g
+
+
+def tetuzan():
+    """墨絵の鉄の山。原点は麓の真ん中、-Z が前。主峰 104px、脇の峰は前ほど低い"""
+    m = Model('jutsu/tetuzan', density=1.7, seed=149, max_size=2048)
+    r = m.bone('root', None, (0, 0, 0))
+    g = [iwamine(r, 0, 6, 104, 33, 3, (3, -9), n=12, m=13, tone=.33)]
+    for x, z, H, R, sd, ln in ((-30, 8, 74, 23, 5, (-3, -4)), (29, 11, 66, 22, 7, (4, -3)), (-15, -12, 58, 18, 9, (-2, -5)), (17, -13, 47, 17, 12, (2, -5)), (-45, 2, 40, 16, 14, (-3, -2)), (45, 3, 34, 15, 17, (3, -2)), (0, -23, 27, 14, 19, (0, -4)), (-29, -17, 24, 12, 23, (-1, -3)), (32, -15, 20, 11, 27, (1, -3)), (8, 30, 60, 20, 31, (1, 4)), (-20, 28, 42, 17, 33, (-2, 4))):
+        g.append(iwamine(r, x, z, H, R, sd, ln))
+    # 岩棚の松
+    q = np.random.default_rng(8)
+    n = 0
+    for i, k in enumerate(g):
+        for _ in range(5 if i < 5 else 2):
+            j, e = int(q.integers(3, len(k) - 2)), int(q.integers(0, len(k[0]) - 1))
+            p = V(*k[j][e])
+            o = V(p[0] - k[-1][0][0], 0, p[2] - k[-1][0][2])
+            o = o / (np.linalg.norm(o) + 1e-6)
+            if o[2] > .35:
+                continue
+            s = V(-o[2], 0, o[0])
+            L = q.uniform(7.5, 11.5)
+            path = [p - o * 1.2, p + o * L * .35 + V(0, L * .25, 0), p + o * L * .62 + s * .8 + V(0, L * .72, 0), p + o * L * .95 + V(0, L * 1.05, 0)]
+            r.tube([tuple(v) for v in path], [1.1, .8, .55, .25], base(.18, KUROGANE), segs=5, occlude=False, name='miki')
+            for f, w in ((.50, 1.0), (.78, .82), (1.0, .60)):
+                c = p + o * L * f * .95 + V(0, L * f * 1.05, 0)
+                for h in range(5):
+                    t = math.tau * h / 5 + n
+                    v = o * math.cos(t) + s * math.sin(t)
+                    r.petal(tuple(c), tuple(c + v * 4.6 * w + V(0, -.8, 0)), 3.6 * w, base(.34 + .16 * (h % 2), MATUBA), normal=(0, 1, 0), curl=-.5, n=3, shape=[(0, .3), (.4, 1), (.8, .7), (1, .1)], occlude=False, name='matu')
+                n += 1
+    m.locator('mine', 'root', (3, 100, -3))
+    return m
+
+
+def tetuzan_ko():
+    """波になって走る、墨の山ひとつ。原点は麓。高さ 34px。-Z へ少しのめる"""
+    m = Model('jutsu/tetuzan_ko', density=2.6, seed=151, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    for x, z, H, R, sd, ln in ((0, 2, 34, 9.5, 3, (.5, -6)), (-8, 0, 21, 6.8, 5, (-2, -4)), (8, 1, 17, 6.2, 8, (2, -3)), (1, -7, 11, 5.5, 11, (0, -3))):
+        iwamine(r, x, z, H, R, sd, ln, n=6, m=8, tone=.36, ff=2.5)
+    return m
+
+
+def tubute():
+    """重みで浮く石くれ。原点は芯、差し渡し 7px"""
+    m = Model('jutsu/tubute', density=5, seed=157, max_size=128)
+    r = m.bone('root', None, (0, 0, 0))
+    q = np.random.default_rng(4)
+    a = np.linspace(0, math.tau, 8)
+    g = []
+    for j in range(6):
+        t = math.pi * (j / 5 - .5)
+        k = q.uniform(.78, 1.16, 8)
+        k[-1] = k[0]
+        if j in (0, 5):
+            k[:] = 1
+        g.append([(3.6 * math.cos(t) * math.cos(e) * w + .02 * math.cos(e), 2.9 * math.sin(t) * (w if j not in (0, 5) else 1), 3.1 * math.cos(t) * math.sin(e) * w + .02 * math.sin(e)) for e, w in zip(a, k)])
+    r.surface(g, stone((0x1A1512, 0x5E5348, 0xBCAE98), tone=.50, seed=3), two_sided=False, smooth=False, occlude=False, name='isi')
+    return m
+
+
 BEASTS = {
     'hakomakura': (hakomakura, lambda: [], None, IRO),
     'makurakozou': (komakura, kozou_ugoki, None, IRO),
@@ -422,6 +525,9 @@ BEASTS = {
     'turube': (turube, lambda: [], None, IRO),
     'kusari_wa': (kusari_wa, lambda: [], None, IRO),
     'kusari_kasira': (kusari_kasira, lambda: [], None, IRO),
+    'tubute': (tubute, lambda: [], None, IRO),
+    'tetuzan': (tetuzan, lambda: [], None, IRO),
+    'tetuzan_ko': (tetuzan_ko, lambda: [], None, IRO),
 }
 if __name__ == '__main__':
     B.BEASTS = BEASTS

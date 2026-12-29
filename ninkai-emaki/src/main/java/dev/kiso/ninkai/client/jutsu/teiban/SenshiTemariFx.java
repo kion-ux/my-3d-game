@@ -18,6 +18,7 @@ import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.combat.entity.JutsuZone;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.pack.teiban.SenshiTemari;
+import dev.kiso.ninkai.sound.NkSounds;
 import dev.kiso.ninkai.util.NkId;
 import java.util.ArrayList;
 import java.util.List;
@@ -158,6 +159,7 @@ public final class SenshiTemariFx {
             tama.mawasu(0.10F + 0.35F * CoreCurve.clamp(1 - Math.abs((t - 1) % 10 - 5) / 4F));
             if (t >= TUKU + MA * tuita && tuita < 3) { // てん
                 tuita++;
+                NkSounds.play(c.level, me.position().add(0, 0.2, 0), "ninpo.senshi_temari." + (tuita == 1 ? "ten" : tuita == 2 ? "tenn" : "tenten"), 1, 1);
                 float r = ookisa(t + 4);
                 Vec3 p = basho(me, r, 1).add(0, 0.05, 0);
                 c.emit("dust_kick").ramp(TIRI).matte().soft(0.5F).at(p.add(0, 0.08, 0)).ring(0.12F + 0.4F * r, 0.1F).outward().speed(0.04F + 0.05F * r, 0.10F + 0.12F * r).drag(0.86F).life(8, 14).size(0.14F + 0.12F * r, 0.30F + 0.26F * r).burst(6 + (int) (14 * r));

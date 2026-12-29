@@ -1049,3 +1049,35 @@ def _(k):
 def _(k):
     s = 1.6
     return reverb(mix(s, (jara(.9, 10700, 40, 900, .9, 1.6, .2) * env(.9, (0, 1), (.9, .1)), 0, .7), *[(drop(.13, 420 + 50 * (i * 3 % 7), 900 + 60 * (i * 5 % 6), 0, .03, 10720 + i), .12 + .07 * i, .24 * (1 - i / 14)) for i in range(11)], (whoosh(.7, 10731, 200, 1400, .2, .6, .4), .06, .5)), 1.0, .24)
+
+
+# ================================================================ 鉄山
+@sound('taijutsu.tetsuzan.tame', ja='背に山がせり上がる', en='A mountain heaves up behind', dist=72, var=3)
+def _(k):
+    s = 1.5
+    return reverb(drive(mix(s, (thump(.8, 104, 30, .05, .22), 0, 1.3), (grains(.7, 120, 10800 + k, 160, 1300, (.006, .024)) * np.exp(-T(.7) / .22), .01, .9), (rumble_(.9, 10810 + k), 0, .9), (bp(noise(.5, 10820 + k), 90, 420) * env(.5, (0, 0), (.06, 1), (.5, 0)), 0, .8), (metal(1.0, 78, 10830 + k, .4, .5), .02, .35)), 1.7), 1.1, .2)
+
+
+@sound('taijutsu.tetsuzan.fumu', ja='地を踏み鳴らす', en='A stamp that cracks the earth', dist=56)
+def _(k):
+    s = 1.1
+    return reverb(drive(mix(s, (whoosh(.22, 10850, 180, 1600, .7, .6, .5), 0, .9), (thump(.5, 165, 46, .02, .09), .10, 1.4), (smack(.14, 10851, 220, 2600, .016), .10, .9), (grains(.4, 120, 10852, 260, 2200, (.003, .012)) * np.exp(-T(.4) / .12), .11, .5)), 1.7), .8, .16)
+
+
+@sound('taijutsu.tetsuzan.butukaru', ja='山ごとぶつかる', en='The mountain slams home', dist=120)
+def _(k):
+    s = 2.6
+    return reverb(drive(mix(s, (thump(1.2, 150, 30, .03, .28), 0, 1.7), (thump(.4, 260, 70, .012, .06), 0, 1.0), (smack(.30, 10860, 160, 3200, .030), 0, 1.2), (metal(2.0, 82, 10861, .8, .7), .004, .9), (metal(1.4, 123, 10862, .5, .6), .006, .5), (tsuzumi(0, 96), 0, .7), (rumble_(1.3, 10863), .02, 1.0), (grains(1.2, 150, 10864, 180, 1900, (.005, .022)) * np.exp(-T(1.2) / .34), .03, .8), (whoosh(.8, 10865, 140, 1900, .10, .7, .6), .02, .7)), 2.0), 1.4, .22)
+
+
+@sound('taijutsu.tetsuzan.nami', ja='山並みが地を走る', en='Peaks burst across the ground', dist=88)
+def _(k):
+    s = 1.8
+    o = [(mix(.7, (thump(.4, 130 - 9 * i, 44, .02, .08), 0, 1), (grains(.4, 130, 10880 + i, 260, 2200, (.004, .015)) * np.exp(-T(.4) / .12), 0, .8), (smack(.1, 10890 + i, 260, 2400, .012), 0, .5)), .03 + .0575 * i, 1.0 - .11 * i) for i in range(5)]
+    return reverb(drive(mix(s, *o, (whoosh(.7, 10899, 160, 1700, .2, .7, .5), 0, .7)), 1.6), 1.0, .2)
+
+
+@sound('taijutsu.tetsuzan.kabe', ja='壁を突き破る', en='Crashing through a wall', dist=88, var=2)
+def _(k):
+    s = 1.6
+    return reverb(drive(mix(s, (thump(.6, 190, 54, .018, .10), 0, 1.3), (smack(.22, 10910 + k, 280, 4200, .022), 0, 1.1), (grains(1.1, 190, 10920 + k, 320, 3200, (.003, .014)) * np.exp(-T(1.1) / .28), .02, 1.0), (wood(.3, 190 + 30 * k, 10930 + k), .01, .5)), 1.8), 1.0, .2)

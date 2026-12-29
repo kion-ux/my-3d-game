@@ -815,3 +815,67 @@ def bakusajin():
     f.outline(INK, 1.4)
     ic.put(f, shadow=.6)
     return ic
+
+
+@icon('taijutsu/tetsuzan')
+def tetsuzan():
+    """墨の鉄の山が、のめりながら右へぶつかる。当たった所に朱の火花、足もとから砕けた岩。左へ風の筆あと"""
+    ic = Icon(ink('taijutsu', 73, (30, 34), 'wash', 0, power=1.0))
+    iwa = ramp('#07080c #20232c #565c6a #c8c4b4 #fff8e6')
+    shu = ramp('#4a0c0a #c0301c #ff7a3c #ffe2a4 #fffdf0')
+    kaze = ramp('#6a6458 #c8bfa8 #fff8e4')
+    tuti = ramp('#1c120c #5a4028 #a88458 #e6cc9c')
+    # 風: 山の尾
+    l = Layer()
+    for (x0, y0, x1, y1, w, t) in ((1, 20, 26, 15, 1.7, .7), (0, 30, 22, 27, 2.3, .85), (2, 40, 18, 39, 1.8, .7), (1, 49, 14, 50, 2.4, .8)):
+        l.fill(line_([(x0, y0), ((x0 + x1) / 2, (y0 + y1) / 2 - 1.4), (x1, y1)], [.3, w, w * .5]), kaze, t)
+    ic.put(l, shadow=.3)
+    # 火花
+    f = Layer()
+    c = (52.5, 33)
+    n = 13
+    pts = []
+    for i in range(n * 2):
+        a = i * math.pi / n + .1
+        r = (15.5 if i % 4 == 0 else 11) if i % 2 == 0 else 5.4
+        pts.append((c[0] + r * math.cos(a), c[1] + r * math.sin(a)))
+    m = poly(pts)
+    d = np.hypot(XX - c[0], YY - c[1])
+    f.fill(m, shu, np.clip(1.05 - d / 15, .12, .97), line=1.2, ink='#3a0a08')
+    f.outline(INK, 1.1)
+    ic.put(f, shadow=.3)
+    ic.glow(oval(c, 11, 11), '#ff7030', 9, .8)
+    # 山: 奥の峰、手前の峰、主峰。どれも右へのめる
+    def mine(base0, base1, top, seed, tn, kowa=3.2):
+        r = np.random.default_rng(seed)
+        b0, b1, t = np.array(base0, float), np.array(base1, float), np.array(top, float)
+        L = [b0 + (t - b0) * u + np.array([-1, -.3]) * r.uniform(-.3, 1) * kowa * math.sin(math.pi * u) for u in np.linspace(0, 1, 6)]
+        R = [t + (b1 - t) * u + np.array([1, .2]) * r.uniform(-.3, 1) * kowa * math.sin(math.pi * u) for u in np.linspace(0, 1, 6)]
+        k = Layer()
+        m = poly([tuple(p) for p in L + R[1:]])
+        # 皴: 頂から麓へ流れる筋
+        ax = (b0 + b1) / 2 - t
+        ln = np.hypot(*ax)
+        ax = ax / ln
+        al = (XX - t[0]) * ax[0] + (YY - t[1]) * ax[1]
+        ac = (-(XX - t[0]) * ax[1] + (YY - t[1]) * ax[0]) / np.maximum(1.5, al * np.hypot(*(b1 - b0)) / (2 * ln))
+        s = np.sin(ac * 9 + seed + .22 * al + 1.2 * np.sin(al * .35 + seed)) * .5 + .5
+        tone = tn + .42 * (s - .5) + .24 * ac - .002 * al
+        k.fill(m, iwa, np.clip(tone, .03, .97), line=1.2, ink=INK)
+        k.fill((m > .5) & (np.abs(ac + .12 + .10 * np.sin(al * .5 + seed)) < .10) & (al < ln * .62), iwa, .97)
+        k.fill((m > .5) & (np.abs(ac - .55 - .08 * np.sin(al * .6)) < .10) & (al > ln * .25) & (al < ln * .85), iwa, .80)
+        k.outline(INK, 1.5)
+        ic.put(k, shadow=.45)
+    mine((3, 58), (27, 60), (20, 24), 5, .34)
+    mine((32, 60), (52, 58), (49, 27), 9, .40)
+    mine((11, 61), (45, 61), (42, 4), 3, .42, 4.0)
+    mine((4, 62), (22, 62), (15, 42), 12, .36, 2.0)
+    mine((36, 62), (54, 62), (50, 44), 17, .38, 2.0)
+    # 砕けた岩
+    g = Layer()
+    for x, y, r, a in ((57, 50, 3.0, .3), (60, 42, 2.0, .9), (54, 56, 2.4, 1.4), (61, 57, 1.9, .2), (58, 20, 1.8, .6), (61, 28, 1.5, 1.1)):
+        q = [(x + r * k * math.cos(a + i * 1.05), y + r * k * math.sin(a + i * 1.05)) for i, k in enumerate((1, .8, 1.1, .9, 1.05, .75))]
+        g.fill(poly(q), tuti, np.clip(.62 - .14 * ((XX - x) + (YY - y)) / r, .05, .97), line=1.0, ink=INK)
+    g.outline(INK, 1.0)
+    ic.put(g, shadow=.4)
+    return ic

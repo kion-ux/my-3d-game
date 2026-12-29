@@ -7,6 +7,7 @@ import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.taijutsu.Renga;
 import dev.kiso.ninkai.jutsu.pack.taijutsu.Shouryuukyaku;
 import dev.kiso.ninkai.jutsu.pack.taijutsu.Shunpo;
+import dev.kiso.ninkai.jutsu.pack.taijutsu.Tetsuzan;
 import dev.kiso.ninkai.jutsu.pack.teiban.Daidara;
 import dev.kiso.ninkai.jutsu.pack.teiban.Izunaotoshi;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -22,6 +23,8 @@ public final class TaijutsuPack {
     public static final DeferredHolder<Jutsu, Shouryuukyaku> SHOURYUUKYAKU = NkJutsu.register(S, "shouryuukyaku",
         () -> new Shouryuukyaku(Jutsu.props(S, JutsuRank.C).chakra(18).cooldown(70).pose("tai_shouryuu").ai(0, 5)));
 
+    public static final DeferredHolder<Jutsu, Tetsuzan> TETSUZAN = NkJutsu.register(S, "tetsuzan",
+        () -> new Tetsuzan(Jutsu.props(S, JutsuRank.B).chakra(30).cooldown(110).charge(24).pose("tai_tetsuzan").ai(0, 6)));
     public static final DeferredHolder<Jutsu, Izunaotoshi> IZUNAOTOSHI = NkJutsu.register(S, "izunaotoshi",
         () -> new Izunaotoshi(Jutsu.props(S, JutsuRank.B).chakra(32).cooldown(110).pose("jutsu_izunaotoshi").ai(0, 6)));
     public static final DeferredHolder<Jutsu, Daidara> DAIDARA = NkJutsu.register(S, "daidara",

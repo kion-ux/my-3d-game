@@ -1077,5 +1077,62 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "taijutsu.tetsuzan.tame": {
+    "subtitle": "subtitles.ninkai.taijutsu.tetsuzan.tame",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/tetsuzan/tame_1",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "ninkai:taijutsu/tetsuzan/tame_2",
+        "attenuation_distance": 72
+      },
+      {
+        "name": "ninkai:taijutsu/tetsuzan/tame_3",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "taijutsu.tetsuzan.fumu": {
+    "subtitle": "subtitles.ninkai.taijutsu.tetsuzan.fumu",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/tetsuzan/fumu",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "taijutsu.tetsuzan.butukaru": {
+    "subtitle": "subtitles.ninkai.taijutsu.tetsuzan.butukaru",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/tetsuzan/butukaru",
+        "attenuation_distance": 120
+      }
+    ]
+  },
+  "taijutsu.tetsuzan.nami": {
+    "subtitle": "subtitles.ninkai.taijutsu.tetsuzan.nami",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/tetsuzan/nami",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "taijutsu.tetsuzan.kabe": {
+    "subtitle": "subtitles.ninkai.taijutsu.tetsuzan.kabe",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/tetsuzan/kabe_1",
+        "attenuation_distance": 88
+      },
+      {
+        "name": "ninkai:taijutsu/tetsuzan/kabe_2",
+        "attenuation_distance": 88
+      }
+    ]
   }
 }

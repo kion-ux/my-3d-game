@@ -904,7 +904,55 @@ def matagu():
     return c
 
 
-ALL = [matagu, orizuru, soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
+MK = dict(BASE, hips=(-3, 0, 0), hips_pos=(0, -2.6, .4), torso=(-3, 0, 0), chest=(-1, 0, 0), look=(-1, 0, 0), foot_r=(3.6, 0, 2.6, 0, 26), foot_l=(-3.4, 0, -2.2, 0, -8), knee_r=12, knee_l=12)
+MK_O = dict(aim_r=(.88, .10, -.62), forearm_r=(10, 0, 0), aim_l=(-.88, .10, -.62), forearm_l=(10, 0, 0))
+
+
+def makimono():
+    """巻物納め: 胸の前で両手を合わせ(1.5)、横一文字に引きひらいて(5)、紙を張ったまま受ける。止まっているあいだも、紙に引かれて肩がかすかに動く"""
+    c = cast('jutsu_makimono', 56, mask='full', fade=(1, 6))
+    c.key(0, MK, aim_r=(-.30, -.30, -.90), forearm_r=(70, 0, 0), aim_l=(.30, -.30, -.90), forearm_l=(70, 0, 0))
+    c.key(1.5, MK, hips_pos=(0, -3.0, .8), chest=(-8, 0, 0), look=(2, 0, 0), aim_r=(-.20, -.06, -1), forearm_r=(84, 0, 0), aim_l=(.20, -.06, -1), forearm_l=(84, 0, 0), ease='out_quad')
+    c.key(5, MK, hips_pos=(0, -2.4, -.2), chest=(6, 0, 0), **MK_O, ease='out_expo')
+    for t, a in ((14, 1), (24, -1), (34, 1), (44, -1)):
+        c.key(t, dict(MK, **MK_O), hips_pos=(.12 * a, -2.7, 0), chest=(3 + a, 1.6 * a, 0), look=(-1, -1.5 * a, 0), aim_r=(.88, .10 + .03 * a, -.62), aim_l=(-.88, .10 - .03 * a, -.62), ease='inout_sine')
+    c.key(56, dict(MK, **MK_O), ease='inout_sine')
+    fp(c, 'r', (0, (3.0, -6.4, -11.2), (9.4, -12.4, -4), 0), (1.5, (1.6, -5.2, -11.8), (9.0, -11.6, -4), 0, 'out_quad'), (5, (11.4, -4.4, -13.0), (14.4, -11.0, -4.4), 20, 'out_expo'), (30, (11.6, -4.7, -13.0), (14.4, -11.2, -4.4), 22, 'inout_sine'), (56, (11.4, -4.4, -13.0), (14.4, -11.0, -4.4), 20, 'inout_sine'))
+    fp(c, 'l', (0, (-3.0, -6.4, -11.2), (-9.4, -12.4, -4), 0), (1.5, (-1.6, -5.2, -11.8), (-9.0, -11.6, -4), 0, 'out_quad'), (5, (-11.4, -4.4, -13.0), (-14.4, -11.0, -4.4), -20, 'out_expo'), (30, (-11.6, -4.7, -13.0), (-14.4, -11.2, -4.4), -22, 'inout_sine'), (56, (-11.4, -4.4, -13.0), (-14.4, -11.0, -4.4), -20, 'inout_sine'))
+    return c
+
+
+def makimono_maku():
+    """巻き取る: 両手を真ん中へ寄せ(8)、くるりと返して紐を締め(9.5)、右手で腰のうしろへ差す(13)"""
+    c = cast('jutsu_makimono_maku', 20, mask='full', fade=(1, 6))
+    c.key(0, dict(MK, **MK_O))
+    c.key(7.5, MK, hips_pos=(0, -2.9, .6), chest=(-5, 0, 0), look=(-14, 0, 0), aim_r=(-.14, -.10, -1), forearm_r=(80, 0, 0), aim_l=(.14, -.10, -1), forearm_l=(80, 0, 0), ease='inout_sine')
+    c.key(9.5, MK, hips_pos=(0, -2.6, .4), chest=(-3, 6, 0), look=(-12, 4, 0), aim_r=(-.02, .06, -1), forearm_r=(88, 0, 0), aim_l=(.20, -.20, -1), forearm_l=(84, 0, 0), ease='out_quad')
+    c.key(13, MK, hips=(-2, -8, 0), chest=(2, -16, 0), look=(0, 10, 0), aim_r=(.42, -.66, .62), forearm_r=(74, 0, 0), aim_l=(-.24, -.90, -.36), forearm_l=(34, 0, 0), ease='inout_sine')
+    c.key(20, END, foot_r=(3.2, 0, 2.2, 0, 22), foot_l=(-3.0, 0, -1.8, 0, -4), ease='inout_sine')
+    fp(c, 'r', (0, (11.4, -4.4, -13.0), (14.4, -11.0, -4.4), 20), (7.5, (2.0, -5.6, -11.8), (9.2, -11.8, -4), 0, 'inout_sine'), (9.5, (2.4, -4.6, -11.4), (9.4, -11.4, -4), -40, 'out_quad'), off(14))
+    fp(c, 'l', (0, (-11.4, -4.4, -13.0), (-14.4, -11.0, -4.4), -20), (7.5, (-2.0, -5.6, -11.8), (-9.2, -11.8, -4), 0, 'inout_sine'), (9.5, (-2.2, -6.2, -11.6), (-9.2, -12.2, -4), 10, 'out_quad'), (14, *FP_OFF_L))
+    return c
+
+
+def makimono_nage():
+    """腰の巻物を抜き(3)、下からすくうように空へ放る(6)。見上げて(12)、紙の向こうの敵へ、開いた手を突き出す(15)"""
+    c = cast('jutsu_makimono_nage', 40, mask='full', fade=(1, 7))
+    c.key(0, MK, hips=(-2, -8, 0), chest=(0, -12, 0), aim_r=(.42, -.66, .62), forearm_r=(74, 0, 0), aim_l=(-.30, -.84, -.44), forearm_l=(46, 0, 0))
+    c.key(3, MK, hips=(-8, -10, 0), hips_pos=(0, -4.2, .2), torso=(-8, -6, 0), chest=(-8, -14, 0), look=(6, 8, 0), aim_r=(.26, -.92, -.28), forearm_r=(30, 0, 0), aim_l=(-.40, -.60, -.70), forearm_l=(50, 0, 0), ease='out_quad')
+    U = dict(MK, hips=(4, 8, 0), hips_pos=(0, -.8, -.8), torso=(6, 4, 0), chest=(10, 8, 0), foot_r=(3.4, .8, 2.2, -18, 24), knee_r=6, knee_l=6)
+    c.key(5.6, U, look=(26, 0, 0), aim_r=(.10, .92, -.40), forearm_r=(6, 0, 0), aim_l=(-.56, -.40, -.72), forearm_l=(40, 0, 0), ease='in_quad')
+    c.key(12, U, hips_pos=(0, -1.4, -.4), look=(28, 0, 0), aim_r=(.22, .86, -.46), forearm_r=(16, 0, 0), aim_l=(-.50, -.56, -.66), forearm_l=(44, 0, 0), ease='inout_sine')
+    S = dict(MK, hips=(-9, 14, 0), hips_pos=(0, -3.2, -1.8), torso=(-7, 8, 0), chest=(-5, 12, 0), look=(4, -4, 0))
+    c.key(15, S, aim_r=(-.04, .10, -1), forearm_r=(4, 0, 0), aim_l=(-.66, -.62, .42), forearm_l=(44, 0, 0), ease='in_quad')
+    c.key(32, S, hips_pos=(0, -3.0, -1.6), aim_r=(.02, .12, -1), forearm_r=(8, 0, 0), aim_l=(-.64, -.64, .40), forearm_l=(46, 0, 0), ease='inout_sine')
+    c.key(40, END, foot_r=(3.2, 0, 2.2, 0, 22), foot_l=(-3.0, 0, -1.8, 0, -4), ease='inout_sine')
+    fp(c, 'r', (0, *off(0)[1:4]), (3, (5.4, -8.4, -10.8), (11.4, -14, -3.8), -30, 'out_quad'), (5.6, (4.4, 2.8, -13.0), (10.0, -5.0, -5.0), -60, 'in_quad'), (12, (6.4, 1.2, -12.4), (12, -6.4, -4.8), -70, 'inout_sine'), (15, (2.2, -4.2, -14.8), (9.0, -10.4, -5.0), 84, 'in_quad'), (32, (2.6, -4.4, -14.4), (9.2, -10.6, -4.8), 80, 'inout_sine'), off(38))
+    c.cam(rot=[[0, 0, 0, 0], [3, -1.4, 0, .6, 'out_quad'], [5.8, 3.2, 0, -.6, 'in_quad'], [12, 2.0, 0, 0, 'inout_sine'], [15, -2.0, 0, 0, 'in_quad'], [24, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+ALL = [makimono, makimono_maku, makimono_nage, matagu, orizuru, soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
        ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru, bugudzukushi, bugu_yoko, bugu_tuki, bugu_uti, temari_hold, temari, ido_hold, ido, bakusa, bakusa_simeru]
 
 

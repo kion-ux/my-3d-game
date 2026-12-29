@@ -231,6 +231,24 @@ public final class JutsuProjectile extends MovingJutsu {
         setVelocity(velocity);
     }
 
+    /** 同じ弾を、持ち主と場所と向きを変えてもう一つ撃つ（巻物納め）。育った大きさと倍率も写す。元の弾はもう世界に居なくてよい */
+    @Nullable
+    public JutsuProjectile utusu(LivingEntity by, Vec3 from, Vec3 velocity) {
+        if (spec == null || !(by.level() instanceof net.minecraft.server.level.ServerLevel to)) return null;
+        JutsuProjectile p = spec.place(new JutsuProjectile(JutsuEntities.PROJECTILE.get(), to), from);
+        p.spec = spec;
+        p.pierceLeft = spec.pierce;
+        p.bouncesLeft = spec.bounce;
+        p.entityData.set(GHOST, spec.ghost);
+        p.physics(spec.gravity, spec.drag);
+        p.setScale(fxScale());
+        p.setParam(fxParam());
+        p.boost = boost;
+        p.deflect(by, velocity);
+        to.addFreshEntity(p);
+        return p;
+    }
+
     // ------------------------------------------------------------ クライアント
 
     @Override

@@ -1578,3 +1578,80 @@ def mijingakure():
     l.outline(INK, 1.3)
     ic.put(l, shadow=.7)
     return ic
+
+
+@icon('fuuin/makimonoosame')
+def makimonoosame():
+    """斜めにひらいた巻物。紙の上に絵の火の玉、右では紙から波が半分起き上がっている"""
+    ic = Icon(ink('fuuin', 61, (32, 32), 'wash', -20, power=1.0))
+    kon = ramp('#060a1c #142450 #2c4e90 #6a90d0')
+    kin = ramp('#4a2808 #96601a #d8a236 #f6d878 #fffbe0')
+    syu = ramp('#2a0606 #7a1410 #c83424 #f88060')
+    kami = ramp('#8a7a58 #cabc94 #f0e6c8 #fffcf0')
+    kuro = ramp('#08060c #1a1420 #4a404c')
+    ic.glow(oval((32, 32), 26, 20), '#f0d080', 14, .55)
+    ang = -11 * math.pi / 180
+    ca, sa = math.cos(ang), math.sin(ang)
+    P = lambda u, v: (32 + u * ca - v * sa, 33 + u * sa + v * ca)
+    U, V = (XX - 32) * ca + (YY - 33) * sa, -(XX - 32) * sa + (YY - 33) * ca
+    nami = 1.5 * np.sin(U * .16 + .6)
+    V2 = V - nami
+    l = Layer()
+    m = (np.abs(U) < 24.5) & (np.abs(V2) < 15.5)
+    l.fill(m, kami, np.clip(.86 + .16 * np.cos(U * .16 + .6) - .010 * np.abs(V2), .1, 1), line=1.5, ink=INK)
+    b = m & (np.abs(V2) > 11.2)
+    l.fill(b, kon, np.clip(.55 + .2 * np.cos(U * .16 + .6), .1, .95))
+    q = np.minimum(np.abs(np.hypot((U / 4.4) % 1 - .5, (V2 / 4.4) % 1 - .5) - .5), 1)
+    l.fill(b & (q < .10), kin, .72)
+    l.fill(m & (np.abs(np.abs(V2) - 10.7) < .55), kin, .85)
+    l.fill(m & (np.abs(np.abs(V2) - 9.0) < .28), syu, .55)
+    ic.put(l, shadow=.7)
+    # 絵を紙へ載せる
+    z = np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../src/main/resources/assets/ninkai/textures/fx_mesh/makimono/e.png')), float) / 255
+    X4, Y4 = (np.mgrid[0:W * 4, 0:W * 4][::-1] + .5) / 4
+    d_ = lambda e: e.reshape(W, 4, W, 4, *e.shape[2:]).mean((1, 3))
+
+    def e_(no, cx, cy, r, rot, l, gain=1.0):
+        c, s = math.cos(rot), math.sin(rot)
+        u, v = ((X4 - cx) * c + (Y4 - cy) * s) / (2 * r) + .5, (-(X4 - cx) * s + (Y4 - cy) * c) / (2 * r) + .5
+        m = (u > 0) & (u < 1) & (v > 0) & (v < 1)
+        t = z[np.clip((v * 64).astype(int), 0, 63) + 64 * (no // 4), np.clip((u * 64).astype(int), 0, 63) + 64 * (no % 4)]
+        q = (m & (t[..., 3] > .5)).astype(float)
+        k = d_(q)
+        al = (k > .5).astype(np.float32)
+        rgb_ = np.clip(d_(t[..., :3] * q[..., None]) / np.maximum(k, 1e-3)[..., None] * gain, 0, 1)
+        l.rgb = (l.rgb * (1 - al[..., None]) + rgb_ * al[..., None]).astype(np.float32)
+        l.a = np.maximum(l.a, al)
+        return al
+
+    l = Layer()
+    e_(0, *P(-12.5, .2), 9.8, ang, l)
+    ic.put(l)
+    # 両端の軸
+    for k, w in ((-1, 3.6), (1, 3.6)):
+        l = Layer()
+        u0 = k * 25.4
+        m = (np.abs(U - u0) < w) & (np.abs(V - (1.5 * math.sin(u0 * .16 + .6))) < 17.0)
+        vv = V - 1.5 * math.sin(u0 * .16 + .6)
+        l.fill(m, kon, np.clip(.98 - .13 * np.abs(U - u0 + 1.0) - .06 * (U - u0), .08, 1), line=1.4, ink=INK)
+        q = np.minimum(np.abs(np.hypot(((U - u0) / 4.0) % 1 - .5, (vv / 4.0) % 1 - .5) - .5), 1)
+        l.fill(m & (q < .11), kin, np.clip(.85 - .10 * np.abs(U - u0 + 1), .2, 1))
+        l.fill(m & (np.abs(np.abs(vv) - 15.6) < .8), kin, np.clip(.95 - .12 * np.abs(U - u0 + 1), .2, 1))
+        for j in (-1, 1):
+            c = P(u0, 1.5 * math.sin(u0 * .16 + .6) + j * 19.6)
+            l.fill(oval(c, 2.9, 2.6) > .5, syu, np.clip(.82 - .14 * (YY - c[1] + XX - c[0]), .1, 1), line=1.1, ink=INK)
+        ic.put(l, shadow=.6)
+    # 起き上がる波。紙の外まではみ出す
+    ic.glow(oval((41, 21), 15, 15), '#bfe8ff', 9, .8)
+    l = Layer()
+    a = e_(2, 41.0, 21.5, 15.5, .06, l, 1.12)
+    hi = np.kron(a, np.ones((N // W, N // W)))
+    l.hi = np.maximum(l.hi, hi.astype(np.float32))
+    l.outline(INK, 1.1)
+    ic.put(l, shadow=.6)
+    # 墨のしぶき
+    l = Layer()
+    for x, y, r in ((30, 12.5, 1.5), (26.5, 16.5, 1.0), (57.5, 41.5, 1.4), (52, 44.5, .9), (34, 7.5, .9)):
+        l.fill(disc((x, y), r) > .5, kuro, .3)
+    ic.put(l)
+    return ic

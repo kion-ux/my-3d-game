@@ -1506,7 +1506,72 @@ def mijin_tama():
     return m
 
 
+# ================================================================ 巻物納め
+@layer
+def nisiki(c, seed=0):
+    """紺地に金の七宝と、朱の細い縁"""
+    a = np.arctan2(c.P[..., 2], c.P[..., 0]) * 2.6
+    y = c.P[..., 1] * 1.0
+    k = 2.7
+    u, v = (a / k) % 1 - .5, (y / k) % 1 - .5
+    d1 = np.abs(np.hypot(u, v) - .5)
+    d2 = np.abs(np.hypot(np.abs(u) - .5, np.abs(v) - .5) - .5)
+    c.fill((0x6A4210, 0xCC9834, 0xFFE89A), np.minimum(d1, d2) < .055, .62)
+    c.tone += .06 * (c.n3(.3, 4 + seed, 1) - .5)
+
+
+KAMI_ = (0x9A8A68, 0xE4D8B8, 0xFFFAE8)
+
+
+def maki_jiku():
+    """ひらいた巻物の端の巻き。立てて使う。原点は真ん中、高さ 18px（軸先まで 21.6px）、巻きの半径 1.5px"""
+    m = Model('jutsu/maki_jiku', density=8, seed=301, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    r.lathe([(1.5, 9.0), (1.62, 8.4), (1.62, -8.4), (1.5, -9.0)], base(.52, (0x0C1636, 0x20386E, 0x4E72B4)) + nisiki(), segs=20, name='maki')
+    for q in (-1, 1):
+        # 小口: 紙の渦
+        r.lathe([(.05, 9.02), (1.5, 9.0)] if q > 0 else [(1.5, -9.0), (.05, -9.02)], base(.66, KAMI_) + by(lambda x, y, z: .16 * np.sin(np.hypot(x, z) * 17 + np.arctan2(z, x))), segs=20, name='koguti')
+        z = [(.62, 9.0), (.62, 9.6), (.98, 9.8), (1.12, 10.3), (.98, 10.8), (.55, 11.0), (.05, 11.05)]
+        r.lathe([(a, b) for a, b in z[::-1]] if q > 0 else [(a, -b) for a, b in z], base(.40, (0x3A0808, 0x9A1C16, 0xF0745C)) + by(lambda x, y, z: .30 * (np.abs(np.abs(y) - 10.3) < .16)), segs=14, name='jikusaki')
+        r.torus((0, 8.55 * q, 0), 1.60, .13, gold(tone=.62, seed=3), axis='y', segs=20, ring=5, name='kin')
+    return m
+
+
+def maki_tojita():
+    """巻いて紐を結んだ巻物。横に寝かせる（長さは X 方向 10px、半径 1.75px）。原点は真ん中"""
+    m = Model('jutsu/maki_tojita', density=10, seed=303, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+
+    @layer
+    def nis(c):
+        a = np.arctan2(c.P[..., 2], c.P[..., 1]) * 2.9
+        x = c.P[..., 0]
+        k = 2.7
+        u, v = (a / k) % 1 - .5, (x / k) % 1 - .5
+        d = np.minimum(np.abs(np.hypot(u, v) - .5), np.abs(np.hypot(np.abs(u) - .5, np.abs(v) - .5) - .5))
+        c.fill((0x6A4210, 0xCC9834, 0xFFE89A), (d < .055) & (np.abs(x) < 4.5), .62)
+
+    r.lathe([(1.6, 5.0), (1.78, 4.6), (1.78, -4.6), (1.6, -5.0)], base(.52, (0x0C1636, 0x20386E, 0x4E72B4)) + nis(), axis='x', segs=18, name='maki')
+    for q in (-1, 1):
+        z = [(1.6, 5.0), (.6, 5.05), (.6, 5.6), (.95, 5.8), (1.05, 6.2), (.9, 6.7), (.05, 6.85)]
+        r.lathe([(a, b) for a, b in z[::-1]] if q > 0 else [(a, -b) for a, b in z], base(.42, (0x3A0808, 0x9A1C16, 0xF0745C)), axis='x', segs=12, name='jikusaki')
+    # 題簽と、朱の紐
+    r.surface([[(x, 1.84 * math.cos(a), 1.84 * math.sin(a)) for x in (-3.8, 1.6)] for a in np.linspace(-.42, .42, 5)], paper(KAMI_, tone=.72, seed=2), two_sided=True, occlude=False, name='daisen')
+    for a in ([(-3.2, 1.90, -.3), (-2.4, 1.92, .25), (-1.9, 1.92, -.2)], [(-1.5, 1.92, .3), (-1.1, 1.92, -.35), (-.5, 1.92, .1)], [(-.1, 1.92, -.3), (.4, 1.92, .3), (1.0, 1.92, .05)]):
+        r.tube(a, .10, base(.1, (0x0A0A10, 0x1C1C24, 0x3A3A44)), segs=4, n=6, occlude=False, name='moji')
+    o = rope((0x5A0A0A, 0xC02A1E, 0xF88468), pitch=.6, tone=.55)
+    for x in (2.55, 3.0):
+        r.torus((x, 0, 0), 1.86, .20, o, axis='x', segs=18, ring=5, name='himo')
+    r.lathe([(.05, .4), (.42, .28), (.5, 0), (.42, -.28), (.05, -.4)], o, center=(2.8, 2.05, 0), segs=8, name='musubi')
+    for q in (-1, 1):
+        r.tube([(2.8, 2.1, 0), (2.8 + .3 * q, 2.6, 1.0 * q), (2.8, 2.15, 1.5 * q), (2.8, 2.05, .2 * q)], .14, o, segs=5, n=8, name='wa')
+        r.tube([(2.8, 2.0, .1 * q), (3.2, 1.2, 1.9 * q), (3.3, -.6, 2.3 * q)], [.15, .15, .22], o, segs=5, n=7, name='o')
+    return m
+
+
 BEASTS = {
+    'maki_jiku': (maki_jiku, lambda: [], None, IRO),
+    'maki_tojita': (maki_tojita, lambda: [], None, IRO),
     'mijin_kasa': (mijin_kasa, lambda: [], None, IRO),
     'mijin_tama': (mijin_tama, lambda: [], None, IRO),
     'shirube': (shirube, shirube_clips, None, IRO),

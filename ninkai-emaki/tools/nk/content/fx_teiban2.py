@@ -12,8 +12,10 @@ if __name__ == '__main__':
     sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
 from nk.content import fx_beasts as B
+from nk.content.clips_gama import ohgama_clips
+from nk.mathx import to_euler
 from nk.content.fx_beasts import Moves
-from nk.fxkit import base, by, loft, planes, scale3, shade_at, strokes
+from nk.fxkit import Form, base, by, loft, planes, scale3, shade_at, strokes
 from nk.model import Model, V
 from nk.paint import fbm
 from nk.paint import (cloth, dirt, gold, hem, lacquer, layer, paper, rope, steel, stitch, stone, wagara, wood)
@@ -986,6 +988,337 @@ def zan_ude():
     return m
 
 
+# ================================================================ 口寄せ: 蓮池の大蝦蟇
+GAMA = (0x1A1E10, 0x4E5A2C, 0x98A45C)
+GAMA2 = (0x20160C, 0x5E4626, 0xA8844C)
+HARA = (0x5A4A30, 0xC8B486, 0xF8ECC8)
+IBO = (0x2A1A0E, 0x7A5630, 0xD0A468)
+HASU = (0x12301C, 0x3A7440, 0xA4D088)
+HASUURA = (0x24402C, 0x6E9A66, 0xD0E8B0)
+SUIREN = (0x8A2A50, 0xE88AAE, 0xFFF0F4)
+MIZU = (0x0C2830, 0x2E6E78, 0xB4E4E0)
+AMAGAERU = (0x1E5A18, 0x6EC03C, 0xDCF6A0)
+
+
+@layer
+def gama_hada(c, seed=0, hara=True, ue=0.0):
+    """蝦蟇の肌: 背は苔色、脇に茶のまだら、腹は枯れ色。細かい粒立ちと、背筋の淡い一本"""
+    x, y = c.P[..., 0], c.P[..., 1]
+    n, m = c.n3(.16, seed, 3), c.n3(.42, seed + 3, 2)
+    c.fill(GAMA2, n + .10 * m > .56, np.clip(.42 + .5 * (n - .5) + .20 * (m - .5), .06, .9))
+    c.fill((0x0E100A, 0x2A2E1A, 0x5A6038), np.abs(n + .10 * m - .56) < .016, .36)
+    if hara:
+        k = -c.WN[..., 1] * .9 + (c.n3(.30, seed + 9, 2) - .5) * .5 + ue
+        c.fill(HARA, k > .34, np.clip(.50 + .34 * (m - .5) + .30 * (k - .5), .10, .92))
+        c.fill(GAMA2, (k > .30) & (k <= .34), .40)
+    g = c.n3(1.5, seed + 5, 2)
+    c.tone += .26 * (g - .5) + .10 * c.WN[..., 1]
+    c.relief(g * .5)
+    c.edge, c.ao = .25, .40
+
+
+def ibo_(b, p, n, r, h, mat, segs=7, name='ibo'):
+    """面 p に、向き n の丸い疣ひとつ"""
+    n = norm3(V(*n))
+    u = norm3(np.cross(n, V(0, 0, 1) if abs(n[2]) < .8 else V(1, 0, 0)))
+    v = np.cross(n, u)
+    rows = []
+    for q, k in ((1.12, -.30), (.98, .28), (.62, .78), (.02, 1.0)):
+        rows.append([tuple(V(*p) + (u * math.cos(a) + v * math.sin(a)) * r * q + n * h * k) for a in np.linspace(0, math.tau, segs + 1)])
+    b.surface(rows[::-1], mat, two_sided=False, occlude=False, name=name)
+
+
+def ibo_maki(b, form, kazu, seed, z0, z1, a0, a1, rmin, rmax, mat, yokeru=()):
+    """面いちめんに疣を撒く。大きいのから、重ならないように"""
+    g = np.random.default_rng(seed)
+    oita = []
+    for i in range(kazu * 14):
+        if len(oita) >= kazu:
+            break
+        z, a = g.uniform(z0, z1), g.uniform(a0, a1)
+        r = rmin + (rmax - rmin) * (1 - i / (kazu * 14)) ** 1.6 * g.uniform(.6, 1)
+        p = form.at(z, a)
+        if any(np.linalg.norm(p - q) < (r + s) * 1.15 for q, s in oita) or any(np.linalg.norm(p - V(*q)) < s for q, s in yokeru):
+            continue
+        oita.append((p, r))
+        ibo_(b, p, form.n(z, a), r, r * g.uniform(.45, .62), mat(i))
+
+
+def kero(b, P, muki, s, k, seed):
+    """小さな雨蛙。P=座る所、muki=向き(度)、s=大きさ。喉は別の骨 k"""
+    c, n = math.cos(math.radians(muki)), math.sin(math.radians(muki))
+    T = lambda x, y, z: (P[0] + (x * c + z * n) * s, P[1] + y * s, P[2] + (-x * n + z * c) * s)
+    ao = base(.56, AMAGAERU) + by(lambda x, y, z: (y - P[1]) * .05) + scale3(1.2, 1.2, .06, seed)
+    def tama(bone, cx, cy, cz, rx, ry, rz, mat, m=7, w=9, name='kero'):
+        bone.surface([[T(cx + rx * math.sin(p) * math.cos(t), cy + ry * math.cos(p), cz + rz * math.sin(p) * math.sin(t)) for t in np.linspace(0, math.tau, w)] for p in np.linspace(.05, math.pi - .05, m)], mat, two_sided=True, occlude=False, name=name)
+    tama(b, 0, 2.1, .8, 2.1, 1.9, 2.9, ao)
+    tama(b, 0, 2.9, -1.6, 1.9, 1.25, 1.7, ao)
+    for q in (-1, 1):
+        tama(b, q * 1.25, 4.0, -1.9, .72, .72, .72, base(.86, KIN), 5, 7)
+        tama(b, q * 1.46, 4.05, -2.25, .34, .48, .34, base(.04, URUSI), 4, 6)
+        b.tube([T(q * 1.6, 1.8, 2.2), T(q * 3.2, 2.4, 1.0), T(q * 2.9, .5, 2.6), T(q * 3.4, .2, .2)], [.95 * s, .8 * s, .5 * s, .4 * s], ao, segs=5, n=6, occlude=False, name='asi')
+        b.tube([T(q * 1.3, 1.6, -1.2), T(q * 2.1, .9, -1.6), T(q * 2.2, .15, -2.4)], [.5 * s, .42 * s, .4 * s], ao, segs=5, n=3, occlude=False, name='te')
+        b.tube([T(q * .8, 3.1, -3.0), T(q * 1.9, 3.0, -1.4), T(q * 2.0, 2.4, .8)], [.16 * s, .22 * s, .1 * s], base(.16, GAMA2), segs=4, n=4, occlude=False, name='suji')
+    tama(k, 0, 1.9, -2.3, 1.35, 1.05, 1.15, base(.80, HARA), 5, 8, 'nodo')
+
+
+def ohgama():
+    """蓮の傘を差した大蝦蟇。頭は小さな蓮池で、雨蛙が三匹。原点は地面、顔は -Z、目の高さ 58px、傘の上 106px"""
+    m = Model('jutsu/ohgama', density=1.9, seed=251, max_size=2048)
+    m.bone('root', None, (0, 0, 0))
+    K = m.bone('karada', 'root', (0, 14, 14))
+    hada = lambda q=0, **k: base(.44, GAMA) + gama_hada(q, **k)
+    ibm = lambda i: base(.42 + .08 * (i % 3), IBO) + by(lambda x, y, z: 0) + scale3(1.1, 1.1, .10, i % 5)
+    do = Form([(-29, 27, 12, 12, 13, .1), (-22, 27, 23, 18, 20, .12), (-9, 26, 30, 22, 24, .12), (5, 23, 32, 23, 21.5, .1), (18, 18, 28.5, 20, 17, .08), (28, 14, 19, 13, 12.6, .05), (34, 11.5, 8, 6.5, 8, 0)])
+    do.loft(K, hada(1), segs=22, smooth=True, name='do')
+    ibo_maki(K, do, 58, 3, -10, 30, 108, 252, 1.0, 3.1, ibm)
+    for q in (-1, 1):                                        # 背の両わきに並ぶ大きな疣の筋
+        for i in range(6):
+            z = -8 + 6.6 * i
+            ibo_(K, do.at(z, 180 + q * 34), do.n(z, 180 + q * 34), 3.0 - .22 * i, 1.9 - .12 * i, ibm(i), 9)
+    # 苔の鞍
+    g = do.patch(-6, 24, 146, 214, lift=.55, nz=7, na=8, narrow=(.8, .55))
+    K.surface(g, base(.46, KOKE) + scale3(1.6, 1.6, .20, 3) + kokemusu(5, 1.2), two_sided=True, occlude=False, name='koke')
+    # 頭
+    A = m.bone('kao', 'karada', (0, 36, -14))
+    ka = Form([(-52, 43.5, 7, 3.4, 3.4, .1), (-47.5, 44.5, 18, 7.5, 5.4, .15), (-38, 45.5, 27, 11.5, 6.6, .16), (-25, 45.5, 30.5, 14.5, 7.6, .13), (-12, 43, 28, 15, 11, .1), (-1, 39, 19, 10, 11, 0)])
+    ka.loft(A, hada(7, ue=-.25), segs=22, smooth=True, name='kao')
+    ibo_maki(A, ka, 40, 9, -44, -5, 100, 260, .8, 2.3, ibm, [((q * 17, 57, -30), 10.5) for q in (-1, 1)] + [((0, 60, -22), 14)])
+    for q in (-1, 1):                                        # 目の後ろの耳腺。大きな瘤
+        ibo_(A, (q * 22.5, 49.5, -13), (q * .8, .62, .1), 7.6, 5.4, hada(11, hara=False), 11, 'jisen')
+        A.tube([(q * 3.2, 47.6, -50.6), (q * 4.6, 48.8, -49.2)], [1.1, .5], base(.05, URUSI), segs=6, n=2, occlude=False, name='hana')
+    kuti = lambda f, y, dz, k: [tuple(V(0, y, 0) + V(1, 0, 1) * f.at(z, a)) if False else tuple(f.at(z, a) + V(0, y, dz)) for z, a in k]
+    # 上唇の縁
+    R = [(-3, 62), (-12, 62), (-25, 66), (-38, 68), (-47, 68), (-51.4, 70)]
+    pts = [tuple(ka.at(z, a, .2)) for z, a in R] + [(0, 41.6, -53.2)] + [tuple(ka.at(z, 360 - a, .2)) for z, a in R[::-1]]
+    A.tube(pts, [1.0, 1.5, 1.8, 1.8, 1.7, 1.6, 1.6, 1.6, 1.7, 1.8, 1.8, 1.5, 1.0], base(.36, GAMA2) + scale3(1.2, 1.2, .14, 7), segs=7, n=34, name='uwakutibiru')
+    # 口の中（開いた時だけ見える）: 上あごの襞と、喉へ落ちる暗がり
+    kuti = (0x2A060E, 0xA23C50, 0xF0A0A0)
+
+    @layer
+    def kutinaka(c, f=1):
+        z = c.P[..., 2]
+        c.tone += .10 * np.sin(c.P[..., 0] * 1.1 + 1.5 * np.sin(z * .3)) - .018 * np.clip(z + 34, 0, 40) + .16 * (c.n3(.4, 6, 2) - .5)
+        c.tone[np.abs((z + 60) % 7.0 - 3.5) < .45] -= .12 * f
+        c.ao = .25
+    A.surface(ka.patch(-49.5, -9, -66, 66, lift=.35, nz=7, na=8, narrow=(.92, .96)), base(.56, kuti) + kutinaka(), two_sided=True, occlude=False, name='uwaago')
+    # 目
+    for q, s in ((1, 'r'), (-1, 'l')):
+        O = V(q * 17.5, 56.5, -30)
+        f = norm3(V(q * .62, .16, -.77))
+        e = m.bone('me_' + s, 'kao', tuple(O))
+        u = norm3(np.cross(f, V(0, 1, 0)))
+        v = np.cross(u, f)
+        S = lambda p, t, r: tuple(O + (f * math.cos(p) + (u * math.cos(t) + v * math.sin(t)) * math.sin(p)) * r)
+
+        @layer
+        def hitomi(c, f=f, u=u, v=v, O=O):
+            """金の虹彩に、横長の黒い瞳。まわりに黒い細かな筋"""
+            d = c.P - O
+            a, b, w = d @ u, d @ v, d @ f
+            th = np.arctan2(b, a)
+            r = np.hypot(a, b)
+            c.fill((0x3A2408, 0xC88A20, 0xFFE488), (w > 0) & (r < 6.0), np.clip(.62 - .05 * r + .16 * np.sin(th * 23 + r) + .10 * np.sin(th * 41), .08, .95))
+            c.fill((0x050302, 0x120C06, 0x2A1C0C), (w > 0) & ((a / 4.4) ** 2 + (b / 1.75) ** 2 < 1), .2)
+            c.fill((0x3A2408, 0xFFE488, 0xFFF8D8), (w > 0) & (np.abs((a / 4.4) ** 2 + (b / 1.75) ** 2 - 1.12) < .13), .8)
+            c.fill(SIRO, (w > 0) & (np.hypot(a + q * 1.5, b - 2.7) < 1.0), .95)
+        e.surface([[S(p, t, 7.0) for t in np.linspace(0, math.tau, 19)] for p in np.linspace(.03, 2.4, 9)], base(.20, GAMA2) + hitomi(), two_sided=True, occlude=False, density=4, name='me')
+        for nm, sg in (('uwa', 1), ('sita', -1)):            # まぶた。上は半眼まで下りている
+            b = m.bone('%smabuta_%s' % (nm, s), 'kao', tuple(O))
+            lo = .50 if sg > 0 else -.66
+            b.surface([[tuple(O + (f * math.cos(h) * math.cos(l) + u * math.sin(l) * math.cos(h) + v * math.sin(h)) * 7.75) for l in np.linspace(-1.56, 1.56, 13)] for h in (np.linspace(2.6, lo, 9) if sg > 0 else np.linspace(lo, -1.6, 7))], hada(13 + sg, hara=False), two_sided=True, name='mabuta')
+            b.tube([tuple(O + (f * math.cos(lo) * math.cos(l) + u * math.sin(l) * math.cos(lo) + v * math.sin(lo)) * 7.9) for l in np.linspace(-1.5, 1.5, 9)], .72, base(.30, GAMA2), segs=5, n=14, occlude=False, name='mabuti')
+    # 下あごと喉袋
+    J = m.bone('ago', 'kao', (0, 37, -8))
+    ag = Form([(-51.5, 39.4, 6, 1.6, 3.2, .1), (-47, 39, 17, 1.8, 6.4, .12), (-37, 38.6, 26, 2.0, 11, .14), (-24, 38.2, 29, 2.2, 14, .12), (-10, 37, 25.5, 3, 15, .1), (0, 35, 14, 3, 10, 0)])
+    ag.loft(J, hada(17, ue=.55), segs=22, smooth=True, name='ago')
+    pts = [tuple(ag.at(z, a, .1)) for z, a in ((-4, 104), (-12, 102), (-25, 100), (-38, 100), (-47, 100), (-51, 100))]
+    J.tube(pts + [(0, 40.4, -52.8)] + [(-x, y, z) for x, y, z in pts[::-1]], [.8, 1.3, 1.5, 1.5, 1.4, 1.3, 1.3, 1.3, 1.4, 1.5, 1.5, 1.3, .8], base(.40, HARA) + scale3(1.2, 1.2, .14, 9), segs=6, n=34, name='sitakutibiru')
+    J.surface(ag.patch(-49, -9, 112, 248, lift=.35, nz=7, na=8, narrow=(.92, .96)), base(.52, kuti) + kutinaka(0), two_sided=True, occlude=False, name='sitaago')
+    J.surface([[(7.6 * math.sin(p) * math.cos(t) * (1 + .22 * math.cos(p)), 41.4 + 2.6 * math.sin(p) * math.sin(t), -31 - 14.5 * math.cos(p)) for t in np.linspace(0, math.tau, 13)] for p in np.linspace(.05, math.pi - .05, 9)], base(.66, (0x5A1420, 0xD05A6A, 0xFFC8C4)) + scale3(1.6, 1.6, .12, 3) + strokes(6, .08), two_sided=True, occlude=False, name='sita')
+    N = m.bone('nodo', 'ago', (0, 31, -22))
+    N.surface([[(15.5 * math.sin(p) * math.cos(t), 27.5 + 9.5 * math.cos(p), -30 + 14.5 * math.sin(p) * math.sin(t)) for t in np.linspace(0, math.tau, 19)] for p in np.linspace(.06, math.pi - .06, 10)], base(.62, HARA) + scale3(.5, .5, .10, 3) + strokes(7, .10, .6, 's'), two_sided=True, occlude=False, name='nodo')
+    # 頭の上の蓮池
+    I = m.bone('ike', 'kao', (0, 59, -22))
+    I.surface([[((11.5 + dr) * math.cos(t) * (1 + .06 * math.sin(3 * t)), 58.6 + dy + .5 * math.sin(5 * t), -20.5 + (11.0 + dr) * .92 * math.sin(t)) for t in np.linspace(0, math.tau, 21)] for dr, dy in ((3.6, -2.4), (2.4, .8), (.6, 2.2), (-1.4, 2.0), (-2.2, .2))], base(.44, KOKE) + scale3(1.6, 1.6, .20, 3) + kokemusu(11, 1.1), two_sided=True, occlude=False, name='huti')
+
+    @layer
+    def minamo(c):
+        x, z = c.P[..., 0], c.P[..., 2] + 20.5
+        r = np.hypot(x, z)
+        c.tone += .10 * np.sin(r * 2.1) - .02 * r
+        c.tone[np.abs(np.hypot(x - 3, z + 2) - 3.4) < .34] = .92
+        c.tone[np.abs(np.hypot(x + 4, z - 3) - 2.0) < .3] = .86
+        c.tone[(np.abs(x * .8 + z - 5) < .5) & (r < 9)] = .95
+    I.surface([[(r * math.cos(t), 59.6, -20.5 + r * .92 * math.sin(t)) for t in np.linspace(0, math.tau, 17)] for r in (.1, 5.5, 10.6)], base(.46, MIZU) + minamo(), two_sided=True, occlude=False, name='mizu')
+    for x, z, r, t0 in ((4.6, -26, 2.9, .5), (-6.0, -19, 3.4, 2.2), (2.6, -14.6, 2.4, 4.0)):
+        I.surface([[(x + r * k * math.cos(t), 59.9 + .3 * k, z + r * k * math.sin(t)) for t in np.linspace(t0 + .22, t0 + math.tau - .22, 11)] for k in (.05, .6, 1)], base(.58, HASU) + strokes(6, .10), two_sided=True, occlude=False, name='ukiha')
+    for i in range(12):                                      # 睡蓮の花
+        k, rr, h = i % 2, (2.2, 3.4)[i % 2], (3.2, 2.0)[i % 2]
+        t = math.tau * i / 12
+        I.petal((-1.4, 60.0, -24.6), (-1.4 + rr * math.cos(t), 60.0 + h, -24.6 + rr * math.sin(t)), 1.5, base(.66, SUIREN) + by(lambda x, y, z: (y - 60) * .08), normal=(-math.cos(t) * .6, 1, -math.sin(t) * .6), cup=.4, n=3, shape=[(0, .5), (.5, 1), (1, .1)], occlude=False, name='suiren')
+    I.lathe([(.05, 1.9), (.7, 1.6), (.8, .3)], base(.86, KIN), center=(-1.4, 60.0, -24.6), segs=7, name='sibe')
+    for i, (P, mk, sz) in enumerate((((1.0, 60.6, -33.0), -6, 1.0), ((-12.2, 60.4, -17.5), 48, .86), ((11.6, 60.4, -14.6), -58, .92))):
+        kb = m.bone('kero%d' % (i + 1), 'ike', P)
+        kero(kb, P, mk, sz, m.bone('kero_nodo%d' % (i + 1), 'kero%d' % (i + 1), (P[0], P[1] + 1.9 * sz, P[2])), 3 + i)
+    # 前足。右は地につき、左は傘の茎を握る
+    def yubi(b, O, muki, n, l, w, mat, mizu=False):
+        P = []
+        for i in range(n):
+            t = math.radians(muki + (i - (n - 1) / 2) * (26 if not mizu else 21))
+            ll = l * (1 - .13 * abs(i - (n - 1) / 2))
+            e = (O[0] + ll * math.sin(t), max(.9, O[1] - 1.2), O[2] - ll * math.cos(t))
+            b.tube([O, ((O[0] + e[0]) / 2, O[1] + .4, (O[2] + e[2]) / 2), e], [w, w * .72, w * .62], mat, segs=6, n=4, occlude=False, name='yubi')
+            ibo_(b, (e[0], e[1] - .2, e[2]), (0, 1, 0), w * 1.0, w * .8, mat, 7, 'yubisaki')
+            P.append(e)
+        if mizu:
+            for i in range(n - 1):
+                a, c = P[i], P[i + 1]
+                mid = ((a[0] + c[0]) / 2 * .8 + O[0] * .2, 1.0, (a[2] + c[2]) / 2 * .8 + O[2] * .2)
+                b.surface([[O, O], [((O[0] + a[0]) / 2, 1.6, (O[2] + a[2]) / 2), ((O[0] + c[0]) / 2, 1.6, (O[2] + c[2]) / 2)], [a, mid], [mid, c]][:3], base(.58, GAMA2), two_sided=True, occlude=False, name='mizukaki')
+    ude = hada(19, hara=False)
+    T = m.bone('te_r', 'karada', (23, 29, -17))
+    T.tube([(20, 31, -14), (27, 27, -17), (34, 19, -16)], [9.5, 8.6, 6.2], ude, segs=11, n=6, name='ude')
+    H = m.bone('hiji_r', 'te_r', (34, 18, -16))
+    H.tube([(34.5, 20, -15.5), (34, 12, -19), (31, 4, -24)], [6.4, 6.0, 4.2], ude, segs=11, n=6, name='hiji')
+    W = m.bone('tekubi_r', 'hiji_r', (31, 4, -24))
+    yubi(W, (31, 2.9, -25), 8, 4, 12.5, 2.3, base(.40, GAMA) + gama_hada(23, hara=False))
+    T = m.bone('te_l', 'karada', (-23, 29, -17))
+    T.tube([(-20, 31, -14), (-28, 27, -18), (-36, 21, -24)], [9.5, 8.4, 6.0], ude, segs=11, n=6, name='ude')
+    H = m.bone('hiji_l', 'te_l', (-36, 20.5, -24))
+    H.tube([(-36.5, 19.5, -23), (-38.5, 27, -31), (-37.5, 34, -37)], [6.0, 5.4, 3.8], ude, segs=11, n=6, name='hiji')
+    W = m.bone('tekubi_l', 'hiji_l', (-37.5, 34, -37))
+    for i in range(4):
+        y = 31.5 + 2.7 * i
+        W.tube([(-38.5, y - .6, -36.5), (-35.6, y, -41.6), (-31.8, y + .2, -40.4), (-32.0, y, -37.6)], [2.0, 1.8, 1.6, 1.5], base(.40, GAMA) + gama_hada(25, hara=False), segs=6, n=7, occlude=False, name='nigiri')
+    # 蓮の傘
+    U = m.bone('kasa', 'tekubi_l', (-34.4, 36, -38.8))
+    kuki = base(.44, HASU) + scale3(2.2, 2.2, .16, 5)
+    U.tube([(-35.5, 12, -40.5), (-34.4, 36, -38.8), (-33.4, 60, -36.5), (-24, 86, -28), (-6, 101, -17.5)], [1.5, 1.7, 1.6, 1.4, 1.2], kuki, segs=8, n=20, name='kuki')
+    g_ = np.random.default_rng(12)
+    for i in range(34):
+        t = g_.uniform(.05, .92)
+        q = V(np.interp(t, [0, .25, .5, .78, 1], [-35.5, -34.4, -33.4, -24, -6]), np.interp(t, [0, .25, .5, .78, 1], [12, 36, 60, 86, 101]), np.interp(t, [0, .25, .5, .78, 1], [-40.5, -38.8, -36.5, -28, -17.5]))
+        d = norm3(g_.normal(size=3) * (1, .3, 1))
+        U.tube([tuple(q + d * 1.2), tuple(q + d * 2.6 + V(0, .5, 0))], [.32, .05], base(.70, HASU), segs=4, n=1, occlude=False, name='toge')
+    L = m.bone('ha', 'kasa', (-4, 102, -16))
+    CX, CY, CZ = -4, 102, -16
+
+    @layer
+    def hamyaku(c, ura=False):
+        """蓮の葉脈。真ん中から放射に二十二本、先で二股に分かれる"""
+        x, z = c.P[..., 0] - CX, c.P[..., 2] - CZ
+        r, t = np.hypot(x, z), np.arctan2(z, x)
+        k = np.abs(((t * 22 / math.tau) % 1) - .5) * math.tau / 22 * r
+        k2 = np.abs(((t * 44 / math.tau) % 1) - .5) * math.tau / 44 * r
+        c.tone += .16 * (c.n3(.12, 4, 3) - .5) + .10 * np.sin(r * .22)
+        c.tone[(k < .55 + .010 * (54 - r)) & (r > 3)] = .84 if not ura else .92
+        c.tone[(k2 < .42) & (r > 30)] = .76
+        c.tone[r < 4.5] = .90
+        c.fill((0x3A2A10, 0x8A6A2C, 0xD8BC6A), (r > 50.2 + 1.2 * np.sin(t * 9) + 3 * (c.n3(.3, 8, 2) - .5)), .46 + .10 * np.sin(t * 60))
+    def ha_(lift, y0=0):
+        rows = []
+        for k in (0, .10, .28, .50, .72, .90, 1.0):
+            row = []
+            for t in np.linspace(0, math.tau, 67):
+                R_ = 52 * (1 + .035 * math.sin(3 * t + 1) + .02 * math.sin(7 * t))
+                nami = 1.0 * math.sin(11 * t) * k ** 3 * 2.6 + 3.0 * math.sin(4 * t + .7) * k ** 2
+                y = -3.4 * (1 - min(1, k / .2)) + 2.6 * math.sin(math.pi * min(1, k * 1.15)) - 15.5 * k ** 3.2 + nami
+                row.append((CX + R_ * k * math.cos(t), CY + y + lift, CZ + R_ * k * math.sin(t)))
+            rows.append(row)
+        return rows
+    L.surface(ha_(.25), base(.44, HASU) + hamyaku(), two_sided=False, occlude=False, name='ha')
+    L.surface([r[::-1] for r in ha_(-.25)], base(.50, HASUURA) + hamyaku(True), two_sided=False, occlude=False, name='ha_ura')
+    for i in range(16):                                      # 葉の上を転がる水玉
+        t, k = g_.uniform(0, 6.28), g_.uniform(.12, .82)
+        y = 2.6 * math.sin(math.pi * min(1, k * 1.15)) - 15.5 * k ** 3.2 + 3.0 * math.sin(4 * t + .7) * k ** 2
+        ibo_(L, (CX + 52 * k * math.cos(t), CY + y + .3, CZ + 52 * k * math.sin(t)), (0, 1, 0), g_.uniform(.7, 1.8), g_.uniform(.8, 1.5), base(.80, MIZU) + by(lambda x, y, z: 0), 8, 'tuyu')
+    # 後ろ足: 折りたたんだ大きな腿
+    for q, s in ((1, 'r'), (-1, 'l')):
+        A_ = m.bone('momo_' + s, 'karada', (q * 20, 15, 20))
+        A_.tube([(q * 17, 14, 23), (q * 29, 17.5, 18), (q * 39, 19.5, 6), (q * 41, 18.5, -1)], [10, 12.6, 9.6, 6.6], hada(29, hara=False), segs=12, n=9, name='momo')
+        for i in range(7):
+            t = .18 + .11 * i
+            p = V(np.interp(t, [0, .4, .8, 1], [17, 29, 39, 41]) * q, np.interp(t, [0, .4, .8, 1], [14, 17.5, 19.5, 18.5]) + np.interp(t, [0, .4, .8, 1], [9, 12, 9, 6]) * .93, np.interp(t, [0, .4, .8, 1], [23, 18, 6, -1]) + 3 * math.sin(i * 2.4))
+            ibo_(A_, tuple(p), (q * .3, 1, 0), 1.3 + .8 * ((i * 5) % 3) / 2, 1.0, ibm(i))
+        B_ = m.bone('sune_' + s, 'momo_' + s, (q * 41, 18.5, -1))
+        B_.tube([(q * 41, 19.5, -2.5), (q * 43, 11, 8), (q * 38, 4.6, 21)], [6.6, 6.4, 4.6], hada(31, hara=False), segs=11, n=7, name='sune')
+        C_ = m.bone('asi_' + s, 'sune_' + s, (q * 38, 4.4, 21))
+        C_.tube([(q * 38, 4.4, 22), (q * 41, 3.2, 10), (q * 43.5, 2.6, 2)], [4.4, 3.8, 3.2], hada(33, hara=False), segs=9, n=5, name='asi')
+        yubi(C_, (q * 43.5, 2.6, 2), q * 16, 5, 16.5, 2.2, base(.40, GAMA) + gama_hada(35, hara=False), True)
+    m.locator('kuti', 'kao', (0, 40, -52))
+    m.locator('kasa_naka', 'ha', (CX, CY, CZ))
+    m.locator('nodo', 'nodo', (0, 26, -44))
+    m.locator('seki', 'karada', (0, 48, 4))
+    return m
+
+
+def hasu():
+    """蝦蟇の足もとにひらく蓮。水から茎が伸びて、葉がほどけ、花がひらく。原点は水面、花の高さ 21px"""
+    m = Model('jutsu/hasu', density=4, seed=261)
+    m.bone('root', None, (0, 0, 0))
+    ku = base(.42, HASU) + scale3(2.4, 2.4, .16, 3)
+    K = m.bone('kuki', 'root', (0, 0, 0))
+    K.tube([(0, -3, 0), (.8, 6, .4), (.3, 13, -.3), (0, 19, 0)], [.62, .55, .50, .46], ku, segs=7, n=9, name='kuki')
+    H = m.bone('hana', 'kuki', (0, 19, 0))
+    H.lathe([(.1, -.6), (1.1, .1), (1.5, 1.5), (1.45, 2.3), (.1, 2.4)], base(.70, KIN) + by(lambda x, y, z: -.18 * (np.hypot(x, z) > 1.2)), center=(0, 19, 0), segs=11, name='daiza')
+    for i in range(22):
+        t = math.tau * i / 22
+        H.tube([(1.5 * math.cos(t), 19.6, 1.5 * math.sin(t)), (1.75 * math.cos(t), 21.6 + .3 * (i % 3), 1.75 * math.sin(t))], [.11, .20], base(.86, KIN), segs=4, n=1, occlude=False, name='sibe')
+    for w, (n, r, L, wd, f0) in enumerate(((8, 2.0, 6.6, 3.6, .1), (7, 1.8, 6.4, 3.2, .5), (5, 1.6, 5.6, 2.8, .2))):
+        for i in range(n):
+            t = math.tau * (i + f0) / n
+            c, z = math.cos(t), math.sin(t)
+            b = m.bone('hanabira_%d_%d' % (w, i), 'hana', (r * c, 19.2 + .25 * w, r * z))
+            b.petal((r * c, 19.2 + .25 * w, r * z), ((r + .7) * c, 19.2 + .25 * w + L, (r + .7) * z), wd, base(.70 - .04 * w, SUIREN) + by(lambda x, y, z: .040 * (y - 22.5)) + strokes(9, .06), normal=(-c, .1, -z), cup=.42, curl=-.12, n=6, shape=[(0, .30), (.35, .92), (.62, 1), (.86, .62), (1, .06)], occlude=False, name='hanabira')
+    S = m.bone('hakuki', 'root', (3.4, 0, 1.0))
+    S.tube([(3.4, -3, 1.0), (5.6, 5, 2.2), (7.6, 11.4, 3.2)], [.55, .48, .42], ku, segs=7, n=7, name='kuki')
+    A = m.bone('ha', 'hakuki', (7.6, 11.4, 3.2))
+
+    @layer
+    def myaku(c, ura=False):
+        x, z = c.P[..., 0] - 7.6, c.P[..., 2] - 3.2
+        r, t = np.hypot(x, z), np.arctan2(z, x)
+        k = np.abs(((t * 14 / math.tau) % 1) - .5) * math.tau / 14 * r
+        c.tone += .14 * (c.n3(.5, 4, 2) - .5) + .02 * r
+        c.tone[(k < .26) & (r > .8)] = .86
+        c.tone[r < 1] = .92
+        c.fill((0x3A2A10, 0x8A6A2C, 0xD8BC6A), r > 7.7 + .4 * np.sin(t * 7), .5)
+
+    def ita(up):
+        return [[(7.6 + 8.4 * k * math.cos(t) * (1 + .04 * math.sin(3 * t)), 11.4 + up + 1.9 * k * k - .9 * k ** 4 + .55 * k * k * math.sin(5 * t + 1), 3.2 + 8.4 * k * math.sin(t)) for t in np.linspace(0, math.tau, 27)] for k in (0, .2, .5, .8, 1)]
+    A.surface(ita(.06), base(.48, HASU) + myaku(), two_sided=False, occlude=False, name='ha')
+    A.surface([r[::-1] for r in ita(-.06)], base(.52, HASUURA) + myaku(True), two_sided=False, occlude=False, name='ha_ura')
+    for x, z, r in ((9.4, 1.4, .55), (5.4, 5.2, .8), (8.2, 6.4, .42)):
+        ibo_(A, (x, 11.75 + .5, z), (0, 1, 0), r, r * .9, base(.86, MIZU), 7, 'tuyu')
+    return m
+
+
+def hasu_clips():
+    """ひらく: 茎が伸び(0〜10)、葉がほどけ(4〜14)、花が外の輪から順にひらく(9〜24)。しまう: 花びらが垂れて、水へ沈む"""
+    def hira(c, t, w, n, f0, deg, ease='smooth'):
+        for i in range(n):
+            a = math.tau * (i + f0) / n
+            x, z = math.sin(a), -math.cos(a)                    # 接線を軸に、外へ倒す
+            th = math.radians(deg)
+            X = np.array([[0, -z, 0], [z, 0, -x], [0, x, 0]])
+            c.k(t, ease, **{'hanabira_%d_%d' % (w, i): to_euler(np.eye(3) + math.sin(th) * X + (1 - math.cos(th)) * X @ X, (0, 0, 0))})
+    W = ((8, .1, 74), (7, .5, 50), (5, .2, 26))
+    c = Moves('hasu/hiraku', 120, 'once', (0, 0))
+    c.k(0, kuki_scl=(1, .02, 1), hakuki_scl=(1, .02, 1), hana_scl=(.4, .4, .4), ha_scl=(.10, 1, .10), ha=(0, -60, 0), hana=(0, -90, 0)).k(9, 'out_cubic', kuki_scl=(1, 1.08, 1)).k(12, kuki_scl=(1, 1, 1)).k(3, hakuki_scl=(1, .02, 1), ha_scl=(.10, 1, .10), ha=(0, -60, 0)).k(12, 'out_cubic', hakuki_scl=(1, 1.06, 1)).k(16, hakuki_scl=(1, 1, 1)).k(15, 'out_back', ha_scl=(1, 1, 1), ha=(0, 0, 0))
+    c.k(8, hana_scl=(.7, .8, .7)).k(20, 'out_back', hana_scl=(1, 1, 1), hana=(0, 0, 0))
+    for w, (n, f0, deg) in enumerate(W):
+        t0 = 9 + 3 * w
+        hira(c, 0, w, n, f0, -7)
+        hira(c, t0, w, n, f0, -7)
+        hira(c, t0 + 9, w, n, f0, deg + 6, 'out_cubic')
+        hira(c, t0 + 15, w, n, f0, deg)
+        hira(c, 92, w, n, f0, deg)
+        hira(c, 108, w, n, f0, min(112, deg + 46), 'in_quad')
+    c.k(24, ha=(0, 0, 0), kuki=(0, 0, 0)).k(50, 'inout_sine', ha=(3, 0, -4), kuki=(2, 0, -3)).k(76, 'inout_sine', ha=(-3, 0, 4), kuki=(-2, 0, 3)).k(96, 'inout_sine', ha=(0, 0, 0), kuki=(0, 0, 0), root_pos=(0, 0, 0)).k(120, 'in_quad', root_pos=(0, -30, 0), kuki=(0, 0, 12), hana_scl=(.8, .8, .8))
+    return [c]
+
+
 BEASTS = {
     'hakomakura': (hakomakura, lambda: [], None, IRO),
     'makurakozou': (komakura, kozou_ugoki, None, IRO),
@@ -999,6 +1332,8 @@ BEASTS = {
     'kijo': (kijo, kijo_ugoki, None, IRO),
     'iwaita': (iwaita, lambda: [], None, IRO),
     'tubute': (tubute, lambda: [], None, IRO),
+    'hasu': (hasu, hasu_clips, None, IRO),
+    'ohgama': (ohgama, ohgama_clips, None, IRO),
     'zan_ude': (zan_ude, lambda: [], None, IRO),
     'kekkai_hasira': (kekkai_hasira, lambda: [], None, IRO),
     'nawa_fusi': (nawa_fusi, lambda: [], None, IRO),

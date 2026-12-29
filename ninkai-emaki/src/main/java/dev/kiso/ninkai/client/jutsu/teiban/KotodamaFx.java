@@ -219,7 +219,7 @@ public final class KotodamaFx {
             // 夜でも字が読めるように、うしろに淡い紙の明るみ
             float usui = CoreCurve.smooth(a / 8F) * (1 - nagareru);
             if (usui > 0) d.billboard(kasumi.alpha(0.34F * usui), at.add(f.scale(0.9)), OO * 1.35F, 0);
-            if (kaku > 0) {
+            if (kaku > 0 && nagareru < 1) {
                 float buru = s >= 0 ? 0.16F * (float) Math.exp(-s / 2.5F) : 0, er = 1 - kaku;
                 moji(d, usu.erode(Math.min(1, er + 0.02F)), 0.13F, 1.015F, buru, nagareru, a);
                 moji(d, sumi.erode(er), 0, 1, buru, nagareru, a);

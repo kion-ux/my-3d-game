@@ -1245,3 +1245,113 @@ def hyakuretsushou():
     ic.glow(oval((32, 42), 13, 14), '#ffe0a0', 11, .9)
     te(32, 45, 17.5, -4, 1, .72, usu[2], 1.4)
     return ic
+
+
+@icon('kuchiyose/ohgama')
+def ohgama():
+    """蓮の傘の下から、半眼でこちらを見る大蝦蟇。頭の池に雨蛙が三匹。傘の外は雨"""
+    ic = Icon(ink('kuchiyose', 113, (32, 34), 'wash', 0, power=.85))
+    r = np.random.default_rng(31)
+    ao, ura, koke, tya, hara, kin, mizu, ama = (ramp('#12301c #2c6034 #5aa24a #b8e08a'), ramp('#0e2216 #1e4428 #3c6e42 #7aa870'), ramp('#1a1e10 #3e4a22 #768a3c #b8c870'), ramp('#20140a #573c20 #9a7440 #dcb478'), ramp('#6a5634 #b89e6c #ead8a8 #fffbe6'),
+                                                ramp('#4a2c08 #b87a18 #f4c244 #fff4b8'), ramp('#2a5a78 #6aa8c4 #c0e6ec #ffffff'), ramp('#1c5a14 #4ea22e #96dc58 #ecffc0'))
+    # 雨
+    l = Layer()
+    for i in range(17):
+        x, y, L = r.uniform(1, 63), r.uniform(6, 56), r.uniform(5, 10)
+        l.fill(line_([(x, y), (x - .9, y + L)], [.35, .75]) > .5, mizu, .55 + .3 * r.random())
+    ic.put(l, shadow=0)
+    ic.glow(oval((32, 38), 24, 18), '#c8e0a0', 12, .40)
+    # 傘の裏
+    l = Layer()
+    th = np.arctan2(YY - 7, XX - 31)
+    m = (oval((31.5, 20.5), 28.5, 6.8) > .5)
+    l.fill(m, ura, np.clip(.36 + .24 * (np.abs(((th * 16 / math.pi) % 1) - .5) < .09) - .010 * np.abs(XX - 32) + .02 * (YY - 18), .05, .9), line=1.0, ink=INK)
+    ic.put(l, shadow=.35)
+    # 茎と手
+    l = Layer()
+    q = line_([(34, 13), (47, 19), (54, 32), (55, 63)], [1.5, 1.6, 1.8, 1.9])
+    l.fill(q > .5, ao, np.clip(.62 - .12 * (XX - 53) - .1 * ((YY * 1.3).astype(int) % 5 == 0), .1, .95), line=1.0, ink=INK)
+    ic.put(l, shadow=.4)
+    # 背
+    l = Layer()
+    m = np.maximum(oval((30, 52), 26, 17), 0) > .5
+    n = noise_(1.9, 5) if 'noise_' in globals() else r.random(XX.shape)
+    l.fill(m, koke, np.clip(.34 + .10 * np.sin(XX * .9 + 2 * np.sin(YY * .5)) - .012 * (YY - 44), .05, .8), line=1.2, ink=INK)
+    ic.put(l, shadow=.4)
+    # 喉
+    l = Layer()
+    m = (oval((30, 53), 21.5, 10.5) > .5) & (YY > 47)
+    l.fill(m, hara, np.clip(.80 - .034 * (YY - 48) - .010 * np.abs(XX - 27) - .13 * ((XX * .55 + 3 * np.sin(YY * .16)) % 3 < .55) * (YY > 51), .08, .96), line=1.2, ink=INK)
+    ic.put(l, shadow=.5)
+    # 顔
+    l = Layer()
+    d = 1 - ((XX - 30) / 26.5) ** 2 - ((YY - 43.5) / np.where(YY < 43.5, 13.0, 6.6)) ** 2
+    m = d > 0
+    mad = np.sin(XX * .52 + 1.7 * np.sin(YY * .44 + 1)) + np.sin(YY * .66 - XX * .23 + 2) > .52
+    tone = .70 - .022 * (YY - 34) - .010 * np.abs(XX - 25) + .06 * np.sin(XX * 2.1) * np.sin(YY * 1.9)
+    l.fill(m, tya, np.clip(tone, .06, .95), line=1.4, ink=INK)
+    l.fill(m & mad, koke, np.clip(tone + .04, .06, .95))
+    for x, y, a in ((9, 41, 1.5), (13, 45, 1.1), (21, 38.5, 1.3), (26, 42, 1.0), (37, 40, 1.4), (43, 44.5, 1.2), (49, 41, 1.5), (31, 36.5, 1.0), (52, 45, .9), (17, 42, .9)):   # 疣
+        e = np.hypot(XX - x, YY - y)
+        l.fill(e < a + .5, tya, np.clip(.86 - .34 * (XX - x + YY - y) / a, .15, 1))
+    k = line_([(4.6, 45.6), (14, 48.2), (30, 49.2), (46, 48.2), (55.4, 45.6)], [1.1, 1.3, 1.3, 1.3, 1.1])        # 口
+    l.fill(k > .5, tya, .05)
+    l.fill(line_([(6, 47.4), (15, 49.9), (30, 50.8), (45, 49.9), (54, 47.4)], [.4, .8, .9, .8, .4]) > .5, hara, .88)
+    for x in (27, 33):
+        l.fill(oval((x, 41.4), .95, .75) > .5, tya, .02)
+    ic.put(l, shadow=.55)
+    # 頭の池と雨蛙
+    l = Layer()
+    l.fill(oval((30, 32.6), 11.5, 3.2) > .5, koke, np.clip(.62 - .08 * (YY - 32) + .10 * np.sin(XX * 1.7), .1, .95), line=1.0, ink=INK)
+    l.fill(oval((30, 32.1), 9.4, 1.7) > .5, mizu, np.clip(.36 + .3 * (np.abs(XX - 27) < 2.2), .1, .9))
+    ic.put(l, shadow=.35)
+    for x, y, s in ((22.2, 28.8, .86), (37.8, 28.8, .86), (30, 28.4, 1.08)):
+        l = Layer()
+        P = lambda a, b: (x + a * s, y + b * s)
+        l.fill((oval(P(0, 1.2), 4.2 * s, 3.1 * s) > .5) | (oval(P(-2.4, -1.9), 1.55 * s, 1.55 * s) > .5) | (oval(P(2.4, -1.9), 1.55 * s, 1.55 * s) > .5), ama, np.clip(.70 - .085 * (YY - y) / s, .1, 1), line=1.0, ink=INK)
+        l.fill(oval(P(0, 2.7), 2.3 * s, 1.5 * s) > .5, hara, .92)
+        for q in (-1, 1):
+            l.fill(oval(P(q * 2.4, -1.9), .72 * s, .72 * s) > .5, tya, .0)
+        l.fill(line_([P(-2.6, .9), P(0, 1.5), P(2.6, .9)], [.3, .42, .3]) > .5, ama, .05)
+        ic.put(l, shadow=.35)
+    # 大きな目
+    for q in (-1, 1):
+        x, y = 30 + q * 17.2, 35.4
+        l = Layer()
+        e = np.hypot((XX - x) / 7.6, (YY - y) / 6.8)
+        l.fill(e < 1, tya, np.clip(.50 - .05 * (YY - y), .05, .9), line=1.3, ink=INK)
+        i_ = np.hypot(XX - x, YY - y - .5)
+        a = np.arctan2(YY - y, XX - x)
+        l.fill(i_ < 5.5, kin, np.clip(.86 - .055 * i_ + .09 * np.sin(a * 15) + .05 * (y - YY), .1, 1))
+        l.fill(((XX - x) / 4.0) ** 2 + ((YY - y - .9) / 1.75) ** 2 < 1, tya, .0)
+        l.fill(oval((x - 1.7, y - 1.0), 1.1, .95) > .5, hara, 1.0)
+        l.fill((e < 1.02) & (YY < y - 1.7 + .10 * q * (XX - x)), koke, np.clip(.62 - .10 * (YY - y + 5) - .02 * np.abs(XX - x), .08, .9))      # 半眼のまぶた
+        l.fill(line_([(x - 6.9, y - 1.9 - .7 * q), (x, y - 1.5), (x + 6.9, y - 1.9 + .7 * q)], [.6, .9, .6]) > .5, tya, .04)
+        ic.put(l, shadow=.45)
+    # 傘の表
+    l = Layer()
+    X = np.linspace(2, 61, 40)
+    ue = [(x, 19.5 - 17.2 * math.sqrt(max(0, 1 - ((x - 31.5) / 29.6) ** 2)) ** .82) for x in X]
+    sita = [(x, 17.4 + 2.5 * math.sin((x - 2) / 59 * math.pi * 5 + .4) + 1.2 * math.sin(x * .8) - 2.2 * (1 - ((x - 31.5) / 30) ** 2)) for x in X[::-1]]
+    m = poly(ue + sita) > .5
+    k = np.abs(((np.arctan2(YY - 3.5, (XX - 31.5) * .62) * 13 / math.pi) % 1) - .5) * math.pi / 13 * np.hypot((XX - 31.5) * .62, YY - 3.5)
+    tone = .64 - .030 * (YY - 4) - .008 * (XX - 20) + .07 * np.sin(XX * .7 + YY * .3)
+    l.fill(m, ao, np.clip(tone, .08, .95), line=1.4, ink=INK)
+    l.fill(m & (k < .42) & (YY > 4.5), ao, .97)
+    huti = m & ~(poly([(a, b) for a, b in ue] + [(a, b - 1.9) for a, b in sita]) > .5)
+    l.fill(huti, tya, np.clip(.72 - .10 * np.sin(XX * 1.1), .1, .95))
+    for x, y, a in ((14, 9.6, 1.5), (45, 7.4, 1.2), (24, 6.6, .9), (52, 13.0, 1.0)):
+        e = np.hypot(XX - x, YY - y)
+        l.fill(e < a + .4, mizu, np.clip(.62 + .3 * (y - YY + x - XX) / a, .1, 1), line=.5, ink=INK)
+    ic.put(l, shadow=.5)
+    # 手
+    l = Layer()
+    for i in range(4):
+        l.fill(line_([(49.6, 53.4 + 2.5 * i), (53.5, 52.6 + 2.5 * i), (58.4, 53.6 + 2.5 * i)], [1.2, 1.5, 1.2]) > .5, tya if i % 2 else koke, np.clip(.60 - .05 * i - .02 * (XX - 52), .1, .9), line=.8, ink=INK)
+    ic.put(l, shadow=.4)
+    # 縁から垂れる雫
+    l = Layer()
+    for x, y in ((4.5, 23.5), (59.4, 25.0), (8.2, 29.6)):
+        l.fill((oval((x, y), 1.3, 1.5) > .5) | (poly([(x - 1.0, y - .3), (x + 1.0, y - .3), (x, y - 3.4)]) > .5), mizu, np.clip(.80 - .16 * (YY - y), .1, 1), line=.7, ink=INK)
+    ic.put(l, shadow=.2)
+    return ic

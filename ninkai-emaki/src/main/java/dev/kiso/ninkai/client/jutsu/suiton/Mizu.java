@@ -84,6 +84,11 @@ public final class Mizu {
      * @param n 面の向き
      */
     public static void crown(FxContext c, Vec3 at, Vec3 n, float size, float claws, boolean onWall) {
+        crown(c, at, n, size, claws, onWall, true);
+    }
+
+    /** @param ato 濡れ跡を残すか。いくつも重なる所や、もう濡れている所では残さない */
+    public static void crown(FxContext c, Vec3 at, Vec3 n, float size, float claws, boolean onWall, boolean ato) {
         float yaw = c.rand(0, 360), wob = c.rand(0, 6.28F);
         FxStyle wall = body(claws * 0.8F, 0.55F, 0.015F, -0.10F).alpha(0.70F).heat(1.12F), rim = claws(claws, 0.010F), rim2 = claws(Math.max(2, claws - 1), -0.014F).heat(0.84F);
         c.draw(19, (d, t, age) -> {
@@ -103,7 +108,7 @@ public final class Mizu {
         drops(c, 0.05F * size + 0.02F).at(at.add(n.scale(0.15 * size))).sphere(size * 0.3F).dir(n, 48).speed(0.14F * size + 0.06F, 0.30F * size + 0.10F).burst(Math.round(10 + 12 * size));
         beads(c, 0.05F * size + 0.02F).at(at.add(n.scale(0.2 * size))).sphere(size * 0.25F).dir(n, 34).speed(0.14F * size + 0.05F, 0.24F * size + 0.12F).after(1).burst(Math.round(5 + 5 * size));
         haze(c, size * 0.8F).at(at.add(n.scale(0.3 * size))).sphere(size * 0.3F).dir(n, 60).speed(0.02F, 0.07F * size + 0.02F).after(1).burst(3);
-        wet(c, at, n, size * (onWall ? 0.8F : 1.0F), 170);
+        if (ato) wet(c, at, n, size * (onWall ? 0.8F : 1.0F), 170);
         if (!onWall) {
             ripple(c, at, size * 1.5F, 1, 20);
             ripple(c, at, size * 1.1F, 6, 18);

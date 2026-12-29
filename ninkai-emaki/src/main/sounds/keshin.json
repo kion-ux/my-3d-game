@@ -603,5 +603,104 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "keshin.hokushin.mai_loop": {
+    "subtitle": "subtitles.ninkai.keshin.hokushin.mai_loop",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hokushin/mai_loop",
+        "volume": 0.5,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "keshin.hokushin.furi": {
+    "subtitle": "subtitles.ninkai.keshin.hokushin.furi",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hokushin/furi_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:keshin/hokushin/furi_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "ninkai:keshin/hokushin/furi_3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "keshin.hokushin.tame": {
+    "subtitle": "subtitles.ninkai.keshin.hokushin.tame",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hokushin/tame",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "keshin.hokushin.otoshi": {
+    "subtitle": "subtitles.ninkai.keshin.hokushin.otoshi",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hokushin/otoshi",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "keshin.hokushin.uke": {
+    "subtitle": "subtitles.ninkai.keshin.hokushin.uke",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hokushin/uke_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:keshin/hokushin/uke_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:keshin/hokushin/uke_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "keshin.hokushin.osame": {
+    "subtitle": "subtitles.ninkai.keshin.hokushin.osame",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hokushin/osame",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "keshin.hokushin.tomoru": {
+    "subtitle": "subtitles.ninkai.keshin.hokushin.tomoru",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hokushin/tomoru",
+        "volume": 0.9,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "keshin.hokushin.hoshi": {
+    "subtitle": "subtitles.ninkai.keshin.hokushin.hoshi",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hokushin/hoshi",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "keshin.hokushin.taki": {
+    "subtitle": "subtitles.ninkai.keshin.hokushin.taki",
+    "sounds": [
+      {
+        "name": "ninkai:keshin/hokushin/taki",
+        "attenuation_distance": 160
+      }
+    ]
   }
 }

@@ -515,3 +515,90 @@ def _(k):
 def _(k):
     s = 4.25
     return loop(hiku(s, 6630, 60, 700, 3) * .8 + hp(noise(s, 6633, .2), 2400) * wobble(s, 2, .8, 6634, .2) * .10, .25)
+
+
+# ---------------------------------------------------------------- 北辰（鳴り物=星の音。七つの高さは名無と同じ）
+STARS = [587.3, 622.3, 784.0, 880.0, 932.3, 1174.7, 1244.5]
+
+
+def star(s, f, seed, tau=.9):
+    """薄い硝子の縁。わずかにずれた二つの高さが、ゆっくりうなる"""
+    return modes(s, f * np.array([1, 1.0032, 2.76, 5.40, 8.93]), tau * np.array([1, .95, .42, .20, .10]), [1, .8, .30, .12, .05], seed)
+
+
+def night(x, sec=2.6, wet=.30):
+    return reverb(x, sec, wet, lo=120, hi=5600, pre=.036)
+
+
+@sound('keshin.hokushin.mai_loop', ja='衣の中で、星が鳴っている', en='Stars hum within the robe', vol=.5, dist=32, loop=True)
+def _(k):
+    s = 8.0
+    t = T(s)
+    x = bp(noise(s, 5900, .7), 60, 360) * (.6 + .4 * np.sin(2 * np.pi * t / s * 2)) * .8
+    for i, f in enumerate(STARS):
+        x = x + sine(np.full(n(s), f / 2)) * (.5 + .5 * np.sin(2 * np.pi * (t / s * (1 + i % 3) + i / 7))) ** 3 * .035
+    return loop(x + grains(s, 5, 5901, 1800, 5200, (.01, .05), (.1, .5)) * .10)
+
+
+@sound('keshin.hokushin.furi', ja='柄杓が夜を掬う', en='The ladle scoops the night', var=3, vol=1, dist=64)
+def _(k):
+    s = 1.8
+    e = env(s, (0, 0), (.26, 1), (.42, .8), (.9, .14), (s, 0))
+    run = mix(s, *[(star(1.1, STARS[(i + k) % 7], 5910 + 9 * k + i, .30), .16 + .035 * i, .15 + .02 * i) for i in range(7)])
+    return night(tvf(noise(s, 5911 + 9 * k, .4), 120, 500 + 3600 * e) * e * 1.4 + silk(s, 5914 + 9 * k, 200, 2000) * .6 + wave(s, 5916 + 9 * k, 160, 2600) * env(s, (0, 0), (.3, 1), (1.1, .1), (s, 0)) * .6 + run, 1.8, .24)[:n(s)]
+
+
+@sound('keshin.hokushin.tame', ja='天の星まで掬い上げる', en='The ladle climbs to the stars', vol=1, dist=48)
+def _(k):
+    s = 1.4
+    rise = tvf(noise(s, 5940, .3), 200, 700 + 5200 * np.clip(T(s) / .5, 0, 1) ** 2) * env(s, (0, 0), (.48, 1), (.55, .1), (s, 0)) * .8
+    return night(rise + mix(s, *[(star(.9, STARS[i], 5941 + i, .30), .06 * i, .20 + .03 * i) for i in range(7)]), 1.8, .28)[:n(s)]
+
+
+@sound('keshin.hokushin.otoshi', ja='汲んだ夜が、ひとかたまりで落ちる', en='The gathered night falls at once', vol=1, dist=96)
+def _(k):
+    s = 3.0
+    x = drive(thump(s, 130, 30, .07, .32, 2.6) * 1.6 + smack(s, 5960, 260, 3600, .024) * .9, 1.7)
+    e = env(s, (0, 0), (.02, 1), (.5, .5), (1.5, .08), (s, 0))
+    return night(x + tvf(noise(s, 5961, .4), 160, 700 + 4600 * e) * e * 1.0 + drops(s, 70, 5962) * e * .5 + mix(s, *[(star(2.2, STARS[(2 * i) % 7], 5963 + i, 1.0), .03 + .045 * i, .20) for i in range(7)]), 2.2, .24)[:n(s)]
+
+
+@sound('keshin.hokushin.uke', ja='水鏡が、受けて返す', en='The water mirror takes the blow', var=3, vol=1, dist=48)
+def _(k):
+    s = 1.8
+    return night(smack(s, 5970 + 5 * k, 500, 4200, .012) * .7 + thump(s, 220, 90, .03, .08) * .7 + mix(s, (star(1.6, STARS[k * 2], 5971 + 5 * k, .8), .0, .55), (star(1.4, STARS[k * 2 + 1] * .5, 5972 + 5 * k, .6), .06, .35), *[(drop(.3, 420 + 90 * i, 860 + 160 * i, 0, .022), .05 + .07 * i, .4 * .8 ** i) for i in range(4)]), 2.0, .28)[:n(s)]
+
+
+@sound('keshin.hokushin.osame', ja='北辰が、裾の水へ柄杓を下ろす', en='Hokushin dips the ladle into its own hem', vol=1, dist=96)
+def _(k):
+    # 0.3秒で水へ浸し、0.9秒で天へ。1.3秒から天の川を渡る
+    s = 4.0
+    t = T(s)
+    dip = mix(s, (wave(1.2, 5980, 140, 2200) * env(1.2, (0, 0), (.1, 1), (1.2, 0)), .20, .8), (drops(1.4, 60, 5981) * env(1.4, (0, 1), (1.4, 0)), .5, .5))
+    river = tvf(noise(s, 5982, .3), 700, 2200 + 5200 * swell(s, .52, 2, 2)) * env(s, (0, 0), (.9, .1), (1.8, 1), (2.2, .7), (2.28, .0), (s, 0)) * .55
+    rise = sum(sine(glide(s, f * .5, f, .8)) for f in (293.7, 440.0, 587.3)) * env(s, (0, 0), (.8, .3), (2.1, .9), (2.28, 0), (s, 0)) * .14
+    return night(dip + river + rise + silk(s, 5983, 160, 1500, 6) * env(s, (0, 0), (.6, 1), (1.4, .2), (s, 0)) * .8, 2.4, .26)[:n(s)]
+
+
+@sound('keshin.hokushin.tomoru', ja='空に、星がひとつ灯る', en='A star is lit overhead', vol=.9, dist=96)
+def _(k):
+    # 高さは呼ぶ側で変える
+    s = 2.0
+    return night(star(s, STARS[3], 5990, 1.0) * .8 + bp(noise(s, 5991), 5000, 12000) * hit(s, .0005, .02) * .15, 2.8, .34)[:n(s)]
+
+
+@sound('keshin.hokushin.hoshi', ja='星の滝が、的を打つ', en='A fall of stars strikes', vol=1, dist=128)
+def _(k):
+    s = 2.6
+    e = env(s, (0, 0), (.015, 1), (.4, .6), (1.0, .1), (s, 0))
+    return night(drive(thump(s, 160, 38, .05, .22, 2.6) * 1.4 + smack(s, 6000, 400, 5200, .018), 1.6) + tvf(noise(s, 6001, .3), 300, 900 + 6200 * e) * e * .9 + mix(s, *[(star(1.8, STARS[i], 6002 + i, .7), .02 * i, .20) for i in range(7)]), 2.4, .26)[:n(s)]
+
+
+@sound('keshin.hokushin.taki', ja='空の湖が、星ごと落ちる', en='The whole sky-lake comes down, stars and all', vol=1, dist=160)
+def _(k):
+    s = 5.4
+    e = env(s, (0, 0), (.03, 1), (.9, .75), (2.2, .16), (s, 0))
+    x = drive(thump(s, 120, 26, .09, .55, 2.8) * 1.9 + smack(s, 6020, 200, 4200, .032) * 1.0, 1.9)
+    roar = tvf(noise(s, 6021, .6), 70, 500 + 4800 * e) * e * wobble(s, 7, .3, 6022) * 1.4
+    kira = mix(s, *[(star(3.6, STARS[i], 6023 + i, 1.6), .06 + .07 * i, .26) for i in range(7)], *[(star(2.6, STARS[6 - i] * 2, 6033 + i, .8), 1.0 + .16 * i, .10) for i in range(7)])
+    return fade(night(x + roar + kira + drops(s, 90, 6040) * env(s, (0, 0), (.5, 1), (2.4, .3), (s, 0)) * .6, 3.0, .28)[:n(s)], .0004, 1.0)

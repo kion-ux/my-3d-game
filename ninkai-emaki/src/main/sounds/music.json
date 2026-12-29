@@ -163,42 +163,6 @@
       }
     ]
   },
-  "yasha.shino.kyoku.ichi": {
-    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.ichi",
-    "sounds": [
-      {
-        "name": "ninkai:yasha/shino/kyoku/ichi",
-        "stream": true
-      }
-    ]
-  },
-  "yasha.shino.kyoku.ni": {
-    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.ni",
-    "sounds": [
-      {
-        "name": "ninkai:yasha/shino/kyoku/ni",
-        "stream": true
-      }
-    ]
-  },
-  "yasha.shino.kyoku.san": {
-    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.san",
-    "sounds": [
-      {
-        "name": "ninkai:yasha/shino/kyoku/san",
-        "stream": true
-      }
-    ]
-  },
-  "yasha.shino.kyoku.wakare": {
-    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.wakare",
-    "sounds": [
-      {
-        "name": "ninkai:yasha/shino/kyoku/wakare",
-        "stream": true
-      }
-    ]
-  },
   "yasha.tama.kyoku.ichi": {
     "subtitle": "subtitles.ninkai.yasha.tama.kyoku.ichi",
     "sounds": [
@@ -267,6 +231,78 @@
     "sounds": [
       {
         "name": "ninkai:yasha/tetsu/kyoku/wakare",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.nana.kyoku.ichi": {
+    "subtitle": "subtitles.ninkai.yasha.nana.kyoku.ichi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/nana/kyoku/ichi",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.nana.kyoku.ni": {
+    "subtitle": "subtitles.ninkai.yasha.nana.kyoku.ni",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/nana/kyoku/ni",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.nana.kyoku.san": {
+    "subtitle": "subtitles.ninkai.yasha.nana.kyoku.san",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/nana/kyoku/san",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.nana.kyoku.wakare": {
+    "subtitle": "subtitles.ninkai.yasha.nana.kyoku.wakare",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/nana/kyoku/wakare",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.shino.kyoku.ichi": {
+    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.ichi",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/kyoku/ichi",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.shino.kyoku.ni": {
+    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.ni",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/kyoku/ni",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.shino.kyoku.san": {
+    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.san",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/kyoku/san",
+        "stream": true
+      }
+    ]
+  },
+  "yasha.shino.kyoku.wakare": {
+    "subtitle": "subtitles.ninkai.yasha.shino.kyoku.wakare",
+    "sounds": [
+      {
+        "name": "ninkai:yasha/shino/kyoku/wakare",
         "stream": true
       }
     ]

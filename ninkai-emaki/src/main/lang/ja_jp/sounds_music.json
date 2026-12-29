@@ -15,10 +15,6 @@
   "subtitles.ninkai.yasha.kuri.kyoku.ni": "繰音の糸・夜の部",
   "subtitles.ninkai.yasha.kuri.kyoku.san": "繰音の糸・大詰め",
   "subtitles.ninkai.yasha.kuri.kyoku.wakare": "繰音の糸・幕引き",
-  "subtitles.ninkai.yasha.shino.kyoku.ichi": "篠突の調べ・雨を聴く",
-  "subtitles.ninkai.yasha.shino.kyoku.ni": "篠突の調べ・雨を止める",
-  "subtitles.ninkai.yasha.shino.kyoku.san": "篠突の調べ・雨が昇る",
-  "subtitles.ninkai.yasha.shino.kyoku.wakare": "篠突の調べ・別れ",
   "subtitles.ninkai.yasha.tama.kyoku.ichi": "玉緒の囃子・宵宮",
   "subtitles.ninkai.yasha.tama.kyoku.ni": "玉緒の囃子・花盛り",
   "subtitles.ninkai.yasha.tama.kyoku.san": "玉緒の囃子・大詰め",
@@ -26,5 +22,13 @@
   "subtitles.ninkai.yasha.tetsu.kyoku.ichi": "鉄心の琵琶・月の出",
   "subtitles.ninkai.yasha.tetsu.kyoku.ni": "鉄心の琵琶・月の中天",
   "subtitles.ninkai.yasha.tetsu.kyoku.san": "鉄心の琵琶・七人懸かり",
-  "subtitles.ninkai.yasha.tetsu.kyoku.wakare": "鉄心の琵琶・渡る"
+  "subtitles.ninkai.yasha.tetsu.kyoku.wakare": "鉄心の琵琶・渡る",
+  "subtitles.ninkai.yasha.nana.kyoku.ichi": "名無の笛・水に映る",
+  "subtitles.ninkai.yasha.nana.kyoku.ni": "名無の笛・星が消える",
+  "subtitles.ninkai.yasha.nana.kyoku.san": "名無の笛・七つ、揃う",
+  "subtitles.ninkai.yasha.nana.kyoku.wakare": "名無の笛・名乗る",
+  "subtitles.ninkai.yasha.shino.kyoku.ichi": "篠突の調べ・雨を聴く",
+  "subtitles.ninkai.yasha.shino.kyoku.ni": "篠突の調べ・雨を止める",
+  "subtitles.ninkai.yasha.shino.kyoku.san": "篠突の調べ・雨が昇る",
+  "subtitles.ninkai.yasha.shino.kyoku.wakare": "篠突の調べ・別れ"
 }

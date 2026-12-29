@@ -15,10 +15,6 @@
   "subtitles.ninkai.yasha.kuri.kyoku.ni": "Music: Kurine, the evening show",
   "subtitles.ninkai.yasha.kuri.kyoku.san": "Music: Kurine, the last act",
   "subtitles.ninkai.yasha.kuri.kyoku.wakare": "Music: Kurine, the curtain falls",
-  "subtitles.ninkai.yasha.shino.kyoku.ichi": "Music: Shinotsuki, listening to the rain",
-  "subtitles.ninkai.yasha.shino.kyoku.ni": "Music: Shinotsuki, holding the rain",
-  "subtitles.ninkai.yasha.shino.kyoku.san": "Music: Shinotsuki, the rain that rises",
-  "subtitles.ninkai.yasha.shino.kyoku.wakare": "Music: Shinotsuki, farewell",
   "subtitles.ninkai.yasha.tama.kyoku.ichi": "Music: Tamao, festival eve",
   "subtitles.ninkai.yasha.tama.kyoku.ni": "Music: Tamao, full bloom",
   "subtitles.ninkai.yasha.tama.kyoku.san": "Music: Tamao, grand finale",
@@ -26,5 +22,13 @@
   "subtitles.ninkai.yasha.tetsu.kyoku.ichi": "Music: Tesshin, moonrise",
   "subtitles.ninkai.yasha.tetsu.kyoku.ni": "Music: Tesshin, the high moon",
   "subtitles.ninkai.yasha.tetsu.kyoku.san": "Music: Tesshin, seven as one",
-  "subtitles.ninkai.yasha.tetsu.kyoku.wakare": "Music: Tesshin, crossing"
+  "subtitles.ninkai.yasha.tetsu.kyoku.wakare": "Music: Tesshin, crossing",
+  "subtitles.ninkai.yasha.nana.kyoku.ichi": "Music: Nanashi, in the water",
+  "subtitles.ninkai.yasha.nana.kyoku.ni": "Music: Nanashi, the stars go out",
+  "subtitles.ninkai.yasha.nana.kyoku.san": "Music: Nanashi, all seven",
+  "subtitles.ninkai.yasha.nana.kyoku.wakare": "Music: Nanashi, your name",
+  "subtitles.ninkai.yasha.shino.kyoku.ichi": "Music: Shinotsuki, listening to the rain",
+  "subtitles.ninkai.yasha.shino.kyoku.ni": "Music: Shinotsuki, holding the rain",
+  "subtitles.ninkai.yasha.shino.kyoku.san": "Music: Shinotsuki, the rain that rises",
+  "subtitles.ninkai.yasha.shino.kyoku.wakare": "Music: Shinotsuki, farewell"
 }

@@ -94,6 +94,7 @@ final class Suikyou {
     static void init() {
         if (ready) return;
         ready = true;
+        dev.kiso.ninkai.client.fx.FxContext.mizu = v -> aru() && Math.abs(v.y - home.y) < 4 && v.subtract(home).horizontalDistance() < HATE;
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
             Minecraft mc = Minecraft.getInstance();
             if (home == null || mc.isPaused()) return;

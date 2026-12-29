@@ -339,12 +339,12 @@ public final class NanaButai extends Butai {
             // 紫の底
             l.cut(who.role().shiftTicks(2) - 48).from(() -> at(-3.4, 0.5, 6.4)).to(() -> at(-3.9, 0.9, 7.8)).look(() -> at(0, 1.8, 0)).lookTo(() -> at(0.4, 3.4, 0)).fov(0.08F, 0.18F).wipe(Sakuga.Wipe.SUMI, 7, 0x120A34).free();
         } else {
-            // 面に罅
-            l.cut(36).from(() -> at(0.6, 1.7, 2.0)).to(() -> at(0.45, 1.7, 1.55)).look(() -> at(0, 1.68, 0)).fov(-0.12F, -0.20F).free();
+            // 水に屈んだ面に、罅が入る（44）
+            l.cut(56).from(() -> at(0.85, 0.80, 2.3)).to(() -> at(0.42, 0.52, 1.75)).look(() -> at(0.05, 1.30, 0.05)).lookTo(() -> at(0.05, 0.92, 0.25)).fov(-0.10F, -0.20F).free();
             // 水が割れて、夜の衣が立つ
-            l.cut(58).from(() -> at(-5.0, 0.4, 13.0)).to(() -> at(-4.4, 0.6, 16.0)).look(() -> at(0, 2.0, -1)).lookTo(() -> at(0, 6.6, -2)).fov(0.02F, 0.16F).ease(CutList::linear).wipe(Sakuga.Wipe.KIRI, 5, 0xEAF0FF).free();
+            l.cut(40).from(() -> at(-5.0, 0.4, 13.0)).to(() -> at(-4.4, 0.6, 16.0)).look(() -> at(0, 2.0, -1)).lookTo(() -> at(0, 6.6, -2)).fov(0.02F, 0.16F).ease(CutList::linear).wipe(Sakuga.Wipe.KIRI, 5, 0xEAF0FF).free();
             // 柄杓の上から、回る空
-            l.cut(who.role().shiftTicks(3) - 104).from(() -> at(3.6, 0.35, 5.2)).to(() -> at(3.2, 0.30, 6.6)).look(() -> at(0, 5.0, -1)).lookTo(() -> at(0, 8.4, -2)).fov(0.18F, 0.26F).roll(-3, 0).free();
+            l.cut(who.role().shiftTicks(3) - 106).from(() -> at(3.6, 0.35, 5.2)).to(() -> at(3.2, 0.30, 6.6)).look(() -> at(0, 5.0, -1)).lookTo(() -> at(0, 8.4, -2)).fov(0.18F, 0.26F).roll(-3, 0).free();
         }
         l.out(10).play();
     }
@@ -461,10 +461,11 @@ public final class NanaButai extends Butai {
         l.cut(28).from(() -> at(0.5, 0.95, 1.7)).to(() -> at(0.4, 0.75, 1.5)).look(() -> at(0.05, 0.0, 0.75)).fov(-0.10F, -0.16F).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 7, 0x4A5492).free();
         // その下の顔
         l.cut(66).from(() -> at(-0.35, 1.62, 1.75)).to(() -> at(-0.2, 1.66, 1.45)).look(() -> at(0, 1.66, 0)).fov(-0.14F, -0.20F).free();
-        // 水に映る、六人と一人
-        l.cut(122).from(() -> h.add(forward().scale(7.2)).add(0, 2.4, 0)).to(() -> h.add(forward().scale(6.4)).add(0, 2.0, 0)).look(() -> h.add(forward().scale(-1.6)).add(0, -1.3, 0)).lookTo(() -> h.add(forward().scale(-1.6)).add(0, -0.7, 0)).fov(0.06F, 0.02F).ease(CutList::linear).free();
+        // 水に映る、六人と一人。挑んだ者の肩は、画面の端に置く
+        Vec3 m = Mizu.migi(forward());
+        l.cut(122).from(() -> h.add(forward().scale(6.0)).add(m.scale(3.6)).add(0, 2.5, 0)).to(() -> h.add(forward().scale(5.2)).add(m.scale(3.2)).add(0, 2.1, 0)).look(() -> h.add(forward().scale(-1.6)).add(0, -1.1, 0)).lookTo(() -> h.add(forward().scale(-1.8)).add(0, -0.7, 0)).fov(0.06F, 0.0F).ease(CutList::linear).wipe(Sakuga.Wipe.SUMI, 8, 0x4A5492).free();
         // 星へ
-        l.cut(who.role().farewellTicks() - 8 - 272 - 34).from(() -> h.add(forward().scale(6.6)).add(0, 0.5, 0)).to(() -> h.add(forward().scale(8.6)).add(0, 0.4, 0)).look(() -> at(0, 1.4, 0)).lookTo(() -> h.add(forward().scale(-20)).add(0, 11, 0)).fov(0.04F, 0.16F).free();
+        l.cut(who.role().farewellTicks() - 8 - 272 - 34).from(() -> h.add(forward().scale(6.8)).add(m.scale(2.4)).add(0, 0.45, 0)).to(() -> h.add(forward().scale(8.6)).add(m.scale(3.0)).add(0, 0.35, 0)).look(() -> at(0, 1.4, 0)).lookTo(() -> h.add(forward().scale(-20)).add(0, 12, 0)).fov(0.06F, 0.18F).free();
         l.out(16).play();
     }
 

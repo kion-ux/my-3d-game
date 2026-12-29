@@ -317,6 +317,8 @@ public final class NanaShibai extends Enmoku {
         if (age % 10 == 0) kizamu();
         yokeru(foe);
         int m = self.move();
+        // 三の段の間、北辰はいつも背に居る。七太刀で退いた後は、また天から下りてくる
+        if (self.phase() >= 3 && m != SHIRANU && m != KAGAMINI && m != NanaWaza.NANATACHI) KeshinLogic.show(self, Keshin.HOKUSHIN, KeshinLogic.OPEN_SHORT);
         if (NanaWaza.is(m)) {
             waza.tick(foe);
             return;

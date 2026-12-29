@@ -1234,6 +1234,8 @@ public final class NanaWaza {
 
     /** 北斗の線をなぞる七太刀。前の太刀と同じ応えは、もう見られている */
     private void nanatachi(ServerPlayer foe, int t) {
+        // 北辰は衣を脱いで天へ退く。七太刀は、名無ひとりの物
+        if (t == TACHI_CUT - 2) KeshinLogic.hide(self);
         for (int i = 0; i < 7; i++) {
             int u = t - TACHI[i];
             if (u == -TACHI_MAE) {

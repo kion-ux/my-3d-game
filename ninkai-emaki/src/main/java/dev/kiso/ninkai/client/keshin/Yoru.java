@@ -437,10 +437,39 @@ final class Yoru extends Hashira {
         crown(c, hit, 5.4F, 3.6F, 22, g);
         onGround(c, hit, f, 0.62F, 34, g);
         splash(c, hit.add(0, 0.7, 0), UP, 2.6F, 90);
-        c.debris(hit.add(0, 0.2, 0), UP, 50, 0.42F, 12, 0.22F);
+        if (!mizunoue()) c.debris(hit.add(0, 0.2, 0), UP, 50, 0.42F, 12, 0.22F);
         c.light(14, lamp, 2.4F, 14);
         FxScreen.shake(0.8F, 14, hit, 48);
         if (o.mine()) FxScreen.radialBlur(0.20F, 7);
+    }
+
+    /** 名無の背に立つ時、足元は土ではなく、星の水 */
+    private boolean mizunoue() {
+        return o.who instanceof dev.kiso.ninkai.entity.yasha.Yasha;
+    }
+
+    /** 足踏みは、土埃を立てない。夜の水が一枚、星を乗せて跳ね、輪になって引いてゆく */
+    @Override
+    void stamp() {
+        Vec3 at = o.who.position();
+        FxContext c = at(at, UP);
+        FxGround g = c.ground(16);
+        NkSounds.play(o.who.level(), at, "keshin.ashibyoushi", 1.5F, 1.12F);
+        sound(at, "taki", 1.0F, 0.9F);
+        for (int i = 0; i < 3; i++) {
+            int k = i;
+            c.after(1 + 3 * i, () -> c.draw(24, (d, t, age) -> {
+                float r = (13 - 3 * k) * CoreCurve.out(t), q = 1 - CoreCurve.smooth((t - 0.2F) / 0.8F);
+                d.groundRing(obi(k == 1 ? NANA[3] : HOSHI, q).heat(1.25F), at, r - 0.10F, r + 0.12F, 0.06F, g);
+                if (k == 0) d.groundRing(yozora(9, 1, 0.06F, 0.9F * q), at, Math.max(0, r - 2.6F), r, 0.4F * (1 - t), g);
+            }));
+        }
+        crown(c, new Vec3(at.x, g.height(at.x, at.z) + 0.03, at.z), 4.8F, 3.0F, 26, g);
+        splash(c, at.add(0, 0.6, 0), UP, 3.0F, 80);
+        mote(c).at(at.add(0, 0.6, 0)).ring(3, 1).upward(40).speed(0.2F, 0.8F).turbulence(0.03F, 0.5F).drag(0.94F).life(30, 80).burst(90);
+        c.light(20, lamp, 3.0F, 14);
+        c.draw(10, (d, t, age) -> d.warpRing(at.add(0, 2.5, 0), 11, CoreCurve.out(t) * 0.9F, 0.14F, 0.6F * (1 - t)));
+        FxScreen.shake(0.8F, 16, at, 60);
     }
 
     @Override
@@ -508,7 +537,7 @@ final class Yoru extends Hashira {
         // 裾の水へ、柄杓を下ろす
         l.cut(11).from(l.me(-6.6, 1.0, 6.4)).to(l.me(-5.6, 0.8, 5.6)).look(l.me(-3.6, 2.6, 0.6)).lookTo(l.me(-3.8, 3.4, 0.4)).roll(4, -2).fov(-0.02F, 0.04F).wipe(Sakuga.Wipe.SUMI, 6, paper);
         // 掲げた先で、星が一つずつ灯る。空が柄杓になる
-        l.cut(14).from(l.me(-1.6, 0.6, 6.8)).to(l.me(-1.0, 0.5, 7.6)).look(() -> o.rootAt(1).add(0, 9, 0)).lookTo(CutList.at(rel(at, dir, -2, 17, 1))).roll(-8, 4).fov(0.16F, 0.30F).free();
+        l.cut(14).from(l.me(-5.4, 0.55, 3.6)).to(l.me(-5.0, 0.45, 4.6)).look(() -> o.rootAt(1).add(0, 9, 0)).lookTo(CutList.at(rel(at, dir, -2, 17, 1))).roll(-8, 4).fov(0.16F, 0.30F).free();
         // 的の向こうから、踊り手と空をいっしょに: 天の川を渡り、星をすくう
         l.cut(HIT - 27).from(CutList.at(rel(at, dir, 6.0, 1.2, 12))).to(CutList.at(rel(at, dir, 3.0, 0.9, 14.5))).look(CutList.at(rel(at, dir, -3.5, 12.0, -2))).lookTo(CutList.at(rel(at, dir, -1.0, 9.6, -2))).fov(0.24F, 0.14F).roll(-4, 2).free().wipe(Sakuga.Wipe.HARAI, 6, paper);
         // 的の足元から仰ぐ: 傾いて、こぼれる

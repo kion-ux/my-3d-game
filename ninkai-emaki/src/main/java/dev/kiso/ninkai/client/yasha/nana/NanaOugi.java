@@ -69,7 +69,7 @@ final class NanaOugi {
     /** 昇り星: 水に点を打つ指。続いて高みから、足元に灯る北斗 */
     private static void noboriboshi(Butai b, CutList l, int n) {
         miru(b, l, n);
-        l.cut(22).from(() -> b.at(-1.5, 0.55, 2.0)).to(() -> b.at(-1.3, 0.50, 1.8)).look(() -> b.at(-0.15, 0.25, 0.6)).fov(-0.10F, -0.16F).roll(-3, 0).free();
+        l.cut(22).from(() -> b.at(-2.1, 0.42, 2.7)).to(() -> b.at(-1.7, 0.36, 2.3)).look(() -> b.at(-0.05, 0.62, 0.35)).fov(-0.08F, -0.14F).roll(-3, 0).free();
         l.cut(n - 28).from(() -> b.at(1.8, 8.4, -2.4)).to(() -> b.at(2.2, 9.6, -2.8)).look(() -> b.at(0, 0, 5)).fov(0.08F, 0.16F).wipe(Sakuga.Wipe.SUMI, 6, YORU).free();
         l.out(6);
     }

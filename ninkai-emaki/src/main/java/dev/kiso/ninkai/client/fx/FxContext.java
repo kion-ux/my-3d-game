@@ -204,6 +204,11 @@ public class FxContext {
 
     /** 足元のブロックの破片。power 0.3=小 0.8=大爆発 */
     public void debris(Vec3 from, Vec3 dir, float spread, float power, int count, float size) {
+        if (mizu.test(from)) {
+            // 舞台が水の時は、土くれでなく飛沫
+            emit("water_droplet").ramp(MIZU).at(from).ring(0.3F + size, 0.2F).dir(dir, 40 + 30 * Math.min(1, spread)).speed(power * 0.35F, power).gravity(0.05F).drag(0.97F).streak(1.6F).life(10, 24).size(0.05F, 0.10F + size * 0.3F).burst(Math.min(90, count + count / 2));
+            return;
+        }
         FxDebris.burst(level, from, dir, spread, power, count, size, random);
     }
 
@@ -231,9 +236,13 @@ public class FxContext {
     }
 
     private static final FxRamp EARTH = FxRamp.stops(0F, 0x4A3524, 0.35F, 0x7D6147, 0.7F, 0xAC9070, 1F, 0xD6C2A0);
+    private static final FxRamp MIZU = FxRamp.stops(0F, 0x14244C, 0.5F, 0x6F93C8, 1F, 0xEAF2FF);
+    /** 足元が、舞台の水かどうか（名無の水鏡）。土埃と土くれが、飛沫に替わる */
+    public static java.util.function.Predicate<Vec3> mizu = at -> false;
 
     /** 足元のブロックの色から作った塵の色階段 */
     public FxRamp dustRamp(Vec3 at) {
+        if (mizu.test(at)) return MIZU;
         BlockState s = FxDebris.below(level, at);
         if (s == null) return FxRamp.from(0xB8A98A);
         BlockPos p = BlockPos.containing(at.x, at.y - 0.3, at.z);

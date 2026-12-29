@@ -19,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -157,7 +158,9 @@ final class Odori extends FxNode {
         float want = act != Furi.NONE && act != Furi.SUSO && actAge < 14 && phase == Phase.OUT ? actYaw : Mth.rotLerp(0.5F, who.yBodyRot, who.getYRot());
         yawO = yaw;
         float d = Mth.wrapDegrees(want - yaw);
-        turnRate = Mth.lerp(0.5F, turnRate, d * (inside ? 0.62F : 0.34F));
+        // 夜叉の化身は、本人が水鏡を渡り歩いても慌てない。ゆっくり寄り、ゆっくり向く
+        boolean omoi = !(who instanceof Player);
+        turnRate = Mth.lerp(0.5F, turnRate, d * (inside ? 0.62F : omoi && act == Furi.NONE ? 0.10F : 0.34F));
         yaw += turnRate;
         rootO = root;
         rootVO = rootV;
@@ -168,7 +171,7 @@ final class Odori extends FxNode {
             rootV = rootVO = Vec3.ZERO;
         } else {
             // 滑る間は離されず、止まると少し行き過ぎて戻る
-            double k = inside ? 0.70 : 0.30;
+            double k = inside ? 0.70 : omoi ? 0.09 : 0.30;
             root = root.add(to.scale(k)).add(rootV.scale(inside ? 0 : 0.16));
             rootV = root.subtract(rootO);
         }

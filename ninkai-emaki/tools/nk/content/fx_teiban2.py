@@ -1423,7 +1423,92 @@ def shirube_clips():
     return [a, b, c]
 
 
+# ================================================================ 微塵隠れ: 焦げた笠と火薬玉
+SUGE = (0x4A3616, 0xB4924E, 0xF0DCA0)
+
+
+def mijin_kasa():
+    """焦げて端の欠けた菅笠。原点は縁の高さの真ん中、頂きは上へ 6.6px、縁の半径 10.5px"""
+    m = Model('jutsu/mijin_kasa', density=6, seed=291, max_size=1024)
+    r = m.bone('root', None, (0, 0, 0))
+    n = 64
+
+    def kake(a):
+        """欠け: a=0.6 のまわりが大きく焼け落ち、ほかに小さい焦げ穴二つ"""
+        o = 0
+        for c0, w, d in ((.6, .62, 4.4), (2.9, .22, 1.7), (4.6, .15, 1.1)):
+            q = abs((a - c0 + math.pi) % math.tau - math.pi) / w
+            o = max(o, d * max(0, 1 - q * q))
+        return o * (1 + .22 * math.sin(a * 37) + .16 * math.sin(a * 61 + 1))
+
+    @layer
+    def suge(c, ura=False):
+        x, y, z = c.P[..., 0], c.P[..., 1], c.P[..., 2]
+        t, R = np.arctan2(z, x), np.hypot(x, z)
+        c.tone += .13 * np.sin(t * 72 + .8 * np.sin(R * 1.3)) * np.clip(R / 6, .2, 1) + .10 * (c.n3(.7, 5, 2) - .5) - .16 * ((R * .62 + .06 * np.sin(t * 6)) % 1 > .86)
+        # 焦げ: 欠けの縁から黒く、その手前は茶、縁には熾火
+        d = np.full(R.shape, 9.)
+        for c0, w, dp in ((.6, .62, 4.4), (2.9, .22, 1.7), (4.6, .15, 1.1)):
+            q = np.abs((t - c0 + math.pi) % math.tau - math.pi) / w
+            d = np.minimum(d, (10.5 - dp * np.clip(1 - q * q, 0, 1)) - R + 6 * np.clip(q - 1, 0, 9))
+        k = d + 1.7 * (c.n3(.9, 9, 3) - .5)
+        c.fill((0x2A1608, 0x6A3C18, 0x9A6430), k < 3.0, np.clip(.25 + .22 * k, 0, 1))
+        c.fill((0x080504, 0x1A100C, 0x3A2A22), k < 1.75, np.clip(.2 + .4 * k, 0, 1))
+        c.fill((0xB02A08, 0xFF7A1C, 0xFFE08A), (k < .55) & (c.n3(.6, 13, 2) > .46), .6)
+
+    def ita(up, k=1.0):
+        g = []
+        for R in np.linspace(.05, 1, 15):
+            q = []
+            for i in range(n + 1):
+                a = math.tau * (i % n) / n
+                e = 10.5 - kake(a)
+                rr = min(R * 10.5, e) if R < 1 else e
+                q.append((rr * math.cos(a), 6.6 * (1 - (rr / 10.5)) ** .86 + up + .10 * math.sin(a * 5) * rr / 10, rr * math.sin(a)))
+            g.append(q)
+        return g
+
+    r.surface(ita(.10), base(.60, SUGE) + suge(), two_sided=False, occlude=False, name='kasa')
+    r.surface([q[::-1] for q in ita(-.22)], base(.38, SUGE) + suge(True), two_sided=False, occlude=False, name='ura')
+    take = base(.46, (0x2E2210, 0x7A5C2C, 0xC8A45C))
+    for i in range(8):   # 骨
+        a = math.tau * (i + .5) / 8
+        e = 10.3 - kake(a)
+        r.tube([(R * math.cos(a), 6.6 * (1 - R / 10.5) ** .86 - .42, R * math.sin(a)) for R in np.linspace(.6, e, 6)], [.22] * 6, take, segs=5, n=6, occlude=False, name='hone')
+    for R in (3.4, 6.6):
+        r.tube([(R * math.cos(a), 6.6 * (1 - R / 10.5) ** .86 - .36, R * math.sin(a)) for a in np.linspace(0, math.tau, 20)], .17, take, segs=4, n=30, occlude=False, name='wa')
+    r.tube([((10.45 - kake(a)) * math.cos(a), 6.6 * max(0, 1 - (10.45 - kake(a)) / 10.5) ** .86 - .05, (10.45 - kake(a)) * math.sin(a)) for a in np.linspace(1.35, .6 + math.tau - .75, 44)], .34, base(.50, SUGE) + suge(), segs=6, n=80, name='huti')
+    r.lathe([(.05, .75), (.55, .55), (.85, .1), (.7, -.2), (.05, -.25)], base(.42, SUGE), center=(0, 6.75, 0), segs=9, name='itadaki')
+    o = rope((0x3A0C0A, 0x9A2A20, 0xE07A60), pitch=.7, tone=.5)
+    r.tube([(5.8, 2.2, 0), (6.6, -.8, 1.4), (4.6, -2.3, 2.8), (1.2, -1.9, 3.3)], [.26, .26, .24, .10], o, segs=5, n=12, name='himo')
+    r.tube([(-5.8, 2.2, 0), (-6.0, .2, 1.0), (-5.0, -.9, 2.4)], [.26, .25, .09], o, segs=5, n=8, name='himo')
+    return m
+
+
+def mijin_tama():
+    """火薬玉。渋紙を貼り重ねた黒い玉に、麻縄の十文字と短い導火線。原点は真ん中、半径 2.4px"""
+    m = Model('jutsu/mijin_tama', density=8, seed=297, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+
+    @layer
+    def kami(c):
+        a = np.arctan2(c.P[..., 2], c.P[..., 0])
+        c.tone += .10 * (np.sin(a * 5 + c.P[..., 1] * 1.6) > .3) + .12 * (c.n3(.5, 3, 2) - .5)
+        c.fill((0x6A1410, 0xB8321E, 0xF07A50), (np.abs(c.P[..., 1]) < .62) & (np.sin(a * 12) > -.2) & (c.P[..., 2] < 0), .55)
+
+    r.lathe([(2.4 * math.sin(math.pi * i / 14) + .02, 2.4 * math.cos(math.pi * i / 14)) for i in range(15)], base(.34, (0x0C0A0E, 0x2C2830, 0x6A6470)) + kami(), segs=22, name='tama')
+    o = rope((0x4A3A1C, 0xA88C54, 0xE8D49C), pitch=.6, tone=.55)
+    r.torus((0, 0, 0), 2.45, .22, o, axis='x', segs=22, ring=5, name='nawa')
+    r.torus((0, 0, 0), 2.45, .22, o, axis='z', segs=22, ring=5, name='nawa')
+    r.lathe([(.05, .35), (.55, .25), (.62, -.1), (.05, -.2)], o, center=(0, 2.6, 0), segs=8, name='musubi')
+    r.tube([(0, 2.7, 0), (.2, 3.5, .1), (.9, 4.1, .1)], [.17, .15, .13], base(.58, (0x3A2A20, 0x8A7460, 0xE0D0B8)), segs=5, n=6, name='hi')
+    m.locator('hi', 'root', (.9, 4.1, .1))
+    return m
+
+
 BEASTS = {
+    'mijin_kasa': (mijin_kasa, lambda: [], None, IRO),
+    'mijin_tama': (mijin_tama, lambda: [], None, IRO),
     'shirube': (shirube, shirube_clips, None, IRO),
     'hakomakura': (hakomakura, lambda: [], None, IRO),
     'makurakozou': (komakura, kozou_ugoki, None, IRO),

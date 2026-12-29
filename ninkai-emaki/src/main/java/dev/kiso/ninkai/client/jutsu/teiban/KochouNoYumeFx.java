@@ -15,15 +15,10 @@ import dev.kiso.ninkai.client.fx.stage.Stage;
 import dev.kiso.ninkai.client.jutsu.CoreCurve;
 import dev.kiso.ninkai.client.sound.LoopSound;
 import dev.kiso.ninkai.util.NkId;
-import java.util.Collections;
-import java.util.Set;
-import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.RenderLivingEvent;
-import net.neoforged.neoforge.common.NeoForge;
 
 import static dev.kiso.ninkai.jutsu.pack.teiban.KochouNoYume.*;
 
@@ -33,7 +28,6 @@ import static dev.kiso.ninkai.jutsu.pack.teiban.KochouNoYume.*;
  * 川は一本の束ではなく、すれ違う三つの渦。先頭は明るい月の色、しんがりは藤色で、通ったあとに鱗粉が漂う。
  */
 public final class KochouNoYumeFx {
-    private static final Set<Entity> KAKURE = Collections.newSetFromMap(new WeakHashMap<>());
     /** 藤の宵。蝶の色がいちばん映える、青から藤へ落ちる空 */
     private static final SkyTone YOI = SkyTone.of(0x141236, 0x4A3A86, 0xC49AD8).cloud(0.30F, 0x2A2356, 0xD8B4EC).stars(0.75F).glow(0xE6C8FF, 0.35F).land(0x9A8AE0, 0.40F, 0.16F).dim(0.42F).haze(0.24F);
     private static final FxRamp RIN = FxRamp.stops(0F, 0x4A3AA0, 0.35F, 0x9A86F0, 0.65F, 0xCFE8FF, 1F, 0xFFFFFF), TUKI = FxRamp.stops(0F, 0x7A5A2A, 0.4F, 0xE8C070, 0.75F, 0xFFF0C4, 1F, 0xFFFFFF);
@@ -42,13 +36,7 @@ public final class KochouNoYumeFx {
 
     private KochouNoYumeFx() {}
 
-    @SuppressWarnings("rawtypes")
-    private static void kakusu(RenderLivingEvent.Pre e) {
-        if (!KAKURE.isEmpty() && KAKURE.contains(e.getEntity())) e.setCanceled(true);
-    }
-
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(RenderLivingEvent.Pre.class, KochouNoYumeFx::kakusu);
         FxRegistry.register("doujutsu/kochou_no_yume/mau", c -> {
             if (c.entity() != null) FxEngine.add(new Kawa(c));
         });
@@ -58,6 +46,31 @@ public final class KochouNoYumeFx {
     private static float hash(int n) {
         float x = Mth.sin((n % 100003) * 12.9898F + 0.7F) * 43758.547F;
         return x - Mth.floor(x);
+    }
+
+    /** 体のどこにいたか。人の形の箱から、大きさに応じて選ぶ。戻り=足もとからのずれ */
+    static Vec3 karada(int i, float yaw) {
+        float q = hash(i * 5 + 1), a = hash(i * 5 + 2) * 2 - 1, b = hash(i * 5 + 3) * 2 - 1, k = hash(i * 5 + 4) * 2 - 1;
+        double x, y, z;
+        if (q < 0.20F) {                 // 頭
+            x = a * 0.24;
+            y = 1.62 + b * 0.24;
+            z = k * 0.24;
+        } else if (q < 0.52F) {          // 胴
+            x = a * 0.25;
+            y = 1.05 + b * 0.36;
+            z = k * 0.15;
+        } else if (q < 0.76F) {          // 腕
+            x = (a > 0 ? 0.36 : -0.36) + k * 0.06;
+            y = 1.05 + b * 0.36;
+            z = 0.05 + 0.10 * (1 - b) * 0.5 + k * 0.06;
+        } else {                         // 脚
+            x = (a > 0 ? 0.12 : -0.12) + k * 0.07;
+            y = 0.36 + b * 0.34;
+            z = k * 0.09;
+        }
+        float s = Mth.sin(yaw), o = Mth.cos(yaw);
+        return new Vec3(x * o + z * s, y, z * o - x * s);
     }
 
     // ------------------------------------------------------------ 一匹
@@ -161,31 +174,6 @@ public final class KochouNoYumeFx {
             }
         }
 
-        /** 体のどこにいたか。人の形の箱から、大きさに応じて選ぶ。戻り=足もとからのずれ */
-        static Vec3 karada(int i, float yaw) {
-            float q = hash(i * 5 + 1), a = hash(i * 5 + 2) * 2 - 1, b = hash(i * 5 + 3) * 2 - 1, k = hash(i * 5 + 4) * 2 - 1;
-            double x, y, z;
-            if (q < 0.20F) {                 // 頭
-                x = a * 0.24;
-                y = 1.62 + b * 0.24;
-                z = k * 0.24;
-            } else if (q < 0.52F) {          // 胴
-                x = a * 0.25;
-                y = 1.05 + b * 0.36;
-                z = k * 0.15;
-            } else if (q < 0.76F) {          // 腕
-                x = (a > 0 ? 0.36 : -0.36) + k * 0.06;
-                y = 1.05 + b * 0.36;
-                z = 0.05 + 0.10 * (1 - b) * 0.5 + k * 0.06;
-            } else {                         // 脚
-                x = (a > 0 ? 0.12 : -0.12) + k * 0.07;
-                y = 0.36 + b * 0.34;
-                z = k * 0.09;
-            }
-            float s = Mth.sin(yaw), o = Mth.cos(yaw);
-            return new Vec3(x * o + z * s, y, z * o - x * s);
-        }
-
         /** i 番の、時刻 t の場所 */
         Vec3 doko(int i, float t) {
             float okure = 9.0F * hash(i * 3 + 11) * hash(i * 3 + 12), h0 = hash(i + 401), h1 = hash(i + 907);
@@ -217,16 +205,16 @@ public final class KochouNoYumeFx {
         @Override
         protected void tick() {
             if (age == KIERU) {
-                KAKURE.add(me);
+                Kakure.kakusu(me);
                 c.ghost(me, FxContext.ghostStyle(RIN, 0.6F).bloom(0.2F), 9);
             }
             if (age >= tuku - 2 && age <= tuku + 2 && me.isAlive()) yaw1 = -me.getYRot() * Mth.DEG_TO_RAD;
             if (age == tuku + MODORU - 2) {
-                KAKURE.remove(me);
+                Kakure.modosu(me);
                 c.ghost(me, FxContext.ghostStyle(RIN, 0.8F).bloom(0.3F), 14);
             }
             if (age > tuku + ATUMARU + 36 || !me.isAlive() && age > tuku + 4) {
-                KAKURE.remove(me);
+                Kakure.modosu(me);
                 kill();
                 return;
             }

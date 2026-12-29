@@ -1497,3 +1497,84 @@ def shukuchi_shirube():
         l.fill(m, kin, np.clip(.86 - .055 * (YY - y + 6), .15, 1), line=1.2, ink=INK)
         ic.put(l, shadow=.5)
     return ic
+
+
+@icon('ninpo/mijingakure')
+def mijingakure():
+    """爆ぜた光の輪のまわりへ紙と木っ端と黒い布が散り、焦げた笠が宙に残る。手前に「残念」の札"""
+    ic = Icon(ink('ninpo', 57, (32, 32), 'wash', 0, power=1.0))
+    suge = ramp('#2a1c08 #6e5220 #b08c40 #e4c678 #fff2c0')
+    koge = ramp('#050304 #1a100c #4a2a16')
+    hi = ramp('#6a1404 #d8481a #ffb040 #fff4c0')
+    kem = ramp('#1c1a20 #4a464c #8a827c #d8ccba')
+    ki = ramp('#2e180a #7a4e28 #c49258 #f4d8a0')
+    nuno = ramp('#050509 #16161f #36384c')
+    aka = ramp('#4a0c0a #b02a20 #f06a4c')
+    siro = ramp('#a89c84 #ece4d0 #ffffff')
+    ao = ramp('#142c64 #3c78c4 #a4d8f8')
+    ic.glow(oval((32, 33), 26, 22), '#ff9a30', 14, .95)
+    R, A = np.hypot(XX - 32, YY - 33), np.arctan2(YY - 33, XX - 32)
+    # 煙の輪
+    l = Layer()
+    m = np.zeros(XX.shape, bool)
+    for i in range(13):
+        a = math.tau * i / 13 + .2
+        m |= np.hypot(XX - 32 - 21.5 * math.cos(a), YY - 35 - 17 * math.sin(a)) < 6.4 + 1.4 * math.sin(i * 2.4)
+    l.fill(m, kem, np.clip(.62 - .03 * (YY - 33) + .16 * np.sin(A * 13 + 1) - .015 * R, .05, .95), line=1.2, ink=INK)
+    ic.put(l, shadow=.4)
+    # 火の芯
+    l = Layer()
+    l.fill(R < 15.5 + 5.5 * (np.abs(((A * 12 / math.tau) % 1) - .5) * 2) ** 1.4, hi, np.clip(1.10 - .055 * R, .05, 1), line=.9, ink='#4a0c04')
+    ic.put(l)
+    # 欠片
+    r = np.random.default_rng(5)
+    for i in range(30):
+        a = math.tau * (i + r.uniform(-.3, .3)) / 30
+        q = r.uniform(20, 30.5)
+        x, y, t = 32 + q * math.cos(a), 32 + q * math.sin(a), r.uniform(0, 3.14)
+        l = Layer()
+        c, s = math.cos(t), math.sin(t)
+        if i % 3 == 0:
+            w, h, rm = 1.1, r.uniform(3.6, 5.4), ki
+            t = a + r.uniform(-.4, .4) + math.pi / 2
+            c, s = math.cos(t), math.sin(t)
+        elif i % 3 == 1:
+            w, h, rm = 2.0, 1.7, (siro, aka, siro, ao)[(i // 3) % 4]
+        else:
+            w, h, rm = 2.9, 2.0, nuno
+        P = [(x + c * u * w - s * v * h, y + s * u * w + c * v * h) for u, v in ((-1, -.8), (.9, -1), (1, .9), (-.8, 1))]
+        l.fill(poly(P) > .5, rm, np.clip(.72 - .10 * (YY - y), .1, 1), line=.8, ink=INK)
+        ic.put(l, shadow=.35)
+    # 焦げた笠
+    l = Layer()
+    k = -13 * math.pi / 180
+    X, Y = (XX - 31.5) * math.cos(k) + (YY - 27) * math.sin(k), -(XX - 31.5) * math.sin(k) + (YY - 27) * math.cos(k)
+    huti = 6.6 + 1.6 * np.sqrt(np.clip(1 - (X / 21) ** 2, 0, 1))
+    m = (np.abs(X) < 21) & (Y < huti) & (Y > -10.6 + 17.2 * (np.abs(X) / 21) ** 1.12)
+    kake = np.hypot((X - 13.5) / 6.6, (Y - 7.8) / 6.2) < 1 + .13 * np.sin(np.arctan2(Y - 7.8, X - 13.5) * 9)
+    suji = np.arctan2(X, Y + 13)
+    l.fill(m & ~kake, suge, np.clip(.74 - .022 * (X + 8) - .012 * Y + .16 * np.sin(suji * 34) - .20 * (np.abs(((np.hypot(X * .62, Y + 11) * .21) % 1) - .5) < .07), .05, 1), line=1.5, ink=INK)
+    z = np.hypot((X - 13.5) / 6.6, (Y - 7.8) / 6.2)
+    l.fill(m & ~kake & (z < 1.62), koge, np.clip(z - .9, 0, 1))
+    l.fill(m & ~kake & (z < 1.17), hi, np.clip(.95 - 2.2 * (z - 1), .2, 1))
+    l.fill(oval((31.5 + 10.8 * math.sin(k) * -1 - 4.8, 27 - 10.6 * math.cos(k) - .4), 1.9, 1.3) > .5, suge, .9, line=.8, ink=INK) if False else None
+    ic.put(l, shadow=.7)
+    # 札
+    z = np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../src/main/resources/assets/ninkai/textures/fx_mesh/mijin/zannen.png')), float) / 255
+    X4, Y4 = (np.mgrid[0:W * 4, 0:W * 4][::-1] + .5) / 4
+    k = 12 * math.pi / 180
+    u, v = (X4 - 39.5) * math.cos(k) + (Y4 - 47.5) * math.sin(k), -(X4 - 39.5) * math.sin(k) + (Y4 - 47.5) * math.cos(k)
+    u, v = u / 15.5 + .5, v / 31 + .5
+    m = (u > 0) & (u < 1) & (v > 0) & (v < 1)
+    c = z[np.clip((v * 96).astype(int), 0, 95), np.clip((u * 48).astype(int), 0, 47)]
+    q = (m & (c[..., 3] > .5)).astype(float)
+    d_ = lambda e: e.reshape(W, 4, W, 4, *e.shape[2:]).mean((1, 3))
+    kk = d_(q)
+    l = Layer()
+    l.a = (kk > .5).astype(np.float32)
+    l.rgb = (np.clip((d_(c[..., :3] * q[..., None]) / np.maximum(kk, 1e-3)[..., None] - .5) * 1.25 + .52, 0, 1) * l.a[..., None]).astype(np.float32)
+    cs, sn = math.cos(k), math.sin(k)
+    l.hi = np.maximum(l.hi, (poly([(39.5 + a * 7.75 * cs - b * 15.5 * sn, 47.5 + a * 7.75 * sn + b * 15.5 * cs) for a, b in ((-1, -1), (.6, -1), (1, -.75), (1, 1), (-.7, 1), (-1, .85))]) > .5).astype(np.float32))
+    l.outline(INK, 1.3)
+    ic.put(l, shadow=.7)
+    return ic

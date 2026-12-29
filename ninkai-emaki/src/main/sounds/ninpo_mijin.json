@@ -1,0 +1,38 @@
+{
+  "ninpo.mijin.hi": {
+    "subtitle": "subtitles.ninkai.ninpo.mijin.hi",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/mijin/hi",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "ninpo.mijin.don": {
+    "subtitle": "subtitles.ninkai.ninpo.mijin.don",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/mijin/don",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "ninpo.mijin.deru": {
+    "subtitle": "subtitles.ninkai.ninpo.mijin.deru",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/mijin/deru",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "ninpo.mijin.huda": {
+    "subtitle": "subtitles.ninkai.ninpo.mijin.huda",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/mijin/huda",
+        "attenuation_distance": 36
+      }
+    ]
+  }
+}

@@ -5,6 +5,7 @@ import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.teiban.Henge;
+import dev.kiso.ninkai.jutsu.pack.teiban.Mijingakure;
 import dev.kiso.ninkai.jutsu.pack.teiban.Nezumizan;
 import dev.kiso.ninkai.jutsu.pack.teiban.Orizuru;
 import dev.kiso.ninkai.jutsu.pack.teiban.SenshiTemari;
@@ -36,6 +37,9 @@ public final class NinpoPack {
 
     public static final DeferredHolder<Jutsu, Shukuchi> SHUKUCHI_SHIRUBE = NkJutsu.register(S, "shukuchi_shirube",
         () -> new Shukuchi(Jutsu.props(S, JutsuRank.B, UMA, U, INU, GASSHO).chakra(30).cooldown(60).pose("cast_point").ai(0, 0)));
+
+    public static final DeferredHolder<Jutsu, Mijingakure> MIJINGAKURE = NkJutsu.register(S, "mijingakure",
+        () -> new Mijingakure(Jutsu.props(S, JutsuRank.B, INU, SARU, INU, GASSHO).chakra(34).cooldown(140).pose("cast_ground").ai(0, 6)));
 
     private NinpoPack() {}
 

@@ -35,6 +35,7 @@ final class Mai {
             case MIO -> mio();
             case TOONARI -> toonari();
             case IWATO -> iwato();
+            case HOKUSHIN -> hokushin();
             default -> hiougi();
         });
     }
@@ -103,6 +104,69 @@ final class Mai {
             new Kata(46).k(8, "ro 0.05 rx -1.7 ry 6.4 rz 1.9 ra 0 rb 40 rc 10 mr -10 my 12").k(18, "ro 0.05 rx -1.7 ry 6.5 rz 2.0 rb 44 my 14 mr -12").k(23, "ro 1.04 rx -2.9 ry 6.0 rz 1.4 rb 30 rc 62 my -10 mr 12 twist -12").k(36, "ro 1 rx -2.8 ry 5.8 rz 1.2 rc 64 my -14 mr 14"),
             // 左の扇で口元を隠して、忍び笑い
             new Kata(56).k(10, "lx 0.55 ly 6.9 lz 2.1 la -8 lb -4 lc -14 mp 10 mr 12 my 10").k(18, "mp 14 mr 14 mh -0.05").k(21, "mh 0.10 mp 8").k(24, "mh -0.05 mp 14").k(27, "mh 0.10 mp 8").k(30, "mh -0.04 mp 14").k(42, "lx 0.55 ly 6.9 lz 2.1 la -8 lb -4 lc -14 mp 6 mr 10")
+        };
+        return m;
+    }
+
+    /** 北辰: ほとんど動かない。面は人を見ず、水鏡だけが見ている。動く時は、空ごと回る */
+    private static Mai hokushin() {
+        Mai m = new Mai("y 0.55 rx -2.55 ry 5.6 rz 1.5 ra -16 rb 12 rc 16 rd 20 ro 1  lx 1.9 ly 5.9 lz 2.2 la 10 lb -24 lc 0 lo 1  mp 3 fi 1");
+        // 掬う: 右の低みから左へ。口を行く先へ向けて、夜を一杯に
+        m.furi.put(Furi.NAGI, new Kata(20)
+            .k(4.6F, "twist -64 lean -6 sway -8 cr 0.5  rx -2.6 ry 5.4 rz -1.3 ra -132 rb 92 rc 0 rd -80 ro 0.2  lx 1.5 ly 6.6 lz 2.4 la -20 lb -10 lo 1.1  my 22 mr -8 z -0.7 fl 0.1")
+            .k(6.4F, "twist -8 lean 20 cr 1.1  rx -1.9 ry 4.0 rz 2.4 ra -50 rb 100 rd -84 ro 0.8  z 2.4 my 4 mr 0")
+            .k(8.4F, "twist 60 lean 22 cr 1.1 sway 6  rx 1.4 ry 4.1 rz 2.4 ra 66 rb 94 rd -70 ro 1  lx 2.7 ly 6.4 lz -1.0 la 100 lb 0 lo 0.8  my -24 mr 8 z 2.7 fl 0.45")
+            .k(12F, "twist 66 lean 10 cr 0.5  rx 1.8 ry 5.4 rz 1.7 ra 108 rb 72 rd -30  lx 2.7 ly 6.6 lz -1.1 z 2.0 my -28 mr 10 fl 0.2"));
+        // 返す: 柄杓の背で払う。星の筋が逆へ戻る
+        m.furi.put(Furi.KAESHI, new Kata(20)
+            .k(3.6F, "twist 72 lean 2 sway 10 cr 0.4  rx 1.7 ry 5.9 rz 1.6 ra 122 rb 80 rc 0 rd 84 ro 1  lx 2.7 ly 6.4 lz -1.2 la 90 lb 0 lo 0.8  my -26 mr 8 z 1.2")
+            .k(5.6F, "twist 6 lean 18 cr 0.8  rx -0.4 ry 4.9 rz 2.9 ra 22 rb 92 rd 86 z 2.8 my -2")
+            .k(7.4F, "twist -62 lean 16 cr 0.7 sway -10  rx -2.7 ry 5.6 rz 1.2 ra -86 rb 84 rd 80 ro 0.3  lx 0.6 ly 6.2 lz 2.7 la -20 lb -10 lo 1.15  my 24 mr -8 z 3.0 fl 0.5")
+            .k(11.5F, "twist -66 lean 6 cr 0.3  rx -2.9 ry 7.0 rz 0.1 ra -118 rb 46 rd 40  lx 0.9 ly 6.6 lz 2.5 my 28 mr -10 mp -4 z 2.2 fl 0.25"));
+        // 落とす: 天の星まで掬い上げ、そのまま的へ返す
+        m.furi.put(Furi.OTOSHI, new Kata(28)
+            .k(5.0F, "twist -10 lean -16 y 1.6  rx -0.9 ry 9.0 rz 0.4 ra 0 rb -30 rc 6 rd 0 ro 1  lx 1.1 ly 8.2 lz 1.0 la 0 lb -60 lo 1.2  mp -22 mr 0 my 0 z -0.5 fl 0.4")
+            .k(8.6F, "twist 0 lean -24 y 2.4 rx -0.7 ry 9.7 rz -0.5 rb -58 ro 1  lx 0.9 ly 9.0 lz 0.2 lb -80 mp -28 fl 0.7")
+            .k(11.0F, "lean 42 cr 1.7 y 0.4  rx -0.9 ry 4.4 rz 3.6 rb 84 rd 0 ro 0.9  lx 1.9 ly 4.2 lz 2.8 lb 20 lo 1  mp 16 z 2.8 fl 0.05")
+            .k(12.6F, "lean 44 cr 1.8 rx -0.9 ry 4.2 rz 3.7 rb 92 rd 176 ro 0.1 z 2.9 mp 18")
+            .k(16F, "lean 36 cr 1.4 rx -1.1 ry 4.5 rz 3.4 rb 84 rd 170 ro 0 mp 2 mr 0 z 2.5")
+            .k(20F, "lean 14 cr 0.7 rx -2.1 ry 5.4 rz 2.0 rb 40 rc 14 rd 60 ro 0.4 lx 2.1 ly 5.6 lz 2.1 lb -16 mp 4 z 1.2 y 0.5"));
+        m.furi.put(Furi.SUSO, new Kata(12)
+            .k(0, "yaw 0").k(1, "yaw 22 lean 6 cr 0.3 fl 0.7 rx -2.9 ry 5.2 rz 0.2 ra 0 rb 0 rc 84 rd -80 lx 2.8 ly 5.6 lz 0.4 la 60 lb 0 lo 0.8")
+            .k(5, "yaw 210 lean 8 fl 1.15 cr 0.4").k(9, "yaw 360 lean 3 fl 0.8 cr 0.2 rx -2.9 ry 5.5 rz 0.4 rc 80 lx 2.8 ly 5.8 lz 0.5").k(12, "yaw 360"));
+        // 印: 鏡に柄杓の先を触れる。水の輪が、最後の印
+        m.furi.put(Furi.SODE, new Kata(16)
+            .k(2.4F, "rx -1.0 ry 7.0 rz 1.7 ra 24 rb 40 rc 0 rd 0 ro 1  lx 0.5 ly 6.0 lz 2.6 la -10 lb -50 lc 0 lo 1.1  lean 6 mp 14 mr 0 my 0")
+            .k(4.4F, "rx -0.9 ry 7.1 rz 1.9 ra 26 rb 62 lx 0.4 ly 6.0 lz 2.7 lb -64 lean 8 mp 18 cr 0.2")
+            .k(6.6F, "rx -2.6 ry 7.0 rz 1.0 ra -30 rb 0 rc 34 lx 2.4 ly 7.0 lz 1.9 la 20 lb -20 lo 1.3 lean -6 mp -8 fl 0.4")
+            .k(9F, "rx -2.6 ry 6.4 rz 1.2 rc 28 lx 2.3 ly 6.5 lz 1.9 lo 1.1 mp 0"));
+        m.furi.put(Furi.HAJIKI, new Kata(12).k(1, "z -0.8 lean -4 lo 2.0 mp -4").k(3, "z 0.4 lean 14 lo 2.7 mp 4"));
+        // 盾: 水鏡が大きくなって、前に立つ
+        m.eyes = "rx -3.4 ry 3.4 rz 2.6 ra -10 rb 40 rc 14 rd 20  lx 2.9 ly 3.7 lz 3.0 la 6 lb -10 lo 0.8";
+        m.eyesGuard = new Kata(6).k(3, "z 0.8 lean 6 cr 0.2  rx -3.2 ry 3.8 rz 2.2 rb 30 rc 20  lx 0.0 ly 5.4 lz 3.4 la 0 lb 0 lc 0 lo 1.9  mp 4 fl 0.2").keep();
+        m.guard = new Kata(6).k(3, "x -2.3 z 0.8 lean 8 cr 0.5  rx -2.8 ry 6.6 rz 0.0 ra -40 rb 0 rc 30 rd 0 ro 1  lx 0.2 ly 4.4 lz 3.1 la 0 lb 0 lc 0 lo 2.5  mp 6 mr 0 fl 0.2").keep();
+        // 見得: 鏡の中を覗いていた面が、起き上がる。踏む足は、水に輪をひとつ立てるだけ
+        m.mie = new Kata(60)
+            .k(0, "yaw 0 rx -1.0 ry 5.0 rz 2.2 ra 20 rb 70 rc 0 rd 0 ro 0.1  lx 0.5 ly 5.6 lz 2.6 la -8 lb -66 lc 0 lo 0.9  mp 34 mr 0 cr 0.9")
+            .k(12, "rx -1.0 ry 4.8 rz 2.3 rb 78 ro 0.6 lx 0.5 ly 5.7 lz 2.6 lb -68 lo 1.0 mp 36 cr 1.0")
+            .k(20, "rx -1.6 ry 8.6 rz 1.0 ra 0 rb -8 rc 10 ro 1  lx 1.7 ly 7.6 lz 1.6 la 10 lb -30 lo 1.1  mp -14 cr -0.4 y 1.7 lean -8 fl 0.6")
+            .k(26, "rx -2.7 ry 6.6 rz 1.0 ra -26 rb 14 rc 30 rd 20 ro 1  lx 1.6 ly 5.6 lz 2.6 la 6 lb -14 lo 1.2  mp 6 mr 0 my 0 cr 1.0 y 0.3 lean 8 fl 0.7 twist -8")
+            .k(34, "mp 2 my 0 mr 0 cr 0.8 fl 0.2").k(50, "mp 3 my 0 mr 0 cr 0.5 y 0.5 twist -6");
+        // 舞納め「星汲み」: 裾の水へ浸し、天へ掲げ、汲み、三度傾ける
+        m.osame = new Kata(92).keep()
+            .k(6, "yaw 0 rx -1.6 ry 3.2 rz 2.4 ra -10 rb 108 rc 0 rd 0 ro 0.1  lx 2.2 ly 5.4 lz 1.8 la 10 lb -40 lo 1  lean 24 mp 30 cr 1.5 mr 0 my 0")
+            .k(11, "yaw 0 rx -1.4 ry 3.6 rz 2.8 rb 96 ro 0.5 lean 22 mp 28 cr 1.5 twist 0")
+            .k(18, "yaw 0 rx -1.1 ry 9.4 rz 1.0 ra 0 rb 12 rc 8 ro 1  lx 1.9 ly 7.6 lz 1.4 lb -60 lo 1.2  lean -14 mp -26 cr -0.4 y 1.8 fl 0.6")
+            .k(26, "yaw 0 rx -2.4 ry 8.9 rz 0.6 ra 0 rb 6 rc 44 lx 2.4 ly 7.8 lz 1.2 lb -70 lean -14 sway -8 mp -26 mr 0 y 1.9 fl 0.5")
+            .k(38, "yaw 0 rx -0.2 ry 9.5 rz 1.0 rb 10 rc -14 lx 2.6 ly 7.2 lz 1.0 lb -60 lean -16 sway 6 mp -26 y 2.1 fl 0.6")
+            .k(46, "yaw 0 rx -1.0 ry 8.0 rz 2.3 ra 0 rb 66 rc 0 rd 40 ro 0.7 lean 6 sway 0 cr 0.4 mp -4 y 1.4")
+            .k(50, "rb 56 rd 30").k(55, "rx -1.0 ry 7.2 rz 2.8 rb 80 rd 90 ro 0.4 lean 14 cr 0.8 mp 4 y 1.0").k(59, "rb 72 rd 80")
+            .k(64, "yaw 0 rx -1.0 ry 4.6 rz 3.5 rb 100 rd 178 ro 0 lx 2.0 ly 4.4 lz 2.6 lean 36 cr 1.6 mp 18 y 0.3 fl 0").k(76, "yaw 0 rx -1.2 ry 4.7 rz 3.2 rb 92 rd 176 lean 28 cr 1.3 mp 26 y 0.4");
+        m.shigusa = new Kata[] {
+            // 水鏡を覗く。誰が映るのか、確かめるように
+            new Kata(64).k(12, "lx 0.6 ly 6.0 lz 2.7 la -8 lb -52 lo 1.15 mp 26 mr 0 my -4 lean 8").k(40, "lx 0.6 ly 6.1 lz 2.7 la -8 lb -54 lo 1.15 mp 28 mr 10 my -4 lean 9").k(48, "mp 24 mr 0"),
+            // 器の星を、ひと筋だけ水へこぼす
+            new Kata(58).k(12, "rx -2.4 ry 6.4 rz 2.2 ra -10 rb 84 rc 0 rd 0 ro 1 mp 10 my 10").k(24, "rx -2.4 ry 6.4 rz 2.3 rb 88 rd 96 ro 0.5 mp 14 my 12").k(38, "rb 88 rd 104 ro 0.35 mp 14").k(48, "rb 60 rd 40 ro 0.8")
         };
         return m;
     }

@@ -77,7 +77,12 @@ void main() {
     if (kind == 1 && tex.a < 0.5 && inner > 0.04 && t.y < 0.75) {
         // 目の穴の奥: 誰もいない暗がりに、熾火だけがある
         float em = value(uv * vec2(70.0, 90.0) + vec2(Time * 0.05, Time * 0.22)) * 0.6 + value(uv * vec2(24.0, 30.0) - vec2(0.0, Time * 0.10)) * 0.6;
-        vec3 hollow = vec3(0.030, 0.008, 0.012) + Inner.rgb * smoothstep(0.42, 0.95, em) * 1.15 * inner + vec3(1.0, 0.85, 0.55) * smoothstep(0.80, 1.05, em) * inner;
+        // 星の穴（素材の絵の青）: 奥にあるのは熾火でなく、澄んだ光
+        if (texture(Sampler3, t).b > 0.5) {
+            fragColor = vec4((Shade.rgb * 0.10 + mix(Inner.rgb, vec3(1.0), 0.72) * (0.9 + 0.1 * sin(Time * 0.21 + uv.x * 40.0)) * inner) * (back ? 0.4 : 1.0), 1.0);
+            return;
+        }
+        vec3 hollow = Shade.rgb * 0.09 + Inner.rgb * smoothstep(0.42, 0.95, em) * 1.15 * inner + vec3(1.0, 0.85, 0.55) * smoothstep(0.80, 1.05, em) * inner;
         fragColor = vec4(back ? hollow * 0.4 : hollow, 1.0);
         return;
     }
@@ -129,7 +134,7 @@ void main() {
     // 衣の内は空洞。口（裾・袖口）に近い所だけ、熾火の色が残る
     if (lining > 0.5) {
         float mouth = uv.y < 0.5 ? smoothstep(0.30, 0.50, uv.y) : uv.x < 0.5 && uv.y < 0.875 ? smoothstep(0.32, 0.47, uv.x) : uv.y < 0.75 ? 0.55 : 0.8;
-        c = mix(vec3(0.045, 0.010, 0.016) * (0.6 + 0.8 * lm), c * 0.85, mouth * mouth);
+        c = mix(Shade.rgb * vec3(0.13, 0.11, 0.10) * (0.6 + 0.8 * lm), c * 0.85, mouth * mouth);
     }
     c = mix(c, base * (1.05 + 0.30 * flick) + Inner.rgb * 0.10, clamp(mat.g * (0.35 + 0.65 * inner), 0.0, 1.0) * (1.0 - 0.8 * lining));
 

@@ -45,6 +45,7 @@ final class Koromo {
             case CHIHAYA -> new Hashira.Shitate(0.88F, 1.08F, 0.9F, 0.82F, 0.45F, 1.12F, 0);
             case TOONARI -> new Hashira.Shitate(0.80F, 0.62F, 0.9F, 0.75F, 0.9F, 0.86F, 0);
             case IWATO -> new Hashira.Shitate(1.26F, 0.90F, 1.5F, 0.80F, 1.5F, 1.06F, 1.25F);
+            case HOKUSHIN -> new Hashira.Shitate(0.92F, 1.22F, 1.15F, 1.25F, 0.72F, 1.14F, 0);
         };
     }
 

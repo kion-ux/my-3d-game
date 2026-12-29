@@ -150,6 +150,7 @@ final class Nui extends RenderType {
                 case CHIHAYA -> new Iro(0xBFE8D2, 0.36F, 0xF2FFF4, 0.45F, 0x7C8CA4, 0.66F);
                 case TOONARI -> new Iro(0x8C6CFF, 0.55F, 0xF6E27A, 0.60F, 0x3C3464, 0.58F);
                 case IWATO -> new Iro(0xE09A3C, 0.45F, 0xF0D9A0, 0.40F, 0x5E4E52, 0.60F);
+                case HOKUSHIN -> new Iro(0x6C90FF, 0.42F, 0xDCE8FF, 0.70F, 0x34407A, 0.62F);
             };
         }
     }

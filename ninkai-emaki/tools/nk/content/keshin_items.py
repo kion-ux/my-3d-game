@@ -14,6 +14,8 @@ KINDS = {
     'toonari': (['BAB', 'SWS', 'GKG'], dict(B='minecraft:amethyst_shard', S='ninkai:sumi', G='minecraft:copper_ingot')),
     'iwato': (['BAB', 'SWS', 'GKG'], dict(B='minecraft:moss_block', S='minecraft:stone', G='minecraft:deepslate')),
 }
+# 作れない面。名無しの忍から受け取る
+MORAU = ('hokushin',)
 
 
 def write(path, data):
@@ -36,6 +38,8 @@ def main():
             'has': {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': 'ninkai:youkai_no_akashi'}]}}, 'made': {'trigger': 'minecraft:recipe_unlocked', 'conditions': {'recipe': 'ninkai:' + n}}},
             'requirements': [['has', 'made']], 'rewards': {'recipes': ['ninkai:' + n]}})
         print(n)
+    for k in MORAU:
+        write(f'assets/ninkai/models/item/omote_{k}.json', {'parent': 'item/generated', 'textures': {'layer0': f'ninkai:item/keshin/omote_{k}'}})
 
 
 if __name__ == '__main__':

@@ -452,6 +452,11 @@ final class Odori extends FxNode {
         return 0.10 * Mth.sin((age + partial) * 0.052F) - Math.max(0, pose[Ch.CR.ordinal()]) * 0.35 + (pose[Ch.Y.ordinal()] - 0.45) * 0.35;
     }
 
+    /** 面が、いつもの所に浮いて見えているか（顕現の途中・落ちた後・自分の目では偽） */
+    boolean masked() {
+        return show == null && maskBurn <= 0 && fallAge < 0 && !eyes();
+    }
+
     boolean hidesBody() {
         return show != null && show.hidesBody();
     }

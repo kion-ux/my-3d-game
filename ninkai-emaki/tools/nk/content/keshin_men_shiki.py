@@ -1,4 +1,4 @@
-"""化身の面のうち、緋扇の後に彫った四つ。彫り台と書き出しは keshin_men.py（こちらから直接は動かさない）"""
+"""化身の面のうち、緋扇の後に彫った五つ。彫り台と書き出しは keshin_men.py（こちらから直接は動かさない）"""
 import math
 
 import numpy as np
@@ -347,4 +347,56 @@ def make(Men, seg, g, kintsugi, W, H):
             kintsugi(self, self.C, self.Mt, [(1.02, -.10), (.86, -.04), (.78, .06)], .013, 11)
             return self.C, self.Mt, M['eye'] * 1.0
 
-    return {'mio': Mio, 'chihaya': Chihaya, 'toonari': Toonari, 'iwato': Iwato}
+    class Hokushin(Kao):
+        """北辰: 目も口も無い白い面。顔らしい起伏が、あるかないかだけ残る。額から頬へ七つの穴が北斗に並び、奥の夜が星になって覗く"""
+        edge = [(1.32, .30), (1.26, .50), (1.1, .71), (.8, .87), (.4, .93), (0, .90), (-.4, .80), (-.75, .63), (-1.0, .45), (-1.2, .28), (-1.30, .16), (-1.34, .07)]
+        depth = .42
+        HOKUTO = ((1.75, 2.08), (2.25, -.75), (-1.58, -1.75), (-2.42, .42), (-5.58, 1.08), (-8.25, 1.92), (-11.25, .08))
+        ROT, KEI, AT = math.radians(38), .118, (.06, .16)
+
+        def hoshi(self):
+            c, s = math.cos(self.ROT), math.sin(self.ROT)
+            return [(self.AT[0] + self.KEI * ((x + 4.6) * c - y * s), self.AT[1] + self.KEI * ((x + 4.6) * s + y * c)) for x, y in self.HOKUTO]
+
+        def sculpt(self, x, y):
+            X, M = np.abs(x), self.masks
+            # 鼻筋・頬・眼窩・顎の、名残だけ。どれも縁を持たない
+            z = .060 * g(np.hypot(x / .55, (y + .02) / 1.15), .30) + .030 * g(np.hypot(x / 1.7, y - .72), .42)
+            z += .030 * g(np.hypot((X - .48) / 1.2, y + .22), .34) - .040 * g(np.hypot((X - .40) / 1.5, (y - .24) / .8), .24)
+            z += .035 * g(np.hypot(x / 1.4, y + 1.0), .30)
+            d = np.min([np.hypot(x - a, y - b) for a, b in self.hoshi()], 0)
+            M['ana'] = d
+            z += .030 * smooth(.095, .060, d) - .05 * smooth(.050, .030, d)
+            P = self.hoshi()
+            L = np.min([seg(x, y, [P[i], P[j]])[0] for i, j in ((0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (3, 0))], 0)
+            M['ito'] = L
+            return z - .010 * g(L, .010)
+
+        def paint(self, x, y):
+            self.start([(0, 0x59668c), (.28, 0xaab6d2), (.50, 0xdfe5f0), (.74, 0xf6f8fc), (1, 0xffffff)])
+            self.Mt[..., 0] = .10
+            # 胡粉の下に、うっすら夜が透ける
+            n = vnoise(W, H, 120, 120, 61) * .6 + vnoise(W, H, 40, 40, 62) * .4
+            self.put(smooth(.15, .9, n) * .16, 0x9fb2dc)
+            crack = np.abs(vnoise(W, H, 60, 60, 63)) + .5 * np.abs(vnoise(W, H, 20, 20, 64))
+            self.put(smooth(.022, .006, crack) * .28, 0x7f8db0)
+            # 顎の先が、水に浸かったように青い
+            self.put(smooth(-.70, -1.30, y + .05 * vnoise(W, H, 50, 14, 65)) * .85, 0x2c4e9a, .1, .10)
+            self.put(smooth(-1.02, -1.32, y) * .8, 0x0c1a4c, .2, .10)
+            for k in range(4):
+                yy = -.80 - k * .10 + .012 * np.sin(x * 16 + k * 2)
+                self.put(smooth(.007, .002, np.abs(y - yy)) * (.9 - .1 * k), self.silver(), 1)
+            self.put(smooth(.0085, .0035, self.masks['ito']), self.silver(), 1, .10)
+            d = self.masks['ana']
+            self.put(smooth(.088, .080, d), self.silver(), 1)
+            self.put(smooth(.058, .052, d), 0x0a1030, .2)
+            hole = (d < .047) * 1.0
+            self.rim(self.silver(), 18)
+            for sx in (-1, 1):
+                r = np.hypot(x - sx * .80, y - .30)
+                self.put(smooth(.052, .044, r), self.silver(), 1)
+                self.put(smooth(.026, .020, r), 0x10131c, 0)
+            self.Mt[..., 2] = ndimage.maximum_filter(hole, 9)                 # 穴の奥は熾火でなく、星
+            return self.C, self.Mt, hole
+
+    return {'mio': Mio, 'chihaya': Chihaya, 'toonari': Toonari, 'iwato': Iwato, 'hokushin': Hokushin}

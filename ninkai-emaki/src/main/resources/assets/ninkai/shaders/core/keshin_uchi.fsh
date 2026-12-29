@@ -7,7 +7,7 @@ uniform vec4 Layers;      // noise flow fude smoke の段
 uniform vec2 ScreenSize;
 uniform vec4 Place;       // x y=面の中心（画面の高さの半分が1） z=大きさ（1=顔に着いた時） w=傾き
 uniform vec4 Eye;         // 目の穴: 中心の横 / 幅の半分 / 下の縁の高さ / 開き
-uniform vec4 Lid;         // 弓なりの高さ / 外上がり / 角の丸さ / 片目（1 なら左だけが開く）
+uniform vec4 Lid;         // 弓なりの高さ / 外上がり / 角の丸さ / 1=左だけが開く 2=目は無く、七つの星の穴（北斗）
 uniform vec4 Open;        // 押し広げ 0..1 / 闇 0..1 / 内からの火 0..1 / 時刻
 uniform vec4 Wood;        // 木地の色 / 明るさ
 uniform vec4 Power;       // 中の力の色
@@ -18,8 +18,19 @@ float tile(vec2 p, float layer) {
     return texture(Tiles, vec3(p, layer)).r;
 }
 
+// 北辰の面の七つの穴。tools/nk/content/keshin_men_shiki.py の Hokushin と同じ並び（内から見るので左右は逆。一目で北斗と分かるように少し寄せてある）
+const vec2 STAR[7] = vec2[7](vec2(-0.580, 0.674), vec2(-0.922, 0.449), vec2(-0.537, 0.082), vec2(-0.216, 0.221), vec2(0.250, 0.054), vec2(0.670, -0.060), vec2(0.868, -0.446));
+
+// いちばん近い星の穴
+vec2 star(vec2 q) {
+    vec2 b = STAR[0];
+    for (int i = 1; i < 7; i++) if (dot(q - STAR[i], q - STAR[i]) < dot(q - b, q - b)) b = STAR[i];
+    return b;
+}
+
 // 目の穴までの距離（負=穴の中）。面の座標で
 float hole(vec2 q, float grow) {
+    if (Lid.w > 1.5) return length(q - star(q)) - 0.078 - grow * 2.6;
     float side = q.x < 0.0 ? -1.0 : 1.0;
     float shut = Lid.w > 0.5 && side > 0.0 ? 1.0 : 0.0;
     float x = (abs(q.x) - Eye.x) / (Eye.y * (1.0 + grow * 0.35));
@@ -78,6 +89,17 @@ void main() {
     // 穴から差す光が、縁から奥へ回り込む
     float side = q.x < 0.0 ? -1.0 : 1.0;
     vec2 eye = vec2(side * Eye.x, Eye.z + Lid.x * 0.7 + Eye.w * 0.5);
+    if (Lid.w > 1.5) {
+        // 七つの光が、近いほど強く混ざり合う
+        eye = vec2(0.0);
+        float sum = 0.0;
+        for (int i = 0; i < 7; i++) {
+            float k = exp(-length(q - STAR[i]) * 7.0) + 1e-5;
+            eye += STAR[i] * k;
+            sum += k;
+        }
+        eye /= sum;
+    }
     vec2 to = eye - q;
     float far = length(to);
     vec2 look = (eye * Place.z);
@@ -98,6 +120,17 @@ void main() {
     // 中の力が灯る: 木目の割れから漏れ、穴の縁が燃える
     float crack = tile(q * 0.62 + 0.17, Layers.z);
     float vein = smoothstep(0.05, 0.0, abs(tile(q * 0.33, Layers.x) - 0.5) - 0.012 * Open.z);
+    if (Lid.w > 1.5) {
+        // 木目の割れの代わりに、穴と穴を結ぶ光の糸
+        vein = 0.0;
+        for (int i = 0; i < 7; i++) {
+            vec2 a = STAR[i], b = i == 6 ? STAR[0] : STAR[i + 1];
+            if (i == 6) a = STAR[3];
+            vec2 ab = b - a;
+            float w = clamp(dot(q - a, ab) / dot(ab, ab), 0.0, 1.0);
+            vein = max(vein, smoothstep(0.022, 0.004, length(q - a - ab * w)) * step(w, clamp(Open.z * 1.6 - 0.1 * float(i), 0.0, 1.0)));
+        }
+    }
     float lick = tile(vec2(q.x * 0.8, q.y * 0.5 - Open.w * 0.035), Layers.y);
     col += Power.rgb * Open.z * (vein * (0.35 + 0.65 * near) * 0.8 + smoothstep(0.32, 0.0, d - 0.10 * lick) * (0.7 + 0.6 * lick));
     col += vec3(1.0, 0.92, 0.72) * Open.z * smoothstep(0.045, 0.0, d);

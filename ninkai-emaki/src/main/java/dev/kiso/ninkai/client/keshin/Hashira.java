@@ -50,6 +50,7 @@ abstract class Hashira {
             case MIO -> new Shigure(o);
             case TOONARI -> new Enrai(o);
             case IWATO -> new Iwa(o);
+            case HOKUSHIN -> new Yoru(o);
             default -> new Hi(o);
         };
     }

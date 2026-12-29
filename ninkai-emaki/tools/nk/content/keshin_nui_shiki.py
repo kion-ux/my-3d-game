@@ -1,6 +1,6 @@
-"""緋扇の後に染めた四つの衣と道具の絵。道具立て（Cloth・文様）は keshin_nui.py。こちらから直接は動かさない
+"""緋扇の後に染めた五つの衣と道具の絵。道具立て（Cloth・文様）は keshin_nui.py。こちらから直接は動かさない
 
-道具の絵（_ougi.png 1024x640）の割り付けは一柱ごと。client/keshin の Suzu・Kasa・Taiko・Ishido と同じ。
+道具の絵（_ougi.png 1024x640）の割り付けは一柱ごと。client/keshin の Suzu・Kasa・Taiko・Ishido・Hishaku と同じ。
 """
 import math
 
@@ -571,5 +571,224 @@ def iwato_props():
     return (c,)
 
 
-ROBES = {'chihaya': chihaya, 'mio': mio, 'toonari': toonari, 'iwato': iwato}
-PROPS = {'chihaya': chihaya_props, 'mio': mio_props, 'toonari': toonari_props, 'iwato': iwato_props}
+# ---- 北辰 --------------------------------------------------------------------
+NANAIRO = (0x9fe0ff, 0xffd08a, 0xff9eb8, 0xc8b6ff, 0xffa45c, 0xa8e8b8, 0xf2f6ff)    # 六人と名無の、七つの紐の色
+HOKUTO = ((1.75, 2.08), (2.25, -.75), (-1.58, -1.75), (-2.42, .42), (-5.58, 1.08), (-8.25, 1.92), (-11.25, .08))
+GIN = 0xd4deee
+
+
+def amanogawa(c, a, b, wide, seed, amount=1.0):
+    """天の川: a から b へ斜めに流れる光の靄と、そこへ寄って増える星屑。真ん中を暗い筋が割る"""
+    a, b = np.array(a, float), np.array(b, float)
+    d = (b - a) / np.hypot(*(b - a))
+    t = (c.X - a[0]) * d[0] + (c.Y - a[1]) * d[1]
+    q = (-(c.X - a[0]) * d[1] + (c.Y - a[1]) * d[0]) / wide
+    n = K.vnoise(c.w, c.h, 60, 60, seed) * .6 + K.vnoise(c.w, c.h, 22, 22, seed + 1) * .35 + K.vnoise(c.w, c.h, 8, 8, seed + 2) * .18
+    q = q + .35 * K.vnoise(c.w, c.h, 110, 110, seed + 3)
+    f = np.exp(-q * q * 1.7) * np.clip(.62 + .8 * n, 0, 1.3)
+    rift = np.exp(-((q - .12) / .16) ** 2) * np.clip(.5 + 1.1 * K.vnoise(c.w, c.h, 30, 30, seed + 5), 0, 1)
+    f = np.clip(f * (1 - .75 * rift), 0, 1) * amount
+    c.put(f * .62, K.rgb(0x35549f))
+    c.put(K.smooth(.38, .95, f) * .62, K.rgb(0x7f9fe0), glow=.10)
+    c.put(K.smooth(.70, 1.15, f) * .60, K.rgb(0xdfe6ff), glow=.22)
+    r = np.random.default_rng(seed)
+    m, v = np.zeros((c.h, c.w)), np.zeros((c.h, c.w))
+    for _ in range(int(c.w * c.h / 150)):
+        x, y = r.integers(0, c.w), r.integers(0, c.h)
+        if r.random() < .10 + 1.1 * f[y, x]:
+            m[y, x] = max(m[y, x], r.uniform(.3, 1) ** 1.6)
+    m = np.clip(m + ndimage.gaussian_filter(m, .7) * 1.4, 0, 1)
+    c.put(m, K.rgb(0xf2f5ff), glow=.55, gold=.5)
+    return f
+
+
+def mawaru(c, cx, cy, r0, r1, n, seed, w=1.1, color=GIN, long=(14, 70), amount=.9):
+    """北辰を芯に、星が引く弧"""
+    r = np.random.default_rng(seed)
+    L = []
+    for i in range(n):
+        q = r0 + (r1 - r0) * ((i + r.uniform(0, 1)) / n)
+        a, l = r.uniform(0, 360), r.uniform(*long)
+        th = np.radians(np.linspace(a, a + l, max(6, int(l * q / 260) + 6)))
+        L.append([(cx + math.cos(t) * q, cy + math.sin(t) * q) for t in th])
+    for k, (wk, col, am) in enumerate(((w, color, amount), (w * .7, 0x8fb0f0, amount * .8), (w * 1.5, 0xffffff, amount))):
+        c.put(c.poly([], L[k::3], wk) * am, K.rgb(col), gold=.9, glow=.25 if k == 2 else .1)
+
+
+def boshi(c, x, y, r, col=0xffffff, rays=True):
+    """縫いつけた大きな星。銀の丸に、細い四筋の光"""
+    d = np.hypot(c.X - x, c.Y - y)
+    c.put(np.exp(-(d / (r * 2.4)) ** 2) * .55, K.rgb(0x6f92e8), glow=.35)
+    if rays:
+        for a in (0, 90, 45, 135):
+            u = np.array([math.cos(math.radians(a)), math.sin(math.radians(a))])
+            l = r * (3.4 if a % 90 == 0 else 1.9)
+            n = np.array([-u[1], u[0]]) * r * .20
+            c.put(c.poly([[(x + u[0] * l, y + u[1] * l), (x + n[0], y + n[1]), (x - u[0] * l, y - u[1] * l), (x - n[0], y - n[1])]]), K.rgb(0xe9f0ff), gold=1, glow=.55)
+    c.put(np.clip(r + .5 - d, 0, 1), K.rgb(GIN), gold=1, glow=.3)
+    c.put(np.clip(r * .72 + .5 - d, 0, 1), col if isinstance(col, np.ndarray) else K.rgb(col), glow=.9)
+
+
+def hokuto(c, cx, cy, k, rot=0, r=5.5, w=1.5):
+    """七つ星と、それをつなぐ二筋の銀糸"""
+    a = math.radians(rot)
+    P = [(cx + k * ((x + 4.4) * math.cos(a) - y * math.sin(a)), cy - k * ((x + 4.4) * math.sin(a) + y * math.cos(a))) for x, y in HOKUTO]
+    for o in (-w * 1.3, w * 1.3):
+        L = [[(P[i][0], P[i][1] + o), (P[j][0], P[j][1] + o)] for i, j in ((0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (3, 0))]
+        c.put(c.poly([], L, w * .75), K.rgb(GIN), gold=1, glow=.25)
+    for p, q in zip(P, NANAIRO):
+        boshi(c, *p, r, np.clip(K.rgb(q) * .55 + .48, 0, 1))
+    return P
+
+
+def suimen(c, y0, y1, seed, tones=(0x6d9cd0, 0xcfe4f4), n=70):
+    """裾の静かな水。横に寝た細い筋と、縦に滲む星の映り"""
+    r = np.random.default_rng(seed)
+    for k, tone in enumerate(tones):
+        L = []
+        for i in range(n):
+            q = r.uniform(0, 1) ** .8
+            y = y0 + (y1 - y0) * q
+            l = (10 + 90 * q) * r.uniform(.4, 1.3)
+            x = r.uniform(0, c.w)
+            L.append([(x + l * t, y + .9 * math.sin(t * 9 + i)) for t in np.linspace(0, 1, 10)])
+        c.put(c.poly([], L, 1.0 + .5 * k) * .8, K.rgb(tone), gold=.6 * k, glow=.08)
+    for i in range(n // 3):
+        x, y, l = r.uniform(0, c.w), r.uniform(y0, y1 - 20), r.uniform(8, 26)
+        for j in range(4):
+            w = r.uniform(3, 8) * (1 - j / 5)
+            yy = y + j * l / 4
+            c.put(c.poly([], [[(x - w, yy), (x + w, yy)]], 1.5) * (.9 - .18 * j), K.rgb(0xf0f6ff), gold=.6, glow=.4)
+
+
+def hamon(c, x, y, r, n=4, color=GIN, w=1.1):
+    """水に落ちた一滴の輪。奥行きで平たい"""
+    for i in range(n):
+        q = r * (i + 1) / n
+        d = np.hypot(c.X - x, (c.Y - y) * 2.6)
+        c.put(K.smooth(w * (1.6 - .25 * i), .3, np.abs(d - q)) * (.95 - .16 * i), K.rgb(color), gold=.9, glow=.15)
+
+
+def hokushin():
+    def body(b):
+        amanogawa(b, (40, -40), (900, 520), 120, 3)
+        amanogawa(b, (-420, 40), (260, 560), 70, 41, .7)
+        mawaru(b, 512, 66, 34, 460, 120, 7)
+        boshi(b, 512, 66, 8.5)
+        hokuto(b, 512, 252, 27, -14, 6.6)
+        suimen(b, 398, 490, 5)
+        for x, y, r in ((180, 446, 70), (420, 462, 54), (650, 440, 84), (880, 460, 60), (30, 470, 50)):
+            hamon(b, x, y, r)
+
+    def sleeve(s):
+        amanogawa(s, (20, 10), (460, 150), 60, 17, .9)
+        mawaru(s, 512, 192, 40, 420, 60, 23)
+        for i, (x, y) in enumerate(((120, 60), (230, 122), (330, 50), (390, 140), (60, 140))):
+            boshi(s, x, y, 3.6 - .3 * i, 0xffffff)
+
+    def mo(m):
+        r = np.random.default_rng(9)
+        suimen(m, 40, 236, 13, (0x5f8cc4, 0xd8eaf8), 60)
+        for i in range(9):
+            hamon(m, r.uniform(20, 492), r.uniform(60, 220), r.uniform(26, 62), 3)
+
+    def ura(u):
+        r = np.random.default_rng(31)
+        m = np.zeros((u.h, u.w))
+        for _ in range(260):
+            m[r.integers(0, u.h), r.integers(0, u.w)] = r.uniform(.3, 1)
+        u.put(np.clip(m + ndimage.gaussian_filter(m, .8, mode='wrap') * 1.6, 0, 1), K.rgb(0xffffff), glow=.9)
+
+    def obi(c):
+        x = (c.X % 36.57) - 18.28
+        d = np.hypot(x, c.Y - 32)
+        c.put(K.smooth(1.4, .4, np.abs(c.Y - 32)) * .9, K.rgb(GIN), gold=1)
+        for i, q in enumerate(NANAIRO):
+            z = (np.floor(c.X / 36.57) % 7) == i
+            c.put(np.clip(8.5 - d, 0, 1) * z, K.rgb(GIN), gold=1)
+            c.put(np.clip(6.2 - d, 0, 1) * z, K.rgb(q), glow=.55)
+
+    def tare(v):
+        plain(0xf3f5f8)(v)
+        for i, q in enumerate(NANAIRO):
+            y = 64 + (HOKUTO[i][1] - .3) * 9
+            x = 26 + (1 - (HOKUTO[i][0] + 11.25) / 13.5) * 176
+            boshi(v, x, y, 3.4, K.rgb(q) * .8)
+        v.put(((v.Y < 5) | (v.Y > 123)) * 1.0, K.rgb(0x0a1030))
+    q = robe(([(0, 0x050a20), (.22, 0x0a1436), (.48, 0x122458), (.72, 0x1c3a74), (.84, 0x2c5690), (.93, 0x4678ae), (1, 0x74a0c8)], body),
+             ([(0, 0x070d28), (.45, 0x0f1e4c), (.8, 0x1d3c7c), (1, 0x4a78b8)], sleeve),
+             ([(0, 0x18336a), (.4, 0x2f5a98), (.8, 0x5f8fc2), (1, 0x93bada)], mo),
+             glowing([(0, 0x0c1a4c), (.5, 0x24449a), (1, 0x5f86dc)], ura, .40),
+             plain(0x07080f, ((0, .09, GIN, 1), (.91, 1, GIN, 1), (.13, .16, GIN, 1), (.84, .87, GIN, 1)), obi),
+             plain(0xf6f7fa, ((.66, .74, GIN, 1), (.74, 1, 0x080c20, 0))), (0xf4f6fa, GIN),
+             tare, 0x05070f, GIN, (.76, .14), 66)
+    # 紐だけは、七人の色で綯う
+    h = q[6]
+    s = np.floor(((h.X + h.Y * 1.3) % 84) / 12).astype(int)
+    for i, col in enumerate(NANAIRO):
+        h.put((s == i) * 1.0, K.rgb(col) * .92, gold=0, glow=.12)
+    h.shade((((h.X + h.Y * 1.3) % 12) / 12 - .4) * .8)
+    return q
+
+
+def hokushin_props():
+    """左上 512 角: 水鏡の背（黒漆に銀の蒔絵）。右上 512 角: 水鏡の面。512-576: 左=柄の漆 右=器の外。576-640: 銀・器の内・鏡の縁"""
+    c = K.Cloth(1024, 640, .05)
+    vn = K.vnoise
+    n = vn(1024, 640, 30, 30, 3)
+    # ---- 背: 波の輪の上に、七つ星
+    A = (c.X < 512) & (c.Y < 512)
+    d = np.hypot(c.X - 256, c.Y - 256)
+    c.put(A * 1.0, c.ramp(np.clip(.4 + .3 * n - d / 900, 0, 1), [(0, 0x05060c), (.6, 0x0e1326), (1, 0x1c2648)]), gold=.35)
+    for r in range(150, 251, 20):
+        c.put(A * K.smooth(1.5, .4, np.abs(d - r - 3 * np.sin(np.arctan2(c.Y - 256, c.X - 256) * 7 + r))) * .8, K.rgb(GIN), gold=1)
+    half = K.Cloth(512, 512, .05)
+    half.col, half.mat = c.col[:512, :512].copy(), c.mat[:512, :512].copy()
+    amanogawa(half, (40, 120), (480, 400), 60, 5, .8)
+    hokuto(half, 256, 256, 17.5, 28, 7, 1.6)
+    c.col[:512, :512], c.mat[:512, :512] = half.col, half.mat
+    # ---- 面: 夜の水
+    half = K.Cloth(512, 512, .3)
+    q = np.hypot(half.X - 256, half.Y - 256) / 256
+    half.put(np.ones((512, 512)), half.ramp(np.clip(q + .10 * vn(512, 512, 60, 24, 9), 0, 1), [(0, 0x1c3a86), (.45, 0x122a66), (.8, 0x0a1740), (1, 0x04081c)]), glow=.35)
+    amanogawa(half, (60, 400), (440, 90), 70, 12, 1.0)
+    mawaru(half, 256, 256, 20, 250, 60, 15, 1.3)
+    boshi(half, 256, 256, 9)
+    half.mat[..., 1] = np.maximum(half.mat[..., 1], .35)
+    c.col[:512, 512:], c.mat[:512, 512:] = half.col, half.mat
+    # ---- 柄（横が長さ）
+    B = (c.Y >= 512) & (c.Y < 576) & (c.X < 512)
+    v = (c.Y - 512) / 64
+    c.put(B * 1.0, c.ramp(np.clip(.35 + .3 * np.sin(v * math.pi) + .1 * n, 0, 1), [(0, 0x04050a), (.6, 0x141a30), (1, 0x3a4a78)]), gold=.4)
+    z = (c.X * .9 + c.Y * 1.6) % 46
+    c.put(B * K.smooth(2.4, .8, np.abs(z - 23)) * .9, K.rgb(GIN), gold=1)
+    for i in range(7):
+        c.put(B * K.smooth(9, 7.5, np.abs(c.X - 20 - i * 78)), K.rgb(GIN), gold=1)
+        c.put(B * K.smooth(5, 4, np.abs(c.X - 20 - i * 78)), K.rgb(NANAIRO[i]), gold=.2, glow=.45)
+    # ---- 器の外
+    B = (c.Y >= 512) & (c.Y < 576) & (c.X >= 512)
+    c.put(B * 1.0, c.ramp(np.clip(v + .2 * n, 0, 1), [(0, 0x1a2752), (.5, 0x0a0f22), (1, 0x04050c)]), gold=.4)
+    w = 512 + 40 + 7 * np.sin(c.X / 512 * math.tau * 5) + 3 * np.sin(c.X / 512 * math.tau * 11 + 1)
+    for k in range(5):
+        c.put(B * K.smooth(1.3, .4, np.abs(c.Y - w - k * 5)) * (.95 - .15 * k), K.rgb(GIN), gold=1)
+    r = np.random.default_rng(3)
+    m = np.zeros((640, 1024))
+    for _ in range(170):
+        m[r.integers(514, 552), r.integers(512, 1024)] = r.uniform(.4, 1)
+    c.put(B * np.clip(m + ndimage.gaussian_filter(m, .7) * 1.5, 0, 1), K.rgb(0xffffff), glow=.7)
+    c.put(B * K.smooth(4.5, 3.5, c.Y - 512), K.rgb(GIN), gold=1)
+    # ---- 銀・器の内・鏡の縁
+    B = c.Y >= 576
+    u = (c.Y - 576) / 64
+    c.put(B * (c.X < 256), c.ramp(np.clip(.6 + .35 * n, 0, 1), [(0, 0x56627c), (.5, 0xb8c4d8), (1, 0xffffff)]), gold=1)
+    c.put(B * (c.X >= 256) * (c.X < 512), c.ramp(np.clip(u + .15 * n, 0, 1), [(0, 0xaec8ff), (.35, 0x4a74d8), (1, 0x142a70)]), glow=.75)
+    c.put(B * (c.X >= 512), c.ramp(np.clip(.55 + .4 * np.sin(u * math.pi * 2 + .6) + .12 * n, 0, 1), [(0, 0x3c465e), (.5, 0xa8b6cc), (1, 0xffffff)]), gold=1)
+    z = ((c.X - 512) % 36.57) - 18.28
+    c.put(B * (c.X >= 512) * np.clip(9 - np.hypot(z, c.Y - 608), 0, 1), K.rgb(0x0a0f22), gold=.3)
+    for i, q in enumerate(NANAIRO):
+        c.put(B * (c.X >= 512) * ((np.floor((c.X - 512) / 36.57) % 7) == i) * np.clip(6 - np.hypot(z, c.Y - 608), 0, 1), K.rgb(q), glow=.7)
+    return (c,)
+
+
+ROBES = {'chihaya': chihaya, 'mio': mio, 'toonari': toonari, 'iwato': iwato, 'hokushin': hokushin}
+PROPS = {'chihaya': chihaya_props, 'mio': mio_props, 'toonari': toonari_props, 'iwato': iwato_props, 'hokushin': hokushin_props}

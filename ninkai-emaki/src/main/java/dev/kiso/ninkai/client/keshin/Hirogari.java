@@ -97,7 +97,7 @@ final class Hirogari {
             c.after(stamp + 2, () -> NkSounds.play(o.who.level(), home, "keshin.nanori", 1.2F, 1F));
         }
         if (o.mine()) c.after(stamp + 1, () -> {
-            if (o.fallAge < 0) Daiji.show(o.kind.kanji, o.kind.yomi, Sakuga.Iro.of(o.kind.school), null);
+            if (o.fallAge < 0) Daiji.show(o.kind.kanji, o.kind.yomi, o.kind.school == null ? new Sakuga.Iro(o.nari.lamp, o.nari.paper, o.nari.ink) : Sakuga.Iro.of(o.kind.school), null);
         });
     }
 

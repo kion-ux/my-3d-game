@@ -43,7 +43,7 @@ final class Uchi {
             .set("Wood", 0.46F, 0.27F, 0.16F, 1).set("Power", (iro.inner() >> 16 & 255) / 255F, (iro.inner() >> 8 & 255) / 255F, (iro.inner() & 255) / 255F, 1));
     }
 
-    /** 目の穴の形: 横 / 半幅 / 下の縁 / 開き / 弓なり / 外上がり / 角 / 片目 */
+    /** 目の穴の形: 横 / 半幅 / 下の縁 / 開き / 弓なり / 外上がり / 角 / 1=片目 2=七つの星の穴 */
     private static float[] eyes(Keshin k) {
         return switch (k) {
             case HIOUGI -> new float[] {0.72F, 0.50F, 0.02F, 0.30F, 0.30F, 0.07F, 0.70F, 0};
@@ -51,6 +51,8 @@ final class Uchi {
             case CHIHAYA -> new float[] {0.66F, 0.34F, 0.06F, 0.26F, -0.04F, 0.0F, 0.50F, 0};
             case TOONARI -> new float[] {0.70F, 0.48F, 0.04F, 0.38F, -0.12F, 0.12F, 0.55F, 1};
             case IWATO -> new float[] {0.72F, 0.46F, 0.02F, 0.24F, 0.26F, -0.04F, 0.80F, 0};
+            // 目が無い。七つの小さな穴が北斗に並ぶ（2=星の穴。並びは絵の側で決まっている）
+            case HOKUSHIN -> new float[] {0.40F, 0.50F, 0.10F, 0.20F, 0, 0, 0.60F, 2};
         };
     }
 }

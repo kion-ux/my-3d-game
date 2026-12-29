@@ -23,7 +23,11 @@ final class Hanagoori {
     private static Kata shibe;
 
     /** ひとつの花。o=枝の伸びがここへ届く割合 */
-    record Hana(Vec3 at, Vec3 up, float size, float spin, float o, float late) {}
+    record Hana(Vec3 at, Vec3 up, float size, float spin, float o, float late) {
+        Hana ooki(float k) {
+            return new Hana(at, up, size * k, spin, o, late);
+        }
+    }
 
     final List<Hana> hana = new ArrayList<>();
     final Kata eda = new Kata().sheet(1.4F);
@@ -32,7 +36,8 @@ final class Hanagoori {
     private final int seed;
     private final float[] work;
 
-    Hanagoori(int seed, float s) {
+    /** nin=同時に咲く者の数。大勢の時は、一人ぶんの花を間引いて重くしない */
+    Hanagoori(int seed, float s, int nin) {
         this.seed = seed;
         if (ben == null) kata();
         int n = 8;
@@ -46,6 +51,12 @@ final class Hanagoori {
             float a = i * 2.39996F, y = -0.55F + 1.25F * i / 8F, r = 0.36F;
             Vec3 u = new Vec3(Mth.sin(a), 0.25, Mth.cos(a)).normalize();
             hana.add(new Hana(new Vec3(u.x * r * s, y * s, u.z * r * s), u, (0.20F + 0.10F * h(i + 60)) * s, 360 * h(i + 70), 0.02F, 0.35F * h(i + 80)));
+        }
+        if (nin > 1) {
+            float nokosu = nin == 2 ? 0.75F : nin <= 4 ? 0.55F : 0.35F;
+            int[] k = {0};
+            hana.removeIf(q -> h(900 + k[0]++) > nokosu);
+            for (int i = 0; i < hana.size(); i++) hana.set(i, hana.get(i).ooki(1 + 0.30F * (1 - nokosu)));
         }
         work = new float[eda.n];
     }
@@ -90,17 +101,21 @@ final class Hanagoori {
             }
         }
         ben = k;
+        // 蕊は細い板を立てて並べ、先に金の粒を一枚ずつ。数が多いので、面は切り詰める
         Kata s = new Kata().sheet(4);
-        for (int i = 0; i < 9; i++) {
-            float a = i * 2.39996F, r = 0.03F + 0.10F * Mth.sqrt(i / 9F), x = Mth.sin(a) * r, z = Mth.cos(a) * r, y = 0.26F + 0.07F * (i % 3);
-            s.paint(1, 1, 1).toge(new Vector3f(x * 0.3F, 0.02F, z * 0.3F), new Vector3f(x * 1.5F, y, z * 1.5F), 0.012F, 3, 1, 0.8F, 0, 0, i).paint(1, 1.7F, 1).box(x * 1.5F, y, z * 1.5F, 0.030F, 0.026F, 0.030F);
+        for (int i = 0; i < 7; i++) {
+            float a = i * 2.39996F, r = 0.03F + 0.10F * Mth.sqrt(i / 7F), x = Mth.sin(a), z = Mth.cos(a), y = 0.26F + 0.07F * (i % 3), w = 0.012F, g = 0.036F;
+            float bx = x * r * 0.3F, bz = z * r * 0.3F, tx = x * r * 1.5F, tz = z * r * 1.5F;
+            s.paint(1, 1, 1).quad(bx - z * w, 0.02F, bz + x * w, bx + z * w, 0.02F, bz - x * w, tx + z * w, y, tz - x * w, tx - z * w, y, tz + x * w);
+            s.paint(1, 1.7F, 1).quad(tx - z * g, y - g, tz + x * g, tx + z * g, y - g, tz - x * g, tx + z * g, y + g, tz - x * g, tx - z * g, y + g, tz + x * g);
+            s.quad(tx - x * g, y + 0.4F * g, tz - z * g, tx + z * g, y + 0.4F * g, tz - x * g, tx + x * g, y + 0.4F * g, tz + z * g, tx - z * g, y + 0.4F * g, tz + x * g);
         }
         shibe = s;
     }
 
     /** 花びら一枚。長さ1。縁が持ち上がった浅い匙の形 */
     private static void bira(Kata k, float open, float bend) {
-        int rows = 4, cols = 4;
+        int rows = 3, cols = 2;
         float[] y = new float[rows + 1], z = new float[rows + 1];
         for (int j = 1; j <= rows; j++) {
             float a = open + bend * ((j - 0.5F) / rows - 0.35F);

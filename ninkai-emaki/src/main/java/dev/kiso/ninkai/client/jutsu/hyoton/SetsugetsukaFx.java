@@ -108,11 +108,11 @@ final class SetsugetsukaFx {
             tachisuji(c, at, f, -5, 1.35F, 3.95F, -112, 108, AI, 15);
             kirikona(c, at, f, right, AI, 0);
             // 斬れた雪が、足もとからめくれる
-            Koori.yukikemuri(c, who.position().add(f.scale(1.2)), 1.5F, 9, 0.24F);
+            Koori.yukikemuri(c, who.position().add(f.scale(1.2)), 1.5F, 9, 0.24F, c.mine() ? 0 : 1);
             if (c.mine()) FxScreen.shake(0.28F, 5);
         });
         // ---- 月の太刀: 天から円く。跡は氷の三日月になって残る
-        c.after(TOBU, () -> Koori.yukikemuri(c, who.position(), 0.8F, 8, 0.26F));
+        c.after(TOBU, () -> Koori.yukikemuri(c, who.position(), 0.8F, 8, 0.26F, c.mine() ? 0 : 1));
         c.after(TSUKI, () -> {
             Vec3 at = who.position().add(0, 0.7, 0).add(f.scale(0.4));
             tachisuji(c, at, f, 90, 1.5F, 4.2F, 172, -62, GETSU, 12);
@@ -120,7 +120,7 @@ final class SetsugetsukaFx {
             kirikona(c, at, f, new Vec3(0, 1, 0), GETSU, 1);
             if (c.mine()) FxScreen.shake(0.40F, 6);
         });
-        c.after(TSUKI + 4, () -> Koori.yukikemuri(c, HakuginSekaiFx.ground(c, who.position(), 1, 5), 1.0F, 10, 0.30F));
+        c.after(TSUKI + 4, () -> Koori.yukikemuri(c, HakuginSekaiFx.ground(c, who.position(), 1, 5), 1.0F, 10, 0.30F, c.mine() ? 0 : 1));
         // ---- 花の太刀: 低い脇から斬り上げる
         c.after(HANA, () -> {
             Vec3 at = who.position().add(0, 1.15, 0);
@@ -150,7 +150,7 @@ final class SetsugetsukaFx {
         // 一: 真横。余白の紙に、踏み込みと横一文字
         l.cut(21).from(CutList.at(mid.add(right.scale(5.2 * s)).add(f.scale(-0.7)).add(0, 1.75, 0))).to(CutList.at(mid.add(right.scale(4.5 * s)).add(f.scale(0.1)).add(0, 1.95, 0))).look(CutList.at(mid.add(f.scale(-0.4)).add(0, 1.15, 0))).lookTo(CutList.at(mid.add(0, 1.2, 0))).fov(0, -0.06F).roll(0, 2).free();
         // 二: 相手の足もとから見上げる。月を背に跳ぶ影
-        l.cut(24).from(CutList.at(foe.add(right.scale(2.0 * s)).add(f.scale(1.7)).add(0, 0.40, 0))).to(CutList.at(foe.add(right.scale(2.5 * s)).add(f.scale(1.5)).add(0, 0.55, 0))).look(CutList.at(stand.add(0, 2.5, 0))).lookTo(CutList.at(stand.add(0, 1.55, 0))).fov(0.02F, -0.02F).roll(-4, 1).free();
+        l.cut(24).from(CutList.at(foe.add(right.scale(1.25 * s)).add(f.scale(0.55)).add(0, 0.34, 0))).to(CutList.at(foe.add(right.scale(1.7 * s)).add(f.scale(0.35)).add(0, 0.48, 0))).look(CutList.at(stand.add(0, 2.95, 0))).lookTo(CutList.at(stand.add(0, 1.65, 0))).fov(0.02F, -0.02F).roll(-4, 1).free();
         // 三: 斬り上げから納刀まで。手もとへ寄っていく
         l.cut(17).from(l.me(2.1 * s, 1.10, 2.3)).to(l.me(1.35 * s, 1.05, 1.75)).look(l.me(0, 1.20, 0.2)).lookTo(l.me(-0.1 * s, 1.00, 0.2)).fov(0.04F, -0.16F).roll(3, 0).wipe(Sakuga.Wipe.HARAI, 6, 0xF7D9DF);
         // 四: 引き。花の下の二人
@@ -168,8 +168,8 @@ final class SetsugetsukaFx {
     /** 踏み込み: 蹴った所の雪と、体の後ろへ流れる冷気 */
     private static void fumikomi(FxContext c, LivingEntity who, Vec3 f) {
         c.after(Setsugetsuka.FUMU, () -> {
-            Koori.yukikemuri(c, who.position(), 0.7F, 8, 0.22F);
-            c.every(4, i -> c.emit("smoke_poof").ramp(Koori.KEMURI).matte().glow(0).soft(0.8F).at(who.position().add(0, 0.35, 0)).sphere(0.35F).dir(f.scale(-1).add(0, 0.2, 0), 24).speed(0.06F, 0.20F).drag(0.88F).life(10, 18).size(0.25F, 0.55F).alpha(0.7F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.5F, 0.3F, 1, 1)).rotation(0, 360).burst(3));
+            Koori.yukikemuri(c, who.position(), 0.7F, 8, 0.22F, c.mine() ? 0 : 1);
+            c.every(4, i -> c.emit("smoke_poof").ramp(Koori.KEMURI).matte().glow(0).lit(c.mine() ? 0 : 1).soft(0.8F).at(who.position().add(0, 0.35, 0)).sphere(0.35F).dir(f.scale(-1).add(0, 0.2, 0), 24).speed(0.06F, 0.20F).drag(0.88F).life(10, 18).size(0.25F, 0.55F).alpha(0.7F, Curve.HOLD_FADE).erode(Curve.of(0, 0, 0.5F, 0.3F, 1, 1)).rotation(0, 360).burst(3));
         });
     }
 
@@ -271,7 +271,7 @@ final class SetsugetsukaFx {
         int saku = (int) c.param(0, 17), chiru = (int) c.param(1, 33);
         float h = e.getBbHeight(), s = Mth.clamp(h / 1.8F, 0.75F, 1.7F);
         Vec3 f = c.dir, right = new Vec3(-f.z, 0, f.x), sun = f.scale(-0.4).add(right.scale(0.3)).add(0, 0.85, 0).normalize();
-        Hanagoori ki = new Hanagoori((c.raw.seed() & 1023) + 3, s);
+        Hanagoori ki = new Hanagoori((c.raw.seed() & 1023) + 3, s, (int) c.param(2, 1));
         Vec3[] at = {e.position().add(0, h * 0.56, 0)};
         c.draw(chiru + 26, (d, t, age) -> {
             if (e.isAlive() && age < chiru) at[0] = e.getPosition(d.partial()).add(0, h * 0.56, 0);

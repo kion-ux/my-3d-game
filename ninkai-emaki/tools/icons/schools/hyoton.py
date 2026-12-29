@@ -555,3 +555,60 @@ def rikka():
     ic.put(g)
     ic.sparks([(32.6, 42.0, 2), (12, 38, 1), (45, 48, 1), (20, 44, 1)], '#ffffff', '#bfe4ff')
     return ic
+
+
+@icon('hyoton/setsugetsuka')
+def setsugetsuka():
+    # 三つの太刀で切り分けた一枚の絵。雪の白、月の藍、花の紅
+    ic = Icon(ink(SC, 88, (32, 32), 'wash', power=1.0))
+    k = np.array([math.cos(math.radians(62)), -math.sin(math.radians(62))])          # 斬り線の向き
+    nx, ny = -k[1], k[0]
+    u = (XX - 32) * nx + (YY - 32) * ny
+    A, B = -9.2, 10.2
+    b = Layer()
+    f = noise(9, 5, 3)
+    b.fill(1.0 * (u < A), ramp('#6f8db4 #a7c1dc #d6e5f2 #f2f8fd #ffffff'), np.clip(.66 + .30 * (f - .5) - .008 * (YY - 20), .2, .95))
+    b.fill(1.0 * ((u >= A) & (u < B)), ramp('#060a2c #0c1650 #1c3488 #3a62bc'), np.clip(.40 + .012 * (YY - 24) + .24 * (f - .5), .04, .9))
+    b.fill(1.0 * (u >= B), ramp('#8c1f50 #c8487c #ea86a8 #f8bccb #ffe6ea'), np.clip(.64 - .010 * (YY - 32) + .30 * (f - .5), .15, .95))
+    ic.put(b)
+    # 雪: 大きな一片と、降る粒
+    s = Layer()
+    snowflake(s, (12.6, 24), 12.6, 12, 1.9, rmp=ramp('#1d4fa0 #3f7fd0 #86b8ec #d8ecff'), tone=.50, ink='#0c2a62')
+    ic.put(s)
+    p = Layer()
+    for x, y, r in ((5, 41, 1.7), (15.5, 45, 1.2), (8, 53, 2.0), (3, 33, 1.1), (21, 6, 1.6)):
+        p.fill(disc((x, y), r), FROST, .99, line=.7, ink='#3f7fd0')
+    ic.put(p)
+    # 月: 斬られて三日月
+    m = Layer()
+    ic.glow(disc((32, 26), 9), '#ffe9b0', 6, .45)
+    m.fill(cut(disc((32.4, 27), 11.4), disc((36.4, 22.6), 10.0)), ramp('#a87820 #e8c060 #fff0b8 #fffdf0'), np.clip(.95 - .02 * (YY - 24), .5, .99), line=.9, ink='#060a2c')
+    ic.put(m)
+    # 芒
+    g = Layer()
+    for x, dx, L in ((24, -3.5, 17), (29.5, -2, 21), (27, 3, 14)):
+        r = Ribbon([(x, 66), (x + dx * .3, 66 - L * .6), (x + dx * 1.6, 66 - L)], [1.0, .9, .5])
+        g.fill(r.mask, '#02051a #0a1240', .4, thr=.35)
+        g.fill(Ribbon([(x + dx * .7, 66 - L * .7), (x + dx * 1.6, 66 - L), (x + dx * 1.6 - 3.4, 66 - L + 1.6)], [2.6, 2.2, .3]).mask, ramp('#0a1240 #4a68b8 #b0c8f0'), .62, line=.6, ink='#02051a')
+    ic.put(g)
+    # 花: 一枝と五弁
+    e = Layer()
+    e.fill(zig([(66, 25), (57, 31), (52, 40), (43, 47)], [3.0, 2.4, 2.0, 1.0]), ramp('#1c0c20 #4a2c44 #8a6480'), .40, line=.8, ink='#1c0c20')
+    e.fill(zig([(57, 31), (50.5, 27), (47.4, 21)], [1.8, 1.4, .7]), ramp('#1c0c20 #4a2c44 #8a6480'), .40, line=.8, ink='#1c0c20')
+    ic.put(e)
+    H = ramp('#b83468 #e87aa0 #ffc0d2 #fff0f3 #ffffff')
+    for c, R, rot in (((52.6, 41.6), 13.6, 10), ((47.0, 19.4), 7.2, 50), ((58.6, 59), 8.6, -20)):
+        l = Layer()
+        for i in range(5):
+            petal(l, c, rot + i * 72, R, R * .98, rmp=H, line=.55, ink='#a03060')
+        l.fill(disc(c, R * .19), ramp('#a05810 #ffc850 #fff6c0'), .72, line=.6, ink='#7a1844')
+        ic.put(l)
+    # 斬り線: 二本。髪一筋の白
+    w = Layer()
+    for q, wd in ((A, 1.7), (B, 1.7)):
+        c = (32 + nx * q, 32 + ny * q)
+        w.fill(Ribbon([(c[0] - k[0] * 42, c[1] - k[1] * 42), c, (c[0] + k[0] * 42, c[1] + k[1] * 42)], [wd * .5, wd, wd * .5]).mask, '#8cc4f0 #ffffff #ffffff', .95, thr=.32)
+    ic.glow(w.hi, '#bfe4ff', 2.5, .45)
+    ic.put(w)
+    ic.sparks([(32 + nx * A + k[0] * 9, 32 + ny * A + k[1] * 9, 2), (32 + nx * B - k[0] * 13, 32 + ny * B - k[1] * 13, 2)], '#ffffff', '#dff1ff')
+    return ic

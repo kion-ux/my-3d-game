@@ -66,7 +66,7 @@ public final class Setsugetsuka extends Jutsu {
             for (LivingEntity t : ctx.enemiesInCone(me.position().add(0, 1.1, 0).subtract(f.scale(0.6)), f, 5.6, 60)) {
                 kiru(ctx, w, t, 2, 0.06F, CHIN - HANA + 6);
             }
-            for (LivingEntity t : w.cut) if (t.isAlive()) ctx.fxOn(t, "tsubomi").dir(f).params(CHIN - HANA, CHIRU - HANA).range(96).send();
+            for (LivingEntity t : w.cut) if (t.isAlive()) ctx.fxOn(t, "tsubomi").dir(f).params(CHIN - HANA, CHIRU - HANA, w.cut.size()).range(96).send();
         });
         ctx.later(CHIN, () -> {
             for (LivingEntity t : w.cut) {

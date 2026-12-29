@@ -236,7 +236,8 @@ def jutsu_setsugetsuka():
     lift(c)
     c.osc = (47, .5)
     c.dense = (6.4, 49)
-    c.ev([2.6, 'sound:sword.koiguchi'], [8.6, 'fx:core/step_dust@root'], [24.4, 'fx:core/step_dust@root'], [35, 'fx:core/land_dust@root'])
+    # 足もとの雪煙は演出の側で出す。土埃は、紙の世界を汚す
+    c.ev([2.6, 'sound:sword.koiguchi'])
     c.cam(rot=[[0, 0, 0, 0], [3, -.8, 1.2, -1, 'out_sine'], [6.4, -1, 1.4, -1.2], [9, .4, -4.2, 3.4, 'in_quad'], [12, .2, -2, 1.4, 'out_sine'], [20, 0, 0, 0, 'inout_sine'], [26, 2.4, 0, 0, 'out_quad'], [30, 3.4, 0, 0, 'inout_sine'], [32.4, -5.4, 0, 0, 'in_quad'], [37, -2, 0, 0, 'out_sine'],
                [44, -.6, -2, 1.4, 'inout_sine'], [47.4, 4.0, 1.4, -1.6, 'in_quad'], [54, 0, 0, 0, 'inout_sine'], [64, -.4, 0, 0, 'inout_sine'], [65, -1.4, 0, 0, 'out_quad'], [72, 0, 0, 0, 'inout_sine'], [108, 0, 0, 0]],
           pos=[[0, 0, 0, 0], [4, 0, -1.2, .8, 'inout_sine'], [9, 0, -1.6, -2.8, 'in_quad'], [20, 0, -.6, -.6, 'inout_sine'], [24, 0, -2.4, 0, 'inout_sine'], [27, 0, 0, 0, 'out_quad'], [35, 0, -3, 0, 'in_quad'], [44, 0, -1.6, 0, 'inout_sine'], [48, 0, .8, -.8, 'out_quad'], [60, 0, 0, 0, 'inout_sine'], [108, 0, 0, 0]])

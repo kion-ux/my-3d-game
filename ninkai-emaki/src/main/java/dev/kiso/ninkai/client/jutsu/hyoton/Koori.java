@@ -80,7 +80,12 @@ final class Koori {
 
     /** 地に近い所の雪煙の輪 */
     static void yukikemuri(FxContext c, Vec3 at, float r, int n, float speed) {
-        c.emit("smoke_billow").ramp(KEMURI).matte().glow(0).soft(1.4F).at(at.add(0, 0.25, 0)).ring(r, 0.5F).outward().speed(speed * 0.5F, speed).lift(0.012F).drag(0.88F).life(18, 34).size(r * 0.22F + 0.25F, r * 0.38F + 0.45F).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.45F)).heat(Curve.of(0, 1.15F, 1, 0.85F)).alpha(0.8F, Curve.of(0, 0.9F, 0.6F, 0.8F, 1, 0)).erode(Curve.of(0, 0, 0.5F, 0.15F, 1, 1)).rotation(-40, 40).burst(n);
+        yukikemuri(c, at, r, n, speed, 1);
+    }
+
+    /** lit=まわりの明るさを受ける割合。絵の世界の中では 0 にして、白いまま見せる */
+    static void yukikemuri(FxContext c, Vec3 at, float r, int n, float speed, float lit) {
+        c.emit("smoke_billow").ramp(KEMURI).matte().glow(0).lit(lit).soft(1.4F).at(at.add(0, 0.25, 0)).ring(r, 0.5F).outward().speed(speed * 0.5F, speed).lift(0.012F).drag(0.88F).life(18, 34).size(r * 0.22F + 0.25F, r * 0.38F + 0.45F).sizeCurve(Curve.of(0, 0.4F, 0.4F, 1, 1, 1.45F)).heat(Curve.of(0, 1.15F, 1, 0.85F)).alpha(0.8F, Curve.of(0, 0.9F, 0.6F, 0.8F, 1, 0)).erode(Curve.of(0, 0, 0.5F, 0.15F, 1, 1)).rotation(-40, 40).burst(n);
     }
 
     static FxDraw facets(FxDraw d, FxStyle s, Kata k, Vec3 sun, float gain) {

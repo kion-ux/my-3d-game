@@ -616,5 +616,51 @@
         "attenuation_distance": 28
       }
     ]
+  },
+  "doujutsu.soumatou.oriru": {
+    "subtitle": "subtitles.ninkai.doujutsu.soumatou.oriru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/soumatou/oriru",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "doujutsu.soumatou.tomoru": {
+    "subtitle": "subtitles.ninkai.doujutsu.soumatou.tomoru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/soumatou/tomoru",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "doujutsu.soumatou.mawaru": {
+    "subtitle": "subtitles.ninkai.doujutsu.soumatou.mawaru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/soumatou/mawaru",
+        "volume": 0.8,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "doujutsu.soumatou.tomaru": {
+    "subtitle": "subtitles.ninkai.doujutsu.soumatou.tomaru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/soumatou/tomaru",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "doujutsu.soumatou.yabureru": {
+    "subtitle": "subtitles.ninkai.doujutsu.soumatou.yabureru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/soumatou/yabureru",
+        "attenuation_distance": 44
+      }
+    ]
   }
 }

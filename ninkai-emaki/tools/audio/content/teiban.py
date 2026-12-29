@@ -605,3 +605,59 @@ def _(k):
     g = rng(13041)
     x = mix(s, *[(drop(.16, f0, f0 * g.uniform(1.6, 2.4), .008, g.uniform(.012, .04)), float(np.clip(g.normal(.85, .42), .02, 1.9)), float(g.uniform(.15, .65))) for f0 in g.uniform(620, 1700, 46)])
     return reverb(x, 1.0, .24)
+
+
+# ================================================================ 走馬灯・時戻し
+def _mado(k, s=.22):
+    """障子の戸が落ちて閉まる「ぱたん」"""
+    return mix(s, (wood(.16, 520 + 46 * (k % 3), 9901 + k, .020), 0, 1), (paper(.18, 9911 + k, 90, 2600), 0, .5), (thump(.14, 170, 90, .01, .03), 0, .5))
+
+
+@sound('doujutsu.soumatou.oriru', ja='大きな灯籠が下り、戸が閉じる', en='A great lantern descends and shuts', dist=40)
+def _(k):
+    s = 2.2
+    x = mix(s, (whoosh(.5, 9921, 240, 1500, .7, .7, .3), 0, .8), (suzu(0), .02, .35), (suzu(1), .30, .5), (thump(.6, 120, 44, .04, .14), .31, 1.1), (wood(.3, 210, 9922, .06), .31, .8),
+            *[(_mado(i), .28 + i * .058, .55 + .07 * i) for i in range(6)], (rim(0), .66, .7), (suzu(2), .70, .3))
+    return reverb(drive(x, 1.4), 1.1, .18)
+
+
+@sound('doujutsu.soumatou.tomoru', ja='灯籠に灯がともる', en='The lantern is lit', dist=32)
+def _(k):
+    s = 2.0
+    hi = tvf(noise(.9, 9931, .6), 120, 300 + 2600 * np.exp(-T(.9) / .16)) * hit(.9, .03, .24)
+    x = mix(s, (bp(noise(.12, 9932), 2200, 7000) * hit(.12, .006, .03), 0, .5), (hi, .05, .9), (paper(.7, 9933, 40, 3000), .1, .15), *[(koto(f, 1.4, 9934 + i, .5), .10 + .07 * i, .34) for i, f in enumerate((293.7, 440, 587.3, 659.3))])
+    return reverb(x, 1.6, .28)
+
+
+@sound('doujutsu.soumatou.mawaru', ja='四秒の昔が逆さに回る', en='Four seconds wind backwards', vol=.8, dist=48)
+def _(k):
+    """先に「進む時」を作り、まるごと裏返す。終わりへ向けて音が吸いこまれ、ぴたりと止まる"""
+    s = 1.42
+    f = mix(s, *[(koto(q, .9, 9941 + i, .7), .04 + .105 * i, .62 - .02 * i) for i, q in enumerate((1174.7, 987.8, 880, 698.5, 587.3, 659.3, 587.3, 440, 349.2, 293.7, 440, 293.7))],
+            (whoosh(.7, 9961, 300, 2600, .15, .3, .6), 0, .9), (whoosh(.8, 9962, 200, 1600, .2, .3, .6), .5, .7), (bell(587.3, 1.2, 9963, .5), 0, .5), (paper(1.3, 9964, 60, 4200), .05, .25))
+    g = reverb(f, .9, .35, tail=False)[:n(s)][::-1].copy()
+    # 風車の「かたかた」。巻き戻しの速さに合わせて、詰まってはゆるむ
+    t, a = [], 0.0
+    for i in range(int(s * 1000)):
+        q = min(1, max(0, (i / 1000 * 20 - 2) / 26))
+        a += (.006 + .034 * 6 * q * (1 - q) / 1.5)
+        if a >= 1:
+            a -= 1
+            t.append(i / 1000)
+    kata = mix(s, *[(wood(.05, 1500 + 260 * (i % 2), 9971 + i % 7, .007), u, .30) for i, u in enumerate(t)])
+    return fade(drive((g * 1.1 + kata) * (.30 + .70 * (T(s) / s) ** 1.4), 1.2), .02, .02)
+
+
+@sound('doujutsu.soumatou.tomaru', ja='灯籠がことりと止まる', en='The lantern comes to rest', dist=40)
+def _(k):
+    s = 1.8
+    x = mix(s, (thump(.6, 130, 46, .04, .16), 0, 1.1), (wood(.3, 260, 9981, .05), 0, .8), (rim(1), .015, .6), (suzu(0), .02, .6), (suzu(2), .26, .3), (wood(.12, 1500, 9982, .010), .20, .35), (wood(.12, 1500, 9982, .010), .37, .26), (wood(.12, 1500, 9982, .010), .62, .18), (bell(293.7, 1.8, 9983, .42), 0, .34))
+    return reverb(drive(x, 1.3), 1.3, .22)
+
+
+@sound('doujutsu.soumatou.yabureru', ja='紙が破れ、影の人が帰っていく', en='The paper tears and the shadows go home', dist=44)
+def _(k):
+    s = 3.2
+    x = mix(s, (smack(.4, 9991, 500, 5200, .020), 0, .9), (tsuzumi(0, 260), 0, .7), (paper(.5, 9992, 260, 6400), 0, 1.0), (paper(.9, 9993, 120, 4800), .06, .6), (paper(1.4, 9994, 40, 3600), .3, .3), (whoosh(.6, 9995, 260, 2000, .1, .6, .5), 0, .7),
+            *[(whoosh(.34, 9996 + i, 500, 1700 - 60 * i, .3, .3, .5), .50 + .13 * i, .16) for i in range(8)], *[(koto(f, 1.9, 9900 + i, .42), .55 + .22 * i, .26) for i, f in enumerate((587.3, 440, 349.2, 293.7, 440))])
+    return reverb(drive(x, 1.2), 1.8, .26)

@@ -611,7 +611,21 @@ def suwaru():
     return c
 
 
-ALL = [shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
+def soumatou_wakare():
+    """影絵の人が、遠くの自分へ大きく手を振る。伸び上がって二度半(4〜26)、名残に小さく会釈(32)"""
+    c = cast('jutsu_soumatou_wakare', 40, mask='full', fade=(0, 5))
+    S = dict(BASE, hips=(0, 0, 0), hips_pos=(0, -.6, 0), torso=(2, 0, 0), chest=(4, 0, 0), look=(8, 0, 0), foot_r=(2.6, 0, .6, 0, 12), foot_l=(-2.6, 0, -.8, 0, 10), knee_r=8, knee_l=8, aim_l=(-.30, -.94, -.10), forearm_l=(14, 0, 0))
+    c.key(0, S, hips_pos=(0, -3.4, 0), chest=(-8, 0, 0), look=(-6, 0, 0), aim_r=(.40, -.86, -.30), forearm_r=(20, 0, 0), **JI)
+    A, B = dict(aim_r=(.92, .62, -.10), forearm_r=(10, 0, 0), chest=(5, 0, -7), torso=(2, 0, -5), look=(8, 0, 6)), dict(aim_r=(-.05, 1.0, -.16), forearm_r=(20, 0, 0), chest=(6, 0, 4), torso=(3, 0, 3), look=(9, 0, -5))
+    c.key(5, S, hips_pos=(0, .4, 0), foot_r=(2.6, 1.2, .6, 0, 12), foot_l=(-2.6, 1.2, -.8, 0, 10), **B, ease='out_back')
+    for i, (t, q) in enumerate(((10, A), (15, B), (20, A), (25, B))):
+        c.key(t, S, hips_pos=(0, .2, 0), **q, ease='inout_sine')
+    c.key(32, S, chest=(-12, 0, 0), torso=(-8, 0, 0), look=(-12, 0, 0), aim_r=(.62, -.10, -.76), forearm_r=(46, 0, 0), ease='inout_sine')
+    c.key(40, S, aim_r=(.40, -.86, -.30), forearm_r=(14, 0, 0), ease='inout_sine')
+    return c
+
+
+ALL = [soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
        ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru]
 
 

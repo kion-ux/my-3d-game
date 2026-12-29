@@ -35,30 +35,10 @@
 4. 背中を斬られると、重い体なのに瞬歩で消えることがある（`Migaru.answer` が、重み 0 でも `behind()` を呼ぶ）。直す
 5. `docs/YASHA.md` に見切り方を書く。`YashaBot` で測る
 
-**繰音・硯海・玉緒** 書き終えた（サーバー・見せる側・音・曲・台詞・品のデータ・`docs/YASHA.md`）。残りはゲームの中での確認だけ。**まだ一度も組み立てていない**。
-**鉄心** 途中。下の「鉄心の続き」から。**名無** はまだ。設計は `YASHA.md`。一人足したら `Yakushas` と `tools/items/yasha_data.py` の `KITA`、`tools/release/guide.py` の `FUMI` に足す。
+**繰音・硯海・玉緒・鉄心** 書き終えた（サーバー・見せる側・音・曲・台詞・品のデータ・`docs/YASHA.md`）。残りはゲームの中での確認だけ。**まだ一度も組み立てていない**。
+**名無** 作っている途中。設計は `NANASHI.md`。サーバー側（`entity/yasha/nana/`）、姿（`people_yasha_nana.py`）まで。残りは、刀と動き、水鏡の舞台、効き目、化身・北辰（`client/keshin/` の六柱目）、音、能管の曲、台詞、品のデータ、説明、動画。一人足したら `Yakushas` と `tools/items/yasha_data.py` の `KITA`、`tools/release/guide.py` の `FUMI` に足す。
 
-#### 鉄心の続き（2026-12-28 21:46 に止めた所。設計は `TETSU.md`）
-できた:
-- サーバー側（`entity/yasha/tetsu/`: 七つ道具・橋の寸法・型・十五の技・段・最後と別れ）
-- 姿、七つの得物と笈の立体、動き 83 本、大橋・川・月・七人の影の絵
-- 見せる側（`client/yasha/tetsu/`: `Ohashi` 橋、`Tsuki` 月、`Akari` 光、`Emono`/`Te`/`Kazari` 得物、`TetsuButai` 舞台とカット、`TetsuKao` 登録、`TetsuFx`/`TetsuWazaFx` 効き目、`TetsuOugi` 名乗りのカット）
-- 台詞と技の名（`src/main/lang/*/yasha.json`、日本語と英語）
-- `client/model/NkAnchor`: 夜叉や村人の手・足の場所を効き目へ伝える。これが無いと、前の三人の手元の光もずれる
-
-下見（写し）で見て、直した所:
-- 登場、月輪薙ぎ・橋割り・星縫い・蛇絡み・関止め・橋鳴り・月落とし・七人懸かり・千貫・橋桁、段の移り二つ、立ちはだかる所、別れ
-
-直した後に、まだ見直していない所:
-- 蛇絡みの蛇の頭、月落としの割れる光の場所と柱の裾、段の移りのカット、笈が浮いていたのを下ろした所、別れの二つめのカットの側
-
-残り、上から:
-1. ふだんの型（得物ごと）と投げ得物・跳び込み・遠矢・投げを下見で見る。台本は `t15`（薙刀・鉞・槍）`t16`（鎖・刺股・金砕棒）`t17`（素手）まで書いてある
-2. プレイヤーの「七つ道具」の振りと弓を見る
-3. 音: `yasha.tetsu.*` は**一つも作っていない**（名前は動きの JSON、`TetsuShibai`、`TetsuWaza`、`client/yasha/tetsu/` の中にある）。曲は琵琶で `kyoku.ichi` `ni` `san` `wakare` の四つ
-4. 登録: `YashaClient` に `FACES.put(Hoshi.MUGOKU, new TetsuKao(modBus))` と `NkClipEvents.register("tetsu", TetsuKao::event)`。**まだ入れていないので、いま組み立てても鉄心は顔も舞台も出ない**
-5. 品のデータ（`yasha_data.py` の `KITA` に `mugoku`）、アイコン `nanatsudougu`、`guide.py`、`docs/YASHA.md`
-6. 下見の動画 `yasha/tetsushin.mp4`（`eiga_tamao.py` にならって `eiga_tetsushin.py` を書く）
+**jar の大きさ**: 夜叉の音は q=5 で約 32 MiB（0.5.0 の時は 5.9 MiB）。このまま組み立てると 100 MiB を越える。曲（約 18 MiB）を q=2〜3 に落とすか、音を別に分けてから版にする。
 
 ### プレイヤーの剣（設計は `KEN.md`）
 できた: 刀の斬り方の作り直し（三人称・一人称）、構え四つ（Z。長押し＋ホイールで選ぶ）、構えごとの連撃・溜め・ガード、受け流し、ガードからの返し、居合三つ。

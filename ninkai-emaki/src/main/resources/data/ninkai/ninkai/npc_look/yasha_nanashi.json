@@ -1,0 +1,13 @@
+{
+ "name": "名無",
+ "build": ["normal"],
+ "height": [1.02, 1.02],
+ "who": "man",
+ "colors": {
+  "skin": ["D9B08C"], "hair": ["2B2C36"], "eye": ["3A4258"],
+  "cloth": ["343A4C"], "cloth2": ["272B38"], "trim": ["B9BCC6"], "obi": ["1E2230"], "inner": ["DADDE6"], "haori": ["7F848E"],
+  "cord": ["ECEEF4"], "accent": ["5A6CA8"], "metal": ["6C7486"], "lacquer": ["1C1E28"], "fitting": ["8E96A8"], "wood": ["6A5A4A"], "leather": ["3A3640"], "wrap": ["C4C4C6"], "sole": ["2A2830"], "straw": ["A89468"]
+ },
+ "parts": [["top/kosode"], ["bottom/kukuri"], ["obi/cloth"], ["outer/yasha_hoshigappa"], ["arm/tekkou"], ["leg/bandage"], ["feet/waraji"], ["gear/yasha_nanamusubi"], ["head/yasha_nana"], ["mask/yasha_shiromen"]],
+ "face": {"eye": ["cool"], "brow": ["flat"], "mouth": ["line"], "marks": [["none"]]}
+}

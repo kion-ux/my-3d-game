@@ -549,3 +549,74 @@ def makuragaeshi():
     h.outline(INK, 1.2)
     ic.put(h, shadow=.4)
     return ic
+
+
+@icon('kuchiyose/bugudzukushi')
+def bugudzukushi():
+    """巻物の帯が渦を巻き、背に刀・槍・斧・薙刀が扇に開く。いちばん手前の太刀だけ、まだ半分が墨の字"""
+    ic = Icon(ink('kuchiyose', 59, (32, 34), 'wash', -20, power=1.15))
+    ha = ramp('#2a323c #56646f #93a5ae #cfdde0 #ffffff')
+    kuro = ramp('#0a080c #201820 #40323e #705c68')
+    beni = ramp('#3a0a0e #8a1c20 #cc4030 #ff9468')
+    kin = ramp('#4a2c08 #9a6a18 #dca838 #ffe89c')
+    ki = ramp('#2c180c #5e3a1e #96683a #cfa468')
+    kami = ramp('#6a5c44 #b4a27c #e8dab6 #fffcee')
+    sumi = ramp('#050407 #15121a #2c2632')
+    O = np.array([32.0, 50.0])
+
+    def jiku(deg):
+        a = math.radians(deg)
+        u = np.array([math.sin(a), -math.cos(a)])
+        v = np.array([-u[1], u[0]])
+        al, ac = (XX - O[0]) * u[0] + (YY - O[1]) * u[1], (XX - O[0]) * v[0] + (YY - O[1]) * v[1]
+        return al, ac, lambda x, y: tuple(O + u * x + v * y)
+
+    ic.glow(oval((32, 30), 26, 24), '#c04a30', 14, .55)
+    # うしろの列: 槍と薙刀
+    for deg, k in ((-56, 'n'), (56, 'y'), (-29, 'y'), (29, 'n')):
+        al, ac, P = jiku(deg)
+        l = Layer()
+        l.fill(line_([P(8, 0), P(33, 0)], [2.3, 2.3]), kuro if k == 'y' else beni, np.clip(.6 - .2 * ac, .1, .9), line=.9, ink=INK)
+        l.fill(line_([P(29, 0), P(32.6, 0)], [3.2, 3.2]), kin, .7, line=.8, ink=INK)
+        if k == 'y':
+            l.fill(poly([P(33, -1.8), P(36.5, -3.4), P(47.5, 0), P(36.5, 3.4), P(33, 1.8)]), ha, np.clip(.62 - .22 * ac, .1, .98), line=1.0, ink=INK)
+        else:
+            l.fill(poly([P(33, -1.8), P(40, -2.4), P(47.5, -6.4), P(45, 0), P(40, 3.0), P(33, 2.2)]), ha, np.clip(.66 - .20 * ac, .1, .98), line=1.0, ink=INK)
+        l.outline(INK, 1.2)
+        ic.put(l, shadow=.35)
+    # 両端の斧: 柄が短く、刃は外へ張り出す
+    for q in (-1, 1):
+        al, ac, P = jiku(80 * q)
+        l = Layer()
+        l.fill(line_([P(6, 0), P(27, 0)], [2.6, 2.6]), ki, np.clip(.6 - .2 * ac, .1, .9), line=.9, ink=INK)
+        l.fill(poly([P(18.6, -2.4 * q), P(20.6, -5.0 * q), P(16.4, -11.6 * q), P(22, -13.4 * q), P(29.2, -11.0 * q), P(26.0, -5.0 * q), P(27.4, -2.4 * q)]), kuro, np.clip(.34 + .05 * np.abs(ac), .1, .9), line=1.0, ink=INK)
+        l.fill(poly([P(16.4, -11.6 * q), P(22, -13.4 * q), P(29.2, -11.0 * q), P(27.6, -8.6 * q), P(22, -10.2 * q), P(18.4, -8.8 * q)]), ha, .92)
+        l.fill(poly([P(18.6, -2.6 * q), P(27.4, -2.6 * q), P(27.4, 2.4 * q), P(18.6, 2.4 * q)]), kin, .55, line=.8, ink=INK)
+        l.outline(INK, 1.2)
+        ic.put(l, shadow=.35)
+    # 真ん中の太刀
+    al, ac, P = jiku(0)
+    l = Layer()
+    l.fill(poly([P(16, -3.4), P(40, -3.2), P(48.4, 1.8), P(40, 3.0), P(16, 3.4)]), ha, np.clip(.60 - .16 * ac + .02 * al * 0, .05, .98), line=1.1, ink=INK)
+    l.fill((np.abs(ac + .3 + .5 * np.sin(al * 1.1)) < .55) & (al > 17) & (al < 42), ha, .98)
+    l.fill(oval((32, 35.2), 7.0, 2.6), kin, np.clip(.8 - .06 * (XX - 30), .2, .95), line=1.0, ink=INK)
+    l.fill(line_([P(13.6, 0), P(1, 0)], [4.6, 4.6]), beni, .42 + .24 * (np.sin(al * 2.1 + np.abs(ac) * 1.4) > 0), line=1.0, ink=INK)
+    l.outline(INK, 1.3)
+    ic.put(l, shadow=.45)
+    # 帯: 手前を大きく横切る渦
+    b = Layer()
+    for y0, h, a0, x0, w0 in ((50.5, 6.2, 5.6, 32, 29),):
+        t = np.clip((XX - (x0 - w0)) / (2 * w0), 0, 1)
+        y = y0 + a0 * np.sin(t * math.pi) - 3.4 * (t - .5)
+        m = (np.abs(YY - y) < h) & (np.abs(XX - x0) < w0)
+        hi = np.clip(.86 - 1.1 * np.abs(t - .42) ** 1.6 * 2.0, .10, .97)
+        b.fill(m, kami, hi, line=1.1, ink=INK)
+        b.fill((np.abs(np.abs(YY - y) - h + 1.0) < .75) & (np.abs(XX - x0) < w0 - .5), beni, np.clip(hi - .1, .2, .9))
+        for i, u in enumerate(np.linspace(.12, .88, 5 if w0 > 20 else 3)):  # 墨の字のつもりの筆あと
+            cx, cy = x0 - w0 + 2 * w0 * u, y0 + a0 * math.sin(u * math.pi) - 3.4 * (u - .5)
+            s = h * .52
+            for (x1, y1, x2, y2) in (((-1, -.7, 1, -.7), (0, -1, -.9, 1), (.1, -.1, 1, .9)), ((-1, -.2, 1, -.4), (0, -1, 0, 1), (-.8, .8, .9, .7)), ((-.9, -.9, -.2, 0), (.9, -.9, .1, 0), (0, -.2, 0, 1)))[i % 3]:
+                b.fill(line_([(cx + x1 * s, cy + y1 * s), (cx + x2 * s, cy + y2 * s)], [1.5, 1.1]), sumi, .3)
+    b.outline(INK, 1.2)
+    ic.put(b, shadow=.45)
+    return ic

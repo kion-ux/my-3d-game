@@ -747,3 +747,81 @@ def rumble_(s, seed):
 def _(k):
     s = 1.1
     return reverb(mix(s, (whoosh(.4, 9880, 260, 1700, .25, .5, .5), 0, 1.0), (thump(.3, 210, 90, .03, .06), 0, .6), (sobagara(.5, 9881) * env(.5, (0, 0), (.02, 1), (.5, 0)), .02, .4), (kozou_warai([(.0, 600, .6, .8), (.10, 560, .5, .8)], 9883), .16, .35)), .8, .2)
+
+
+# ================================================================ 武具尽くし
+def yaiba(s, f, seed, tau=.35, amp=1.0):
+    """鋼の鳴り: 高く澄んで、わずかにうなる"""
+    return modes(s, f * np.array([1, 1.006, 2.63, 4.21, 5.9, 8.3]), tau * np.array([1, .9, .6, .4, .28, .18]), [.8, .6, .6, .4, .3, .2], seed) * amp + hp(noise(s, seed + 1), 4200) * np.exp(-T(s) / .008) * .5
+
+
+@sound('kuchiyose.bugudzukushi.nageru', ja='巻物が渦を巻いて立ちのぼる', en='A scroll spirals upward', dist=48)
+def _(k):
+    s = 1.6
+    kami = paper(1.3, 9901, 150, 4200) * env(1.3, (0, 0), (.08, .6), (.5, 1), (1.1, .5), (1.3, 0)) * wobble(1.3, 9, .5, 9902)
+    return reverb(drive(mix(s, (wood(.3, 640, 9903, .05), 0, .8), (smack(.2, 9904, 400, 3000, .02), .01, .7), (kami, .04, 1.2), (whoosh(1.2, 9905, 260, 2600, .6, .7, .5), .04, 1.0), (whoosh(.5, 9906, 400, 2800, .5, .4, .5), .5, .5)), 1.2), .9, .18)
+
+
+@sound('kuchiyose.bugudzukushi.naru', ja='墨の字が武具になる', en='Ink becomes steel', dist=48)
+def _(k):
+    s = 1.7
+    r = np.random.default_rng(9910)
+    # 字がにじんで「ぽっ」、鋼が「しゃん」。だんだん詰まる
+    e = [(.02 + .045 * i * (1 - .004 * i)) for i in range(20)]
+    return reverb(drive(mix(s, *[(thump(.14, 330 - 6 * i, 150, .02, .03), t, .42) for i, t in enumerate(e)], *[(yaiba(.5, 1500 + 260 * (i * 5 % 7) + 120 * r.random(), 9911 + 2 * i, .10), t + .12, .20 + .008 * i) for i, t in enumerate(e)]), 1.3), 1.2, .24)
+
+
+@sound('kuchiyose.bugudzukushi.sorou', ja='切っ先がそろう', en='Twenty points turn as one', dist=56)
+def _(k):
+    s = 1.8
+    return reverb(drive(mix(s, *[(yaiba(1.2, f, 9960 + i, .32), .012 * i, .30) for i, f in enumerate((880, 1174.7, 1318.5, 1760, 2349.3))], (whoosh(.34, 9966, 500, 3600, .7, .4, .5), 0, .9), (tsuzumi(0, 260), .10, .7)), 1.3), 1.6, .30)
+
+
+@sound('kuchiyose.bugudzukushi.hanatu', ja='武具が飛ぶ', en='A weapon flies', dist=48, var=3)
+def _(k):
+    s = .7
+    return reverb(mix(s, (whoosh(.42, 9970 + k, 380 + 60 * k, 3000 + 300 * k, .32, .5, .5), 0, 1.0), (yaiba(.4, 1900 + 230 * k, 9973 + k, .07), 0, .16)), .5, .12)
+
+
+@sound('kuchiyose.bugudzukushi.sasaru', ja='武具が地面に突き立つ', en='A weapon bites the earth', dist=56, var=3)
+def _(k):
+    s = .9
+    fu = np.sin(2 * np.pi * (26 + 4 * k) * T(.5)) * .5 + .5
+    return reverb(drive(mix(s, (thump(.3, 190 - 14 * k, 70, .02, .05), 0, 1.1), (smack(.12, 9980 + k, 300, 2600, .012), 0, .8), (yaiba(.5, 760 + 170 * k, 9983 + k, .16) * fu, .01, .42), (grains(.4, 90, 9986 + k, 300, 2400, (.003, .012)) * np.exp(-T(.4) / .12), .01, .4)), 1.4), .6, .14)
+
+
+@sound('kuchiyose.bugudzukushi.nuku', ja='武具を引き抜く', en='Wrenching a weapon free', dist=36)
+def _(k):
+    s = 1.0
+    suru = bp(noise(.22, 9990), 2400, 7800) * env(.22, (0, 0), (.05, .6), (.18, 1), (.22, 0))
+    return reverb(drive(mix(s, (grains(.2, 160, 9991, 300, 2000, (.004, .014)), 0, .6), (suru, .05, .8), (yaiba(.8, 1320, 9992, .30), .20, .45), (whoosh(.3, 9994, 300, 2200, .6, .4, .4), .16, .6)), 1.3), .8, .18)
+
+
+@sound('kuchiyose.bugudzukushi.yoko', ja='大きく薙ぐ', en='A sweeping cut', dist=56)
+def _(k):
+    s = 1.4
+    return reverb(drive(mix(s, (whoosh(.5, 9998, 220, 3800, .30, .9, .6), 0, 1.4), (yaiba(1.0, 990, 10000, .30), .06, .40), (thump(.4, 150, 54, .02, .08), .04, .8), (smack(.2, 10002, 500, 3600, .016), .05, .6)), 1.6), .9, .2)
+
+
+@sound('kuchiyose.bugudzukushi.tuki', ja='一直線に突く', en='A piercing thrust', dist=56)
+def _(k):
+    s = 1.3
+    return reverb(drive(mix(s, (whoosh(.26, 10005, 600, 5200, .22, .5, .7), 0, 1.3), (thump(.4, 230, 62, .015, .07), .02, 1.0), (yaiba(.9, 1560, 10006, .24), .03, .42), (whoosh(.7, 10008, 300, 1500, .1, .6, .5), .05, .6)), 1.6), .9, .2)
+
+
+@sound('kuchiyose.bugudzukushi.uti', ja='大地を割る', en='Splitting the ground', dist=72)
+def _(k):
+    s = 2.0
+    return reverb(drive(mix(s, (thump(.9, 160, 36, .03, .18), 0, 1.4), (smack(.3, 10010, 160, 2600, .026), 0, 1.0), (yaiba(.9, 520, 10011, .26), .005, .42), (rumble_(.9, 10013), .01, .8), (grains(1.1, 150, 10014, 260, 2400, (.004, .016)) * np.exp(-T(1.1) / .32), .03, .7)), 1.7), 1.1, .2)
+
+
+@sound('kuchiyose.bugudzukushi.kaeru', ja='武具が字に戻り、巻物が閉じる', en='Steel turns to ink and the scroll closes', dist=40)
+def _(k):
+    s = 2.0
+    r = np.random.default_rng(10020)
+    return reverb(mix(s, *[(yaiba(.4, 2500 - 60 * i, 10021 + i, .08)[::-1] * .8, .02 + .05 * i, .16) for i in range(12)], *[(drop_(.12, 500 + 40 * (i * 3 % 7)), .2 + .06 * i, .22) for i in range(12)], (paper(.8, 10040, 130, 4600), .55, .8), (wood(.2, 820, 10041, .03), 1.22, .7), (wood(.2, 620, 10042, .04), 1.34, .5)), 1.0, .22)
+
+
+def drop_(s, f):
+    t = T(s)
+    return np.sin(2 * np.pi * np.cumsum(f * (1 + .8 * np.clip(t / .03, 0, 1))) / SR) * np.exp(-t / .03)

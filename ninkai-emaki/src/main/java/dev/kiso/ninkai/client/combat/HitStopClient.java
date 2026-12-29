@@ -36,7 +36,7 @@ public final class HitStopClient {
         CombatState s = CombatState.get(e);
         if (s == null || e == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) return Vec3.ZERO;
         float left = s.hitstopUntil - e.level().getGameTime() - partial;
-        if (left <= 0) return Vec3.ZERO;
+        if (left <= 0 || left > 16) return Vec3.ZERO; // 長く縫い止められた体（言霊など）は、終わり際まで震えない
         double t = (e.level().getGameTime() + partial) * 2.6;
         double a = Math.min(0.055, 0.014 * left) * Mth.clamp(e.getBbWidth() / 0.6, 0.7, 2.5);
         return new Vec3(Math.sin(t * 2.1) * a, 0, Math.cos(t * 1.7) * a);

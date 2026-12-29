@@ -1163,3 +1163,45 @@ def orizuru():
     ic.put(k, shadow=.4)
     _turu_kaku(ic, 31, 36, 28.5, -60, 48, 2, t.sakura(), iro[0], 12, 1.5)
     return ic
+
+
+@icon('fuuin/kotodama_shi')
+def kotodama_shi():
+    """破れた和紙に、大筆の「止」。右上に朱の印。墨の粒が宙に止まっている"""
+    import os
+    from PIL import Image
+    fx = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../src/main/resources/assets/ninkai/textures/fx/')
+    ic = Icon(ink('fuuin', 103, (32, 32), 'wash', 0, power=.8))
+    kami = ramp('#6a5e4c #b4a68a #e6dcc2 #fffaea')
+    sumi = ramp('#030206 #0e0b12 #2a2630 #5e5866')
+    shu = ramp('#5a0806 #c02414 #ff6040 #ffd0b8')
+    ic.glow(oval((32, 32), 27, 26), '#e8dcc0', 10, .35)
+    g = np.random.default_rng(6)
+    n = [np.interp(np.arange(-1, 80), np.arange(-1, 80, 2.0), g.uniform(-1.6, 1.6, 41)) for _ in range(4)]
+    at = lambda q, v: np.interp(v, np.arange(-1, 80), q)
+    m = XX > 5.5 + at(n[0], YY)
+    m = m & (XX < 58.5 + at(n[1], YY)) & (YY > 4.5 + at(n[2], XX)) & (YY < 59.5 + at(n[3], XX))
+    p = Layer()
+    p.fill(m, kami, np.clip(.72 + .07 * np.sin(XX * .7 + YY * .23) * np.sin(YY * .9) - .006 * (np.abs(XX - 32) + np.abs(YY - 32)), .1, .95), line=1.1, ink=INK)
+    p.outline(INK, 1.4)
+    ic.put(p, shadow=.5)
+    a = np.array(Image.open(fx + 'kotodama_si.png'), float) / 255
+    def utusu(tex, cx, cy, w):
+        u, v = (XX - cx) / w + .5, (YY - cy) / w + .5
+        k = tex.shape[0]
+        i, j = np.clip((v * k).astype(int), 0, k - 1), np.clip((u * k).astype(int), 0, k - 1)
+        on = (u > 0) & (u < 1) & (v > 0) & (v < 1)
+        return on & (tex[i, j, 3] > .5), tex[i, j, 0]
+    m, r = utusu(a, 29.5, 36.5, 50)
+    q = Layer()
+    q.fill(m, sumi, np.clip(r * 1.25 - .05, .02, .9))
+    ic.put(q, shadow=.12)
+    m, r = utusu(np.array(Image.open(fx + 'kotodama_in.png'), float) / 255, 48.5, 14.5, 17)
+    q = Layer()
+    q.fill(m, shu, np.clip(.16 + .36 * r, .1, .9))
+    ic.put(q, shadow=.1)
+    q = Layer()
+    for x, y, w in ((12, 11, 1.5), (18, 15, .8), (10, 27, 1.0), (53, 30, 1.2), (47, 26, .7), (55, 41, .8), (36, 9, .9), (24, 8, .6), (14, 57, 1.0), (50, 56, .8)):
+        q.fill(np.hypot(XX - x, YY - y) < w, sumi, .1)
+    ic.put(q, shadow=.1)
+    return ic

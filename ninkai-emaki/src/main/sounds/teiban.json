@@ -1394,5 +1394,41 @@
         "attenuation_distance": 36
       }
     ]
+  },
+  "fuuin.kotodama_shi.kaku": {
+    "subtitle": "subtitles.ninkai.fuuin.kotodama_shi.kaku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/kotodama_shi/kaku",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "fuuin.kotodama_shi.naga": {
+    "subtitle": "subtitles.ninkai.fuuin.kotodama_shi.naga",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/kotodama_shi/naga",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "fuuin.kotodama_shi.osu": {
+    "subtitle": "subtitles.ninkai.fuuin.kotodama_shi.osu",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/kotodama_shi/osu",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "fuuin.kotodama_shi.toku": {
+    "subtitle": "subtitles.ninkai.fuuin.kotodama_shi.toku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/kotodama_shi/toku",
+        "attenuation_distance": 104
+      }
+    ]
   }
 }

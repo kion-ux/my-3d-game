@@ -78,21 +78,22 @@ void main() {
 
     // 色調
     float l = lum(c);
+    float aka = GradeRed.x * smoothstep(0.42, 0.66, (c.r - max(c.g, c.b)) / max(c.r, 0.08));
     if (GradeLow.a < 0.999 || GradeHigh.a > 0.001) {
         vec3 g = mix(vec3(l), c, GradeLow.a);
         vec3 duo = mix(GradeLow.rgb, GradeHigh.rgb, smoothstep(0.0, 0.85, l));
         vec3 dyed = mix(g, duo * (0.55 + 0.45 * l) + g * 0.12, GradeHigh.a);
-        float red = GradeRed.x * smoothstep(0.42, 0.66, (c.r - max(c.g, c.b)) / max(c.r, 0.08));
-        c = mix(dyed, c, red);
+        c = mix(dyed, c, aka);
     }
     c = (c - 0.5) * (1.0 + Grade.y) + 0.5 + Grade.x;
     c = mix(c, 1.0 - c, Grade.z);
     if (Grade.w > 0.001) { // 墨絵: 和紙の上に濃淡3段と輪郭線
         float paper = 0.90 + 0.10 * tile(uv * aspect * 3.0);
         float tone = l + (tile(uv * aspect * 1.3) - 0.5) * 0.22;
-        float wash = 0.16 + 0.26 * smoothstep(0.10, 0.16, tone) + 0.28 * smoothstep(0.30, 0.38, tone) + 0.30 * smoothstep(0.55, 0.64, tone);
+        float wash = 0.16 + 0.26 * smoothstep(0.10, 0.18, tone) + 0.28 * smoothstep(0.27, 0.42, tone) + 0.30 * smoothstep(0.50, 0.71, tone);
         float ink = smoothstep(0.35, 0.9, inkEdge(p));
         vec3 sumi = mix(vec3(0.075, 0.07, 0.09), vec3(0.93, 0.88, 0.77) * paper, wash * (1.0 - ink * 0.8));
+        sumi = mix(sumi, vec3(0.84, 0.17, 0.09) * (0.50 + 0.55 * smoothstep(0.05, 0.42, l)) * paper, smoothstep(0.30, 0.80, aka) * (1.0 - ink * 0.5)); // 朱だけは残る
         c = mix(c, sumi, Grade.w);
     }
 

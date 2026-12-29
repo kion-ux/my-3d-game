@@ -152,7 +152,7 @@ public final class TetsuzanFx {
             // 山
             if (h > 0.01F) {
                 float er = Math.max(jama(u), 0.32F * (1 - h));
-                d.at(u.add(Mth.sin(age * 5.1F) * furue, (h - 1) * FUKASA * OO, Mth.cos(age * 4.3F) * furue)).litFrom(g.add(0, 3, 0)).rotY(y + 180);
+                d.at(u.add(Mth.sin(age * 5.1F) * furue, (h - 1) * FUKASA * OO, Mth.cos(age * 4.3F) * furue)).litFrom(g.add(0, 3, 0)).rotY(y);
                 yama.draw(d, OO, hada.erode(er));
             }
             // 重みで浮く小石
@@ -207,7 +207,7 @@ public final class TetsuzanFx {
             // 当たる時、頂が頭ごしに前へのめる
             Vec3 at = g.add(f.scale(-USIRO + 0.55F * mae + 0.40F * sorekara));
             float nome = 15 * mae + 6 * sorekara - 4 * kie, oo = OO * (0.72F + 0.28F * w) * (1 + 0.05F * mae);
-            d.at(at.add(0, (h - 1) * FUKASA * OO - 1.2F * kie, 0)).litFrom(g.add(0, 3, 0)).rotY(y + 180).rotX(-nome);
+            d.at(at.add(0, (h - 1) * FUKASA * OO - 1.2F * kie, 0)).litFrom(g.add(0, 3, 0)).rotY(y).rotX(nome);
             yama.draw(d, oo, sumiiro(hada, kie).erode(Math.max(jama(at), 0.02F + 0.98F * kie)));
         });
         // 踏み込みの筆。低く、まっすぐ
@@ -331,7 +331,7 @@ public final class TetsuzanFx {
                 float a = age - q.t0;
                 if (a <= 0 || a > 24) continue;
                 float deru = CoreCurve.back(a / 2.6F), kie = CoreCurve.smooth((a - 7) / 13F);
-                d.at(q.at.add(0, (deru - 1) * 2.3F * q.size - 0.5F * kie, 0)).rotY(q.yaw + 180).rotX(-q.nome * Math.min(1, a / 3F));
+                d.at(q.at.add(0, (deru - 1) * 2.3F * q.size - 0.5F * kie, 0)).rotY(q.yaw).rotX(q.nome * Math.min(1, a / 3F));
                 m.draw(d, q.size, sumiiro(hada, kie).erode(kie));
             }
         }

@@ -13,7 +13,7 @@ if __name__ == '__main__':
 
 from nk.content import fx_beasts as B
 from nk.content.fx_beasts import Moves
-from nk.fxkit import base, by, loft, planes, shade_at
+from nk.fxkit import base, by, loft, planes, scale3, shade_at, strokes
 from nk.model import Model, V
 from nk.paint import fbm
 from nk.paint import (cloth, dirt, gold, hem, lacquer, layer, paper, rope, steel, stitch, stone, wagara, wood)
@@ -553,6 +553,311 @@ def iwaita():
     return m
 
 
+# ================================================================ 青行灯: 行灯と、語り終えると来るもの
+AOGAMI = (0x0C2046, 0x3E7CC4, 0xD8F4FF)
+KURONURI = (0x07070B, 0x1A1A22, 0x5A5A6A)
+GOFUN = (0x56587A, 0xCFCCDC, 0xFFFFFF)
+KUROKAMI = (0x030307, 0x12121C, 0x5A6486)
+OHAGURO = (0x020204, 0x0C0A12, 0x6A6480)
+SIRO = (0x6A6E88, 0xC8CCDA, 0xFFFFFF)
+KINDEI = (0x5A3206, 0xD89A20, 0xFFF2A0)
+KUTIBENI = (0x2A0410, 0x9A1428, 0xE8505A)
+TUNO = (0x2A2018, 0x9A8464, 0xF4E8CC)
+
+
+@layer
+def aoe(c):
+    """行灯の青い紙: 柳としだれ、痩せた月、紙の継ぎ目"""
+    x, y = c.P[..., 0] + c.P[..., 2], c.P[..., 1]
+    c.base(AOGAMI, .60)
+    c.tone += .22 * np.exp(-((y - 7.6) / 3.0) ** 2) + .10 * (c.n3(.9, 5, 2) - .5) - .06 * (np.abs((y % 4.2) - 2.1) > 2.0)
+    for k in range(5):
+        x0 = -2.6 + 1.05 * k
+        w = x0 + .35 * np.sin(y * .55 + k) - (13.4 - y) * .05
+        c.fill(AOGAMI, (np.abs(x - w) < .13) & (y > 5.0 + 1.1 * (k * 7 % 4)), .12)
+        for j in range(6):
+            yy = 12.4 - 1.15 * j - .3 * (k % 2)
+            if yy > 5.0 + 1.1 * (k * 7 % 4):
+                c.fill(AOGAMI, np.hypot((x - w - .32 * (1 if (j + k) % 2 else -1)) / .30, (y - yy) / .55) < 1, .16)
+    c.fill(AOGAMI, (np.hypot(x - 1.9, y - 10.6) < 1.25) & (np.hypot(x - 1.45, y - 10.9) > 1.08), .98)
+
+
+def andon():
+    """行灯の骨: 黒漆の角の枠、足、提げ手、油皿と灯心。高さ 17px"""
+    m = Model('jutsu/andon', density=5, seed=171, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    ur = lacquer(KURONURI, .44, 3)
+    r.box((-4.4, .5, -4.4), (4.4, 1.5, 4.4), ur, name='dai')
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            r.box((sx * 3.6 - .42, 0, sz * 3.6 - .42), (sx * 3.6 + .42, 14.3, sz * 3.6 + .42), ur, name='hasira')
+            r.box((sx * 3.9 - .7, 0, sz * 3.9 - .7), (sx * 3.9 + .7, .8, sz * 3.9 + .7), ur, name='asi')
+    for y in (2.3, 13.5):
+        for q in (-1, 1):
+            r.box((-3.4, y - .32, q * 3.6 - .32), (3.4, y + .32, q * 3.6 + .32), ur, name='san')
+            r.box((q * 3.6 - .32, y - .32, -3.4), (q * 3.6 + .32, y + .32, 3.4), ur, name='san')
+    for q in (-1, 1):
+        r.box((-.16, 2.6, q * 3.62 - .16), (.16, 13.2, q * 3.62 + .16), ur, name='kumiko')
+        r.box((q * 3.62 - .16, 2.6, -.16), (q * 3.62 + .16, 13.2, .16), ur, name='kumiko')
+    r.tube([(-3.6, 14.0, 0), (-3.5, 16.0, 0), (-1.6, 17.2, 0), (1.6, 17.2, 0), (3.5, 16.0, 0), (3.6, 14.0, 0)], .36, ur, segs=6, n=12, name='te')
+    r.lathe([(.1, 4.4), (1.5, 4.5), (1.9, 5.3), (1.7, 5.3), (1.3, 4.8), (.1, 4.8)], steel((0x2A1A10, 0x8A5A30, 0xE0B070), tone=.5), segs=12, name='sara')
+    r.tube([(0, 1.4, 0), (0, 4.5, 0)], .34, ur, segs=6, n=2, name='jiku')
+    r.tube([(.2, 4.9, 0), (.9, 5.4, .2), (1.2, 6.1, .2)], [.16, .16, .13], base(.80, GOFUN), segs=5, n=3, name='sin')
+    m.locator('hi', 'root', (1.2, 6.4, .2))
+    return m
+
+
+def andon_kami():
+    """行灯の紙。四方。内から照らされる"""
+    m = Model('jutsu/andon_kami', density=6, seed=173, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    for sx, sz, dx, dz in ((0, -1, 1, 0), (0, 1, -1, 0), (1, 0, 0, 1), (-1, 0, 0, -1)):
+        r.surface([[(sx * 3.45 - dx * 3.3 * q, y, sz * 3.45 - dz * 3.3 * q) for q in (-1, 0, 1)] for y in (13.4, 7.9, 2.4)], aoe(), two_sided=True, occlude=False, name='kami')
+    return m
+
+
+def kage_onna():
+    """灯が一つ消えるたびに増える影。長い髪の、顔の無い立ち姿。高さ 29px"""
+    m = Model('jutsu/kage_onna', density=2.4, seed=177, max_size=256)
+    r = m.bone('root', None, (0, 0, 0))
+    g = []
+    for y, w, z in ((22.5, 1.6, 0), (20.5, 4.4, 0), (16, 4.9, .3), (10, 4.4, .4), (4, 5.2, .6), (0, 6.6, 1.2)):
+        g.append([(w * math.cos(a) * (1 + .05 * math.sin(5 * a)), y, z + w * .72 * math.sin(a) * (1 + .05 * math.sin(5 * a))) for a in np.linspace(0, math.tau, 13)])
+    r.surface(g[::-1], base(.30, KUROKAMI) + strokes(6, .10), two_sided=False, occlude=False, name='kimono')
+    a = m.bone('atama', 'root', (0, 21, 0))
+    k = [(29.2, .3, 0), (28.6, 2.0, .1), (26.6, 3.0, .2), (24, 3.05, .3), (20.5, 3.7, .5), (15, 4.2, 1.0), (8, 3.6, 1.6), (2.5, 2.4, 2.0)]
+    a.surface([[(w * math.cos(t) * (1 + .07 * math.sin(9 * t + y)), y, z + w * .86 * math.sin(t)) for t in np.linspace(0, math.tau, 17)] for y, w, z in k[::-1]], base(.22, KUROKAMI) + strokes(9, .16), two_sided=False, occlude=False, name='kami')
+    a.petal((-.3, 27.6, -2.7), (-.8, 20.4, -4.0), 2.6, base(.55, GOFUN), normal=(0, 0, -1), n=4, shape=[(0, .2), (.3, .8), (.7, .7), (1, .1)], occlude=False, name='kao')
+    for q in (-1, 1):
+        r.tube([(q * 4.0, 19.8, -.6), (q * 4.8, 15.5, -2.4), (q * 3.2, 12.6, -5.2)], [1.3, 1.6, 2.4], base(.28, KUROKAMI), segs=7, n=4, cap=False, two_sided=True, occlude=False, name='sode')
+        r.petal((q * 3.2, 12.8, -5.0), (q * 2.8, 9.6, -6.6), 1.3, base(.60, GOFUN), normal=(0, .5, -1), n=3, occlude=False, name='te')
+    return m
+
+
+# 鬼女の顔。横 t(-1..1)、縦 y(px 0=顎 30=生え際)
+_KY = [0, 2, 4.5, 7.5, 11, 14.5, 18, 22, 26, 30, 33]
+_KW = [2.0, 4.3, 6.4, 8.3, 9.7, 10.5, 10.9, 10.8, 10.2, 8.8, 6.6]
+_KD = [9.0, 10.0, 10.2, 10.5, 10.5, 10.1, 9.5, 10.0, 9.9, 8.6, 6.4]
+
+
+def kijo_men(t, y):
+    """能面のように静かで、骨の張った顔の面"""
+    w, d = np.interp(y, _KY, _KW), np.interp(y, _KY, _KD)
+    a = t * math.radians(86)
+    x, z = w * math.sin(a), -d * max(0.0, math.cos(a)) ** .80
+    G = lambda x0, y0, sx, sy: math.exp(-((abs(x) - x0) / sx) ** 2 - ((y - y0) / sy) ** 2)
+    k = 0.0
+    hana = np.interp(y, [9.6, 10.4, 11.6, 14, 18, 20.5], [0, 2.4, 2.9, 2.0, 1.0, 0])
+    k += hana * math.exp(-(x / np.interp(y, [10, 12, 18], [1.55, 1.15, 1.0])) ** 2)      # 鼻すじ
+    k += 1.0 * G(1.75, 11.2, .75, .8)                                                      # 小鼻
+    k -= 1.75 * G(4.4, 16.6, 2.2, 1.7)                                                     # 眼窩
+    k += .95 * G(4.6, 20.0, 2.6, 1.2) * (1 + .5 * (x / 6) ** 2)                            # 眉の骨
+    k -= .55 * G(0, 20.2, .9, 1.5)                                                         # 眉間の皺
+    k += .85 * G(6.6, 13.2, 1.9, 1.7)                                                      # 頬骨
+    k -= 1.05 * G(6.2, 8.4, 1.9, 2.6)                                                      # こけた頬
+    k += .75 * G(0, 7.9, 2.7, .75) + .70 * G(0, 5.9, 2.3, .75) - .55 * G(0, 6.9, 3.0, .35) # 唇
+    k += .55 * G(0, 2.2, 2.0, 1.5)                                                         # 顎先
+    n = np.array([math.sin(a) * .7, 0, -max(.15, math.cos(a))])
+    return tuple(np.array([x, y, z]) + n / np.linalg.norm(n) * k)
+
+
+@layer
+def kesyou(c, sita=False):
+    """胡粉の肌: 眼のまわりの墨と朱、置き眉、こめかみの青い筋、紅"""
+    x, y = c.P[..., 0], c.P[..., 1]
+    ax = np.abs(x)
+    c.base(GOFUN, .70)
+    c.tone += .05 * (c.n3(.5, 3, 3) - .5) - .16 * np.exp(-((ax - 6.2) / 2.2) ** 2 - ((y - 8.6) / 3.0) ** 2) - .10 * (y > 28)
+    d = np.hypot((ax - 4.4) / 3.3, (y - 16.5 - .12 * (ax - 4.4)) / 1.75)
+    c.fill(KUTIBENI, (d < 1.25) & (d > .8) & (ax > 4.8), np.clip(.55 - .5 * (d - .8), .1, .9))
+    c.fill(KUROKAMI, d < .95, np.clip(.45 - .4 * (1 - d), .05, .5))
+    m = np.hypot((ax - 4.6) / 2.1, (y - 23.6 - .22 * (ax - 4.6)) / 1.05)                   # 置き眉
+    q = np.clip((1.15 - m) * 2.2, 0, 1)
+    c.fill(KUROKAMI, q > c.n3(2.4, 9, 1) * .9 + .12, .28)
+    for k, (x0, y0) in enumerate(((8.4, 25.5), (9.2, 21.6), (7.6, 28.0))):                 # 青筋
+        w = x0 + .9 * np.sin((y - y0) * .9 + k) + .22 * (y - y0)
+        c.fill((0x3A4A7E, 0x8A9AC8, 0xC8D0EE), (np.abs(ax - w) < .16) & (np.abs(y - y0) < 2.4), .52)
+    c.fill(KUROKAMI, (np.abs(ax - .55 - .10 * (y - 20)) < .15) & (np.abs(y - 20.3) < 1.5), .55)
+    k = np.hypot(x / (2.6 if not sita else 2.2), (y - (7.75 if not sita else 6.0)) / .95)
+    c.fill(KUTIBENI, k < 1, np.clip(.62 - .25 * k, .1, .9))
+    c.fill(KUTIBENI, (np.abs(y - 6.9 - .035 * x * x) < .22) & (ax < 7.6) & (ax > 2.2), .30)  # 耳まで裂けた口の筋
+    c.edge = .6
+    c.W = c.W + c.WN * .8
+
+
+def _kao_side(b, y0, y1, n, mat, name):
+    """口の筋(反り上がる)を境に、上あごと下あごに分ける"""
+    ts = np.linspace(-1, 1, 35)
+    g = []
+    for v in np.linspace(0, 1, n):
+        row = []
+        for t in ts:
+            x = np.interp(6.9, _KY, _KW) * math.sin(t * math.radians(86))
+            sakai = 6.9 + .035 * min(64, x * x)
+            lo, hi = (y0, sakai) if y0 < 6 else (sakai, y1)
+            row.append(kijo_men(t, lo + (hi - lo) * v))
+        g.append(row)
+    b.surface(g, mat, two_sided=False, name=name)
+
+
+@layer
+def sodeiro(c):
+    """白い袖。奥ほど青い闇に沈む"""
+    c.tone += .022 * (c.P[..., 1] - 6) + .05 * (c.n3(.35, 7, 3) - .5)
+    c.fill((0x0C1430, 0x26386E, 0x5A78B8), c.P[..., 1] < -1.5 + 4 * (c.n3(.5, 12, 2) - .5), .42)
+    c.W = c.W + c.WN * 1.6
+
+
+def _yubi(m, te, s, i, root, dirs, L, r0):
+    """節のある長い指。根もと・中の二つの骨と、反った爪"""
+    p = V(*root)
+    a = m.bone('yubi%d_%s' % (i, s), te, tuple(p))
+    q = p + dirs[0] * L * .46
+    a.tube([tuple(p), tuple(p + dirs[0] * L * .23), tuple(q)], [r0, r0 * .78, r0 * .88], base(.66, GOFUN) + by(lambda x, y, z: 0), segs=7, n=4, name='yubi')
+    b = m.bone('saki%d_%s' % (i, s), 'yubi%d_%s' % (i, s), tuple(q))
+    e = q + dirs[1] * L * .40
+    b.tube([tuple(q), tuple(q + dirs[1] * L * .18), tuple(e)], [r0 * .88, r0 * .62, r0 * .40], base(.68, GOFUN), segs=7, n=4, name='yubi')
+    n = np.cross(dirs[1], V(1, 0, 0))
+    b.petal(tuple(e - dirs[1] * .5 + n * .2), tuple(e + dirs[1] * L * .34), r0 * 1.05, lacquer(KURONURI, .5, 3), normal=tuple(n), curl=-.35, cup=-.5, n=4, shape=[(0, .9), (.4, 1), (.8, .5), (1, .06)], name='tume')
+
+
+def kijo():
+    """語り終えると来るもの。大きな顔と両の手だけが闇から出る。原点は攫われる者の足もと、顔は +Z 側の後ろから -Z を向く。二倍に描く"""
+    m = Model('jutsu/kijo', density=3.4, seed=181, max_size=2048)
+    m.bone('root', None, (0, 0, 0))
+    m.bone('kubi', 'root', (0, 12, 14))
+    # 顔は原点に作って、あとで置く
+    A = m.bone('kao', 'kubi', (0, 14, 16))
+    O = V(0, 13, 20)
+    keep = []
+
+    class Oku:
+        """顔の部品を O だけずらして貼る"""
+        def __init__(self, bone):
+            self.b = bone
+
+        def surface(self, g, mat, **k):
+            self.b.surface([[tuple(V(*p) + O) for p in r] for r in g], sura(mat), **k)
+
+    def sura(mat):
+        @layer
+        def f(c):
+            c.P = c.P - np.array(O)
+        return f() + mat
+    a = Oku(A)
+    _kao_side(a, 6.9, 33, 26, kesyou(), 'ue')
+    J = m.bone('ago', 'kao', tuple(V(0, 11.0, -1.0) + O))
+    _kao_side(Oku(J), 0, 6.9, 9, kesyou(True), 'sita')
+    # 口の中: 奥の闇、上下のお歯黒、舌
+    P = lambda x, y, z: tuple(V(x, y, z) + O)
+    A.surface([[P(8.2 * x, 7.4 + 1.9 * x * x + 5.0 * v * (1 - x * x), -9.6 * math.sqrt(max(.02, 1 - .86 * x * x)) + 6.5 * v) for x in np.linspace(1, -1, 11)] for v in (0, .5, 1)], base(.20, KUTIBENI), two_sided=True, name='uwaago')
+    J.surface([[P(8.0 * x, 6.4 + 1.9 * x * x - 4.0 * v * (1 - x * x), -9.4 * math.sqrt(max(.02, 1 - .86 * x * x)) + 6.5 * v) for x in np.linspace(1, -1, 11)] for v in (0, .5, 1)], base(.16, KUTIBENI), two_sided=True, name='sitaago')
+    A.surface([[P(8.6 * x, y, -3.0 + 2.0 * x * x) for x in np.linspace(1, -1, 7)] for y in (13, 6, -3)], base(.04, KUTIBENI), two_sided=True, name='oku')
+    for i in range(12):
+        x = -6.0 + 12.0 * i / 11
+        z = -9.7 * math.sqrt(max(.05, 1 - .0135 * x * x))
+        w = 1.15 - .035 * abs(x)
+        kiba = i in (3, 8)
+        A.petal(P(x, 7.5 + .035 * x * x, z), P(x * .97, (3.9 if kiba else 5.8) + .035 * x * x, z + .35), w, lacquer(OHAGURO, .5, 3), normal=(x * .08, 0, -1), cup=.35, n=3, shape=[(0, 1), (.6, .92), (1, .12 if kiba else .70)], name='ha')
+        J.petal(P(x * .96, 6.3 + .035 * x * x, z + .3), P(x * .94, (9.2 if kiba else 7.8) + .035 * x * x, z + .7), w * .92, lacquer(OHAGURO, .46, 3), normal=(x * .08, 0, -1), cup=.35, n=3, shape=[(0, 1), (.6, .92), (1, .12 if kiba else .70)], name='ha')
+    # 目: 金泥の白目に小さな瞳、まぶたは骨
+    for q, s in ((1, 'r'), (-1, 'l')):
+        e = m.bone('me_' + s, 'kao', P(q * 4.4, 16.5, -6.4))
+        e.lathe([(.05, 2.2), (1.05, 1.95), (1.75, 1.35), (2.2, .45), (2.25, -.4)], base(.66, KINDEI) + by(lambda x, y, z: 0), center=P(q * 4.4, 16.5, -6.2), segs=16, axis='z', name='me')
+        h = m.bone('hitomi_' + s, 'me_' + s, P(q * 4.4, 16.5, -6.4))
+        h.lathe([(.05, .12), (.52, .08), (.62, -.12)], base(.03, OHAGURO), center=P(q * 4.3, 16.5, -8.42), segs=10, axis='z', name='kuro')
+        h.lathe([(.03, .04), (.17, .02)], base(.97, SIRO), center=P(q * 4.3 + .26, 16.86, -8.56), segs=6, axis='z', name='hikari')
+        for nm, sg in (('uwa', 1), ('sita', -1)):
+            b = m.bone('%smabuta_%s' % (nm, s), 'kao', P(q * 4.4, 16.5, -6.2))
+            b.surface([[P(q * 4.4 + 2.75 * math.sin(p), 16.5 + sg * (2.55 * math.cos(p) * math.cos(r)) + .12 * q * 2.75 * math.sin(p), -6.2 - 2.62 * math.sin(r) * (.55 + .45 * math.cos(p))) for p in np.linspace(-1.5, 1.5, 9)][::-sg * 1] for r in (0, .5, 1.0, 1.32)], base(.60, GOFUN) + by(lambda x, y, z: 0), two_sided=True, name='mabuta')
+            b.tube([P(q * 4.4 + 2.75 * math.sin(p), 16.5 + sg * (2.55 * math.cos(p) * math.cos(1.32)) + .12 * q * 2.75 * math.sin(p), -6.25 - 2.62 * math.sin(1.32) * (.55 + .45 * math.cos(p))) for p in np.linspace(-1.5, 1.5, 7)], .20 if sg > 0 else .12, base(.10, KUROKAMI), segs=5, n=9, name='matuge')
+    # 角
+    for q in (-1, 1):
+        A.tube([P(q * 4.3, 28.4, -7.2), P(q * 5.2, 32.2, -8.4), P(q * 5.4, 36.4, -7.6), P(q * 4.4, 40.4, -5.2)], [1.75, 1.45, .95, .12], base(.52, TUNO) + scale3(1.4, 1.1, .10, 5), segs=9, n=11, name='tuno')
+        A.torus(P(q * 4.2, 28.6, -7.0), 1.7, .5, base(.42, GOFUN), segs=11, ring=5, axis='y', name='tunone')
+    # 髪: 真ん中で分けて、顔の両わきへ流れ落ちる頭の覆い
+    kami = base(.30, KUROKAMI) + strokes(16, .20, 1.3)
+    for q in (-1, 1):
+        g = []
+        for v in np.linspace(0, 1, 9):
+            row = []
+            for u in np.linspace(0, 1, 11):
+                th = math.radians(4 + 176 * u)                        # 額の分け目 → 後ろ
+                yy = np.interp(v, [0, .16, .34, .55, .78, 1], [36.6, 35.4, 31.4, 22, 9, -6])
+                ww = np.interp(v, [0, .16, .34, .55, .78, 1], [.4, 8.8, 11.9, 12.7, 13.0, 13.6])
+                fr = np.interp(v, [0, .16, .34, .55, .78, 1], [0, 0, 5, 36, 48, 52])   # 前を開ける角度
+                an = math.radians(fr) + th * (1 - fr / 180)
+                x, z = ww * math.sin(an), -ww * .92 * math.cos(an) + .7
+                w2 = 1 + .035 * math.sin(an * 17 + v * 3)
+                row.append(P(q * x * w2, yy, z * w2))
+            g.append(row)
+        A.surface(g if q > 0 else [r[::-1] for r in g], kami, two_sided=True, name='kami')
+        for i in range(7):   # 額にかかる後れ毛
+            t = i / 6
+            A.petal(P(q * (.6 + 4.6 * t), 33.2 - 2.0 * t, -7.6 - .6 * (1 - t)), P(q * (4.2 + 6.4 * t), 21.0 - 7 * t + 2 * (i % 2), -9.8 + 3.4 * t), 1.25, base(.24 + .08 * (i % 2), KUROKAMI), normal=(q * .4, .1, -1), curl=-.25, n=6, shape=[(0, .6), (.3, 1), (.7, .6), (1, .05)], name='okure')
+    # 両の手: 白い袖口から。右手が +X
+    for q, s in ((1, 'r'), (-1, 'l')):
+        w = V(q * 15, 13, 3)
+        u = m.bone('ude_' + s, 'root', (q * 19, 6, 11))
+        u.tube([(q * 22, -4, 15), (q * 19.4, 5, 11), (q * 15.6, 12, 4)], [2.6, 2.3, 1.7], base(.64, GOFUN), segs=9, n=7, name='ude')
+        g = []
+        for v, (cx, cy, cz, rr) in enumerate(((22.6, -6, 16, 4.2), (20.6, 1, 13, 5.4), (18.6, 6.6, 9.2, 7.2), (17.4, 9.4, 6.6, 8.6))):
+            ax = V(-.55, .72, -.55)
+            ax /= np.linalg.norm(ax)
+            e1 = np.cross(ax, V(0, 0, 1))
+            e1 /= np.linalg.norm(e1)
+            e2 = np.cross(ax, e1)
+            g.append([tuple(V(cx, cy, cz) * V(q, 1, 1) + (e1 * math.cos(b) * V(q, 1, 1) + e2 * math.sin(b) * V(q, 1, 1)) * rr * (1 + .08 * math.sin(6 * b + v)) * (1.35 if v > 1 and math.sin(b) < 0 else 1)) for b in np.linspace(0, math.tau, 15)])
+        u.surface(g, base(.62, SIRO) + strokes(7, .12) + sodeiro(), two_sided=True, name='sode')
+        u.tube([g[-1][k] for k in range(15)], .42, base(.55, (0x1A2A5A, 0x4A6AB8, 0xA8C4F0)), segs=5, n=28, name='sodeguti')
+        t = m.bone('te_' + s, 'ude_' + s, tuple(w))
+        t.tube([(q * 15.8, 11.6, 4.2), (q * 14.2, 14.4, 1.8), (q * 12.8, 17.2, .4)], [1.6, 2.5, 2.2], base(.66, GOFUN) + by(lambda x, y, z: 0), segs=10, n=6, squash=.62, name='tehira')
+        d1, d2 = V(-q * .36, .92, -.16), V(-q * .72, .66, -.20)
+        for i, (dz, L, dd) in enumerate(((-2.3, 8.0, -.10), (-.9, 9.6, -.03), (.6, 9.4, .04), (2.0, 8.0, .12))):
+            a1, a2 = d1 + V(0, 0, dd * 2), d2 + V(0, 0, dd * 2)
+            _yubi(m, 'te_' + s, s, i + 1, (q * (12.6 + .25 * abs(i - 1.5)), 17.2 - .3 * abs(i - 1.5), .4 + dz), (a1 / np.linalg.norm(a1), a2 / np.linalg.norm(a2)), L, 1.02)
+        a1, a2 = V(-q * .62, .30, -.72), V(-q * .90, .34, -.30)
+        _yubi(m, 'te_' + s, s, 0, (q * 14.4, 13.4, -.6), (a1 / np.linalg.norm(a1), a2 / np.linalg.norm(a2)), 7.6, 1.15)
+    m.locator('kuti', 'kao', P(0, 6.9, -9.5))
+    m.locator('hitai', 'kao', P(0, 33, -4))
+    return m
+
+
+def kijo_ugoki():
+    """sarau: 額だけのぞく(10)、目をひらく(12)、せり上がる(19)、首をかしげて笑う(24)、口をひらく(28)、両手ごと覆って閉じる(31)、闇へ引きずり込む(48)"""
+    c = Moves('kijo/sarau', 50, 'once', (0, 0))
+    Z = (0, 0, 0)
+
+    def te(kaku, hiraki, yubi, saki):
+        """両手。kaku=腕の傾き(内へ) hiraki=手首 yubi/saki=指の曲がり"""
+        o = {}
+        for q, s in ((1, 'r'), (-1, 'l')):
+            o['ude_' + s] = (kaku[0], 0, q * kaku[1])
+            o['te_' + s] = (hiraki[0], 0, q * hiraki[1])
+            for i in range(5):
+                k = 1 + .10 * math.sin(i * 2.4)
+                o['yubi%d_%s' % (i, s)] = (0, 0, q * yubi * k)
+                o['saki%d_%s' % (i, s)] = (0, 0, q * saki * k)
+        return o
+    H = te((0, -34), (0, -14), -16, -22)          # ひらいて待つ
+    M = lambda ue, sita: dict(uwamabuta_r=(ue, 0, 0), uwamabuta_l=(ue, 0, 0), sitamabuta_r=(sita, 0, 0), sitamabuta_l=(sita, 0, 0))
+    HI = lambda x, y: dict(hitomi_r_pos=(x, y, 0), hitomi_l_pos=(x, y, 0))
+    c.k(0, root_pos=(0, -52, 0), kubi=(6, 0, 0), kubi_pos=Z, kao=(-6, 0, 0), ago=Z, ude_r_pos=(0, -30, 0), ude_l_pos=(0, -30, 0), **M(-34, 8), **HI(0, 0), **H)
+    c.k(9, root_pos=(0, -26, 0), kao=(-8, 0, 0), **M(-34, 8), ease='out_cubic')
+    c.k(12, root_pos=(0, -26.5, 0), **M(24, -16), **HI(0, -.5), ease='out_quad')
+    c.k(14, root_pos=(0, -27, 0), **HI(0, -.6), ease='linear')
+    c.k(19, root_pos=(0, 0, 0), kubi=(4, 0, 0), kao=(-14, 0, 0), ude_r_pos=(0, 0, 0), ude_l_pos=(0, 0, 0), ago=(-3, 0, 0), **M(20, -12), **H, ease='out_cubic')
+    c.k(24, root_pos=(0, -1, 0), kubi=(2, 0, 7), kao=(-16, 0, 17), ago=(-8, 0, 0), **M(6, 14), **HI(0, -.45), **te((0, -28), (0, -20), -10, -10), ease='inout_sine')
+    c.k(28, root_pos=(0, 1.5, 1.5), kubi=(16, 0, 0), kao=(4, 0, 0), ago=(-44, 0, 0), **M(30, -22), **HI(0, -.7), **te((0, -44), (0, -26), -22, -30), ease='out_cubic')
+    c.k(30.6, root_pos=(0, -4, -3), kubi=(-46, 0, 0), kubi_pos=(0, -3, -8), kao=(-12, 0, 0), ago=(-50, 0, 0), **M(26, -20), **te((0, 16), (0, 14), 22, 30), ease='in_cubic')
+    c.k(32, root_pos=(0, -6, -3), kubi=(-52, 0, 0), kubi_pos=(0, -5, -9), kao=(-14, 0, 0), ago=(-6, 0, 0), **M(-30, 14), **te((0, 24), (0, 22), 34, 46), ease='out_quad')
+    c.k(35, root_pos=(0, -5, -3), kubi=(-49, 0, 3), ease='inout_sine')
+    c.k(38, root_pos=(0, -9, -2), kubi=(-52, 0, -3), ease='inout_sine')
+    c.k(48, root_pos=(0, -66, 0), ease='in_quad')
+    c.k(50, root_pos=(0, -68, 0))
+    return [c]
+
+
 BEASTS = {
     'hakomakura': (hakomakura, lambda: [], None, IRO),
     'makurakozou': (komakura, kozou_ugoki, None, IRO),
@@ -560,6 +865,10 @@ BEASTS = {
     'turube': (turube, lambda: [], None, IRO),
     'kusari_wa': (kusari_wa, lambda: [], None, IRO),
     'kusari_kasira': (kusari_kasira, lambda: [], None, IRO),
+    'andon': (andon, lambda: [], None, IRO),
+    'andon_kami': (andon_kami, lambda: [], None, IRO),
+    'kage_onna': (kage_onna, lambda: [], None, IRO),
+    'kijo': (kijo, kijo_ugoki, None, IRO),
     'iwaita': (iwaita, lambda: [], None, IRO),
     'tubute': (tubute, lambda: [], None, IRO),
     'tetuzan': (tetuzan, lambda: [], None, IRO),

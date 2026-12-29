@@ -944,3 +944,66 @@ def tentsui():
     j.outline(INK, 1.2)
     ic.put(j, shadow=.5)
     return ic
+
+
+@icon('doujutsu/aoandon')
+def aoandon():
+    """闇から額だけ出した鬼女の、金の目。手前に青い行灯が一つ、消えた行灯がひとつ。黒髪が左右へ流れる"""
+    ic = Icon(ink('doujutsu', 83, (32, 30), 'wash', 0, power=.8))
+    sir = ramp('#4a4e74 #a8a8c8 #e8e8f4 #ffffff')
+    kuro = ramp('#020206 #0c0e1a #2a3252 #6a7aa4')
+    kin = ramp('#4a2604 #c07a14 #ffd24a #fffbd0')
+    beni = ramp('#2a0410 #8a1428 #d84050')
+    tuno = ramp('#2a2018 #8a7454 #d8c8a4 #fffbe8')
+    ao = ramp('#0a1c44 #2c66b8 #86c8f4 #f0fcff')
+    uru = ramp('#050509 #161620 #4a4a5c')
+    X, Y = XX, YY
+    ic.glow(oval((32, 34), 24, 18), '#2a5cb0', 14, .6)
+    # 髪のかたまり
+    k = Layer()
+    m = (np.hypot((X - 32) / 25.5, (Y - 34) / 26) < 1) & (Y < 47) | (np.abs(X - 32) < 25.5) & (Y >= 33) & (Y < 47)
+    k.fill(m, kuro, np.clip(.26 + .30 * (np.sin((X - 32) * 1.15 + .02 * (Y - 10) * (X - 32)) * .5 + .5) - .10 * np.abs(X - 32) / 25, .02, .8), line=1.3, ink=INK)
+    k.outline(INK, 1.6)
+    ic.put(k, shadow=.5)
+    # 顔: 分け目から開く額
+    f = Layer()
+    w = np.interp(Y, [13, 20, 28, 36, 47], [.5, 6.5, 12.5, 17, 18.5])
+    m = (np.abs(X - 32) < w) & (Y > 13) & (Y < 47)
+    f.fill(m, sir, np.clip(.78 - .022 * np.abs(X - 32) - .010 * (Y - 20), .05, .97), line=1.2, ink=INK)
+    for q in (-1, 1):
+        a = (X - 32) * q
+        f.fill(m & (np.hypot((a - 7.2) / 4.0, (Y - 25.5 + .32 * (a - 7)) / 1.9) < 1), kuro, .18)                       # 置き眉
+        f.fill(m & (np.abs(a - 1.6 - .12 * (Y - 30)) < .55) & (np.abs(Y - 31) < 3), kuro, .25)                          # 眉間
+        e = np.hypot((a - 9.0) / 7.4, (Y - 38.6 + .20 * (a - 9)) / 4.9)
+        f.fill(m & (e < 1.22) & (a > 6), beni, .55)
+        f.fill(m & (e < 1), kuro, .06)
+        g = np.hypot((a - 9.0) / 5.9, (Y - 38.6 + .20 * (a - 9)) / 3.7)
+        f.fill(m & (g < 1), kin, np.clip(.90 - .30 * g - .03 * (Y - 38), .1, .97), line=.8, ink=INK)
+        f.fill(m & (np.hypot(a - 8.4, Y - 39.6) < 1.7), kuro, .02)
+        f.fill(m & (np.hypot(a - 8.4 - .7 * q, Y - 38.8) < .62), sir, .98)
+    ic.put(f, shadow=.3)
+    # 角
+    for q in (-1, 1):
+        h = Layer()
+        h.fill(line_([(32 + q * 9, 17), (32 + q * 12.5, 9.5), (32 + q * 11.5, 2)], [5.4, 3.8, .6]), tuno, np.clip(.62 - .07 * (X - 32 - q * 10) + .10 * np.sin(Y * 1.6), .06, .97), line=1.0, ink=INK)
+        h.outline(INK, 1.2)
+        ic.put(h, shadow=.35)
+    # 闇の縁
+    y = Layer()
+    y.fill(Y > 46.5 + 1.3 * np.sin(X * .33) + .8 * np.sin(X * .81 + 1), kuro, np.clip(.10 + .12 * np.sin(X * .5 + Y * .9), .0, .4), line=1.2, ink='#3a5ca8')
+    ic.put(y, shadow=.4)
+    # 行灯: 灯っているのが左、消えたのが右
+    def and_(cx, cy, s, hi):
+        l = Layer()
+        b = lambda x0, y0, x1, y1: (X > cx + x0 * s) & (X < cx + x1 * s) & (Y > cy + y0 * s) & (Y < cy + y1 * s)
+        l.fill(b(-5, -14, 5, -.5), ao, np.clip((.95 if hi else .20) - .012 * ((X - cx) ** 2 + (Y - cy + 6 * s) ** 2) * (.7 if hi else .1), .04, .98))
+        for x0, y0, x1, y1 in ((-6, -15, -4.6, 1), (4.6, -15, 6, 1), (-6, -15, 6, -13.6), (-7, -.8, 7, 1.4), (-.5, -14, .5, 0)):
+            l.fill(b(x0, y0, x1, y1), uru, .55 if hi else .35)
+        l.fill(line_([(cx - 4 * s, cy - 15 * s), (cx, cy - 19 * s), (cx + 4 * s, cy - 15 * s)], [.8 * s] * 3), uru, .5)
+        l.outline(INK, 1.3)
+        if hi:
+            ic.glow(oval((cx, cy - 7 * s), 9 * s, 10 * s), '#5ab4ff', 10, 1.0)
+        ic.put(l, shadow=.5)
+    and_(52, 61, .86, False)
+    and_(14, 61.5, 1.12, True)
+    return ic

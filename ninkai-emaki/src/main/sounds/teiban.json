@@ -1188,5 +1188,70 @@
         "attenuation_distance": 112
       }
     ]
+  },
+  "doujutsu.aoandon.tomosu": {
+    "subtitle": "subtitles.ninkai.doujutsu.aoandon.tomosu",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/aoandon/tomosu",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "doujutsu.aoandon.kieru": {
+    "subtitle": "subtitles.ninkai.doujutsu.aoandon.kieru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/aoandon/kieru_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:doujutsu/aoandon/kieru_2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "doujutsu.aoandon.katari": {
+    "subtitle": "subtitles.ninkai.doujutsu.aoandon.katari",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/aoandon/katari_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:doujutsu/aoandon/katari_2",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:doujutsu/aoandon/katari_3",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:doujutsu/aoandon/katari_4",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:doujutsu/aoandon/katari_5",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "doujutsu.aoandon.kuru": {
+    "subtitle": "subtitles.ninkai.doujutsu.aoandon.kuru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/aoandon/kuru",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "doujutsu.aoandon.tojiru": {
+    "subtitle": "subtitles.ninkai.doujutsu.aoandon.tojiru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/aoandon/tojiru",
+        "attenuation_distance": 104
+      }
+    ]
   }
 }

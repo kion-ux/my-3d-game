@@ -6,6 +6,7 @@ import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.teiban.Henge;
 import dev.kiso.ninkai.jutsu.pack.teiban.Nezumizan;
+import dev.kiso.ninkai.jutsu.pack.teiban.SenshiTemari;
 import dev.kiso.ninkai.jutsu.pack.teiban.Tatamigaeshi;
 import dev.kiso.ninkai.jutsu.pack.teiban.Teiban;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -24,6 +25,9 @@ public final class NinpoPack {
 
     public static final DeferredHolder<Jutsu, Tatamigaeshi> TATAMIGAESHI = NkJutsu.register(S, "tatamigaeshi",
         () -> new Tatamigaeshi(Jutsu.props(S, JutsuRank.C, MI, I, GASSHO).chakra(22).cooldown(70).pose("jutsu_tatamigaeshi").ai(0, 8)));
+
+    public static final DeferredHolder<Jutsu, SenshiTemari> SENSHI_TEMARI = NkJutsu.register(S, "senshi_temari",
+        () -> new SenshiTemari(Jutsu.props(S, JutsuRank.A, INU, TORI, HITSUJI, SARU, GASSHO).chakra(48).cooldown(200).charge(30).pose("jutsu_temari").ai(3, 22)));
 
     private NinpoPack() {}
 

@@ -713,8 +713,61 @@ def bugu_uti():
     return c
 
 
+# ================================================================ 忍法・千糸の手毬
+MARI = dict(BASE, hips=(-6, -8, 0), hips_pos=(0, -2.0, .2), torso=(-5, -3, 0), chest=(-7, -5, 0), look=(-16, 0, 0), foot_r=(3.0, 0, 2.6, 0, 26), foot_l=(-2.8, 0, -2.4, 0, 6), knee_r=12, knee_l=10,
+            aimw_r=0, reachw_r=1, reach_r=(3.0, 20, -11), aim_l=(-.62, -.74, .16), forearm_l=(84, 0, 0), elbow_l=26)
+
+
+def temari_hold():
+    """てん(5)・てん(15)・てん(25)。右手で手毬をつく。左手は袂を押さえる。つくほど毬が大きくなり、手は高く、最後は手のひらを毬に当てて半身に引く(31)"""
+    c = cast('jutsu_temari_hold', 31, 'hold', mask='full', fade=(2, 2))
+    def tuku(t, y0, y1, z, dy, sizumu):
+        """t で手が毬に合い、t+1.6 で押し切る"""
+        c.key(t, MARI, reach_r=(3.0, y0, z), hips_pos=(0, -1.6 + dy, .2), chest=(-4, -8, 0), look=(-12 + dy * 3, 0, 0), ease='inout_sine')
+        c.key(t + 1.8, MARI, reach_r=(2.6, y1, z - .6), hips_pos=(0, -2.8 - sizumu + dy, -.2), hips=(-9, -4, 0), chest=(-13, 1, 2), look=(-18 + dy * 3, 0, 0), ease='out_quad')
+        c.key(t + 5.6, MARI, reach_r=(3.2, y1 + 2.4, z + .8), hips_pos=(0, -2.4 + dy, .1), chest=(-9, -4, 0), look=(-20 + dy * 4, 0, 0), ease='inout_sine')
+    tuku(0, 20, 14.5, -11.5, 0, 0)
+    tuku(10, 24.5, 18.5, -12.0, .2, .4)
+    tuku(20, 30, 23.5, -11.0, .5, .9)
+    c.key(28, MARI, reach_r=(3.4, 27, -8.6), hips_pos=(0, -2.2, .8), hips=(-4, -16, 0), chest=(-5, -14, 0), look=(-2, 0, 0), foot_r=(3.4, 0, 5.4, -10, 40), aim_l=(-.80, -.45, -.30), forearm_l=(50, 0, 0), ease='inout_sine')
+    c.key(31, MARI, reach_r=(3.8, 26, -7.8), hips_pos=(0, -3.4, 1.2), hips=(-5, -26, 0), torso=(-6, -8, 0), chest=(-8, -14, 0), look=(-2, 0, 0), foot_r=(3.8, 0, 6.6, -14, 46), foot_l=(-2.6, 0, -2.6, 0, 4), knee_r=18, knee_l=14, aim_l=(-.86, -.30, -.40), forearm_l=(40, 0, 0), ease='out_quad')
+    r = []
+    for t, h in ((0, -5.4), (10, -3.4), (20, -1.0)):
+        r += [(t, (4.4, h, -12.4), (10, -13.4, -4), -62, 'inout_sine'), (t + 1.8, (3.8, h - 4.6, -14.2), (9.4, -14.6, -5), -76, 'out_quad'), (t + 5.6, (4.4, h - 4.0, -13.0), (9.8, -14.2, -4.4), -68, 'inout_sine')]
+    fp(c, 'r', *r, (28, (5.0, -2.0, -12.6), (10.4, -12, -3.6), -20, 'inout_sine'), (31, (5.6, -2.6, -12.0), (10.8, -12.4, -3.2), -12, 'out_quad'))
+    fp(c, 'l', off(0), (31, *off(0)[1:4]))
+    c.ev([5, 'sound:ninpo.senshi_temari.ten'], [15, 'sound:ninpo.senshi_temari.tenn'], [25, 'sound:ninpo.senshi_temari.tenten'])
+    c.cam(rot=[[0, 0, 0, 0], [1.8, -.7, 0, 0, 'out_quad'], [6, 0, 0, 0, 'inout_sine'], [10, .3, 0, 0], [11.8, -1.0, 0, 0, 'out_quad'], [16, 0, 0, 0, 'inout_sine'], [20, .5, 0, 0], [21.8, -1.6, 0, 0, 'out_quad'], [27, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+def temari():
+    """回し蹴り。半身に沈み(3)、左足を軸に膝をたたんで振り込み(5.2)、足の甲で毬を蹴り抜く(7)。蹴った勢いのまま独楽のように一回りして(16)、低く止まる"""
+    c = cast('jutsu_temari', 32, mask='full', fade=(1, 6))
+    K = dict(BASE, hips=(-5, -26, 0), hips_pos=(0, -3.4, 1.2), torso=(-6, -8, 0), chest=(-8, -14, 0), look=(-2, 0, 0), foot_r=(3.8, 0, 6.6, -14, 46), foot_l=(-2.6, 0, -2.6, 0, 4), knee_r=18, knee_l=14,
+             aim_r=(.34, -.20, -.95), forearm_r=(30, 0, 0), aim_l=(-.86, -.30, -.40), forearm_l=(40, 0, 0))
+    c.key(0, K, **JI)
+    c.key(3, K, hips=(-12, -48, 0), hips_pos=(0, -5.4, 1.8), torso=(-10, -10, 0), chest=(-12, -16, 0), foot_r=(4.0, 0, 7.4, -26, 60), knee_r=24, knee_l=22, aim_r=(.95, -.30, .30), forearm_r=(20, 0, 0), aim_l=(-.30, -.05, -1), forearm_l=(30, 0, 0), leg_r=(-20, 0, 10), shin_r=(-70, 0, 0), **JI, ease='out_cubic')
+    c.key(5.2, K, hips=(4, 26, 10), hips_pos=(-.6, -1.6, -.6), torso=(2, 2, 6), chest=(2, 0, 8), look=(0, 0, 0), foot_l=(-1.4, 0, -2.6, 0, -40), knee_l=10, footw_r=0, footw_l=1, leg_r=(34, 0, 70), shin_r=(-96, 0, 0), ankle_r=(-24, 0, 0), aim_r=(1, -.05, .55), forearm_r=(12, 0, 0), aim_l=(-.70, .05, -.70), forearm_l=(50, 0, 0), ease='in_quad')
+    c.key(7, K, hips=(6, 78, 21), hips_pos=(-1.0, -.8, -1.0), torso=(4, 6, 10), chest=(4, 6, 12), look=(0, 0, 0), foot_l=(-1.0, 0, -2.4, 0, -84), knee_l=6, footw_r=0, footw_l=1, leg_r=(28, 0, 104), shin_r=(-3, 0, 0), ankle_r=(-30, 0, 0), aim_r=(.60, -.30, 1), forearm_r=(10, 0, 0), aim_l=(-1, -.10, .10), forearm_l=(24, 0, 0), ease='out_expo')
+    c.key(9.6, K, hips=(2, 142, 12), hips_pos=(-.8, -1.2, -.8), torso=(2, 10, 6), chest=(2, 10, 8), look=(0, 60, 0), foot_l=(-1.0, 0, -2.0, 0, -140), knee_l=8, footw_r=0, footw_l=1, leg_r=(26, 0, 84), shin_r=(-12, 0, 0), ankle_r=(-30, 0, 0), aim_r=(.7, 0, .7), forearm_r=(12, 0, 0), aim_l=(-.7, 0, -.7), forearm_l=(16, 0, 0), aimw_r=.4, aimw_l=.4, arm_r=(10, 0, 78), arm_l=(10, 0, -78), lookw=0, ease='out_quad')
+    c.key(13, K, hips=(-6, 262, 4), hips_pos=(-.3, -2.6, -.2), torso=(-4, 8, 0), chest=(-4, 8, 0), look=(0, 0, 0), foot_l=(-1.4, 0, -1.6, 0, -250), knee_l=14, footw_r=0, footw_l=1, leg_r=(40, 0, 40), shin_r=(-60, 0, 0), ankle_r=(-10, 0, 0), forearm_r=(18, 0, 0), forearm_l=(18, 0, 0), aimw_r=0, aimw_l=0, arm_r=(14, 0, 66), arm_l=(14, 0, -66), lookw=0, ease='linear')
+    T = dict(K, hips=(-12, 330, 0), hips_pos=(0, -6.6, .6), torso=(-8, -6, 0), chest=(-10, -10, 0), look=(0, 0, 0), foot_r=(4.2, 0, 4.6, 0, 40), foot_l=(-3.4, 0, -4.6, 0, 4), knee_r=24, knee_l=22, aim_r=(.95, -.45, .10), forearm_r=(16, 0, 0), aim_l=(-.35, -.30, -1), forearm_l=(24, 0, 0), leg_r=(20, 0, 14), shin_r=(-40, 0, 0), arm_r=(14, 0, 40), arm_l=(40, 0, -20))
+    T['foot_l'] = (-3.4, 0, -4.6, 0, -356)
+    c.key(17, T, **JI, ease='out_quad')
+    c.key(22, T, hips=(-10, 334, 0), hips_pos=(0, -5.4, .5), chest=(-8, -8, 0), **JI, ease='inout_sine')
+    e = dict(END)
+    e['hips'] = (END['hips'][0], END['hips'][1] + 360, END['hips'][2])
+    c.key(32, e, foot_r=(3.0, 0, 3.0, 0, 28), foot_l=(-2.8, 0, -3.0, 0, -354), leg_r=(0, 0, 0), shin_r=(0, 0, 0), lookw=1, **JI, ease='inout_sine')
+    fp(c, 'r', (0, (5.6, -2.6, -12.0), (10.8, -12.4, -3.2), -12), (3, (8.8, -8.0, -9.0), (13, -14.4, -2), 40, 'out_cubic'), (7, (10.8, -6.2, -7.0), (14.6, -12, -1), 80, 'out_expo'), (13, (8.0, -8.4, -10), (12.6, -14.4, -3), 50, 'inout_sine'), off(24))
+    fp(c, 'l', off(0), (3, (-3.4, -5.6, -13.4), (-9.4, -12.6, -5), 40, 'out_cubic'), (7, (-9.0, -7.4, -9.6), (-13, -13.6, -2), 70, 'out_expo'), (13, (-7.0, -9.4, -10), (-12, -15, -3), 50, 'inout_sine'), off(22))
+    c.cam(rot=[[0, 0, 0, 0], [3, -1.6, 2.4, 1.0, 'out_cubic'], [7, 1.8, -4.6, -3.4, 'out_expo'], [10, .4, -1.6, -1.2, 'inout_sine'], [16, 0, 0, 0, 'inout_sine']])
+    c.ev([5.4, 'sound:taijutsu.whoosh_heavy'], [7, 'shake:0.6'], [7, 'fx:core/step_dust@root'], [16.5, 'fx:core/step_dust@root'])
+    return c
+
+
 ALL = [soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
-       ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru, bugudzukushi, bugu_yoko, bugu_tuki, bugu_uti]
+       ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru, bugudzukushi, bugu_yoko, bugu_tuki, bugu_uti, temari_hold, temari]
 
 
 def clips():

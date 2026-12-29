@@ -849,5 +849,94 @@
         "attenuation_distance": 40
       }
     ]
+  },
+  "ninpo.senshi_temari.ten": {
+    "subtitle": "subtitles.ninkai.ninpo.senshi_temari.ten",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/senshi_temari/ten",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "ninpo.senshi_temari.tenn": {
+    "subtitle": "subtitles.ninkai.ninpo.senshi_temari.tenn",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/senshi_temari/tenn",
+        "attenuation_distance": 40.4
+      }
+    ]
+  },
+  "ninpo.senshi_temari.tenten": {
+    "subtitle": "subtitles.ninkai.ninpo.senshi_temari.tenten",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/senshi_temari/tenten",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "ninpo.senshi_temari.keru": {
+    "subtitle": "subtitles.ninkai.ninpo.senshi_temari.keru",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/senshi_temari/keru",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ninpo.senshi_temari.hazumu": {
+    "subtitle": "subtitles.ninkai.ninpo.senshi_temari.hazumu",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/senshi_temari/hazumu_1",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "ninkai:ninpo/senshi_temari/hazumu_2",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "ninkai:ninpo/senshi_temari/hazumu_3",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "ninpo.senshi_temari.hodokeru": {
+    "subtitle": "subtitles.ninkai.ninpo.senshi_temari.hodokeru",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/senshi_temari/hodokeru",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ninpo.senshi_temari.maku": {
+    "subtitle": "subtitles.ninkai.ninpo.senshi_temari.maku",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/senshi_temari/maku",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "ninpo.senshi_temari.kiku": {
+    "subtitle": "subtitles.ninkai.ninpo.senshi_temari.kiku",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/senshi_temari/kiku",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "ninpo.senshi_temari.hajikeru": {
+    "subtitle": "subtitles.ninkai.ninpo.senshi_temari.hajikeru",
+    "sounds": [
+      {
+        "name": "ninkai:ninpo/senshi_temari/hajikeru",
+        "attenuation_distance": 96
+      }
+    ]
   }
 }

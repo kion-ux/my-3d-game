@@ -825,3 +825,70 @@ def _(k):
 def drop_(s, f):
     t = T(s)
     return np.sin(2 * np.pi * np.cumsum(f * (1 + .8 * np.clip(t / .03, 0, 1))) / SR) * np.exp(-t / .03)
+
+
+# ================================================================ 千糸の手毬
+def tuku_(f, seed, omo):
+    """手毬が地につく: 綿と糸の柔らかい腹、中の小さな鈴。omo=重さ 0..1"""
+    s = 1.0 + .5 * omo
+    fuwa = lp(noise(.14, seed), 1100 - 300 * omo) * np.exp(-T(.14) / .028)
+    suzu = [(bell(3100 + 420 * i - 700 * omo, .5, seed + 3 + i, .09), .012 + .019 * i, .11 - .03 * omo) for i in range(4)]
+    return reverb(drive(mix(s, (thump(.34, f * 1.5, f, .018, .07 + .06 * omo), 0, 1.0), (fuwa, 0, .9), (thump(.7, 120, 46, .03, .15), 0, 1.0 * omo), (smack(.12, seed + 1, 240, 1500, .02), 0, .5 * omo), *suzu), 1.2 + .4 * omo), .8, .16)
+
+
+def itomaki(s, seed, r0, r1):
+    """糸が走る: 細い擦れが、だんだん速くなる「しゅるしゅる」"""
+    t = T(s)
+    f = np.cumsum(r0 + (r1 - r0) * t / s) / SR
+    return bp(noise(s, seed), 1800, 7200) * (.25 + .75 * (.5 + .5 * np.sin(2 * np.pi * f)) ** 2) + bp(noise(s, seed + 1), 700, 1800) * .35
+
+
+for _n, _f, _o, _ja, _en in (('ten', 246, 0, 'てん', 'Ten'), ('tenn', 185, .35, 'てん、と毬が太る', 'Ten, and the ball swells'), ('tenten', 104, 1, 'どん、と毬が据わる', 'Ten. The ball lands like a boulder')):
+    def _(k, f=_f, o=_o, n=_n):
+        s = 1.5
+        ma = itomaki(.42, 10100 + int(f), 14, 40) * env(.42, (0, 0), (.06, .8), (.3, .9), (.42, 0))
+        return mix(s + .8, (tuku_(f, 10110 + int(f), o), 0, 1), (reverb(ma, .5, .1), .05, .24 + .22 * o))
+    sound('ninpo.senshi_temari.' + _n, ja=_ja, en=_en, dist=32 + 24 * _o)(_)
+
+
+@sound('ninpo.senshi_temari.keru', ja='毬を蹴り抜く', en='The ball is kicked away', dist=64)
+def _(k):
+    s = 1.4
+    return reverb(drive(mix(s, (thump(.5, 210, 58, .02, .11), 0, 1.3), (smack(.2, 10140, 300, 3200, .018), 0, .9), (whoosh(.7, 10141, 240, 2600, .12, .8, .5), .02, 1.1), (itomaki(.6, 10142, 40, 16) * env(.6, (0, 0), (.04, 1), (.6, 0)), .03, .4), (bell(2600, .5, 10144, .10), .02, .10)), 1.5), .9, .18)
+
+
+@sound('ninpo.senshi_temari.hazumu', ja='手毬が弾む', en='The temari bounces', dist=56, var=3)
+def _(k):
+    return tuku_(128 + 9 * k, 10150 + 8 * k, .75)
+
+
+@sound('ninpo.senshi_temari.hodokeru', ja='千本の糸がほどける', en='A thousand threads come undone', dist=64)
+def _(k):
+    s = 1.6
+    pin = [(koto(f, .7, 10180 + i, .8), .016 * i, .26) for i, f in enumerate((1318.5, 1174.7, 987.8, 880, 659.3))]
+    return reverb(drive(mix(s, (thump(.4, 190, 70, .02, .08), 0, 1.0), (paper(.5, 10170, 260, 5200) * env(.5, (0, 0), (.02, 1), (.5, 0)), 0, .7), (itomaki(1.2, 10171, 18, 46) * env(1.2, (0, 0), (.05, 1), (.7, .8), (1.2, 0)), .02, .8), *pin), 1.3), 1.0, .2)
+
+
+@sound('ninpo.senshi_temari.maku', ja='糸が敵を独楽のように回す', en='Threads spin the foe like a top', dist=56)
+def _(k):
+    s = 1.5
+    t = T(1.35)
+    un = np.sin(2 * np.pi * np.cumsum(70 + 190 * (t / 1.35) ** 1.4) / SR) * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(7 + 20 * t / 1.35) / SR))
+    return reverb(drive(mix(s, (itomaki(1.35, 10190, 10, 44) * env(1.35, (0, 0), (.2, .7), (1.1, 1), (1.35, 0)), 0, .9), (un * env(1.35, (0, 0), (.3, .5), (1.15, 1), (1.35, 0)), 0, .34), (whoosh(1.3, 10192, 200, 2400, .8, .7, .5), 0, .8)), 1.3), .9, .18)
+
+
+@sound('ninpo.senshi_temari.kiku', ja='空に菊をかがる', en='A chrysanthemum is stitched on the sky', dist=80)
+def _(k):
+    s = 2.0
+    yo = (293.7, 311.1, 392, 440, 466.2, 587.3, 622.3, 784, 880, 932.3, 1174.7, 1244.5, 1568, 1760)
+    # 箏のかき上げ。一段ごとに一音、終わりは二音で締める
+    g = [(koto(f, 1.3, 10200 + i, .72), .042 * i, .30 + .012 * i) for i, f in enumerate(yo)]
+    return reverb(mix(s, *g, (koto(293.7, 1.6, 10220, .6), .60, .55), (koto(587.3, 1.6, 10221, .7), .605, .45), (itomaki(.62, 10222, 30, 60) * env(.62, (0, 0), (.1, .6), (.56, 1), (.62, 0)), 0, .30)), 1.8, .28)
+
+
+@sound('ninpo.senshi_temari.hajikeru', ja='大輪が弾けて糸が舞う', en='The great flower bursts into thread', dist=96)
+def _(k):
+    s = 2.6
+    r = np.random.default_rng(10230)
+    tiri = [(koto(1174.7 * 2 ** (r.integers(0, 6) * 2 / 12), .5, 10240 + i, .9), .12 + .07 * i + .05 * r.random(), .12 * (1 - i / 20)) for i in range(16)]
+    return reverb(drive(mix(s, (thump(.9, 170, 40, .03, .2), 0, 1.4), (smack(.3, 10231, 200, 4200, .03), 0, 1.0), (tsuzumi(0, 220), 0, .9), (whoosh(1.0, 10232, 300, 3200, .06, .8, .5), 0, .9), (paper(1.6, 10233, 190, 6200) * np.exp(-T(1.6) / .5), .04, .8), *tiri), 1.4), 1.6, .26)

@@ -620,3 +620,73 @@ def bugudzukushi():
     b.outline(INK, 1.2)
     ic.put(b, shadow=.45)
     return ic
+
+
+@icon('ninpo/senshi_temari')
+def senshi_temari():
+    """大きな手毬がひとつ。表に菊のかがりが三つ、ほどけた五色の糸が下から巻いて昇る"""
+    ic = Icon(ink('ninpo', 61, (32, 32), 'wash', 24, power=1.1))
+    fuji = ramp('#12061e #301040 #54206a #7c3c94')
+    kin = ramp('#5a3408 #b87c1c #f0c04a #fff2b8')
+    siro = ramp('#8a7c6a #d8ccb0 #fff6e0 #ffffff')
+    momo = ramp('#5a0a22 #b01e40 #e8546c #ffc0c4')
+    ao = ramp('#0a2438 #1e6080 #48a8a8 #b8ece0')
+    dai = ramp('#5a200a #b8501c #f49a3c #ffe0a0')
+    C, R = np.array([33.0, 30.0]), 20.5
+    ic.glow(oval((33, 31), 27, 26), '#a83c5a', 12, .55)
+
+    def nami(y0, y1, w0, w1, ph, a, n=60):
+        """毬の下をひと巻きして、上へ抜ける糸"""
+        P = []
+        for i in range(n):
+            u = i / (n - 1)
+            an = ph + u * a
+            P.append((33 + math.cos(an) * (w0 + (w1 - w0) * u), y0 + (y1 - y0) * u + math.sin(an) * 5.0, math.sin(an)))
+        return P
+
+    ITO = [(nami(50, 44, 25, 28, 3.4, -4.4), siro), (nami(55, 51, 20, 27, 3.2, -4.6), momo), (nami(59, 58, 14, 24, 3.3, -4.5), kin), (nami(16, 3, 27, 20, 3.0, 3.6), ao), (nami(24, 6, 29, 26, .2, -3.4), dai)]
+
+    def hiku(mae):
+        l = Layer()
+        for P, c in ITO:
+            seg = []
+            for x, y, z in P + [(0, 0, -9)]:
+                if (z >= 0) == mae and z > -5:
+                    seg.append((x, y))
+                else:
+                    if len(seg) > 1:
+                        l.fill(line_(seg, [2.3 if mae else 1.7] * len(seg)), c, .80 if mae else .42, line=.8, ink=INK)
+                    seg = []
+        ic.put(l, shadow=.35 if mae else .1)
+
+    hiku(False)
+    x, y = (XX - C[0]) / R, (YY - C[1]) / R
+    z = np.sqrt(np.clip(1 - x * x - y * y, 0, 1))
+    li = np.clip(.10 + .62 * (x * -.45 + y * -.62 + z * .64) + .22 * z, .03, .98)
+    m = x * x + y * y < 1
+    b = Layer()
+    b.fill(m, fuji, np.clip(li * .9 + .05 * np.sin((x * .4 + y) * 34), .02, .95), line=1.3, ink=INK)
+    # かがり: 正面の大きな菊と、縁にのぞく三つ
+    def hana(cx, cy, n0, uchi, sida, dan, iro):
+        c0 = np.array([cx, cy, math.sqrt(max(0, 1 - cx * cx - cy * cy))])
+        e1 = np.cross(c0, [0, 1, .001])
+        e1 /= np.linalg.norm(e1)
+        e2 = np.cross(c0, e1)
+        th = np.arccos(np.clip(x * c0[0] + y * c0[1] + z * c0[2], -1, 1))
+        ph = np.arctan2(x * e2[0] + y * e2[1] + z * e2[2], x * e1[0] + y * e1[1] + z * e1[2])
+        for g in (.5, 0):
+            q = np.abs(((ph / (2 * math.pi) * n0 + g) % 1) - .5) * 2
+            t = th - sida * (1 - q)
+            for k in range(len(iro[0]) - 1, -1, -1):
+                b.fill(m & (t < uchi + dan * (k + 1)), iro[0 if g else 1][k], np.clip(li * .80 + (.10 if k else -.06), .04, .92))
+        b.fill(m & (th < uchi * .62), kin, np.clip(li + .22, .3, .98))
+
+    hana(.92, -.22, 5, .10, .26, .10, ((dai, siro), (dai, siro)))
+    hana(-.84, .46, 5, .10, .26, .10, ((ao, siro), (ao, siro)))
+    hana(-.48, -.84, 5, .10, .26, .10, ((dai, siro), (dai, siro)))
+    hana(.50, .82, 5, .10, .26, .10, ((ao, siro), (ao, siro)))
+    hana(-.06, -.04, 6, .16, .44, .11, ((fuji, ao, kin, fuji), (momo, siro, momo, siro)))
+    b.outline(INK, 1.4)
+    ic.put(b, shadow=.5)
+    hiku(True)
+    return ic

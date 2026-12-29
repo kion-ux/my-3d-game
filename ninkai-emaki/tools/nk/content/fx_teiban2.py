@@ -518,6 +518,41 @@ def tubute():
     return m
 
 
+@layer
+def iro_sima(c):
+    """地層の縞。上ほど明るい土"""
+    y = c.P[..., 1]
+    c.tone += .012 * (y - 8) + .10 * (np.sin(y * .9 + 1.5 * np.sin(c.P[..., 0] * .4)) > .5)
+
+
+# ================================================================ 天墜: めくれ上がる地の板
+def iwaita():
+    """割れて起き上がる地面の板。根もとが原点、+Y へ起きる。色は足もとの土の階段で塗るので灰だけ。幅 22px、高さ 26px、厚み 6px"""
+    m = Model('jutsu/iwaita', density=3.2, seed=163, max_size=256)
+    r = m.bone('root', None, (0, 0, 0))
+    q = np.random.default_rng(6)
+    xs = np.linspace(-1, 1, 7)
+    ue = [26 + 0, 21, 25.5, 19, 23.5, 16, 19.5]
+    f, b = [], []
+    for j in range(5):
+        t = j / 4
+        rf, rb = [], []
+        for i, x in enumerate(xs):
+            y = -6 + (ue[i] + 6) * t
+            w = 11 * x * (1 - .10 * t + .05 * math.sin(3 * t + i))
+            rf.append((w, y, -3.0 + 1.1 * t + q.uniform(-.5, .5)))
+            rb.append((w, y, 3.2 - 1.6 * t + q.uniform(-.5, .5)))
+        f.append(rf)
+        b.append(rb)
+    tuti = stone(tone=.46, seed=2, crack=1.2) + iro_sima()
+    r.surface([row[::-1] for row in f], tuti, two_sided=False, smooth=False, occlude=False, name='omote')
+    r.surface(b, tuti, two_sided=False, smooth=False, occlude=False, name='ura')
+    r.surface([f[-1][::-1], b[-1][::-1]], base(.78), two_sided=True, smooth=False, occlude=False, name='waremei')
+    for i in (0, -1):
+        r.surface([[row[i], bow[i]] for row, bow in zip(f, b)], base(.40), two_sided=True, smooth=False, occlude=False, name='waki')
+    return m
+
+
 BEASTS = {
     'hakomakura': (hakomakura, lambda: [], None, IRO),
     'makurakozou': (komakura, kozou_ugoki, None, IRO),
@@ -525,6 +560,7 @@ BEASTS = {
     'turube': (turube, lambda: [], None, IRO),
     'kusari_wa': (kusari_wa, lambda: [], None, IRO),
     'kusari_kasira': (kusari_kasira, lambda: [], None, IRO),
+    'iwaita': (iwaita, lambda: [], None, IRO),
     'tubute': (tubute, lambda: [], None, IRO),
     'tetuzan': (tetuzan, lambda: [], None, IRO),
     'tetuzan_ko': (tetuzan_ko, lambda: [], None, IRO),

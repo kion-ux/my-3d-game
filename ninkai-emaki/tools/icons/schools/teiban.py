@@ -879,3 +879,68 @@ def tetsuzan():
     g.outline(INK, 1.0)
     ic.put(g, shadow=.4)
     return ic
+
+
+@icon('taijutsu/tentsui')
+def tentsui():
+    """夜空の絹が漏斗に絞られ、その先で踵が朱に灼けて落ちてくる。上は金襴の縁と三日月、下は割れて跳ねた地"""
+    ic = Icon(ink('taijutsu', 79, (32, 24), 'wash', 0, power=1.0))
+    ao = ramp('#070a22 #16225c #3a58ac #8fb0ea #f0f6ff')
+    kin = ramp('#5a340a #c08a24 #f6d26a #fff8d8')
+    beni = ramp('#2a0810 #6a1626 #b03a48')
+    shu = ramp('#4a0c0a #c8341c #ff8040 #ffe2a4 #fffdf0')
+    tuti = ramp('#1c120c #5a4028 #a88458 #e6cc9c')
+    kumo = ramp('#5c78b8 #b8c8e8 #f4f8ff')
+    X, Y = XX, YY
+    # 漏斗: 高さごとの中心と半径
+    y0, y1 = 9.0, 47.0
+    t = np.clip((Y - y0) / (y1 - y0), 0, 1)
+    cx = 30 + 6.5 * t ** 1.5
+    hw = 27.5 * (1 - t) ** 1.9 + 2.0
+    u = (X - cx) / hw
+    l = Layer()
+    m = (np.abs(u) < 1) & (Y > y0) & (Y < y1)
+    hida = np.sin(u * 7.5 + 2.2 * t) * .5 + .5
+    l.fill(m, ao, np.clip(.30 + .36 * (hida - .5) + .34 * t - .22 * np.abs(u) ** 3, .03, .95), line=1.2, ink=INK)
+    r = np.random.default_rng(5)
+    for i in range(34):
+        tt, uu = r.uniform(.06, .80), r.uniform(-.85, .85)
+        sx, sy = 30 + 6.5 * tt ** 1.5 + uu * (27.5 * (1 - tt) ** 1.9 + 2), y0 + tt * (y1 - y0)
+        q = r.choice([.55, .75, 1.0], p=[.5, .35, .15])
+        l.fill(np.hypot(X - sx, Y - sy) < q, kin if i % 3 else kumo, .97)
+    for tt, a, b in ((.13, -.72, -.18), (.17, .20, .74), (.23, -.52, .02), (.27, .30, .62)):
+        l.fill(m & (np.abs(t - tt) < .026) & (u > a) & (u < b), kumo, np.clip(.72 + .3 * (hida - .5), .1, .97), line=.8, ink='#c08a24')
+    l.outline(INK, 1.5)
+    ic.put(l, shadow=.4)
+    # 口: 上から覗く内側と金襴の縁
+    k = Layer()
+    e = np.hypot((X - 30) / 29.2, (Y - 9.2) / 6.6)
+    k.fill(e < 1, beni, np.clip(.62 + .1 * np.sin(np.arctan2(Y - 9.2, X - 30) * 30), .05, .97), line=1.2, ink=INK)
+    k.fill((e < 1) & (np.abs(e - .92 - .035 * np.sign(np.sin(np.arctan2((Y - 9.2) * 4.4, X - 30) * 22))) < .035), kin, .72)
+    k.fill(e < .82, ao, np.clip(.10 + .22 * (Y - 4) / 12, .02, .6), line=1.0, ink='#c08a24')
+    k.outline(INK, 1.4)
+    ic.put(k, shadow=.35)
+    # 三日月
+    g = Layer()
+    g.fill((np.hypot(X - 24, Y - 21) < 5.0) & (np.hypot(X - 26.4, Y - 19.7) > 4.4), kin, np.clip(.85 - .05 * (X - 21), .3, .97), line=1.0, ink=INK)
+    ic.put(g, shadow=.3)
+    # 踵: 朱に灼けた一点と、押しのけられた火の羽
+    c = (38.5, 49.5)
+    ic.glow(oval(c, 12, 10), '#ff6a2c', 11, .95)
+    f = Layer()
+    for a, L, w in ((-150, 17, 3.4), (-128, 13, 2.6), (-52, 13, 2.6), (-28, 17, 3.4), (180, 12, 2.6), (0, 12, 2.6)):
+        q = math.radians(a)
+        p = [(c[0] + math.cos(q) * L * v, c[1] + math.sin(q) * L * v * .75 - 3 * v * v) for v in (0, .5, 1)]
+        f.fill(line_(p, [w, w * .7, .3]), shu, np.clip(.95 - np.hypot(X - c[0], Y - c[1]) / 20, .12, .97), line=.9, ink='#3a0a08')
+    f.fill(oval(c, 4.6, 5.4), shu, np.clip(1.05 - np.hypot(X - c[0], Y - c[1]) / 9, .3, .99), line=1.0, ink='#3a0a08')
+    f.outline(INK, 1.1)
+    ic.put(f, shadow=.3)
+    # 跳ねる地
+    j = Layer()
+    for x, y, w, h, a in ((13, 58, 8, 5, -28), (24, 60, 6, 6, -12), (51, 60, 7, 6, 16), (60, 55, 5, 6, 34), (6, 50, 3, 3, -40), (58, 45, 2.6, 2.6, 20)):
+        q = math.radians(a)
+        P = [(x + (sx * w * math.cos(q) - sy * h * math.sin(q)) * .62, y + (sx * w * math.sin(q) + sy * h * math.cos(q)) * .62) for sx, sy in ((-1, -.7), (.2, -1.1), (1, -.6), (.9, .8), (-.8, .9))]
+        j.fill(poly(P), tuti, np.clip(.62 - .07 * (Y - y) - .03 * (X - x), .06, .97), line=1.0, ink=INK)
+    j.outline(INK, 1.2)
+    ic.put(j, shadow=.5)
+    return ic

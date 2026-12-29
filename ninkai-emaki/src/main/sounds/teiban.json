@@ -1134,5 +1134,59 @@
         "attenuation_distance": 88
       }
     ]
+  },
+  "taijutsu.tentsui.kagamu": {
+    "subtitle": "subtitles.ninkai.taijutsu.tentsui.kagamu",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/tentsui/kagamu",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "taijutsu.tentsui.tobu": {
+    "subtitle": "subtitles.ninkai.taijutsu.tentsui.tobu",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/tentsui/tobu",
+        "attenuation_distance": 88
+      }
+    ]
+  },
+  "taijutsu.tentsui.hikkakeru": {
+    "subtitle": "subtitles.ninkai.taijutsu.tentsui.hikkakeru",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/tentsui/hikkakeru",
+        "attenuation_distance": 112
+      }
+    ]
+  },
+  "taijutsu.tentsui.otiru": {
+    "subtitle": "subtitles.ninkai.taijutsu.tentsui.otiru",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/tentsui/otiru",
+        "attenuation_distance": 120
+      }
+    ]
+  },
+  "taijutsu.tentsui.tuku": {
+    "subtitle": "subtitles.ninkai.taijutsu.tentsui.tuku",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/tentsui/tuku",
+        "attenuation_distance": 144
+      }
+    ]
+  },
+  "taijutsu.tentsui.sora": {
+    "subtitle": "subtitles.ninkai.taijutsu.tentsui.sora",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/tentsui/sora",
+        "attenuation_distance": 112
+      }
+    ]
   }
 }

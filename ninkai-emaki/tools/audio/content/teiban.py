@@ -1081,3 +1081,54 @@ def _(k):
 def _(k):
     s = 1.6
     return reverb(drive(mix(s, (thump(.6, 190, 54, .018, .10), 0, 1.3), (smack(.22, 10910 + k, 280, 4200, .022), 0, 1.1), (grains(1.1, 190, 10920 + k, 320, 3200, (.003, .014)) * np.exp(-T(1.1) / .28), .02, 1.0), (wood(.3, 190 + 30 * k, 10930 + k), .01, .5)), 1.8), 1.0, .2)
+
+
+# ================================================================ 天墜
+def kinu(s, seed, lo=900, hi=5200, hata=9.0, tuyo=.7):
+    """大きな絹がはためく。風に打たれるたび「ばさっ」"""
+    t = T(s)
+    r = np.random.default_rng(seed)
+    f = np.cumsum(hata * (1 + .35 * np.sin(2 * np.pi * .9 * t + r.uniform(0, 6)))) / SR
+    g = np.abs(np.sin(np.pi * f)) ** 6
+    return bp(noise(s, seed), lo, hi) * (1 - tuyo + tuyo * g * 1.8) + .5 * bp(noise(s, seed + 1), 180, 700) * g
+
+
+@sound('taijutsu.tentsui.kagamu', ja='地が軋むほど沈む', en='The ground groans under a crouch', dist=48)
+def _(k):
+    s = .9
+    return reverb(drive(mix(s, (whoosh(.34, 10950, 120, 900, .7, .7, .4), 0, .9), (grains(.4, 70, 10951, 180, 1200, (.006, .02)) * env(.4, (0, .2), (.3, 1), (.4, .3)), 0, .8), (thump(.4, 96, 50, .03, .08), .04, .7)), 1.4), .8, .16)
+
+
+@sound('taijutsu.tentsui.tobu', ja='地を割って天へ跳ぶ', en='Leaping skyward off broken ground', dist=88)
+def _(k):
+    s = 1.8
+    return reverb(drive(mix(s, (thump(.7, 170, 40, .025, .14), 0, 1.4), (smack(.2, 10960, 220, 3200, .02), 0, .9), (whoosh(1.0, 10961, 260, 3800, .18, .6, .7), .02, 1.1), (grains(.7, 130, 10962, 260, 2400, (.004, .015)) * np.exp(-T(.7) / .2), .01, .6)), 1.7), 1.0, .2)
+
+
+@sound('taijutsu.tentsui.hikkakeru', ja='踵が空に掛かる', en='A heel hooks the sky', dist=112)
+def _(k):
+    s = 2.6
+    gl = [(koto(392 * 2 ** (n / 12), 1.4, 10970 + i), .16 + .045 * i, .22 + .02 * i) for i, n in enumerate((0, 1, 5, 7, 8, 12, 13, 17, 19, 20))]
+    return reverb(mix(s, (bell(523, 2.2, 10980), .06, .35), (kinu(1.2, 10981, hata=5.5) * env(1.2, (0, 0), (.10, 1), (1.2, 0)), 0, .7), (thump(.5, 210, 90, .03, .10), .05, .8), *gl), 1.6, .32)
+
+
+@sound('taijutsu.tentsui.otiru', ja='空を引きずって落ちる', en='Plunging with the sky in tow', dist=120)
+def _(k):
+    s = 1.7
+    t = T(.9)
+    fue = np.sin(2 * np.pi * np.cumsum(1350 - 880 * (t / .9) ** 1.4) / SR) * env(.9, (0, 0), (.08, 1), (.7, .8), (.9, 0))
+    return reverb(drive(mix(s, (whoosh(1.0, 10990, 180, 3000, .72, .8, .7), 0, 1.2), (kinu(1.0, 10991, hata=17) * env(1.0, (0, 0), (.12, .8), (.8, 1), (1.0, 0)), 0, .8), (fue + .4 * bp(noise(.9, 10992), 900, 2600) * np.abs(fue), 0, .16), (rumble_(.9, 10993) * env(.9, (0, .2), (.9, 1)), .05, .6)), 1.5), 1.1, .2)
+
+
+@sound('taijutsu.tentsui.tuku', ja='天ごと踏み落とす', en='The heel strikes, and the heavens with it', dist=144)
+def _(k):
+    s = 3.0
+    return reverb(drive(mix(s, (thump(1.4, 160, 28, .03, .34), 0, 1.8), (thump(.4, 300, 80, .012, .06), 0, 1.0), (smack(.36, 11000, 150, 3600, .034), 0, 1.3), (rumble_(1.7, 11001), .02, 1.1), (grains(1.6, 170, 11002, 170, 2200, (.005, .024)) * np.exp(-T(1.6) / .42), .03, .9), (whoosh(1.0, 11003, 120, 1800, .08, .8, .6), .02, .9), (tsuzumi(1, 88), 0, .6)), 2.1), 1.6, .24)
+
+
+@sound('taijutsu.tentsui.sora', ja='空が降ってかぶさる', en='The sky drapes over the field', dist=112)
+def _(k):
+    s = 3.0
+    r = np.random.default_rng(11010)
+    hosi = [(bell(float(f) * float(r.choice([1, 1, 2])), 1.2, 11011 + i), .34 + .09 * i + r.uniform(0, .04), .10 * (1 - i / 26)) for i, f in enumerate(r.choice([1047, 1175, 1397, 1568, 1760, 2093], 18))]
+    return reverb(mix(s, (kinu(.8, 11050, 500, 3600, 7) * env(.8, (0, 0), (.13, 1), (.8, 0)), 0, 1.0), (thump(.7, 120, 46, .04, .16), .14, 1.2), (smack(.3, 11051, 160, 1600, .04), .14, .9), (whoosh(1.0, 11052, 140, 1300, .16, .8, .5), .02, .8), *hosi), 1.7, .32)

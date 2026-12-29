@@ -42,7 +42,7 @@ import org.slf4j.Logger;
 public final class PeopleModels {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String ROOT = "people";
-    private static final int CELL_W = 256, CELL_H = 192, COLS = 4, ROWS = 8;
+    private static final int CELL_W = 512, CELL_H = 256, COLS = 2, ROWS = 8;
     private static final ResourceLocation NONE = NkId.of(ROOT + "/none");
     private static final long KEEP_MS = 45_000L;
 
@@ -60,7 +60,7 @@ public final class PeopleModels {
 
     private record Done(Entry entry, int epoch, @Nullable NkModel model, @Nullable NativeImage image) {}
 
-    /** 32人ぶんの絵 */
+    /** 16人ぶんの絵。一区画は、いちばん着込んだ鉄心（七つ道具を背負う）が収まる大きさ */
     private static final class Page extends AbstractTexture {
         final ResourceLocation id;
 

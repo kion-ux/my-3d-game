@@ -233,13 +233,14 @@ public final class BetaCheck {
 
     /**
      * 登録済みの術をひとつずつ使う。a[0]=場面名 a[1]=1術あたりのtick a[2]=途中で起こすこと
-     * (none | kill | nether | overworld | interrupt | sleep | hurt | spectator)
+     * (none | kill | nether | overworld | interrupt | sleep | hurt | spectator) a[3]=試す術だけ（, で並べる。無ければ全部）
      */
     public static void castAll(String[] a) {
         starting = true;
         server(p -> {
             starting = false;
             runner = new Runner(a[0], Integer.parseInt(a[1]), a.length > 2 ? a[2] : "none");
+            if (a.length > 3) runner.list.removeIf(j -> !List.of(a[3].split(",")).contains(j.id().getPath()));
             attributes = attributes(p);
         });
     }
@@ -286,6 +287,7 @@ public final class BetaCheck {
                 }
                 t = 0;
                 Jutsu j = list.get(at);
+                log("cast[{}] {}", label, j.id().getPath());
                 NinjaData d = NinjaData.of(p);
                 NinjaLogic.grant(p, j, true);
                 d.level = Math.max(d.level, 60);

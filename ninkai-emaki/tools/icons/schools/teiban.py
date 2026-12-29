@@ -483,3 +483,69 @@ def soumatou():
     ic.put(f)
     ic.sparks([(4, 36, 1), (60, 40, 1), (51, 9, 1), (12, 10, 1)], '#fff4c8', '#ffb050')
     return ic
+
+
+@icon('doujutsu/makuragaeshi')
+def makuragaeshi():
+    """ひっくり返る箱枕の上で、人が空へ落ちていく。枕の陰から、舌を出した小僧"""
+    ic = Icon(ink('doujutsu', 53, (32, 34), 'wash', 40, power=1.15))
+    uru = ramp('#08060a #17101a #2e2230 #54424e #8c7480')
+    kin = ramp('#3a2408 #7a5214 #b88424 #e2b248 #f8dc84 #fff8d0')
+    nuno = ramp('#1e0820 #4c1642 #8a3466 #c4648c #eea8bc #ffe6ea')
+    beni = ramp('#2a0a0a #6a1418 #a82a26 #dc5a44 #ffa88a')
+    hada = ramp('#34140e #6e3424 #a85e44 #d8906c #f6c8a4 #fff0dc')
+    kami = ramp('#6a5c4c #b0a288 #e4dac2 #fffdf4')
+    kuro = ramp('#08060c #1a1420 #362c44')
+    # 上へ昇る筋
+    w = Layer()
+    for x, a, b, t in ((8, 40, 8, 1.6), (15, 26, 3, 1.2), (49, 34, 5, 1.5), (56, 46, 14, 1.8), (43, 20, 2, 1.0)):
+        w.fill(line_([(x, a), (x, (a + b) / 2), (x, b)], [.4, t, .4]), ramp('#4a3450 #9a7a9c #e6d4e2 #ffffff'), np.clip(.9 - .012 * (YY - b), .3, 1), thr=.45)
+    ic.put(w)
+    # 小僧の顔（枕のうしろ）
+    g = Layer()
+    g.fill(blob([(42, 34), (43, 25), (49, 21.5), (55.4, 24), (58, 31), (57, 38), (50, 42), (44, 40)]), hada, np.clip(.86 - .035 * (YY - 24) - .02 * (XX - 46), .1, .97), line=1.1, ink=INK)
+    g.fill(poly([(56.4, 28), (63, 23.4), (59.6, 33)]), hada, .55, line=1.0, ink=INK)
+    for x0, x1, y1 in ((49, 46.4, 15.6), (50, 50.4, 14.2), (51.4, 54.6, 15.8)):
+        g.fill(line_([(x0, 22.6), ((x0 + x1) / 2, 18), (x1, y1)], [2.0, 1.6, .5]), kuro, .7)
+    g.fill(blob([(43.8, 34.2), (50, 36.4), (56.4, 33.2), (54.6, 38.6), (50, 40.4), (45.6, 38.8)]), beni, .10, line=.9, ink=INK)
+    g.fill(blob([(48, 37.2), (52.6, 37), (53.4, 43), (50.8, 46.4), (48, 43)]), beni, np.clip(.92 - .05 * (YY - 37), .4, .95), line=.9, ink=INK)
+    for x in (47, 53.6):
+        g.fill(disc((x, 29.4), 2.9), kami, .95, line=1.0, ink=INK)
+        g.fill(disc((x - .5, 28.6), 1.2), kuro, .1)
+    g.fill(disc((50, 32.6), 1.5), hada, .92, line=.8, ink=INK)
+    g.outline(INK, 1.2)
+    ic.put(g, shadow=.4)
+    # 箱枕: 右の端が跳ね上がって、返る途中
+    A, u = np.array([28.0, 45.4]), np.array([math.cos(-.42), math.sin(-.42)])
+    v = np.array([-u[1], u[0]])
+    al, ac = (XX - A[0]) * u[0] + (YY - A[1]) * u[1], (XX - A[0]) * v[0] + (YY - A[1]) * v[1]
+    P = lambda a, c: tuple(A + u * a + v * c)
+    m = Layer()
+    m.fill(blob([P(-21, 1.4), P(-19.5, -7), P(-13, -10.2), P(0, -10.8), P(13, -10.2), P(19.5, -7), P(21, 1.4)]), nuno, np.clip(.60 - .055 * (ac + 5) + .10 * (np.sin(al * 1.05) * np.sin(ac * 1.05) > .25), .08, .97), line=1.1, ink=INK)
+    m.fill(poly([P(-8, 1.0), P(-8, -10.8), P(9, -10.8), P(9, 1.0)]), kami, np.clip(.80 - .05 * (ac + 5), .2, .98), line=.9, ink=INK)
+    for q in (-12.4, 13.4):
+        m.fill(line_([P(q, 1), P(q + (.8 if q > 0 else -.8), -5), P(q, -11)], [1.9, 1.9, 1.9]), beni, np.clip(.62 - .06 * (ac + 5), .1, .95), line=.7, ink=INK)
+    m.fill(poly([P(-20, .4), P(20, .4), P(23, 11), P(12, 13.4), P(0, 14.2), P(-12, 13.4), P(-23, 11)]), uru, np.clip(.50 - .03 * ac + .03 * np.sin(al), .05, .9), line=1.2, ink=INK)
+    m.fill(line_([P(-20, .8), P(20, .8)], [2.0, 2.0]), beni, .62)
+    m.fill(line_([P(-22.6, 11.2), P(-12, 13.2), P(0, 13.9), P(12, 13.2), P(22.6, 11.2)], [1.7] * 5), kin, np.clip(.66 - .02 * al, .2, .95))
+    d = np.hypot(al + 10.5, ac - 6)
+    m.fill((d < 3.0) & (np.hypot(al + 8.9, ac - 5.2) > 2.3), kin, .92)
+    for i in range(2):
+        m.fill(np.clip(1.15 - np.abs(ac - 9.4 - 1.7 * i + 1.2 * np.abs(np.sin(al * .34 + i))), 0, 1) * (np.abs(al) < 20), kin, .60 - .1 * i, thr=.5)
+    m.outline(INK, 1.3)
+    ic.put(m, shadow=.45)
+    # 空へ真っ逆さまの人影
+    h = Layer()
+    ai = ramp('#0a1020 #1c2c4a #365078 #6c90b0 #b8d4dc')
+    h.fill(disc((27.4, 24.2), 3.7), kuro, .80, line=1.0, ink=INK)
+    h.fill(line_([(24.8, 23.4), (30, 22.6)], [2.0, 2.0]), hada, .80)
+    h.fill(line_([(24.8, 20.8), (30, 20.2)], [1.4, 1.4]), beni, .6)
+    h.fill(line_([(26.6, 20.6), (25, 15.6), (24.6, 11)], [6.4, 7.0, 5.6]), ai, np.clip(.62 - .10 * (XX - 25), .1, .95), line=1.0, ink=INK)
+    h.fill(line_([(23.8, 11), (20, 7.6), (21.6, 2.4)], [3.8, 3.2, 2.4]), ai, .56, line=1.0, ink=INK)
+    h.fill(line_([(26, 11), (30.6, 8), (34.6, 3.4)], [3.8, 3.2, 2.4]), ai, .46, line=1.0, ink=INK)
+    h.fill(line_([(28.8, 19), (34, 21), (38.6, 18)], [2.9, 2.5, 1.9]), ai, .58, line=1.0, ink=INK)
+    h.fill(line_([(23, 19), (17.4, 22.4), (12.4, 21)], [2.9, 2.5, 1.9]), ai, .66, line=1.0, ink=INK)
+    h.fill(line_([(21.6, 13.6), (28.6, 12.6)], [1.7, 1.7]), beni, .66)
+    h.outline(INK, 1.2)
+    ic.put(h, shadow=.4)
+    return ic

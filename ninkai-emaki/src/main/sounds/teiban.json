@@ -662,5 +662,86 @@
         "attenuation_distance": 44
       }
     ]
+  },
+  "doujutsu.makuragaeshi.awaseru": {
+    "subtitle": "subtitles.ninkai.doujutsu.makuragaeshi.awaseru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/makuragaeshi/awaseru",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "doujutsu.makuragaeshi.deru": {
+    "subtitle": "subtitles.ninkai.doujutsu.makuragaeshi.deru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/makuragaeshi/deru",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "doujutsu.makuragaeshi.warau": {
+    "subtitle": "subtitles.ninkai.doujutsu.makuragaeshi.warau",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/makuragaeshi/warau",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "doujutsu.makuragaeshi.kaesu": {
+    "subtitle": "subtitles.ninkai.doujutsu.makuragaeshi.kaesu",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/makuragaeshi/kaesu",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "doujutsu.makuragaeshi.kerakera": {
+    "subtitle": "subtitles.ninkai.doujutsu.makuragaeshi.kerakera",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/makuragaeshi/kerakera",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "doujutsu.makuragaeshi.ten": {
+    "subtitle": "subtitles.ninkai.doujutsu.makuragaeshi.ten",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/makuragaeshi/ten",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "doujutsu.makuragaeshi.modosu": {
+    "subtitle": "subtitles.ninkai.doujutsu.makuragaeshi.modosu",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/makuragaeshi/modosu",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "doujutsu.makuragaeshi.otiru": {
+    "subtitle": "subtitles.ninkai.doujutsu.makuragaeshi.otiru",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/makuragaeshi/otiru",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "doujutsu.makuragaeshi.hikkomu": {
+    "subtitle": "subtitles.ninkai.doujutsu.makuragaeshi.hikkomu",
+    "sounds": [
+      {
+        "name": "ninkai:doujutsu/makuragaeshi/hikkomu",
+        "attenuation_distance": 36
+      }
+    ]
   }
 }

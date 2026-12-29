@@ -66,3 +66,9 @@ def koto(freq, s, seed=0, bright=.62):
 def bell(freq, s, seed=0, tau=.8):
     """鈴・りん"""
     return modes(s, freq * np.array([1, 1.003, 2.71, 2.72, 5.15, 8.3]), tau * np.array([1, 1, .6, .6, .32, .18]), [1, .7, .42, .3, .2, .1], seed)
+
+
+def voice(s, f, form, seed, rough=.25, breath=.15):
+    """喉の声: のこぎり波に口の形（フォルマント）を掛ける"""
+    src = saw(f * (1 + .012 * (noise(s, seed, 2.0))), s, seed) * (1 - rough + rough * wobble(s, 34, 1, seed + 1)) + noise(s, seed + 2, .4) * breath
+    return sum(peak(bp(src, a * .72, a * 1.38), a, 4, 3) * g for a, g in form)

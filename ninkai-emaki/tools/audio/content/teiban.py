@@ -661,3 +661,89 @@ def _(k):
     x = mix(s, (smack(.4, 9991, 500, 5200, .020), 0, .9), (tsuzumi(0, 260), 0, .7), (paper(.5, 9992, 260, 6400), 0, 1.0), (paper(.9, 9993, 120, 4800), .06, .6), (paper(1.4, 9994, 40, 3600), .3, .3), (whoosh(.6, 9995, 260, 2000, .1, .6, .5), 0, .7),
             *[(whoosh(.34, 9996 + i, 500, 1700 - 60 * i, .3, .3, .5), .50 + .13 * i, .16) for i in range(8)], *[(koto(f, 1.9, 9900 + i, .42), .55 + .22 * i, .26) for i, f in enumerate((587.3, 440, 349.2, 293.7, 440))])
     return reverb(drive(x, 1.2), 1.8, .26)
+
+
+# ================================================================ 枕返し
+def sobagara(s, seed, rate=520, lo=900, hi=4200):
+    """そば殻が枕の中で、ざらりと鳴る"""
+    return grains(s, rate, seed, lo, hi, (.002, .007)) * 1.3 + bp(noise(s, seed + 1, .2), 700, 3000) * .22
+
+
+def hakoita(s, seed, f=210):
+    """漆の箱が、空のまま「こつん」と鳴る"""
+    return wood(s, f, seed, .06) + wood(s, f * 2.35, seed + 1, .03) * .5
+
+
+def kozou_warai(notes, seed, L=.105):
+    """鼻にかかった、いたずらな笑い。言葉は無い"""
+    s = notes[-1][0] + .5
+    return mix(s, *[(voice(L * q, glide(L * q, f * 1.12, f * .86, .05), ((760, 1), (1850, .9), (3300, .45)), seed + i, .45, .5) * swell(L * q, .22, 1, 1.5), t, a) for i, (t, f, a, q) in enumerate(notes)])
+
+
+@sound('doujutsu.makuragaeshi.awaseru', ja='目が合う', en='Eyes meet', dist=28)
+def _(k):
+    s = 1.3
+    return reverb(mix(s, (bell(1174.7, 1.1, 9801, .5), .0, .5), (bell(880, 1.1, 9802, .5), .10, .4), (sine(glide(.5, 90, 58, .2)) * env(.5, (0, 0), (.03, 1), (.5, 0)), .02, .9), (whoosh(.22, 9803, 700, 3600, .7, .4, .4), 0, .35), (smack(.10, 9804, 500, 2600, .010), .30, .5)), 1.4, .28)
+
+
+@sound('doujutsu.makuragaeshi.deru', ja='枕がぽよんと立つ', en='A pillow pops up', dist=40)
+def _(k):
+    s = 1.3
+    t = T(.62)
+    poyon = np.sin(2 * np.pi * np.cumsum(170 + 150 * np.clip(t / .07, 0, 1) + 46 * np.sin(2 * np.pi * 11 * t) * np.exp(-t / .22)) / SR) * env(.62, (0, 0), (.01, 1), (.62, 0)) ** 1.6
+    return reverb(drive(mix(s, (thump(.4, 150, 58, .03, .09), 0, .9), (poyon, .01, .8), (hakoita(.3, 9811), .03, .8), (sobagara(.5, 9813) * env(.5, (0, 0), (.02, 1), (.5, 0)), .02, .5), (sobagara(.3, 9815) * env(.3, (0, 0), (.02, 1), (.3, 0)), .24, .3)), 1.3), .8, .16)
+
+
+@sound('doujutsu.makuragaeshi.warau', ja='小僧がくすくす笑う', en='An imp snickers', dist=32)
+def _(k):
+    return reverb(drive(kozou_warai([(.0, 540, .6, .8), (.11, 580, .7, .8), (.22, 560, .6, .8), (.36, 640, .8, 1.0)], 9820), 1.4), .5, .14)
+
+
+@sound('doujutsu.makuragaeshi.kaesu', ja='「ぱたん」。天地が返る', en='Flip! The world turns over', dist=72)
+def _(k):
+    s = 2.0
+    t = T(1.1)
+    # 落ちていくはずの音が、上へ昇る
+    noboru = np.sin(2 * np.pi * np.cumsum(110 * 2 ** (t / 1.1 * 2.4)) / SR) * env(1.1, (0, 0), (.1, .7), (.8, 1), (1.1, 0)) * .5
+    x = mix(s, (smack(.3, 9830, 240, 3200, .022), 0, 1.2), (thump(.6, 170, 50, .03, .12), 0, 1.1), (hakoita(.4, 9831, 180), .005, 1.0), (sobagara(.7, 9833) * env(.7, (0, 0), (.01, 1), (.7, 0)), 0, .6), (noboru, .10, .7), (whoosh(1.1, 9834, 200, 3000, .85, .8, .3), .10, .8), (grains(1.0, 70, 9835, 400, 2600, (.004, .014)) * np.linspace(1, .2, n(1.0)), .06, .35))
+    return reverb(drive(x, 1.4), 1.2, .2)
+
+
+@sound('doujutsu.makuragaeshi.kerakera', ja='小僧が笑い転げる', en='The imp howls with laughter', dist=40)
+def _(k):
+    l = [(.0, 620, .8, 1.1), (.13, 690, 1, 1.1), (.26, 720, 1, 1.1), (.39, 700, 1, 1.1), (.52, 650, .9, 1.1), (.65, 590, .8, 1.1), (.86, 700, .8, 1.2), (1.0, 640, .7, 1.2), (1.15, 560, .5, 1.3)]
+    return reverb(drive(kozou_warai(l, 9840), 1.6) + 0, .8, .18)
+
+
+@sound('doujutsu.makuragaeshi.ten', ja='空の畳に落ちる', en='Landing on the sky', dist=56)
+def _(k):
+    s = 1.4
+    return reverb(drive(mix(s, (thump(.5, 200, 70, .02, .08), 0, 1.1), (smack(.3, 9850, 180, 1800, .030), 0, 1.0), (straw_(.5, 9851), .02, .5), (rim(0), .01, .3)), 1.5), 1.6, .30)
+
+
+def straw_(s, seed):
+    return grains(s, 260, seed, 1800, 6400, (.002, .006)) * env(s, (0, 1), (s, 0))
+
+
+@sound('doujutsu.makuragaeshi.modosu', ja='もう一度「ぱたん」', en='Flip! And back again', dist=72)
+def _(k):
+    s = 1.2
+    t = T(.62)
+    otiru = np.sin(2 * np.pi * np.cumsum(560 * 2 ** (-t / .62 * 2.6)) / SR) * env(.62, (0, 0), (.05, .7), (.5, 1), (.62, 0)) * .5
+    return reverb(drive(mix(s, (smack(.3, 9860, 260, 3400, .020), 0, 1.2), (thump(.5, 180, 56, .03, .10), 0, 1.0), (hakoita(.4, 9861, 196), .005, 1.0), (sobagara(.5, 9863) * env(.5, (0, 0), (.01, 1), (.5, 0)), 0, .5), (otiru, .06, .7), (whoosh(.5, 9864, 300, 2800, .85, .8, .2), .05, .7)), 1.4), .8, .16)
+
+
+@sound('doujutsu.makuragaeshi.otiru', ja='地面へ真っ逆さま', en='Down to the real ground', dist=72)
+def _(k):
+    s = 2.0
+    return reverb(drive(mix(s, (thump(.9, 170, 38, .03, .18), 0, 1.4), (smack(.4, 9870, 120, 2200, .036), 0, 1.0), (rumble_(.9, 9871), .01, .7), (grains(1.1, 120, 9872, 260, 2200, (.004, .016)) * np.exp(-T(1.1) / .35), .03, .6)), 1.6), 1.1, .18)
+
+
+def rumble_(s, seed):
+    return bp(noise(s, seed, 1), 50, 340) * np.exp(-T(s) / .22) * 1.6
+
+
+@sound('doujutsu.makuragaeshi.hikkomu', ja='どろんと引っこむ', en='The imp vanishes', dist=36)
+def _(k):
+    s = 1.1
+    return reverb(mix(s, (whoosh(.4, 9880, 260, 1700, .25, .5, .5), 0, 1.0), (thump(.3, 210, 90, .03, .06), 0, .6), (sobagara(.5, 9881) * env(.5, (0, 0), (.02, 1), (.5, 0)), .02, .4), (kozou_warai([(.0, 600, .6, .8), (.10, 560, .5, .8)], 9883), .16, .35)), .8, .2)

@@ -4,6 +4,7 @@ import dev.kiso.ninkai.jutsu.Jutsu;
 import dev.kiso.ninkai.jutsu.JutsuRank;
 import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
+import dev.kiso.ninkai.jutsu.pack.teiban.Makuragaeshi;
 import dev.kiso.ninkai.jutsu.pack.teiban.Nemurineko;
 import dev.kiso.ninkai.jutsu.pack.teiban.Soumatou;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -18,6 +19,8 @@ public final class DoujutsuPack {
         () -> new Nemurineko(Jutsu.props(S, JutsuRank.C, TORI, HITSUJI).chakra(22).cooldown(120).pose("jutsu_nemurineko").ai(0, 14)));
     public static final DeferredHolder<Jutsu, Soumatou> SOUMATOU = NkJutsu.register(S, "soumatou",
         () -> new Soumatou(Jutsu.props(S, JutsuRank.A, MI, U, HITSUJI).chakra(56).cooldown(400).pose("cast_raise").ai(0, 20)));
+    public static final DeferredHolder<Jutsu, Makuragaeshi> MAKURAGAESHI = NkJutsu.register(S, "makuragaeshi",
+        () -> new Makuragaeshi(Jutsu.props(S, JutsuRank.B, INU, HITSUJI).chakra(40).cooldown(280).pose("cast_eye").ai(3, 18)));
 
     private DoujutsuPack() {}
 

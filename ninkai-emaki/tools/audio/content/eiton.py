@@ -2,7 +2,7 @@
 from band import chudo, crash, hz, kane, odaiko, rim, shaku_line, shamisen_note, shime, suzu
 from dsp import *
 from nksound import sound
-from parts import bell, drop, koto, metal, paper, smack, thump, whoosh, wood
+from parts import bell, drop, koto, metal, paper, smack, thump, voice, whoosh, wood
 
 SPB = .5   # 囃子の一拍（10tick）
 
@@ -15,12 +15,6 @@ def wrap(L, x):
         q = x[i:i + m]
         y[:len(q)] += q
     return y
-
-
-def voice(s, f, form, seed, rough=.25, breath=.15):
-    """喉の声: のこぎり波に口の形（フォルマント）を掛ける"""
-    src = saw(f * (1 + .012 * (noise(s, seed, 2.0))), s, seed) * (1 - rough + rough * wobble(s, 34, 1, seed + 1)) + noise(s, seed + 2, .4) * breath
-    return sum(peak(bp(src, a * .72, a * 1.38), a, 4, 3) * g for a, g in form)
 
 
 # ================================================================ 百鬼夜行

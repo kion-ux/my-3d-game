@@ -952,7 +952,41 @@ def makimono_nage():
     return c
 
 
-ALL = [makimono, makimono_maku, makimono_nage, matagu, orizuru, soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
+ITO = dict(BASE, hips_pos=(0, -.8, 0), torso=(-3, 0, 0), chest=(-2, 0, 0), look=(0, 0, 0), lookw=0, head=(4, -24, 0), aimw_r=0, aimw_l=0, footw_r=0, footw_l=0,
+           arm_r=(6, 0, 78), forearm_r=(14, 0, 0), hand_r=(0, 0, 14), arm_l=(6, 0, -78), forearm_l=(14, 0, 0), hand_l=(0, 0, -14), leg_l=(4, 0, -3), shin_l=(-8, 0, 0), ankle_l=(-14, 0, 0), leg_r=(46, 0, 24), shin_r=(-92, 0, 0), ankle_r=(-30, 0, 0))
+
+
+def tai_itoguruma():
+    """糸車: 左の爪先を軸に、右の膝をたたみ、両腕をひらいて回り続ける。六つで一回り"""
+    c = cast('tai_itoguruma', 6, 'loop', mask='full', fade=(2, 1))
+    for t in range(0, 7):
+        y = -60 * t
+        s = math.sin(math.tau * t / 6)
+        c.key(t, ITO, hips=(-3 + 1.5 * s, y, 2 * s), hips_pos=(0, -.8 + .25 * s, 0), arm_r=(6 + 4 * s, 0, 78), arm_l=(6 - 4 * s, 0, -78), ease='linear')
+    fp(c, 'r', (0, (11.2, -4.6, -11.0), (14.6, -11, -3.6), 40), (3, (11.6, -5.4, -10.6), (14.8, -11.6, -3.4), 46, 'inout_sine'), (6, (11.2, -4.6, -11.0), (14.6, -11, -3.6), 40, 'inout_sine'))
+    fp(c, 'l', (0, (-11.6, -5.4, -10.6), (-14.8, -11.6, -3.4), -46), (3, (-11.2, -4.6, -11.0), (-14.6, -11, -3.6), -40, 'inout_sine'), (6, (-11.6, -5.4, -10.6), (-14.8, -11.6, -3.4), -46, 'inout_sine'))
+    return c
+
+
+def tai_itoguruma_hodoku():
+    """ほどく: 回りながら腕を胸へ巻き込み(2)、低く踏み止まって両腕を外へ振りほどく(4)。糸の重さで腕が流れ、ゆっくり構えに戻る"""
+    c = cast('tai_itoguruma_hodoku', 26, mask='full', fade=(.6, 7))
+    N = dict(ITO, head=(0, 0, 0))
+    c.key(0, N, hips=(-3, -200, 0))
+    c.key(2, N, hips=(-10, -300, 0), hips_pos=(0, -3.6, 0), chest=(-10, 0, 0), arm_r=(70, 0, 6), forearm_r=(104, 0, 0), arm_l=(70, 0, -6), forearm_l=(104, 0, 0), leg_l=(24, 0, -10), shin_l=(-34, 0, 0), ankle_l=(4, 0, 0), leg_r=(34, 0, 14), shin_r=(-60, 0, 0), ankle_r=(0, 0, 0), ease='linear')
+    c.key(4, N, hips=(-4, -372, 0), hips_pos=(0, -5.6, 0), torso=(-2, 0, 0), chest=(8, 0, 0), head=(-6, 10, 0), arm_r=(-14, 0, 92), forearm_r=(2, 0, 0), hand_r=(0, 0, -20), arm_l=(-14, 0, -92), forearm_l=(2, 0, 0), hand_l=(0, 0, 20), leg_l=(48, 0, -24), shin_l=(-66, 0, 0), ankle_l=(18, 0, 0), leg_r=(40, 0, 30), shin_r=(-62, 0, 0), ankle_r=(20, 0, 0), ease='out_expo')
+    c.key(12, N, hips=(-6, -366, 0), hips_pos=(0, -5.0, 0), torso=(-3, 0, 0), chest=(4, 0, 0), head=(-2, 5, 0), arm_r=(-4, 0, 74), forearm_r=(12, 0, 0), arm_l=(-4, 0, -74), forearm_l=(12, 0, 0), leg_l=(44, 0, -22), shin_l=(-60, 0, 0), ankle_l=(16, 0, 0), leg_r=(37, 0, 28), shin_r=(-57, 0, 0), ankle_r=(19, 0, 0), ease='inout_sine')
+    e = dict(END)
+    e['hips'] = (END['hips'][0], END['hips'][1] - 360, END['hips'][2])
+    c.key(26, dict(ITO, **e), footw_r=0, footw_l=0, leg_r=(8, 0, 6), shin_r=(-12, 0, 0), leg_l=(8, 0, -6), shin_l=(-12, 0, 0), ankle_l=(4, 0, 0), ankle_r=(4, 0, 0), arm_r=(6, 0, 12), forearm_r=(22, 0, 0), arm_l=(6, 0, -12), forearm_l=(22, 0, 0), hand_r=(0, 0, 0), hand_l=(0, 0, 0), head=(0, 0, 0), ease='inout_sine')
+    fp(c, 'r', (0, (11.2, -4.6, -11.0), (14.6, -11, -3.6), 40), (2, (2.6, -5.0, -10.8), (9.4, -11.2, -3.8), -20, 'out_quad'), (4, (13.0, -4.2, -11.8), (15.6, -10.4, -3.8), 60, 'out_expo'), (12, (12.0, -5.6, -11.0), (15.0, -11.6, -3.6), 50, 'inout_sine'), off(22))
+    fp(c, 'l', (0, (-11.2, -4.6, -11.0), (-14.6, -11, -3.6), -40), (2, (-2.6, -5.0, -10.8), (-9.4, -11.2, -3.8), 20, 'out_quad'), (4, (-13.0, -4.2, -11.8), (-15.6, -10.4, -3.8), -60, 'out_expo'), (12, (-12.0, -5.6, -11.0), (-15.0, -11.6, -3.6), -50, 'inout_sine'), (22, *FP_OFF_L))
+    c.cam(rot=[[0, 0, 0, 0], [2, -1.4, 0, 0, 'out_quad'], [4, 2.0, 0, 0, 'out_expo'], [12, 0, 0, 0, 'inout_sine']])
+    c.ev([4, 'fx:core/step_dust@root'])
+    return c
+
+
+ALL = [tai_itoguruma, tai_itoguruma_hodoku, makimono, makimono_maku, makimono_nage, matagu, orizuru, soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
        ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru, bugudzukushi, bugu_yoko, bugu_tuki, bugu_uti, temari_hold, temari, ido_hold, ido, bakusa, bakusa_simeru]
 
 

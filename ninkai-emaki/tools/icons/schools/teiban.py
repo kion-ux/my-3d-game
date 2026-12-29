@@ -1655,3 +1655,66 @@ def makimonoosame():
         l.fill(disc((x, y), r) > .5, kuro, .3)
     ic.put(l)
     return ic
+
+
+@icon('taijutsu/itoguruma')
+def itoguruma():
+    """上下の輪のあいだに斜めの糸が掛かり、真ん中がくびれた糸の筒。中で忍びが両腕をひらいて回る。下の輪から鞭の糸が一筋ほどける"""
+    ic = Icon(ink('taijutsu', 71, (32, 32), 'wash', 0, power=.95))
+    ito_ = ramp('#0c1a4c #2458b8 #6cc0f0 #d8f8ff #ffffff')
+    ai = ramp('#060a2c #16266c #3a5cc0 #90b8f4')
+    ki = ramp('#2a1408 #70421c #b87c3a #f0c880')
+    kuro = ramp('#08060c #201a28 #4e4658')
+    hada = ramp('#5a2c1c #b87048 #f0b888')
+    aka = ramp('#4a0a0a #c03020 #ff9070')
+    ic.glow(oval((32, 33), 25, 22), '#5aa8f0', 13, .75)
+    yu, yd, R, ry = 9.0, 49.0, 26.5, 6.4
+    # 向こう側の輪と糸
+    P = lambda a, y: (32 + R * math.cos(a), y + ry * math.sin(a))
+    l = Layer()
+    for i in range(18):
+        a = math.tau * i / 18
+        for k in (-1, 1):
+            p, q = P(a - k * .95, yd), P(a + k * .95, yu)
+            if math.sin(a) < 0:
+                l.fill(line_([p, q], [.42, .42]) > .5, ai, .62)
+    for y in (yu, yd):
+        l.fill(line_([P(t, y) for t in np.linspace(math.pi, math.tau, 24)], [1.4] * 24) > .5, ai, .55, line=.7, ink=INK)
+    ic.put(l, shadow=.3)
+    # 忍び
+    l = Layer()
+    l.fill(poly([(27.2, 28), (36.8, 28), (38.2, 40), (35.6, 46), (28.4, 46), (25.8, 40)]) > .5, kuro, np.clip(.78 - .04 * (YY - 28) - .03 * (XX - 28), .1, 1), line=1.1, ink=INK)
+    for k in (-1, 1):
+        l.fill(line_([(32 + 4 * k, 29.6), (32 + 11 * k, 30.4), (32 + 18.4 * k, 27.4)], [2.4, 2.0, 1.5]) > .5, kuro, np.clip(.72 - .10 * (YY - 28), .1, 1), line=1.0, ink=INK)
+        l.fill(disc((32 + 19.6 * k, 26.8), 1.9) > .5, hada, .75, line=.8, ink=INK)
+    l.fill(line_([(30.6, 45), (30.2, 51), (31, 55.5)], [2.5, 2.0, 1.4]) > .5, kuro, .55, line=1.0, ink=INK)
+    l.fill(line_([(34, 44), (40.2, 46.4), (36.6, 51.4)], [2.5, 2.1, 1.4]) > .5, kuro, .62, line=1.0, ink=INK)
+    l.fill(oval((32, 23.6), 5.8, 5.6) > .5, kuro, np.clip(.80 - .06 * (YY - 18) - .05 * (XX - 29), .1, 1), line=1.2, ink=INK)
+    l.fill(poly([(27.6, 22.2), (36.6, 22.2), (36.2, 25.6), (28.0, 25.6)]) > .5, hada, .72)
+    for x in (30.2, 34.0):
+        l.fill(oval((x, 23.9), .9, 1.1) > .5, kuro, .02)
+    l.fill(line_([(27, 27.6), (32, 28.8), (37, 27.6)], [1.3, 1.5, 1.3]) > .5, aka, .6, line=.7, ink=INK)
+    l.fill(line_([(36.8, 27.8), (43, 24.6), (48.6, 27.0)], [1.4, 1.3, .3]) > .5, aka, np.clip(.7 - .08 * (YY - 25), .1, 1), line=.7, ink=INK)
+    ic.put(l, shadow=.5)
+    # 手前の糸と輪
+    l = Layer()
+    for i in range(20):
+        a = math.tau * (i + .5) / 20
+        for k in (-1, 1):
+            p, q = P(a - k * .95, yd), P(a + k * .95, yu)
+            if math.sin(a) >= 0:
+                w = .62 if (i + k) % 3 == 0 else .40
+                l.fill(line_([p, q], [w, w]) > .5, ito_, np.clip(.72 + .25 * math.sin(i * 1.7 + k), .2, 1))
+    ic.put(l, shadow=.35)
+    l = Layer()
+    for y in (yu, yd):
+        T = np.linspace(-.12, math.pi + .12, 40)
+        m = line_([P(t, y) for t in T], [2.5] * 40) > .5
+        nawa = np.sin((np.arctan2((YY - y) / ry, (XX - 32) / R)) * 34 + (YY - y - ry * np.sqrt(np.clip(1 - ((XX - 32) / R) ** 2, 0, 1))) * 1.6)
+        l.fill(m, ito_, np.clip(.52 + .32 * nawa - .05 * (YY - y - 4), .05, 1), line=1.2, ink=INK)
+    ic.put(l, shadow=.55)
+    # ほどけた鞭
+    l = Layer()
+    l.fill(line_([(8.5, 52.5), (4.8, 58.0), (14, 61.6), (28, 58.4), (42, 60.6), (56, 57.2), (61.4, 50.6)], [1.5, 1.3, 1.1, 1.0, .8, .6, .2]) > .5, ito_, np.clip(.85 - .06 * np.abs(YY - 57), .3, 1), line=1.0, ink=INK)
+    ic.put(l, shadow=.4)
+    return ic

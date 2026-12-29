@@ -11,6 +11,7 @@ import dev.kiso.ninkai.jutsu.pack.taijutsu.Shunpo;
 import dev.kiso.ninkai.jutsu.pack.taijutsu.Tentsui;
 import dev.kiso.ninkai.jutsu.pack.taijutsu.Tetsuzan;
 import dev.kiso.ninkai.jutsu.pack.teiban.Daidara;
+import dev.kiso.ninkai.jutsu.pack.teiban.Itoguruma;
 import dev.kiso.ninkai.jutsu.pack.teiban.Izunaotoshi;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -33,6 +34,8 @@ public final class TaijutsuPack {
         () -> new Tentsui(Jutsu.props(S, JutsuRank.A).chakra(44).cooldown(240).pose("tai_tentsui").ai(3, 16)));
     public static final DeferredHolder<Jutsu, Izunaotoshi> IZUNAOTOSHI = NkJutsu.register(S, "izunaotoshi",
         () -> new Izunaotoshi(Jutsu.props(S, JutsuRank.B).chakra(32).cooldown(110).pose("jutsu_izunaotoshi").ai(0, 6)));
+    public static final DeferredHolder<Jutsu, Itoguruma> ITOGURUMA = NkJutsu.register(S, "itoguruma",
+        () -> new Itoguruma(Jutsu.props(S, JutsuRank.B).chakra(26).cooldown(100).channel(60, 7).pose("tai_itoguruma").ai(0, 7)));
     public static final DeferredHolder<Jutsu, Daidara> DAIDARA = NkJutsu.register(S, "daidara",
         () -> new Daidara(Jutsu.props(S, JutsuRank.S).chakra(110).mode(3).cooldown(900).pose("jutsu_daidara").noAi()));
 

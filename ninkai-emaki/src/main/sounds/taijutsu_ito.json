@@ -1,0 +1,59 @@
+{
+  "taijutsu.itoguruma.haru": {
+    "subtitle": "subtitles.ninkai.taijutsu.itoguruma.haru",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/itoguruma/haru",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "taijutsu.itoguruma.mawaru": {
+    "subtitle": "subtitles.ninkai.taijutsu.itoguruma.mawaru",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/itoguruma/mawaru_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:taijutsu/itoguruma/mawaru_2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "taijutsu.itoguruma.somaru": {
+    "subtitle": "subtitles.ninkai.taijutsu.itoguruma.somaru",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/itoguruma/somaru",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "taijutsu.itoguruma.hajiku": {
+    "subtitle": "subtitles.ninkai.taijutsu.itoguruma.hajiku",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/itoguruma/hajiku_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:taijutsu/itoguruma/hajiku_2",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "ninkai:taijutsu/itoguruma/hajiku_3",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "taijutsu.itoguruma.hodoku": {
+    "subtitle": "subtitles.ninkai.taijutsu.itoguruma.hodoku",
+    "sounds": [
+      {
+        "name": "ninkai:taijutsu/itoguruma/hodoku",
+        "attenuation_distance": 72
+      }
+    ]
+  }
+}

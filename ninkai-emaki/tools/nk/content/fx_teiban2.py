@@ -1569,7 +1569,33 @@ def maki_tojita():
     return m
 
 
+# ================================================================ 糸車
+def ito_wa():
+    """糸車の骨組み。上下二つの輪（外径 34px）と八本の輻、輪をつなぐ八本の糸掛け棒。真ん中は人が立つので、轂は輪だけ。原点は足もと、回転軸は Y。下の輪 y=6.7 上の輪 y=28.5"""
+    m = Model('jutsu/ito_wa', density=4, seed=311, max_size=1024)
+    r = m.bone('root', None, (0, 0, 0))
+    ki = lambda ax, sd: wood((0x2A1A10, 0x7A5430, 0xD0A46C), axis=ax, tone=.54, seed=sd, grain=1.1)
+    for y, sd in ((6.7, 3), (28.5, 7)):
+        g = r
+        n = 48
+        for q, (r0, r1, h) in enumerate(((31.0, 34.0, 1.3), (6.2, 7.6, 1.0))):
+            g.surface([[(R * math.cos(math.tau * i / n), y + yy, R * math.sin(math.tau * i / n)) for i in range(n + 1)] for R, yy in ((r0, -h), (r1, -h), (r1, h), (r0, h), (r0, -h))][::-1], ki('x', sd + q), two_sided=False, name='wa')
+        for i in range(8):
+            a = math.tau * i / 8
+            c, s = math.cos(a), math.sin(a)
+            g.tube([(R * c, y, R * s) for R in (7.0, 12, 20, 31.5)], [.95, 1.25, 1.05, .85], ki('x', sd + 10 + i), segs=7, n=6, name='ya')
+            g.torus((12.4 * c, y, 12.4 * s), 1.35, .22, base(.60, (0x4A2A0C, 0xB07A28, 0xF4D88C)), axis='x', segs=9, ring=4, name='kazari') if i % 2 == 0 else None
+    for i in range(8):
+        a = math.tau * (i + .5) / 8
+        c, s = math.cos(a), math.sin(a)
+        r.tube([(32.6 * c, y, 32.6 * s) for y in (4.6, 12, 22, 30.6)], [.7, .85, .85, .7], ki('y', 30 + i), segs=7, n=5, name='bou')
+        for y in (4.6, 30.6):
+            r.lathe([(.05, 1.1), (.8, .75), (1.1, 0), (.8, -.75), (.05, -1.1)], base(.42, (0x3A0A0A, 0x9A2018, 0xF07858)), center=(32.6 * c, y, 32.6 * s), segs=9, name='tama')
+    return m
+
+
 BEASTS = {
+    'ito_wa': (ito_wa, lambda: [], None, IRO),
     'maki_jiku': (maki_jiku, lambda: [], None, IRO),
     'maki_tojita': (maki_tojita, lambda: [], None, IRO),
     'mijin_kasa': (mijin_kasa, lambda: [], None, IRO),

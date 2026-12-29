@@ -175,6 +175,20 @@ def nanatsudougu():
     return s.edge()
 
 
+@item
+def nanashi():
+    # 短い直刀。地金は星の散る夜の水。柄の尻に七色の紐、白い一本だけが長い
+    s = Sprite()
+    a = ken(s, (4.2, 27.8), 27.4, 3.0, .15, 10.0, ramp('#1c1d26 #4a4d5c #8c92a6 #ccd2e2'), ramp('#0c1020 #26304e #5a6ea4 #a8baf0'), ramp('#93a2cc #d6def4 #f6f9ff #ffffff'), None, tw=2.5, guard=6.4, tsuba=R.DARKSTEEL, hab=R.STEEL, wave=.2, hi=0)
+    s.dots([tuple(int(q) for q in a.p(u, v)) for u, v in ((14.5, -.7), (18, -.2), (21.5, -.8), (25.0, -.3))], '#f4f8ff')
+    s.dots([tuple(int(q) for q in a.p(u, v)) for u, v in ((16.2, -.2), (23, -.1), (27.5, -.6))], '#8fa8f0')
+    for q, c in enumerate(('#9fe0ff', '#ffd08a', '#ff9eb8', '#c8b6ff', '#ffa45c', '#a8e8b8')):
+        x = 1 + q % 3
+        s.dots([(x + (q > 2), 27 + q % 2 + (q > 2)), (x + (q > 2), 28 + q % 2 + (q > 2))], c)
+    s.fill(K.Ribbon([(3.6, 28.2), (5.4, 30.0), (8.6, 30.6), (10.4, 29.4)], [.6, .55, .5, .4]).mask, ramp('#8c92a6 #dfe4f0 #ffffff #ffffff'), .8, thr=.3)
+    return s.edge()
+
+
 # ------------------------------------------------------------ 七星の果たし状
 # 星の色（暗, 主, 明）。client/yasha/Hokuto の TINT と同じ並び
 HOSHI = {

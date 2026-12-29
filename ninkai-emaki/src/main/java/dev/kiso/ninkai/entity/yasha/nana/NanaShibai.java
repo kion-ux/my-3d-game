@@ -535,8 +535,8 @@ public final class NanaShibai extends Enmoku {
         if (t == 84) speak("wakare1");
         if (t == 158) speak("wakare2");
         if (t == 232) speak("wakare3");
-        if (t == 292) clip("nana_shizumu");
-        if (t == 300) fx("yasha/nana/shizumu").send();
+        if (t == 292) clip("nana_kaeru");
+        if (t == 350) fx("yasha/nana/shizumu").params(1).send();
     }
 
     @Override
@@ -547,7 +547,8 @@ public final class NanaShibai extends Enmoku {
             self.setNoGravity(false);
         }
         if (t == 4) clip("nana_rei");
-        if (t == 40) fx("yasha/nana/shizumu").send();
+        if (t == 40) clip("nana_shizumu");
+        if (t == 41) fx("yasha/nana/shizumu").send();
     }
 
     // ------------------------------------------------------------ 生きている

@@ -510,5 +510,110 @@ def _yoi(m, b):
     yoihanabi_body(m, b, lite=True)
 
 
+# ================================================================ 名無の忍刀「名無し」
+YORU = (0x0A0D18, 0x2A3350, 0x8FA2D4)                 # 夜の水
+HAIN = (0x34353E, 0x6E7180, 0xC4C8D6)                 # 灰の鉄
+HOSHI7 = ('#9FE0FF', '#FFD08A', '#FF9EB8', '#C8B6FF', '#FFA45C', '#A8E8B8', '#F2F6FF')
+HAI_ITO = ito_mat((0x23242C, 0x565966, 0xA8AEC0), .50)
+MASU = ((-1.28, .20), (-.82, .72), (-.18, .92), (.30, 1.20), (.42, .46), (1.22, .50), (1.30, 1.22))    # 鍔に抜いた七つ星
+
+
+class Mizuba(Yaiba):
+    """水に映った夜空を鍛えた刃。地は夜の水、沸の代わりに星が散り、焼きの境が天の川になる"""
+
+    @property
+    def mat(self):
+        y, base = self, Yaiba.mat.fget(self)
+
+        @layer
+        def f(c):
+            base(c)
+            s = y.z0 - c.P[..., 2]
+            v = y.mune(s) - c.P[..., 1]
+            bw = y.body(s)
+            e = (np.maximum(y.width(s), .02) - v) / bw
+            hw = y.hamon(s)
+            ji = e > hw + .02
+            c.fill(YORU, ji, None)
+            c.tone[ji] = np.clip(c.tone[ji] * .86 + .02, .10, .92)
+            u = np.floor(s * 7 + .01) * 12.9898 + np.floor(v * 7 + .01) * 78.233
+            h = np.sin(u) * 43758.5453
+            h = h - np.floor(h)
+            kawa = np.exp(-((e - hw - .10) / .11) ** 2)
+            c.put('#9FB4F0', ji & (h > .968 - kawa * .12))
+            c.put('#F8FBFF', ji & (h > .990 - kawa * .035))
+        return f()
+
+
+NANA = Mizuba(15.2, 1.40, 1.20, .44, .06, z0=-1.45, kis=2.0, wave='suguha', seed=9, shinogi=.36)
+
+
+def nana_tsuka(m, b, himo=True):
+    """鍔も柄も、どこにでもある旅の拵え。違うのは、柄の尻に結んだ七色の紐だけ"""
+    tsuka(b, -.55, 6.4, .56, .74, HAI_ITO, turns=4, wid=.90, core=samegawa(.30))
+    fuchi(b, -1.0, .70, .94, .55, steel(HAIN, tone=.44))
+    kashira(b, 6.4, .68, .92, .60, steel(HAIN, tone=.44))
+    b.torus((0, 0, 7.15), .30, .10, steel(HAIN, tone=.56), axis='x', segs=8, ring=4, density=6)
+
+    def ana(x, y):
+        o = np.zeros_like(x, bool)
+        for q, (a, d) in enumerate(MASU):
+            o |= np.hypot(x - a, y - d + .02) < (.20 if q != 3 else .15)
+        return o
+    tsuba(b, -1.2, sq(4.2, 1.80, 1.70), .30, ana, rim=steel(HAIN, tone=.52), inner=(.70, .96))
+    if not himo:
+        return
+    p = V(0, -.30, 7.15)
+    for q in range(7):
+        a = 2 * math.pi * q / 6 if q < 6 else 0
+        o = p + (V(math.cos(a) * .22, math.sin(a) * .16, .06) if q < 6 else V(0, -.05, .12))
+        l = 2.7 + (q * 5 % 4) * .42 if q < 6 else 3.6
+        col = rope(HOSHI7[q] if q < 6 else (0x9298A8, 0xE8ECF6, 0xFFFFFF), pitch=.42, tone=.54 if q < 6 else .66)
+        h = m.bone(f'{b.name}_himo{q}', b.name, tuple(o), dyn=dict(stiff=.07, damp=.85, grav=.8, drag=.7, limit=[85, 45, 85]))
+        x = math.cos(a) * .35 if q < 6 else 0
+        h.tube([tuple(o), tuple(o + V(x * .6, -l * .5, .35)), tuple(o + V(x, -l, .30))], [.15, .15, .12], col, segs=4, n=4, density=5, smooth=False, name='himo')
+        if q == 6:                                        # 白い紐だけ、まだ続きがある
+            e = o + V(x, -l, .30)
+            h2 = m.bone(f'{b.name}_himo7', h.name, tuple(e), dyn=dict(stiff=.06, damp=.86, grav=.8, drag=.7, limit=[85, 45, 85]))
+            h2.tube([tuple(e), tuple(e + V(.1, -1.8, .15)), tuple(e + V(0, -3.6, .2))], [.13, .13, .10], col, segs=4, n=4, density=5, smooth=False, name='himo')
+        else:
+            h.cbox(tuple(o + V(x * .5, -l * .42, .33)), (.42, .38, .42), col, rot=(0, 0, q * 23), density=5, name='musubi')
+
+
+def nana_saya(m, b, tail=3):
+    pad = (.36, .30)
+    at = saya(b, NANA, lacquer((0x0B0C12, 0x20222E, 0x6A7088), tone=.36, at=.32), pad=pad, koi=steel(HAIN, tone=.46), kojiri=steel(HAIN, tone=.46), extra=1.0, n=12)
+    sageo(m, b, b.name, at, NANA, pad, (0x3A3C48, 0x8A8FA0, 0xD8DCEA), 2.2, side=1, wraps=3, tail=tail)
+    rx, ry = NANA.th / 2 + pad[0] + .10, NANA.w0 / 2 + pad[1] + .10
+    for q in range(7):                                    # 鞘に結んだ七つの紐
+        c = at(6.0 + q * 1.05)
+        col = rope(HOSHI7[q], pitch=.42, tone=.52)
+        b.tube([tuple(c + V(rx * _C(t), ry * _S(t), .05 * _S(t * 2))) for t in np.linspace(0, 2 * math.pi, 13)], [.17, .17], col, segs=4, n=14, density=5, cap=False, name='musubi')
+        b.cbox(tuple(c + V(rx + .10, .25 * (-1) ** q, 0)), (.36, .56, .50), col, rot=(18 * (-1) ** q, 0, 0), density=5, name='musubi')
+
+
+@item(fp=P_(-1.6, 1.5, 0, 30, 24, 0, .9))
+def nanashi():
+    m = Model('item/nanashi', 7, seed=131, max_size=1024)
+    b = m.bone('root')
+    t = m.bone('tsuka', 'root')
+    nana_tsuka(m, t)
+    h = m.bone('ha', 'root')
+    habaki(h, NANA, -1.4, 1.0, steel((0x3A3C46, 0x9094A4, 0xF0F3FA), tone=.55))
+    NANA.add(h, 22, density=9)
+    m.locator('tip', 'root', NANA.at(NANA.L - .1, .3))
+    return m
+
+
+HOLD_NANA = (*HIPS, (6.0, 14.6, 4.0), (-.965, -.25, .06), (.22, -.97, .1))
+wear('nanashi_saya', *HOLD_NANA, 131, size=1024)(nana_saya)
+
+
+@wear('nanashi_osame', *HOLD_NANA, 131, size=1024)
+def _nana(m, b):
+    nana_saya(m, b)
+    nana_tsuka(m, b)
+
+
 if __name__ == '__main__':
     B.main(sys.argv[1:])

@@ -429,7 +429,7 @@ public final class NanaWaza {
         if (t == KAWA_DERU) {
             self.teleportTo(to.x, to.y, to.z);
             s.face(foe.position(), 360);
-            s.clip("nana_age");
+            s.clip("nana_deru");
             s.warn(self, foe, KAWA_UTSU - KAWA_DERU, 0);
         }
         if (t > KAWA_DERU && t < KAWA_UTSU - 2) s.face(foe.position(), 14);
@@ -591,10 +591,9 @@ public final class NanaWaza {
             }
             case UKERU -> {
                 for (int i = 0; i < 3; i++) {
-                    if (t == U_UKE[i] - (i == 2 ? 14 : 9)) {
-                        s.clip(i == 2 ? "nana_u_ukeru_tome" : "nana_tsuki");
-                        s.warn(self, foe, i == 2 ? 14 : 9, i == 2 ? 1 : 0);
-                    }
+                    if (t == U_UKE[i] - (i == 2 ? 14 : 9)) s.warn(self, foe, i == 2 ? 14 : 9, i == 2 ? 1 : 0);
+                    // 動きの当たりは、突き 7・止め 14
+                    if (t == U_UKE[i] - (i == 2 ? 14 : 7)) s.clip(i == 2 ? "nana_u_ukeru_tome" : "nana_tsuki");
                     if (t > U_UKE[i] - 9 && t < U_UKE[i] - 2) s.face(foe.position(), 14);
                     if (t == U_UKE[i] - 2 && self.distanceTo(foe) > 3) s.stride(0.7);
                     if (t != U_UKE[i]) continue;

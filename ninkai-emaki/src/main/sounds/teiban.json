@@ -1001,5 +1001,81 @@
         "attenuation_distance": 56
       }
     ]
+  },
+  "fuuin.bakusajin.kaku": {
+    "subtitle": "subtitles.ninkai.fuuin.bakusajin.kaku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/bakusajin/kaku",
+        "attenuation_distance": 56
+      }
+    ]
+  },
+  "fuuin.bakusajin.deru": {
+    "subtitle": "subtitles.ninkai.fuuin.bakusajin.deru",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/bakusajin/deru",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "fuuin.bakusajin.karamu": {
+    "subtitle": "subtitles.ninkai.fuuin.bakusajin.karamu",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/bakusajin/karamu",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "fuuin.bakusajin.hiku": {
+    "subtitle": "subtitles.ninkai.fuuin.bakusajin.hiku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/bakusajin/hiku",
+        "attenuation_distance": 72
+      }
+    ]
+  },
+  "fuuin.bakusajin.kisimu": {
+    "subtitle": "subtitles.ninkai.fuuin.bakusajin.kisimu",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/bakusajin/kisimu_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "ninkai:fuuin/bakusajin/kisimu_2",
+        "attenuation_distance": 40
+      }
+    ]
+  },
+  "fuuin.bakusajin.turu": {
+    "subtitle": "subtitles.ninkai.fuuin.bakusajin.turu",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/bakusajin/turu",
+        "attenuation_distance": 80
+      }
+    ]
+  },
+  "fuuin.bakusajin.otosu": {
+    "subtitle": "subtitles.ninkai.fuuin.bakusajin.otosu",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/bakusajin/otosu",
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "fuuin.bakusajin.toku": {
+    "subtitle": "subtitles.ninkai.fuuin.bakusajin.toku",
+    "sounds": [
+      {
+        "name": "ninkai:fuuin/bakusajin/toku",
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

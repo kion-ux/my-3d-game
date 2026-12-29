@@ -976,3 +976,76 @@ def _(k):
 def _(k):
     s = 2.0
     return ido_hibiki(mix(s, *[(thump(.3, 120 + 10 * i, 60, .02, .05), .02 + .12 * i, .5 * (1 - .1 * i)) for i in range(5)], (wood(.4, 300, 10440, .08), .70, .5), (toppun(.6, 420, 10441, .5), .92, .4)), 2.0, .42)
+
+
+# ================================================================ 縛鎖陣
+def jara(s, seed, rate, f=900, kurai=1.0, r0=1.0, r1=1.0):
+    """重い鎖の「じゃらら」。輪と輪が打ち合う短い鋼の粒。r0→r1 で詰まり方が変わる"""
+    r = np.random.default_rng(seed)
+    n = int(s * SR)
+    o = np.zeros(n + SR)
+    x = 0.0
+    i = 0
+    while x < s:
+        w = f * r.uniform(.72, 1.5)
+        g = modes(.16, w * np.array([1, 1.47, 2.09, 2.9, 4.1]), np.array([.045, .034, .024, .016, .010]) * kurai, [1, .8, .7, .5, .35], seed + 7 * i % 97)
+        k = int(x * SR)
+        o[k:k + len(g)] += g * r.uniform(.35, 1.0)
+        x += r.exponential(1 / (rate * (r0 + (r1 - r0) * x / s))) + .004
+        i += 1
+    return o[:n]
+
+
+@sound('fuuin.bakusajin.kaku', ja='大筆が地面を走る', en='A great brush races over the ground', dist=56)
+def _(k):
+    s = 1.3
+    f1 = bp(noise(.42, 10500), 500, 3000) * env(.42, (0, 0), (.05, .8), (.34, 1), (.42, 0)) * wobble(.42, 22, .5, 10501)
+    f2 = bp(noise(.26, 10502), 700, 3800) * env(.26, (0, 0), (.03, 1), (.26, 0))
+    return reverb(drive(mix(s, (f1, 0, 1.1), (f2, .26, .8), (f2 * .9, .34, .7), (thump(.5, 150, 58, .02, .09), .44, 1.2), (tsuzumi(1, 200), .44, .7), (smack(.14, 10503, 260, 2200, .018), .44, .6)), 1.3), .9, .18)
+
+
+@sound('fuuin.bakusajin.deru', ja='地の底から鎖が躍り出る', en='Chains erupt from the earth', dist=80)
+def _(k):
+    s = 1.7
+    return reverb(drive(mix(s, (thump(.7, 130, 38, .04, .16), 0, 1.3), (jara(.75, 10510, 46, 760, 1.2, .8, 1.5), .02, .9), (jara(.6, 10530, 34, 1250, .9), .10, .45), (grains(.5, 160, 10550, 260, 2000, (.004, .016)) * np.exp(-T(.5) / .16), 0, .7), (whoosh(.7, 10551, 160, 1500, .5, .8, .4), .02, .8)), 1.6), 1.1, .2)
+
+
+@sound('fuuin.bakusajin.karamu', ja='鎖が一斉に落ちて巻きつく', en='Eight chains fall and coil', dist=80)
+def _(k):
+    s = 1.6
+    return reverb(drive(mix(s, (whoosh(.26, 10560, 260, 2600, .75, .6, .5), 0, .9), (jara(.5, 10561, 70, 820, 1.1, 1.4, .6), .10, 1.1), (thump(.5, 170, 52, .02, .09), .13, 1.1), (metal(.9, 210, 10580, .30, .8), .13, .5), (jara(.5, 10590, 20, 1100, .8, 1, .3), .5, .35)), 1.6), 1.0, .2)
+
+
+@sound('fuuin.bakusajin.hiku', ja='鎖が「ぎりっ」と引かれる', en='The chains wrench tight', dist=72)
+def _(k):
+    s = 1.5
+    t = T(.34)
+    kiri = np.sign(np.sin(2 * np.pi * np.cumsum(58 + 210 * t / .34) / SR)) * bp(noise(.34, 10600), 700, 3200) * env(.34, (0, 0), (.04, 1), (.26, .8), (.34, 0))
+    return reverb(drive(mix(s, (jara(.26, 10601, 90, 980, .8), 0, .8), (kiri, .02, .7), (metal(1.0, 165, 10620, .36, .9), .15, .85), (thump(.5, 150, 48, .02, .10), .15, 1.2), (smack(.12, 10621, 500, 3800, .012), .15, .6)), 1.8), 1.0, .2)
+
+
+@sound('fuuin.bakusajin.kisimu', ja='張りつめた鎖が軋む', en='Taut iron groans', dist=40, var=2)
+def _(k):
+    s = 1.3
+    t = T(.9)
+    f = 190 + 40 * k + 60 * np.sin(2 * np.pi * (1.6 + .5 * k) * t)
+    g = np.sin(2 * np.pi * np.cumsum(f) / SR) * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(34 + 16 * np.sin(2 * np.pi * 2.2 * t)) / SR)) ** 3
+    return reverb(drive(mix(s, (bp(g + .4 * noise(.9, 10630 + k) * np.abs(g), 260, 3400) * env(.9, (0, 0), (.2, 1), (.7, .6), (.9, 0)), 0, .9), (jara(.5, 10632 + k, 12, 1100, .9), .3, .4)), 1.5), .9, .2)
+
+
+@sound('fuuin.bakusajin.turu', ja='鎖が天へ張る', en='The chains snap skyward', dist=80)
+def _(k):
+    s = 1.4
+    return reverb(drive(mix(s, (jara(.4, 10640, 90, 1050, .9, .8, 1.8), 0, 1.0), (whoosh(.5, 10660, 220, 2900, .5, .7, .6), 0, 1.0), (metal(1.0, 247, 10661, .34, 1.0), .22, .8), (metal(1.0, 370, 10662, .26, .9), .23, .4)), 1.5), 1.0, .22)
+
+
+@sound('fuuin.bakusajin.otosu', ja='縛ったまま地へ叩きつける', en='Slammed down in irons', dist=104)
+def _(k):
+    s = 2.2
+    return reverb(drive(mix(s, (thump(1.0, 145, 34, .03, .22), 0, 1.6), (smack(.3, 10670, 180, 3000, .028), 0, 1.1), (metal(1.4, 110, 10671, .5, .8), .005, .8), (jara(.9, 10672, 60, 700, 1.3, 1.6, .3), .01, .9), (rumble_(.9, 10690), 0, .8), (grains(1.1, 150, 10691, 260, 2400, (.004, .016)) * np.exp(-T(1.1) / .3), .03, .7)), 1.8), 1.3, .22)
+
+
+@sound('fuuin.bakusajin.toku', ja='鎖が墨に戻ってほどける', en='Iron melts back to ink', dist=48)
+def _(k):
+    s = 1.6
+    return reverb(mix(s, (jara(.9, 10700, 40, 900, .9, 1.6, .2) * env(.9, (0, 1), (.9, .1)), 0, .7), *[(drop(.13, 420 + 50 * (i * 3 % 7), 900 + 60 * (i * 5 % 6), 0, .03, 10720 + i), .12 + .07 * i, .24 * (1 - i / 14)) for i in range(11)], (whoosh(.7, 10731, 200, 1400, .2, .6, .4), .06, .5)), 1.0, .24)

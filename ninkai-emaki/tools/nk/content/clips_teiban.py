@@ -807,8 +807,59 @@ def ido():
     return c
 
 
+# ================================================================ 封印・縛鎖陣
+def bakusa():
+    """二本指を筆にして、足もとから大きく一円を引き(〜7)、掌で地を打つ(9)。拳を握って鎖を引き寄せること二度(23・31)、握ったまま保つ"""
+    c = cast('jutsu_bakusa', 52, mask='full', fade=(1, 6))
+    K = dict(BASE, hips=(-10, -10, 0), hips_pos=(0, -4.2, .4), torso=(-10, -6, 0), chest=(-12, -10, 0), look=(-6, 0, 0), foot_r=(4.2, 0, 4.2, -8, 34), foot_l=(-3.6, 0, -4.0, 0, 6), knee_r=22, knee_l=20,
+             aim_l=(-.40, -.55, -.70), forearm_l=(60, 0, 0), reachw_r=0, reach_r=(2.6, 12, -10))
+    c.key(0, K, aim_r=(-.55, -.55, -.75), forearm_r=(30, 0, 0), chest=(-12, 16, 0), **JI)
+    c.key(3, K, aim_r=(-.15, -.45, -1), forearm_r=(6, 0, 0), chest=(-18, 10, 0), hips=(-14, 6, 0), look=(-14, 6, 0), **JI, ease='in_quad')
+    c.key(5.4, K, aim_r=(.95, -.35, -.35), forearm_r=(4, 0, 0), chest=(-12, -26, -4), torso=(-10, -14, 0), hips=(-10, -20, 0), look=(-12, -10, 0), **JI, ease='linear')
+    c.key(7.2, K, aim_r=(.55, .75, .20), forearm_r=(34, 0, 0), chest=(2, -20, 0), torso=(0, -10, 0), hips=(-4, -16, 0), hips_pos=(0, -2.6, .8), look=(-6, 0, 0), **JI, ease='out_quad')
+    U = dict(K, hips=(-34, 0, 0), hips_pos=(0, -8.2, -1.0), torso=(-26, 4, 0), chest=(-26, 10, 0), look=(12, 0, 0), foot_r=(4.4, 0, 6.6, -40, 26), foot_l=(-3.8, 0, -4.8, 0, 8), knee_r=34, knee_l=30, aimw_r=0, reachw_r=1, reach_r=(2.4, 1.0, -11.5), aim_l=(-.85, -.30, .30), forearm_l=(40, 0, 0))
+    c.key(9, U, **JI, ease='in_cubic')
+    c.key(10.2, U, hips_pos=(0, -8.8, -1.2), chest=(-30, 10, 0), **JI, ease='out_quad')
+    c.key(18.5, U, hips_pos=(0, -7.8, -.9), chest=(-23, 8, 0), look=(16, 0, 0), **JI, ease='inout_sine')
+    M = dict(K, hips=(-8, -8, 0), hips_pos=(0, -4.4, .2), torso=(-8, -4, 0), chest=(-10, -4, 0), look=(-4, 0, 0), aim_r=(.18, -.02, -1), forearm_r=(12, 0, 0), aim_l=(-.22, -.05, -1), forearm_l=(14, 0, 0))
+    c.key(21, M, **JI, ease='out_quad')                       # 両手を前へ突き出し、握る
+    H1 = dict(M, hips=(2, -22, 0), hips_pos=(0, -5.2, 2.2), torso=(4, -10, 0), chest=(8, -22, -4), look=(-4, 0, 0), aim_r=(.72, -.30, .28), forearm_r=(86, 0, 0), aim_l=(-.30, -.10, -1), forearm_l=(26, 0, 0), foot_r=(4.4, 0, 6.2, -10, 40), knee_r=26)
+    c.key(24, H1, **JI, ease='out_expo')
+    c.key(28.6, M, hips_pos=(0, -4.6, .6), aim_l=(-.12, -.02, -1), **JI, ease='inout_sine')
+    H2 = dict(M, hips=(4, 16, 0), hips_pos=(0, -6.0, 2.8), torso=(6, 8, 0), chest=(10, 16, 4), look=(-4, 0, 0), aim_r=(.50, -.36, .10), forearm_r=(96, 0, 0), aim_l=(-.66, -.34, .22), forearm_l=(92, 0, 0), foot_r=(4.6, 0, 6.8, -14, 40), knee_r=30, knee_l=24)
+    c.key(32, H2, **JI, ease='out_expo')
+    c.key(42, H2, hips_pos=(0, -5.4, 2.4), chest=(6, 12, 3), **JI, ease='inout_sine')
+    c.key(52, END, reachw_r=0, foot_r=(3.2, 0, 3.0, 0, 30), foot_l=(-2.8, 0, -3.0, 0, 6), **JI, ease='inout_sine')
+    c.tremble(.7, 32, 43, bones=('chest', 'arm_r', 'arm_l', 'head'))
+    fp(c, 'r', (0, (-1.6, -6.4, -12.0), (5.6, -13.6, -5.0), 10), (3, (-2.4, -7.2, -14.6), (5.0, -14.4, -6.6), 8, 'in_quad'), (5.4, (9.6, -6.6, -11.6), (13.6, -13.4, -4), 20, 'linear'), (7.2, (8.0, 3.4, -8.0), (12.6, -5.2, -2.6), 0, 'out_quad'), (9, (2.0, -11.4, -12.4), (8.0, -16, -4.6), 6, 'in_cubic'),
+       (18.5, (2.0, -11.2, -12.2), (8.0, -15.8, -4.6), 6), (21, (2.8, -4.6, -14.6), (8.6, -11.6, -6.4), 30, 'out_quad'), (24, (6.6, -7.8, -8.0), (12.2, -13.4, -2.0), 60, 'out_expo'), (28.6, (3.0, -4.8, -14.2), (8.8, -11.8, -6.2), 32, 'inout_sine'), (32, (5.6, -7.6, -7.6), (11.6, -13.4, -1.8), 62, 'out_expo'), (42, (5.6, -7.4, -8.0), (11.6, -13.2, -2.0), 60, 'inout_sine'), off(49))
+    fp(c, 'l', off(0), (18.5, *off(0)[1:4]), (21, (-2.6, -4.8, -14.0), (-8.6, -11.8, -6.0), 30, 'out_quad'), (24, (-3.4, -4.4, -13.6), (-9.0, -11.4, -5.8), 34, 'out_expo'), (28.6, (-2.4, -4.6, -14.8), (-8.4, -11.6, -6.4), 30, 'inout_sine'), (32, (-5.6, -7.6, -7.6), (-11.6, -13.4, -1.8), 62, 'out_expo'), (42, (-5.6, -7.4, -8.0), (-11.6, -13.2, -2.0), 60, 'inout_sine'), off(49))
+    c.cam(rot=[[0, 0, 0, 0], [3, -1.4, -1.6, 0, 'in_quad'], [5.4, -.8, 2.0, 0], [7.2, 1.4, .8, 0, 'out_quad'], [9.4, -4.6, 0, 0, 'in_cubic'], [12, -1.0, 0, 0, 'out_quad'], [21, 0, 0, 0, 'inout_sine'], [24, 2.4, 1.2, 1.0, 'out_expo'], [28.6, 0, 0, 0, 'inout_sine'], [32, 3.0, 0, 0, 'out_expo'], [40, 0, 0, 0, 'inout_sine']])
+    c.ev([2.4, 'sound:taijutsu.whoosh_heavy'], [9, 'shake:0.5'], [9, 'fx:core/step_dust@root'], [24, 'fx:core/step_dust@root'], [32, 'fx:core/step_dust@root'])
+    return c
+
+
+def bakusa_simeru():
+    """締め上げ: 拳を天へ突き上げて吊り(5)、一拍おいて、膝をつくほど叩き落とす(14)"""
+    c = cast('jutsu_bakusa_simeru', 34, mask='full', fade=(1, 6))
+    c.key(0, BASE, hips=(-12, 8, 0), hips_pos=(0, -5.6, 0), chest=(-14, 14, 0), look=(-4, 0, 0), foot_r=(3.8, 0, 3.8, 0, 30), foot_l=(-3.4, 0, -3.4, 0, 6), knee_r=22, knee_l=20, aim_r=(.20, -.80, -.60), forearm_r=(60, 0, 0), aim_l=(-.5, -.5, -.6), forearm_l=(60, 0, 0), **JI)
+    A = dict(BASE, hips=(8, -10, 0), hips_pos=(0, .8, .4), torso=(8, -6, 0), chest=(12, -12, 6), look=(18, 0, 0), foot_r=(3.6, .8, 3.4, -20, 28), foot_l=(-3.2, 0, -3.4, 0, 6), knee_r=4, knee_l=4, aim_r=(.14, 1, -.10), forearm_r=(8, 0, 0), aim_l=(-.62, -.62, .30), forearm_l=(60, 0, 0), reachw_r=0, reach_r=(2.6, 12, -10))
+    c.key(5, A, **JI, ease='out_expo')
+    c.key(11, A, hips_pos=(0, 1.4, .8), chest=(16, -14, 6), forearm_r=(20, 0, 0), **JI, ease='inout_sine')
+    D = dict(BASE, hips=(-32, 6, 0), hips_pos=(0, -8.2, -1.6), torso=(-24, 4, 0), chest=(-26, 12, 0), look=(14, 0, 0), foot_r=(4.4, 0, 6.4, -40, 28), foot_l=(-3.8, 0, -5.2, 0, 8), knee_r=34, knee_l=30, aimw_r=0, reachw_r=1, reach_r=(2.4, 1.0, -11.5), aim_l=(-.90, -.05, .45), forearm_l=(20, 0, 0))
+    c.key(14, D, **JI, ease='in_cubic')
+    c.key(15.6, D, hips_pos=(0, -8.8, -1.8), chest=(-30, 12, 0), **JI, ease='out_quad')
+    c.key(23, D, hips_pos=(0, -7.6, -1.4), chest=(-22, 10, 0), **JI, ease='inout_sine')
+    c.key(34, END, reachw_r=0, foot_r=(3.2, 0, 3.0, 0, 30), foot_l=(-2.8, 0, -3.0, 0, 6), **JI, ease='inout_sine')
+    fp(c, 'r', (0, (3.6, -8.2, -11.0), (9.4, -14.4, -4.0), 40), (5, (3.0, 5.0, -8.4), (8.8, -3.4, -3.0), 0, 'out_expo'), (11, (3.0, 5.6, -7.8), (8.8, -2.8, -2.6), 0, 'inout_sine'), (14, (2.2, -11.0, -12.4), (8.2, -16, -4.6), 10, 'in_cubic'), (22, (2.4, -10.6, -12.0), (8.4, -15.6, -4.4), 12, 'inout_sine'), off(30))
+    fp(c, 'l', off(0), (5, *off(0)[1:4]))
+    c.cam(rot=[[0, 0, 0, 0], [5, 3.2, 0, 0, 'out_expo'], [11, 2.2, 0, 0, 'inout_sine'], [14.4, -5.0, 0, 0, 'in_cubic'], [18, -.6, 0, 0, 'out_quad'], [24, 0, 0, 0, 'inout_sine']])
+    c.ev([3, 'sound:taijutsu.whoosh_heavy'], [12.4, 'sound:taijutsu.whoosh_heavy'], [14, 'shake:0.8'], [14, 'fx:core/step_dust@root'])
+    return c
+
+
 ALL = [soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
-       ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru, bugudzukushi, bugu_yoko, bugu_tuki, bugu_uti, temari_hold, temari, ido_hold, ido]
+       ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru, bugudzukushi, bugu_yoko, bugu_tuki, bugu_uti, temari_hold, temari, ido_hold, ido, bakusa, bakusa_simeru]
 
 
 def clips():

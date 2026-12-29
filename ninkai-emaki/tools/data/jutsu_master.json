@@ -2852,7 +2852,7 @@
   "type": "INSTANT",
   "chakra": 40,
   "cooldown": 240,
-  "pose": "cast_ground",
+  "pose": "jutsu_bakusa",
   "ai": [
    4,
    20

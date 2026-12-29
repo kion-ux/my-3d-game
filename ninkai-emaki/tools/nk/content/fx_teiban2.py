@@ -360,11 +360,68 @@ def stripe_(c, n=12):
     c.tone -= .22 * (f < .05)
 
 
+# ================================================================ 縛鎖陣: 鎖の輪と、先の分銅
+TETU = (0x0C0C10, 0x3A3C42, 0x9A9C9E)
+SABI = (0x2A120A, 0x7A3A1C, 0xC87A40)
+
+
+@layer
+def sabita(c, seed=0, ryou=.62):
+    """黒鉄に浮いた錆と、擦れて光る角"""
+    n = c.n3(.55, seed, 3)
+    c.fill(SABI, n > ryou, np.clip(.30 + 1.3 * (n - ryou), .1, .9))
+    c.tone += .10 * c.WN[..., 1] + .08 * (c.n3(2.4, seed + 3, 1) - .5)
+
+
+def _tetu(seed, ryou=.62):
+    return steel(TETU, tone=.46, scratch=.8, seed=seed) + sabita(seed, ryou)
+
+
+def kusari_wa():
+    """鎖の輪ひとつ。長さ 16px(z)、幅 10px(x)。原点は真ん中。二百は並べるので面を惜しむ"""
+    m = Model('jutsu/kusari_wa', density=4, seed=151, max_size=256)
+    r = m.bone('root', None, (0, 0, 0))
+    P = []
+    for i in range(13):
+        a = math.tau * i / 12
+        x, z = math.cos(a), math.sin(a)
+        P.append((3.7 * (abs(x) ** .8) * (1 if x > 0 else -1), 0, 4.9 * z + (1.6 if z > .2 else -1.6 if z < -.2 else 0)))
+    r.tube(P, [1.45, 1.40, 1.5, 1.45, 1.40, 1.5, 1.45], _tetu(3), segs=6, n=12, up=(0, 1, 0), cap=False, name='wa')
+    return m
+
+
+def kusari_kasira():
+    """鎖の先。爪の四本ある分銅に、朱書きの札が巻いてある。根元の環が原点、先は -Z へ 22px"""
+    m = Model('jutsu/kusari_kasira', density=4, seed=157, max_size=512)
+    r = m.bone('root', None, (0, 0, 0))
+    r.torus((0, 0, -1.5), 3.0, 1.15, _tetu(7), segs=14, axis='x', name='kan')
+    r.lathe([(.05, 22.0), (.6, 21.8), (2.5, 15.4), (3.5, 13.0), (3.5, 7.0), (2.5, 4.8), (.8, 4.0)], _tetu(9, .68), center=(0, 0, 0), segs=8, axis='z', smooth=False, name='omori')
+    for z in (-6.6, -13.6):
+        r.torus((0, 0, z), 3.45, .52, _tetu(12, .5), segs=12, axis='z', name='taga')
+    for i in range(4):
+        a = math.tau * (i + .5) / 4
+        o = V(math.cos(a), math.sin(a), 0)
+        r.tube([tuple(o * 2.6 + V(0, 0, -14.4)), tuple(o * 6.4 + V(0, 0, -15.6)), tuple(o * 7.4 + V(0, 0, -11.4)), tuple(o * 6.2 + V(0, 0, -8.0))], [1.35, 1.10, .72, .10], _tetu(14 + i, .66), segs=6, name='tume')
+    r.lathe([(3.66, 12.4), (3.62, 8.0)], paper((0x8A7A5A, 0xE2D2A8, 0xFFF8E0), tone=.62, seed=16) + akaji(), center=(0, 0, 0), segs=12, axis='z', name='huda')
+    r.petal((3.4, 1.0, -9.0), (6.4, 2.6, -4.6), 3.2, paper((0x8A7A5A, 0xE2D2A8, 0xFFF8E0), tone=.62, seed=17) + akaji(), normal=(.3, 1, 0), curl=.8, n=4, shape=[(0, 1), (.5, 1), (1, .9)], name='huda')
+    return m
+
+
+@layer
+def akaji(c):
+    """札の朱書き"""
+    a, z = np.arctan2(c.P[..., 0], c.P[..., 1]), c.P[..., 2]
+    q = (np.abs(((a * 2.2) % 1.0) - .5) < .13) | ((np.abs(((z * .62) % 1.0) - .5) < .12) & (np.sin(a * 6.6) > -.2))
+    c.fill((0x5A0C0A, 0xB4261C, 0xE86A48), q & (c.n3(3.0, 5, 1) > .22), .52)
+
+
 BEASTS = {
     'hakomakura': (hakomakura, lambda: [], None, IRO),
     'makurakozou': (komakura, kozou_ugoki, None, IRO),
     'sakasaido': (sakasaido, ido_ugoki, None, IRO),
     'turube': (turube, lambda: [], None, IRO),
+    'kusari_wa': (kusari_wa, lambda: [], None, IRO),
+    'kusari_kasira': (kusari_kasira, lambda: [], None, IRO),
 }
 if __name__ == '__main__':
     B.BEASTS = BEASTS

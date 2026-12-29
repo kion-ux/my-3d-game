@@ -748,3 +748,70 @@ def sakasaido():
         w.fill(oval((px, py), r * .8, r * 1.5), tuki, .85, line=.8, ink=INK)
     ic.put(w, shadow=.2)
     return ic
+
+
+@icon('fuuin/bakusajin')
+def bakusajin():
+    """朱に灼けた封印式を真上から。四隅の墨の穴から太い鎖が×に張り、真ん中で錠のように組み合う"""
+    ic = Icon(ink('fuuin', 71, (32, 32), 'wash', 0, power=1.0))
+    tetu = ramp('#0c0c12 #34363e #7c8088 #dfe4e6')
+    sabi = ramp('#2a100a #743418 #b86a34 #f0b878')
+    shu = ramp('#4a0a08 #b02a1a #f06a3c #ffd49c')
+    kami = ramp('#6a5a40 #c8b48a #f4e6c0 #fffcee')
+    C = np.array([32.0, 32.0])
+    x, y = XX - C[0], YY - C[1]
+    d, a = np.hypot(x, y), np.arctan2(y, x)
+    ic.glow(oval((32, 32), 28, 28), '#d84a24', 12, .7)
+    l = Layer()
+    for r, w in ((28.2, 1.7), (20.6, 1.0), (11.8, 1.2)):
+        l.fill(np.abs(d - r) < w * (1.15 - .35 * ((a + 2) % 6.283) / 6.283), shu, .62, line=.9, ink=INK)
+    # 輪の中の字: 筆あとだけ
+    for i in range(16):
+        t = i / 16 * 2 * math.pi + .1
+        c, s = math.cos(t), math.sin(t)
+        P = lambda u, v: (32 + c * (24.4 + u) - s * v, 32 + s * (24.4 + u) + c * v)
+        for q in (((1.7, -1.6), (1.7, 1.6)), ((-.2, -1.9), (-.2, 1.9)), ((2.2, 0), (-2.2, .2)), ((-.4, -.4), (-2.1, -1.8 + i % 2)))[: 3 + i % 2]:
+            l.fill(line_([P(*q[0]), P(*q[1])], [1.05, .85]), shu, .80)
+    ic.put(l, shadow=.2)
+    # 鎖
+    def kusari(p, q, n, w, tn):
+        p, q = np.array(p, float), np.array(q, float)
+        v = q - p
+        L = np.hypot(*v)
+        v /= L
+        for i in range(n):
+            c = p + v * L * (i + .5) / n
+            k = Layer()
+            al, ac = (XX - c[0]) * v[0] + (YY - c[1]) * v[1], -(XX - c[0]) * v[1] + (YY - c[1]) * v[0]
+            h = L / n * .74
+            if i % 2 == 0:
+                e = np.maximum(np.abs(al) - (h - w), 0)
+                g = np.hypot(e, ac)
+                m = np.abs(g - w * .72) < w * .36
+                k.fill(m, tetu, np.clip(tn + .10 * (-(XX - c[0]) - (YY - c[1])) / w, .05, .97), line=1.0, ink=INK)
+                k.fill(m & (np.sin(al * 1.7 + i * 2.1) + np.sin(ac * 2.3 + i) > 1.05), sabi, tn)
+            else:
+                m = (np.abs(ac) < w * .40) & (np.abs(al) < h)
+                k.fill(m, tetu, np.clip(tn + .12 - .16 * ac / w, .05, .97), line=1.0, ink=INK)
+            k.outline(INK, 1.1)
+            ic.put(k, shadow=.3)
+
+    for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        o = Layer()
+        o.fill(oval((32 + sx * 23, 32 + sy * 23), 6.6, 5.6), ramp('#000000 #08060a #181018'), .4)
+        ic.put(o, shadow=.4)
+    kusari((9, 9), (55, 55), 7, 6.4, .52)
+    kusari((55, 9), (9, 55), 7, 6.4, .62)
+    # 真ん中: 朱書きの札で封じる
+    f = Layer()
+    c, s = math.cos(math.radians(-9)), math.sin(math.radians(-9))
+    u, v = x * c + y * s, -x * s + y * c
+    f.fill((np.abs(u) < 7.2) & (np.abs(v) < 12.4), kami, np.clip(.72 - .02 * u - .02 * v, .1, .97), line=1.3, ink=INK)
+    f.fill((np.abs(np.abs(u) - 5.8) < .55) & (np.abs(v) < 11.2) | (np.abs(np.abs(v) - 10.8) < .55) & (np.abs(u) < 6.2), shu, .42)
+    R = lambda p: (32 + p[0] * c - p[1] * s, 32 + p[0] * s + p[1] * c)
+    # 「止」を太い筆で
+    for P, w in ((((.4, -8), (.2, 6.6)), 2.7), (((.6, -1.8), (4.2, -2.4)), 2.2), (((-3.2, -2.6), (-3.0, 6.6)), 2.3), (((-5.0, 6.9), (5.2, 6.4)), 2.7)):
+        f.fill(line_([R(p) for p in P], [w, w * .82]), shu, .30)
+    f.outline(INK, 1.4)
+    ic.put(f, shadow=.6)
+    return ic

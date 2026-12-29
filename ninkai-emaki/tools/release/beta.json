@@ -170,6 +170,41 @@
    "group": "move"
   },
   {
+   "file": "setsu",
+   "alt": "氷遁・雪月花。月夜の芒原で、雪と月と花を斬る",
+   "group": "jutsu"
+  },
+  {
+   "file": "shihou",
+   "alt": "封癒術・四方結界。四本の柱と注連縄で場を囲う",
+   "group": "jutsu"
+  },
+  {
+   "file": "kotodama",
+   "alt": "封癒術・言霊・止。墨の一字が場を止める",
+   "group": "jutsu"
+  },
+  {
+   "file": "bugu",
+   "alt": "口寄せ・武具尽くし。降ってきた武具を抜いて戦う",
+   "group": "jutsu"
+  },
+  {
+   "file": "ohgama",
+   "alt": "口寄せ・大蝦蟇。蓮の葉の傘をさした蝦蟇に乗る",
+   "group": "jutsu"
+  },
+  {
+   "file": "soumatou",
+   "alt": "瞳術・走馬灯。灯籠に、相手の影が巡る",
+   "group": "jutsu"
+  },
+  {
+   "file": "jigoku",
+   "alt": "熔遁・地獄釜。大釜の蓋が開く",
+   "group": "jutsu"
+  },
+  {
    "file": "umiwari",
    "alt": "水遁・海割り。左右に立ち上がった海の間を歩く",
    "group": "jutsu"
@@ -335,6 +370,56 @@
   {
    "file": "dai_b",
    "alt": "大鐘坊との果たし合い。撞かれた鐘の輪が石畳を走る",
+   "group": "yasha"
+  },
+  {
+   "file": "homura",
+   "alt": "隠れ里「焔ノ里」。瓦屋根の町並みと里長の館",
+   "group": "sato"
+  },
+  {
+   "file": "homura_machi",
+   "alt": "焔ノ里の通り。店の奥に品が並ぶ",
+   "group": "sato"
+  },
+  {
+   "file": "yamazato",
+   "alt": "山里の村。棚田と藁葺きの家が山の傾きに沿う",
+   "group": "sato"
+  },
+  {
+   "file": "toride",
+   "alt": "黒縄衆の砦の櫓門。幟が立ち、見張りがいる",
+   "group": "sato"
+  },
+  {
+   "file": "kuri_a",
+   "alt": "十指の繰音。松の描かれた舞台に、空から糸が下りる",
+   "group": "yasha"
+  },
+  {
+   "file": "ken_b",
+   "alt": "言霊の硯海の三の段。紺の紙に、金の字で景色が書かれていく",
+   "group": "yasha"
+  },
+  {
+   "file": "tama_a",
+   "alt": "宵花火の玉緒。大凧の上から花火を打つ",
+   "group": "yasha"
+  },
+  {
+   "file": "tama_b",
+   "alt": "玉緒の「逆さ花火」。花火を上から見ながら、金の輪を抜けて落ちる",
+   "group": "yasha"
+  },
+  {
+   "file": "tetsu_a",
+   "alt": "笈の鉄心。亡くした仲間の七つの得物を背負う",
+   "group": "yasha"
+  },
+  {
+   "file": "nana_b",
+   "alt": "水鏡の名無の「星汲み」。北斗の柄杓が星を汲む",
    "group": "yasha"
   }
  ],

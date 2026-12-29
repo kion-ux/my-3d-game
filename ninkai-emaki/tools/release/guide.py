@@ -33,7 +33,7 @@ VANILLA = {'copper_block': '銅ブロック',
     '#planks': '板材', 'ancient_debris': '古代の残骸', 'bell': '鐘', 'black_wool': '黒色の羊毛', 'blaze_powder': 'ブレイズパウダー', 'blaze_rod': 'ブレイズロッド', 'bone': '骨',
     'breeze_rod': 'ブリーズロッド', 'copper_ingot': '銅インゴット', 'deepslate': '深層岩', 'feather': '羽根', 'lightning_rod': '避雷針', 'moss_block': '苔ブロック', 'nautilus_shell': 'オウムガイの殻',
     'phantom_membrane': 'ファントムの皮膜', 'pink_dye': '桃色の染料', 'prismarine_crystals': 'プリズマリンクリスタル', 'stone': '石', 'white_dye': '白色の染料',
-    'firework_rocket': 'ロケット花火', 'white_wool': '白色の羊毛', 'chain': '鎖', '#wool': '羊毛', '#logs': '原木', '#small_flowers': '小さな花', '#leaves': '葉',
+    'firework_rocket': 'ロケット花火', 'ink_sac': 'イカスミ', 'white_wool': '白色の羊毛', 'chain': '鎖', '#wool': '羊毛', '#logs': '原木', '#small_flowers': '小さな花', '#leaves': '葉',
 }
 
 TOOLS = ['kunai', 'shuriken', 'senbon', 'oofuusha', 'bakufu', 'bakufu_kunai', 'kemuridama', 'hikaridama', 'makibishi', 'kousen', 'kaginawa', 'migawari_fuda']

@@ -6,6 +6,7 @@ import dev.kiso.ninkai.jutsu.NkJutsu;
 import dev.kiso.ninkai.jutsu.School;
 import dev.kiso.ninkai.jutsu.pack.teiban.Henge;
 import dev.kiso.ninkai.jutsu.pack.teiban.Nezumizan;
+import dev.kiso.ninkai.jutsu.pack.teiban.Orizuru;
 import dev.kiso.ninkai.jutsu.pack.teiban.SenshiTemari;
 import dev.kiso.ninkai.jutsu.pack.teiban.Tatamigaeshi;
 import dev.kiso.ninkai.jutsu.pack.teiban.Teiban;
@@ -28,6 +29,9 @@ public final class NinpoPack {
 
     public static final DeferredHolder<Jutsu, SenshiTemari> SENSHI_TEMARI = NkJutsu.register(S, "senshi_temari",
         () -> new SenshiTemari(Jutsu.props(S, JutsuRank.A, INU, TORI, HITSUJI, SARU, GASSHO).chakra(48).cooldown(200).charge(30).pose("jutsu_temari").ai(3, 22)));
+
+    public static final DeferredHolder<Jutsu, Orizuru> ORIZURU = NkJutsu.register(S, "orizuru",
+        () -> new Orizuru(Jutsu.props(S, JutsuRank.C, MI, TATSU, GASSHO).chakra(27).cooldown(130).pose("jutsu_orizuru").ai(3, 20)));
 
     private NinpoPack() {}
 

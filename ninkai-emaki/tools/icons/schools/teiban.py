@@ -1074,3 +1074,92 @@ def shihou_kekkai():
             m.fill(pp, kami, .92 if i % 2 == 0 else .55, line=.9, ink=INK)
     ic.put(m, shadow=.5)
     return ic
+
+
+def _oru_turu(tubasa=14):
+    """OrizuruFx の Origami.java と同じ三十三点の鶴。面=(点4つ, 陰)、紙の上の場所つき"""
+    K = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+    M = [(.5, .5), (.5, -.5), (-.5, -.5), (-.5, .5)]
+    uv = [(0, 0)] + M
+    P = [(0, .27, 0)] + [(math.copysign(.075, a), -.20, math.copysign(.20, b)) for a, b in M]
+    H = [[(0, .52, 1.08), (0, .13, .34), (0, .76, .80), (-.042, -.03, .42), (.042, -.03, .42), (-.034, .66, .88), (.034, .66, .88)],
+         [(1.32, .34, -.10), (.40, .25, .02), (.90, .36, -.02), (.36, .10, .25), (.36, .09, -.24), (.88, .26, .13), (.88, .24, -.17)],
+         [(0, .86, -1.12), (0, .12, -.32), (0, .56, -.82), (.04, -.03, -.38), (-.04, -.03, -.38), (.03, .48, -.86), (-.03, .48, -.86)],
+         [(-1.32, .34, -.10), (-.40, .25, .02), (-.90, .36, -.02), (-.36, .09, -.24), (-.36, .10, .25), (-.88, .24, -.17), (-.88, .26, .13)]]
+    lerp = lambda t, a, b: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    F = []
+    for q in range(4):
+        k, a, b = K[q], M[(q + 3) % 4], M[q]
+        uv += [k, (k[0] * .45, k[1] * .45), (k[0] * .8, k[1] * .8), lerp(.4, a, k), lerp(.4, b, k), lerp(.75, a, k), lerp(.75, b, k)]
+        h = H[q]
+        if q % 2:
+            s = 1 if q == 1 else -1
+            c, n = math.cos(math.radians(tubasa * s)), math.sin(math.radians(tubasa * s))
+            h = [((x - s * .075) * c - (y - .06) * n + s * .075, (x - s * .075) * n + (y - .06) * c + .06, z) for x, y, z in h]
+        P += h
+        o = 5 + q * 7
+        m1, m2 = 1 + (q + 3) % 4, 1 + q
+        F += [((0, m1, o + 3, o + 1), 1.0), ((0, o + 1, o + 4, m2), .86), ((o + 1, o + 3, o + 5, o + 2), .97), ((o + 1, o + 2, o + 6, o + 4), .84), ((o + 2, o + 5, o, o), 1.0), ((o + 2, o, o, o + 6), .88)]
+    return np.array(P), np.array(uv, float), F
+
+
+def _turu_kaku(ic, cx, cy, size, yaw, pitch, roll, gara, iro, tubasa, line=1.2):
+    """鶴を一羽、柄つきで描く"""
+    P, uv, F = _oru_turu(tubasa)
+    a, b, g = math.radians(yaw), math.radians(pitch), math.radians(roll)
+    R = np.array([[1, 0, 0], [0, math.cos(b), -math.sin(b)], [0, math.sin(b), math.cos(b)]]) @ np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]]) @ np.array([[math.cos(g), -math.sin(g), 0], [math.sin(g), math.cos(g), 0], [0, 0, 1]])
+    Q = P @ R.T
+    sx, sy = cx + Q[:, 0] * size, cy - Q[:, 1] * size
+    T_ = []
+    for f, k in F:
+        for t in ((f[0], f[1], f[2]), (f[0], f[2], f[3])):
+            if len(set(t)) == 3:
+                T_.append((np.mean(Q[list(t), 2]), t, k))
+    l = Layer()
+    n = gara.shape[0]
+    for _, t, k in sorted(T_, key=lambda q: q[0]):
+        x, y = sx[list(t)], sy[list(t)]
+        d = (y[1] - y[2]) * (x[0] - x[2]) + (x[2] - x[1]) * (y[0] - y[2])
+        if abs(d) < 1e-6:
+            continue
+        w0 = ((y[1] - y[2]) * (XX - x[2]) + (x[2] - x[1]) * (YY - y[2])) / d
+        w1 = ((y[2] - y[0]) * (XX - x[2]) + (x[0] - x[2]) * (YY - y[2])) / d
+        w2 = 1 - w0 - w1
+        m = (w0 >= -.02) & (w1 >= -.02) & (w2 >= -.02)
+        if not m.any():
+            continue
+        U = w0 * uv[t[0]][0] + w1 * uv[t[1]][0] + w2 * uv[t[2]][0]
+        V = w0 * uv[t[0]][1] + w1 * uv[t[1]][1] + w2 * uv[t[2]][1]
+        gx, gy = np.clip(((1 + U + V) / 2 * n).astype(int), 0, n - 1), np.clip(((1 + U - V) / 2 * n).astype(int), 0, n - 1)
+        nn = np.cross(Q[t[1]] - Q[t[0]], Q[t[2]] - Q[t[0]])
+        nn = nn / (np.linalg.norm(nn) + 1e-9)
+        hi = .74 + .30 * abs(nn @ np.array([-.45, .72, .53]))
+        l.fill(m, iro, np.clip(gara[gy, gx] * k * hi, .03, .98))
+    l.outline(INK, line)
+    ic.put(l, shadow=.5)
+
+
+@icon('ninpo/orizuru')
+def orizuru():
+    """折鶴。手前に桜の千代紙の鶴が大きく翼をひらき、奥に藍と萌黄の鶴。折りかけの紙が一枚舞う"""
+    import importlib.util, os
+    sp = importlib.util.spec_from_file_location('tiyogami', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../fx/tiyogami.py'))
+    t = importlib.util.module_from_spec(sp)
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../fx'))
+    sp.loader.exec_module(t)
+    ic = Icon(ink('ninpo', 97, (32, 32), 'wash', 0, power=.85))
+    iro = [ramp(' '.join('#%06x' % h for h in q)) for q in t.IRO]
+    ic.glow(oval((32, 34), 26, 20), '#e8b0a8', 13, .45)
+    _turu_kaku(ic, 50, 14.5, 12.5, -62, 40, 6, t.seigaiha(), iro[1], 24, 1.0)
+    _turu_kaku(ic, 12.5, 52, 11.0, -58, 44, -8, t.yagasuri(), iro[3], 14, 1.0)
+    # 折りかけの紙
+    k = Layer()
+    m = poly([(45, 53), (60, 48.5), (57.5, 62)]) > .5
+    k.fill(m, iro[5], np.clip(t.kiku()[(YY * .75).astype(int) % 48, (XX * .75).astype(int) % 48] * .95, .05, .98))
+    m = poly([(45, 53), (57.5, 62), (47.5, 63)]) > .5
+    k.fill(m, iro[5], np.clip(t.kiku()[(YY * .75).astype(int) % 48, (XX * .75 + 9).astype(int) % 48] * .62, .05, .9))
+    k.outline(INK, 1.0)
+    ic.put(k, shadow=.4)
+    _turu_kaku(ic, 31, 36, 28.5, -60, 48, 2, t.sakura(), iro[0], 12, 1.5)
+    return ic

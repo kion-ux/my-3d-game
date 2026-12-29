@@ -858,7 +858,34 @@ def bakusa_simeru():
     return c
 
 
-ALL = [soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
+# ================================================================ 忍法・折鶴の舞
+def orizuru():
+    """懐から紙束を抜き(3)、身を縮めて(4.6)、胸をひらいて両手で頭上へ撒く(6)。舞い上がる紙を見上げ、両腕をゆっくり翼のように下ろし(24)、口元で刀印(32)、鶴を行かせる方へ指を伸ばす(38)。"""
+    c = cast('jutsu_orizuru', 60, mask='full', fade=(1, 8))
+    A = dict(BASE, hips=(-4, 12, 0), hips_pos=(0, -2.0, 0), torso=(-5, 6, 0), chest=(-5, 8, 0), foot_r=(3.2, 0, 3.4, 0, 30), foot_l=(-2.8, 0, -2.6, 0, -4), knee_r=12, knee_l=10, **JI)
+    c.key(0, A, look=(-6, 4, 0), aim_r=(-.20, -.40, -.90), forearm_r=(100, 0, 0), aim_l=(-.30, -.86, -.36), forearm_l=(60, 0, 0))
+    c.key(3, A, look=(-12, 8, 0), aim_r=(-.36, -.24, -.90), forearm_r=(112, 0, 0), aim_l=(.06, -.62, -.78), forearm_l=(92, 0, 0), ease='out_quad')
+    c.key(4.6, A, hips=(-14, 4, 0), hips_pos=(0, -3.0, -.4), torso=(-14, 2, 0), chest=(-16, 0, 0), look=(-10, 0, 0), aim_r=(.06, -.66, -.76), forearm_r=(104, 0, 0), aim_l=(-.06, -.66, -.76), forearm_l=(104, 0, 0), ease='inout_sine')
+    U = dict(A, hips=(6, 0, 0), hips_pos=(0, -.5, -.6), torso=(9, 0, 0), chest=(15, 0, 0), foot_r=(3.2, .6, 3.4, -14, 30), knee_r=4, knee_l=4)
+    c.key(6.2, U, look=(24, 0, 0), aim_r=(.44, .86, -.34), forearm_r=(12, 0, 0), aim_l=(-.44, .86, -.34), forearm_l=(12, 0, 0), ease='in_quad')
+    c.key(8, U, look=(32, 0, 0), aim_r=(.66, .76, .02), forearm_r=(6, 0, 0), aim_l=(-.66, .76, .02), forearm_l=(6, 0, 0), ease='out_quad')
+    c.key(14, U, hips_pos=(0, -1.0, -.4), chest=(12, 0, 0), look=(34, 10, 0), aim_r=(.80, .60, .02), forearm_r=(12, 0, 0), aim_l=(-.80, .60, .02), forearm_l=(12, 0, 0), ease='inout_sine')
+    c.key(24, A, hips=(0, 6, 0), hips_pos=(0, -1.8, 0), torso=(2, 3, 0), chest=(4, 4, 0), look=(16, -10, 0), aim_r=(.96, -.10, -.18), forearm_r=(16, 0, 0), aim_l=(-.96, -.10, -.18), forearm_l=(16, 0, 0), ease='inout_sine')
+    I = dict(A, hips=(-6, 20, 0), hips_pos=(0, -2.6, .3), torso=(-3, 8, 0), chest=(-3, 10, 0), look=(-2, 2, 0), aim_l=(-.16, -.66, -.74), forearm_l=(84, 0, 0))
+    c.key(31, I, aim_r=(.18, -.14, -.98), forearm_r=(116, 0, 0), ease='inout_sine')
+    c.key(36, I, hips=(-4, 26, 0), chest=(-1, 14, 0), aim_r=(.24, -.06, -.96), forearm_r=(120, 0, 0), ease='inout_sine')
+    S = dict(A, hips=(-10, -16, 0), hips_pos=(0, -3.0, -1.6), torso=(-7, -8, 0), chest=(-6, -12, 0), look=(-1, 0, 0), aim_l=(-.62, -.62, .48), forearm_l=(40, 0, 0))
+    c.key(38.4, S, aim_r=(.02, .02, -1), forearm_r=(4, 0, 0), ease='in_quad')
+    c.key(50, S, hips=(-9, -12, 0), hips_pos=(0, -2.8, -1.4), aim_r=(.10, .04, -1), forearm_r=(8, 0, 0), ease='inout_sine')
+    c.key(60, END, foot_r=(3.0, 0, 3.0, 0, 28), foot_l=(-2.8, 0, -2.4, 0, -4), ease='inout_sine')
+    fp(c, 'r', (0, (2.6, -7.6, -10.4), (9.4, -13.6, -3.6), -40), (3, (.6, -5.6, -9.8), (8.6, -11.6, -3.2), -50, 'out_quad'), (4.6, (2.2, -7.2, -10.6), (9.2, -13.4, -3.6), -60, 'inout_sine'), (6.4, (6.8, 1.6, -12.4), (12, -5.6, -5.0), -96, 'in_quad'),
+       (9, (8.8, 2.6, -11.6), (13.4, -4.6, -4.4), -104, 'out_quad'), (15, (10.2, 1.2, -11.2), (14, -6, -4.2), -100, 'inout_sine'), (24, (11.6, -5.4, -11), (15, -12, -4), -84, 'inout_sine'), (31, (2.6, -3.6, -11.6), (9.4, -10.8, -4.6), 4, 'inout_sine'), (36, (3.0, -3.2, -10.8), (9.8, -10.4, -4), 4, 'inout_sine'), (38.6, (2.2, -4.4, -16.4), (8.8, -10.8, -7), 0, 'in_quad'), (50, (2.8, -4.6, -15.6), (9.2, -11.0, -6.6), 0, 'inout_sine'), off(58))
+    fp(c, 'l', (0, *FP_OFF_L), (3, (-2.0, -8.2, -10.2), (-9.2, -14, -3.6), 40, 'out_quad'), (4.6, (-2.2, -7.2, -10.6), (-9.2, -13.4, -3.6), 60, 'inout_sine'), (6.4, (-6.8, 1.6, -12.4), (-12, -5.6, -5.0), 96, 'in_quad'), (9, (-8.8, 2.6, -11.6), (-13.4, -4.6, -4.4), 104, 'out_quad'), (15, (-10.2, 1.2, -11.2), (-14, -6, -4.2), 100, 'inout_sine'), (24, (-11.6, -5.4, -11), (-15, -12, -4), 84, 'inout_sine'), (30, *FP_OFF_L, 'inout_sine'))
+    c.cam(rot=[[0, 0, 0, 0], [4.6, -2.6, 0, 0, 'inout_sine'], [6.6, 5.4, 0, 0, 'in_quad'], [14, 4.0, 0, 0, 'inout_sine'], [26, 0, 0, 0, 'inout_sine'], [38.4, -1.6, 0, 0, 'in_quad'], [50, 0, 0, 0, 'inout_sine']])
+    return c
+
+
+ALL = [orizuru, soumatou_wakare, shouryouuma, shouryouuma_rei, nemurineko, senmaitsudzuri, izunaotoshi, tatamigaeshi, tatamigaeshi_kabe, tatamigaeshi_osu, henge, henge_toku, nezumizan, nezumizan_shime, nezumi_a, nezumi_b, nezumi_c, nezumi_d,
        ajisai, daidara, tatsu_r, tatsu_l, fumu_r, fumu_l, utsu_r, utsu_l, hiku_r, hiku_l, suwaru, bugudzukushi, bugu_yoko, bugu_tuki, bugu_uti, temari_hold, temari, ido_hold, ido, bakusa, bakusa_simeru]
 
 

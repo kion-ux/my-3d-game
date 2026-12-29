@@ -1243,3 +1243,59 @@ def _(k):
 def _(k):
     s = 2.4
     return reverb(drive(mix(s, (smack(.2, 11390, 500, 5200, .02), 0, 1.2), (thump(.6, 190, 48, .02, .11), 0, 1.3), (wood(.3, 260, 11391, .05), .01, .8), (wood(.3, 196, 11392, .06), .09, .7), (asaha(1.4, 95, 11393, 1500, 6200, .0, .8), .01, .9), (bell(370, 1.6, 11394, .9), 0, .34), (bell(392.5, 1.5, 11395, .8), .01, .30), (kinu(.6, 11396, 400, 3200, 12) * env(.6, (0, 0), (.08, 1), (.6, 0)), .10, .5)), 1.6), 1.4, .24)
+
+
+# ================================================================ 折鶴の舞
+def pata(L, seed, f=1500, w=.012):
+    """紙を一度、ぱた、と折る。腰のある紙の乾いた音"""
+    return bp(noise(L, seed), f * .55, f * 3.2) * env(L, (0, 0), (.002, 1), (w, .35), (L, 0)) + .45 * bp(noise(L, seed + 1), 180, 620) * np.exp(-T(L) / .010)
+
+
+@sound('ninpo.orizuru.maku', ja='千代紙を宙へ撒く', en='Patterned paper is flung skyward', dist=40)
+def _(k):
+    s = 1.6
+    r = np.random.default_rng(11401)
+    hira = [(pata(.09, 11410 + 3 * i, r.uniform(900, 2600), r.uniform(.01, .03)), .22 + 1.0 * r.beta(1.2, 2.4), r.uniform(.12, .38)) for i in range(46)]
+    return reverb(mix(s, (kinu(.20, 11402, 700, 4200, 24) * env(.20, (0, 0), (.14, .8), (.20, 0)), 0, .5), (whoosh(.5, 11403, 260, 3400, .10, .7, .9), .17, .95), (smack(.10, 11404, 900, 6000, .014), .19, .7), *hira), .9, .20)
+
+
+@sound('ninpo.orizuru.oru', ja='紙がぱたぱたと折られて鶴になる', en='Sheets fold themselves into cranes', dist=40)
+def _(k):
+    s = 2.2
+    r = np.random.default_rng(11450)
+    o = []
+    for i in range(24):
+        t0 = .02 + .62 * r.random()
+        f = r.uniform(1100, 2300)
+        for j in range(4):
+            o.append((pata(.05, 11500 + 11 * i + j, f * (1 + .10 * j), .009), t0 + .13 * j, .34 + .06 * j))
+        o.append((bp(noise(.16, 11800 + i), 300, 1900) * env(.16, (0, 0), (.03, 1), (.16, 0)), t0 + .54, .30))
+    ha = [(bp(noise(.10, 11850 + i), 260, 1500) * env(.10, (0, 0), (.03, 1), (.10, 0)), .85 + .105 * i, .34 + .05 * (i % 2)) for i in range(10)]
+    return reverb(mix(s, *o, *ha, (koto(880, 1.0, 11460), .62, .16), (koto(1174.7, 1.0, 11461), .72, .14)), 1.0, .22)
+
+
+@sound('ninpo.orizuru.humu', ja='鶴を踏んで跳ぶ', en='A leap off paper wings', dist=32)
+def _(k):
+    s = 1.0
+    return reverb(mix(s, *[(pata(.07, 11470 + 2 * i, 1200 + 160 * i, .012), .012 * i, .5) for i in range(5)], (thump(.2, 260, 130, .015, .035), 0, .8), (whoosh(.45, 11480, 300, 2900, .09, .7, .8), .03, .8)), .8, .18)
+
+
+@sound('ninpo.orizuru.tobu', ja='折鶴の群れが飛び立つ', en='A flight of cranes darts away', dist=48, var=2)
+def _(k):
+    s = 1.3
+    ha = [(bp(noise(.075, 11900 + 20 * k + i), 380, 2300) * env(.075, (0, 0), (.02, 1), (.075, 0)), .02 + .040 * i, .62 * (1 - .05 * i)) for i in range(12)]
+    return reverb(mix(s, *ha, (whoosh(.6, 11940 + k, 500, 4200, .18, .5, .9), .04, .75), (koto(1318.5 if k else 987.8, .9, 11945 + k), .02, .16)), 1.0, .22)
+
+
+@sound('ninpo.orizuru.kiru', ja='紙の刃が切り抜ける', en='A paper edge slices past', dist=40, var=3)
+def _(k):
+    s = .8
+    return reverb(mix(s, (bp(noise(.13, 11960 + k), 2200, 9000) * env(.13, (0, 0), (.012, 1), (.05, .3), (.13, 0)), 0, 1.0), (whoosh(.22, 11964 + k, 900, 6200, .05, .4, .8), 0, .8), (pata(.06, 11968 + k, 1900, .010), .012, .6), (thump(.10, 230, 150, .010, .02), .004, .4)), .7, .16)
+
+
+@sound('ninpo.orizuru.yabureru', ja='鶴が身代わりに破れる', en='A crane tears in your stead', dist=36, var=2)
+def _(k):
+    s = .9
+    t = T(.24)
+    saku = bp(noise(.24, 11980 + k), 900, 6500) * (np.sin(2 * np.pi * np.cumsum(70 + 160 * t / .24) / SR) > -.2) * env(.24, (0, 0), (.01, 1), (.24, 0))
+    return reverb(mix(s, (saku, 0, .95), (thump(.14, 210, 120, .012, .03), 0, .7), (pata(.08, 11984 + k, 1400, .015), .15, .4), (pata(.08, 11988 + k, 1100, .02), .30, .25)), .8, .18)
